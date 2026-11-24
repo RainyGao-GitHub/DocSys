@@ -42,7 +42,7 @@ MxsDoc is a web based document storage and management system.
 ### [OneKey Installation](https://github.com/RainyGao-GitHub/DocSys/releases)
 One key click to install and start without any dependencies
 
-### [Try It Immediately](http://dw.gofreeteam.com) 
+### [Try It Immediately](http://dw.mxsdoc.com) 
  **Account/Password:**  guest/guest
 
 
@@ -91,8 +91,7 @@ Support to online join and exit cluster with automatic parameters check (No need
 # Install and Upgrade MxsDoc
 ### 1. Install
 #### 1.1 Download Installation Package
-CHINA : [Wechat Cloud](http://dw.gofreeteam.com/DocSystem/web/project.html?vid=46&shareId=884281120)
-
+CHINA : [MxsDoc](http://mxsdoc.com/download/)
 GLOBAL : [GitHub](https://github.com/RainyGao-GitHub/DocSys/releases)
 
 #### 1.2 Install
@@ -109,7 +108,7 @@ Remote Access : Replace "localhost" with server IP
 
 ### 2. Upgrade
 #### 2.1 Download Upgrade Package [DocSystem.war]
-CHINA : [Wechat Cloud](http://dw.gofreeteam.com/DocSystem/web/project.html?vid=46&shareId=884281120)
+CHINA : [MxsDoc](http://mxsdoc.com/download/)
 
 GLOBAL : [GitHub](https://github.com/RainyGao-GitHub/DocSys/releases)
 
@@ -123,7 +122,7 @@ For Linux [docsys-linux-x.xx.xx.tar.gz]
 
 For Windows [docsys-win-x.xx.xx.zip]
 
-CHINA : [Wechat Cloud](http://dw.gofreeteam.com/DocSystem/web/project.html?vid=46&shareId=884281120)
+CHINA : [MxsDoc](http://mxsdoc.com/download/)
 
 GLOBAL : [GitHub](https://github.com/RainyGao-GitHub/DocSys/releases)
 
@@ -144,7 +143,7 @@ For MxsDoc whose version is less than V2.02.51
 ### Limitation
 |Functionalities |  Personal Edition | Professional Edition | Enterprise Edition  |
 | -------------  |  -------------   | ------------- | -------------  | 
-| Price          | [Free](http://dw.gofreeteam.com/DocSystem/web/sales/select.html)  | [Buy](http://dw.gofreeteam.com/DocSystem/web/sales/select.html) | [Buy](http://dw.gofreeteam.com/DocSystem/web/sales/select.html) |
+| Price          | [Free](http://dw.mxsdoc.com/DocSystem/web/sales/select.html)  | [Buy](http://dw.mxsdoc.com/DocSystem/web/sales/select.html) | [Buy](http://dw.mxsdoc.com/DocSystem/web/sales/select.html) |
 | Storage Management        | +         |       +       |     +         | 
 | Permission Management     | +         |       +       |     +         |
 | User Management           | +         |       +       |     +         | 
@@ -188,7 +187,7 @@ For MxsDoc whose version is less than V2.02.51
 | 1 Year        |        ￥1900    |    ￥2500     |    ￥3700     |     ￥5300    |    ￥7000    |   ￥10000      |
 
 
-#### [More](http://dw.gofreeteam.com/DocSystem/web/sales/select.html)
+#### [More](http://dw.mxsdoc.com/DocSystem/web/sales/select.html)
 
 
 # Technical Consult Or Purchase 
@@ -203,7 +202,7 @@ https://gitee.com/RainyGao/DocSys-Docs
 
 #### 2.1 Apply License
 
-[Apply License](http://dw.gofreeteam.com/DocSystem/web/sales/select.html) 
+[Apply License](http://dw.mxsdoc.com/DocSystem/web/sales/select.html) 
 
 #### 2.2 Install
 
@@ -418,7 +417,7 @@ upstream mxsdoc {
 }
 server {
 	listen 80;
-	server_name dw.gofreeteam.com;
+	server_name dw.mxsdoc.com;
 	rewrite ^/$ http://$host/DocSystem/  permanent;	
 	location / {
             proxy_http_version 1.1;
