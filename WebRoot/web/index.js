@@ -143,6 +143,6 @@ function downloadInstallPackage()
 
 function purchaseLicense()
 {
-	var href = "http://dw.gofreeteam.com/DocSystem/web/sales/select.html";
+	var href = "http://dw.mxsdoc.com/DocSystem/web/sales/select.html";
 	window.open(href);   //新窗口打开	
 }

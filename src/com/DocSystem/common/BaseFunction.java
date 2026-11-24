@@ -2768,7 +2768,7 @@ public class BaseFunction{
         	return value;
         }
 
-        return "http://dw.gofreeteam.com";
+        return "http://dw.mxsdoc.com";
     }
 
     /**

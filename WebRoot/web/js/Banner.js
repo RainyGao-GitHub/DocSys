@@ -25,7 +25,7 @@ var Banner =  (function () {
 		
 		//获取官网的轮播图设置，并重新设置banner的背景和跳转链接
 		$.ajax({
-             url : "http://dw.gofreeteam.com/DocSystem/Manage/getBannerConfig.do",
+             url : "http://dw.mxsdoc.com/DocSystem/Manage/getBannerConfig.do",
              //url : "/DocSystem/Manage/getBannerConfig.do",
              type : "post",
              dataType : "json",

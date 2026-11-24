@@ -87,7 +87,7 @@ function showQRCode()
      		}
             else
             {
-            	new QRCode(document.getElementById("qrcode"), "http://dw.gofreeteam.com/DocSystem");  // 设置要生成二维码的链接
+            	new QRCode(document.getElementById("qrcode"), "http://dw.mxsdoc.com/DocSystem");  // 设置要生成二维码的链接
                 showErrorMessage({
         		id: "idAlertDialog",	
         		title: _Lang("提示"),
@@ -97,7 +97,7 @@ function showQRCode()
             }
         },
         error : function () {
-        	new QRCode(document.getElementById("qrcode"), "http://dw.gofreeteam.com/DocSystem");  // 设置要生成二维码的链接
+        	new QRCode(document.getElementById("qrcode"), "http://dw.mxsdoc.com/DocSystem");  // 设置要生成二维码的链接
             showErrorMessage({
         		id: "idAlertDialog",	
         		title: _Lang("提示"),

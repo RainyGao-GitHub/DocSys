@@ -323,15 +323,15 @@ var OfficeEditor = (function () {
                         "logo": {
                             "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4NiIgaGVpZ2h0PSIyMCI+PHRleHQgeD0iMCIgeT0iMTUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iYm9sZCIgZmlsbD0iIzMzMyI+TVhTRE9DPC90ZXh0Pjwvc3ZnPg==",
                             "imageDark": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4NiIgaGVpZ2h0PSIyMCI+PHRleHQgeD0iMCIgeT0iMTUiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iYm9sZCIgZmlsbD0iI2NjYyI+TVhTRE9DPC90ZXh0Pjwvc3ZnPg==",
-                            "url": "http://dw.gofreeteam.com"
+                            "url": "http://mxsdoc.com"
                         },
                         "help": false,
                         "customer": {
                             "name": "杭州圆图网络技术有限公司",
                             "address": "杭州市滨江区信诚路857号",
-                            "mail": "652055239@qq.com",
-                            "www": "dw.gofreeteam.com",
-                            "phone": "+86 13777479349",
+                            "mail": "helper@mxsdoc.com",
+                            "www": "mxsdoc.com",
+                            "phone": "",
                             "logo": ""
                         }
                     }

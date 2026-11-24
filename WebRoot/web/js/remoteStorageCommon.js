@@ -21,7 +21,7 @@ function getPlacehoderForRemoteStorageProtocol(protocol)
 		str = 'http://gitee.com/GitRepos;userName=test;pwd=123456;';
 		break;
 	case "mxsdoc":
-		str = 'http://dw.gofreeteam.com;reposId=1;userName=test;pwd=123456;';
+		str = 'http://dw.mxsdoc.com;reposId=1;userName=test;pwd=123456;';
 		break;
 	}
 	return str;
