@@ -1,6 +1,7 @@
 package com.DocSystem.agent.skill.executor;
 
 import com.DocSystem.agent.core.AgentContext;
+import com.DocSystem.agent.skill.SkillCatalogService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,9 +36,11 @@ public class SkillExecutorRegistry {
 
     /** Immutable snapshot of executors sorted by @Order ascending. */
     private final List<SkillExecutor> executors;
+    private final SkillCatalogService catalog;
 
     @Autowired
-    public SkillExecutorRegistry(List<SkillExecutor> executors) {
+    public SkillExecutorRegistry(List<SkillExecutor> executors, SkillCatalogService catalog) {
+        this.catalog = catalog;
         // Defensive copy and sort at construction time — thread-safe read
         List<SkillExecutor> sorted = new ArrayList<>(executors);
         sorted.sort(Comparator.comparingInt(SkillExecutor::getOrder));
@@ -75,12 +78,26 @@ public class SkillExecutorRegistry {
      * @return execution result, or an error result if no executor found
      */
     public SkillExecutionResult execute(String skillId, Map<String, String> params, AgentContext context) {
+        String username = context == null ? null : context.getUsername();
+        try {
+            skillId = catalog.requireExecutable(username, skillId);
+        } catch (SkillCatalogService.AccessError denied) {
+            return SkillExecutionResult.error(denied.getMessage());
+        } catch (Exception unavailable) {
+            return SkillExecutionResult.error("Skill catalog is unavailable");
+        }
+        // Existing external executors read userId; never let it override the authenticated username.
+        AgentContext executionContext = AgentContext.builder().withSessionId(context.getSessionId())
+                .withUsername(username).withUserId(username).withRole(context.getRole()).build();
+        executionContext.getAttributes().putAll(context.getAttributes());
         SkillExecutor executor = findExecutor(skillId);
         if (executor == null) {
             return SkillExecutionResult.error("No executor found for skill: " + skillId);
         }
         try {
-            return executor.execute(skillId, params, context);
+            return executor.execute(skillId, params, executionContext);
+        } catch (java.util.concurrent.CancellationException cancelled) {
+            throw cancelled;
         } catch (Exception e) {
             log.error("Executor {} failed for skill '{}'", executor.getClass().getSimpleName(), skillId, e);
             return SkillExecutionResult.error("Skill execution failed: " + e.getMessage());

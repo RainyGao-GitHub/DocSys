@@ -1,0 +1,15 @@
+{
+  "scope": "TEST_REQUESTS_REDIRECTED_BY_UI_SESSION_RACE",
+  "date": "2026-11-12",
+  "affectedChat": "18c2c245-7698-4877-a176-65a0ba0f5356",
+  "testFilePrefix": "journey-2026-11-12T04-26-25-",
+  "facts": [
+    "Two newly created test chats stayed empty while UI selected an older chat when its delayed list response arrived.",
+    "Office edits targeted generated test files; existing chat messages were not deleted or edited.",
+    "Original existing chat retained two test task conversations; no unrelated chat data was removed.",
+    "A generation guard now rejects stale selection/list/history responses, and runner blocks a stream to any unexpected chat."
+  ],
+  "fixCommit": "acf27692f",
+  "evidence": "/Users/freopen/.local/share/docsys-dev/journey-loop-20261112/ui-session-race/test-steps.json",
+  "browserRegression": "session-selection-ui.json"
+}

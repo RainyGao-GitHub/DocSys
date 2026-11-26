@@ -1,0 +1,71 @@
+{
+  "scope": "installed local dependency identity, not redistribution license clearance",
+  "libs": {
+    "commit": "296d5e91f9da9f1f0b7269ea67a51adf33416b30"
+  },
+  "office": {
+    "commit": "2a8be618d8c30b24b63e8383c4df6188c3361481"
+  },
+  "browserManifest": {
+    "node": "v22.22.3",
+    "playwrightCore": "1.65.0",
+    "platform": "Darwin",
+    "architecture": "arm64",
+    "browsers": [
+      {
+        "name": "chromium",
+        "revision": "1254",
+        "installByDefault": true,
+        "browserVersion": "158.0.8127.18",
+        "title": "Chrome for Testing"
+      },
+      {
+        "name": "chromium-headless-shell",
+        "revision": "1254",
+        "installByDefault": true,
+        "browserVersion": "158.0.8127.18",
+        "title": "Chrome Headless Shell"
+      },
+      {
+        "name": "firefox",
+        "revision": "1572",
+        "installByDefault": true,
+        "browserVersion": "159.0",
+        "title": "Firefox"
+      },
+      {
+        "name": "webkit",
+        "revision": "2388",
+        "installByDefault": true,
+        "revisionOverrides": {
+          "mac14": "2251",
+          "mac14-arm64": "2251"
+        },
+        "browserVersion": "27.2",
+        "title": "WebKit"
+      },
+      {
+        "name": "ffmpeg",
+        "revision": "1013",
+        "installByDefault": true
+      },
+      {
+        "name": "winldd",
+        "revision": "1007",
+        "installByDefault": false
+      },
+      {
+        "name": "android",
+        "revision": "1001",
+        "installByDefault": false
+      }
+    ],
+    "sha256": {
+      "bin/node": "5d9d3872911e2340a43b707962e68143de8a4e8d54628845c0c4f2de1fb7cd5c",
+      "package-lock.json": "2de5991773fb5bd95ecb2495bf45e568345e1c714b23c5c989dd7635002d1039",
+      "worker.mjs": "5e4fbb62cbc562e617320546d6579670dbb37566543e08880691276351c157bc"
+    }
+  },
+  "browserWorkerMatchesSource": true,
+  "vavrSha256": "1b2ae46cf352627e05b39ac1f1d3bda7b285a8f643cdc7472aea4aa279492e54"
+}

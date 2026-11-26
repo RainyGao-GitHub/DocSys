@@ -1,0 +1,204 @@
+{
+  "sessionId": "a566f8ca-4703-4ef8-82d8-39eef8fdaf07",
+  "state": {
+    "repositoryUpdated": false,
+    "changesIndex": 4822,
+    "documentKey": "1065765169",
+    "repositoryStale": true,
+    "format": "pptx",
+    "source": "COLLABORATIVE_SNAPSHOT",
+    "status": "COLLABORATIVE_SAVED",
+    "editing": {
+      "editors": 1,
+      "participants": 1
+    }
+  },
+  "snapshot": {
+    "repositoryUpdated": false,
+    "changesIndex": 4822,
+    "sha256": "f9bfcb7239423720b5ce104d02e227d481bdaa4e40ffd15ab32bf037be03a9f4",
+    "documentKey": "1065765169",
+    "bytes": 49916,
+    "repositoryStale": true,
+    "format": "pptx",
+    "source": "COLLABORATIVE_SNAPSHOT",
+    "status": "COLLABORATIVE_SAVED",
+    "editing": {
+      "editors": 1,
+      "participants": 1
+    }
+  },
+  "slides": [
+    {
+      "page": 1,
+      "part": "ppt/slides/slide1.xml",
+      "objectIds": [
+        1,
+        865808494,
+        551539420,
+        916092893,
+        1925816893
+      ],
+      "maxId": 1925816893,
+      "minBitSetMiB": 229.58
+    },
+    {
+      "page": 2,
+      "part": "ppt/slides/slide2.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        804012342,
+        2057999780
+      ],
+      "maxId": 2057999780,
+      "minBitSetMiB": 245.33
+    },
+    {
+      "page": 3,
+      "part": "ppt/slides/slide3.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        1637961738,
+        916461545
+      ],
+      "maxId": 1637961738,
+      "minBitSetMiB": 195.26
+    },
+    {
+      "page": 4,
+      "part": "ppt/slides/slide4.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        586872652,
+        219433810
+      ],
+      "maxId": 586872652,
+      "minBitSetMiB": 69.96
+    },
+    {
+      "page": 5,
+      "part": "ppt/slides/slide5.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        1642030301,
+        1988776377
+      ],
+      "maxId": 1988776377,
+      "minBitSetMiB": 237.08
+    },
+    {
+      "page": 6,
+      "part": "ppt/slides/slide6.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        1417114574,
+        675276471
+      ],
+      "maxId": 1417114574,
+      "minBitSetMiB": 168.93
+    },
+    {
+      "page": 7,
+      "part": "ppt/slides/slide7.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        126889682,
+        1734853023
+      ],
+      "maxId": 1734853023,
+      "minBitSetMiB": 206.81
+    },
+    {
+      "page": 8,
+      "part": "ppt/slides/slide8.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        692512824,
+        427923005
+      ],
+      "maxId": 692512824,
+      "minBitSetMiB": 82.55
+    },
+    {
+      "page": 9,
+      "part": "ppt/slides/slide9.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        1746261790,
+        1457611473
+      ],
+      "maxId": 1746261790,
+      "minBitSetMiB": 208.17
+    },
+    {
+      "page": 10,
+      "part": "ppt/slides/slide10.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        1267641847,
+        1256647260
+      ],
+      "maxId": 1267641847,
+      "minBitSetMiB": 151.11
+    },
+    {
+      "page": 11,
+      "part": "ppt/slides/slide11.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        937072927,
+        994184342
+      ],
+      "maxId": 994184342,
+      "minBitSetMiB": 118.52
+    },
+    {
+      "page": 12,
+      "part": "ppt/slides/slide12.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        1255610201,
+        1456477720
+      ],
+      "maxId": 1456477720,
+      "minBitSetMiB": 173.63
+    },
+    {
+      "page": 13,
+      "part": "ppt/slides/slide13.xml",
+      "objectIds": [
+        1,
+        2,
+        3,
+        1094024800,
+        27213085
+      ],
+      "maxId": 1094024800,
+      "minBitSetMiB": 130.42
+    }
+  ],
+  "totalMinimumShapeIdBitSetMiB": 2217.3500000000004,
+  "path": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-verify-20261111-_e8m3dqp"
+}

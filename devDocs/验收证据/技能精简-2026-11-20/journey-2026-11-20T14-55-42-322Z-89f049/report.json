@@ -1,0 +1,449 @@
+{
+  "scope": "REAL_UI_REAL_MODEL_SAVED_FILE_USER_JOURNEY",
+  "startedAt": "2026-11-20T14:55:42.323Z",
+  "modelSelector": "user:2",
+  "persona": "准备项目周会的负责人",
+  "samples": [
+    {
+      "id": "ppt-text",
+      "format": "pptx",
+      "prompt": "把封面标题改为“青禾项目　验收汇报”，保留标题中项目与验收之间的全角空格。其他页面、内容和格式保持原样，保存并检查是否一致。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "snapshotVerified": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "roundUndo": true,
+        "undoSurvivesRefresh": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-20T14-55-42-322Z-89f049-ppt-text.pptx"
+      },
+      "sourceSha256": "c1fba0764702d16f8af644eeec8d67d949e415ee44620f46895714ed083dc6a0",
+      "pageErrors": [],
+      "sessionId": "cec8305a-30dd-4fa4-b843-0847977bf875",
+      "status": "completed",
+      "durationSeconds": 45.489,
+      "toolScreenshots": [],
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "titleWithExactSpace": true,
+          "onlyTitleChanged": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/ppt-text/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "titleWithExactSpace": true,
+          "onlyTitleChanged": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/ppt-text/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "titleWithExactSpace": true,
+          "onlyTitleChanged": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/ppt-text/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png",
+        "page-02.png",
+        "page-03.png",
+        "page-04.png",
+        "page-05.png",
+        "page-06.png",
+        "page-07.png",
+        "page-08.png"
+      ],
+      "restoredChecks": {
+        "passed": true,
+        "checks": {
+          "originalContentAndFormattingRestored": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/ppt-text/restored-checks.json"
+      }
+    },
+    {
+      "id": "ppt-restructure",
+      "format": "pptx",
+      "prompt": "我要用这个PPT开项目周会。请删掉原来的第3页“已取消的旧方案”和原来的第6页重复的“本周进展”。在封面后加一页目录，按正文顺序列出本周进展、费用概览、风险与应对、下周安排，附录不放进目录。保留其他页面的内容和排版。目录要清楚易读。",
+      "functionalPassed": false,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "snapshotVerified": false,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "roundUndo": true,
+        "undoSurvivesRefresh": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-20T14-55-42-322Z-89f049-ppt-restructure.pptx"
+      },
+      "sourceSha256": "11cd390053703977f116470c3ca993b2d861724bce2cba4164fa79381d41b2fe",
+      "pageErrors": [],
+      "sessionId": "b0437be4-f591-4185-8155-a00079ad1d8b",
+      "status": "completed",
+      "durationSeconds": 37.179,
+      "toolScreenshots": [
+        {
+          "step": 5,
+          "artifactId": "1179a19f-a6d2-4636-b91d-e096b7cb946d",
+          "file": "tool-step-5.png"
+        },
+        {
+          "step": 7,
+          "artifactId": "96787fe5-e295-414b-a17c-9e0ca419be62",
+          "file": "tool-step-7.png"
+        }
+      ],
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/ppt-restructure/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/ppt-restructure/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/ppt-restructure/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png",
+        "page-02.png",
+        "page-03.png",
+        "page-04.png",
+        "page-05.png",
+        "page-06.png",
+        "page-07.png"
+      ],
+      "restoredChecks": {
+        "passed": true,
+        "checks": {
+          "originalContentAndFormattingRestored": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/ppt-restructure/restored-checks.json"
+      }
+    },
+    {
+      "id": "xlsx-delete",
+      "format": "xlsx",
+      "prompt": "请整理这份费用表：把“明细”里状态为“已取消”的记录整行删除，让后面的记录上移。保留其他记录、金额公式和格式，合计和汇总页要继续正确计算，备注页保持原样。",
+      "functionalPassed": false,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "reviewFailureExplained": true,
+        "runCompleted": false,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "roundUndo": true,
+        "undoSurvivesRefresh": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-20T14-55-42-322Z-89f049-xlsx-delete.xlsx"
+      },
+      "sourceSha256": "65d578234eab116a21faaeb17da619407b242aa044d13b3df15845020bcb0f06",
+      "pageErrors": [],
+      "sessionId": "8914c018-aa92-49c7-954c-5e4d92c1793c",
+      "status": "partial",
+      "durationSeconds": 82.377,
+      "toolScreenshots": [],
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutPreserved": true,
+          "headerPreserved": true,
+          "remainingIdsContiguous": true,
+          "remainingRecordsAndStyles": true,
+          "rowHeightsPreserved": true,
+          "subtotalFormulas": true,
+          "totalRowMoved": true,
+          "noExtraOrHiddenRecords": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/xlsx-delete/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutPreserved": true,
+          "headerPreserved": true,
+          "remainingIdsContiguous": true,
+          "remainingRecordsAndStyles": true,
+          "rowHeightsPreserved": true,
+          "subtotalFormulas": true,
+          "totalRowMoved": true,
+          "noExtraOrHiddenRecords": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/xlsx-delete/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutPreserved": true,
+          "headerPreserved": true,
+          "remainingIdsContiguous": true,
+          "remainingRecordsAndStyles": true,
+          "rowHeightsPreserved": true,
+          "subtotalFormulas": true,
+          "totalRowMoved": true,
+          "noExtraOrHiddenRecords": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/xlsx-delete/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png"
+      ],
+      "restoredChecks": {
+        "passed": true,
+        "checks": {
+          "originalContentAndFormattingRestored": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/xlsx-delete/restored-checks.json"
+      }
+    },
+    {
+      "id": "xlsx-update",
+      "format": "xlsx",
+      "prompt": "请将明细表中“联调连接线”的数量改为12，将“测试存储卡”的单价改为88，并将所有已取消记录的状态改为已关闭。保留公式、格式和其他工作表，合计与汇总要继续正确计算。",
+      "functionalPassed": false,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "reviewFailureExplained": true,
+        "runCompleted": false,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-20T14-55-42-322Z-89f049-xlsx-update.xlsx"
+      },
+      "sourceSha256": "a27665a81ec371f7d040804848cc84dd0d598cc8e8e339cd9010d472f5ff4aa0",
+      "pageErrors": [],
+      "sessionId": "28d23601-76db-4830-80e9-4d9dde0683c0",
+      "status": "partial",
+      "durationSeconds": 100.595,
+      "toolScreenshots": [],
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutAndRowsPreserved": true,
+          "cellInventoryPreserved": true,
+          "requestedValuesAndTypes": true,
+          "otherValuesTypesAndStylesPreserved": true,
+          "originalFormulasPreserved": true,
+          "subtotalFormulas": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/xlsx-update/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutAndRowsPreserved": true,
+          "cellInventoryPreserved": true,
+          "requestedValuesAndTypes": true,
+          "otherValuesTypesAndStylesPreserved": true,
+          "originalFormulasPreserved": true,
+          "subtotalFormulas": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/xlsx-update/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutAndRowsPreserved": true,
+          "cellInventoryPreserved": true,
+          "requestedValuesAndTypes": true,
+          "otherValuesTypesAndStylesPreserved": true,
+          "originalFormulasPreserved": true,
+          "subtotalFormulas": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/xlsx-update/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png"
+      ]
+    },
+    {
+      "id": "docx-minutes",
+      "format": "docx",
+      "prompt": "请更新这份周会纪要。把会议结论改为“本周完成接口联调，下周进入验收。”，行动表里“验收回归”的负责人改为李乔，截止日期改为11月17日。其他内容和格式都保留。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-20T14-55-42-322Z-89f049-docx-minutes.docx"
+      },
+      "sourceSha256": "bbbc901a29488b47e95a74abf6a073a4ac9e652ec226ff4f5376cf44af2e56f2",
+      "pageErrors": [],
+      "sessionId": "51db3f5e-f24f-4eb2-a4e2-0e327ce2cb9f",
+      "status": "completed",
+      "durationSeconds": 12.833,
+      "toolScreenshots": [],
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "onlyRequestedContentChanged": true,
+          "documentStructureAndFormattingPreserved": true,
+          "tableWidthsPreserved": true,
+          "textFontsAndSizesPreserved": true,
+          "otherDocumentPartsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/docx-minutes/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "onlyRequestedContentChanged": true,
+          "documentStructureAndFormattingPreserved": true,
+          "tableWidthsPreserved": true,
+          "textFontsAndSizesPreserved": true,
+          "otherDocumentPartsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/docx-minutes/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "onlyRequestedContentChanged": true,
+          "documentStructureAndFormattingPreserved": true,
+          "tableWidthsPreserved": true,
+          "textFontsAndSizesPreserved": true,
+          "otherDocumentPartsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/docx-minutes/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png"
+      ]
+    }
+  ],
+  "functionalPassed": false,
+  "visualReview": "PENDING",
+  "passed": false,
+  "model": "deepseek-flash",
+  "checkoutCommit": "5821287e19a55cf9fff406d0618ee6351f76c323",
+  "deployedHashes": {
+    "plugin.js": "9b084678d6d23319add0deacf47c6dbb44899afc0463d0a93e55aa777a632256",
+    "presentation.js": "79f93e47ccf6eab9462cdc4200c6c286c7ce991415f9145106a900812582c648",
+    "spreadsheet.js": "7dd78110dad51fb530b9a704c72f7f3528dd582187bd7006ca96f79523ce7c3a",
+    "worker": "93877977013714123bf2f1dbd1f6810ae86b784a7ffa6bd32288536f7a540ed5"
+  },
+  "modelConfigurationUnchanged": true,
+  "finishedAt": "2026-11-20T15:02:07.211Z"
+}

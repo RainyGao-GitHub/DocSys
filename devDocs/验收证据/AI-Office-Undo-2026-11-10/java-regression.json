@@ -1,0 +1,613 @@
+{
+  "scope": "offline-agent-java",
+  "totals": {
+    "PASS": 98,
+    "FAIL": 0,
+    "TIMEOUT": 0,
+    "SKIP_assertions": 10
+  },
+  "classes": [
+    {
+      "class": "com.DocSystem.agent.attachment.TestAgentAttachmentSupport",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.audit.TestAuditLogSanitizer",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.browser.TestBrowserLifecycle",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.browser.TestBrowserReadiness",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.client.TestServerErrorSummary",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.config.TestAgentConfig",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.config.TestAgentInitialization",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.config.TestAgentTransactionalInjection",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.config.TestFreshDocSysDatabase",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestAgentContextOwnership",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestAgentMetricsController",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestAgentMvcRegistration",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestAgentReadiness",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestApiAuthInterceptor",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestEvolutionControllerUserBoundary",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestModelVisionSettings",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestProductController",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestRunFinalizationController",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestSessionAuthorization",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestStaleConfirmationStartup",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.controller.TestUserMemoryController",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.focus.TestAgentFocusSupport",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.focus.TestFocusContextFrontendLint",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.learning.controller.TestLearningControllerUserBoundary",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.llm.TestAttachmentVision",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.llm.TestLLMAuditLogging",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.llm.TestLLMCancellation",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.llm.TestLLMMetrics",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.llm.TestNativeToolCallStream",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.llm.TestResolvedLlmConfig",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.llm.TestResolvedVisionModels",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.llm.TestStreamChatChunks",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.llm.TestUserLlmModelPersistence",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.llm.TestVisionRequests",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.monitoring.TestRateLimitService",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.office.TestOfficeCoEditLifecycle",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.orchestrator.TestLegacyFallbackGuard",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.orchestrator.TestMainAgentCompletion",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.orchestrator.TestRunCancellationLoop",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.orchestrator.TestStepAudit",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.orchestrator.TestToolAuditLogging",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.orchestrator.TestToolUseLoop",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.orchestrator.TestToolUseLoopNative",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.orchestrator.TestToolUseLoopStreaming",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.orchestrator.TestTruncationContract",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.permission.TestPermissionPolicy",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.permission.TestPermissionRules",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.run.TestAgentRunService",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.run.TestRunCancellation",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.run.TestRunPersistenceSqlite",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.run.TestTaskCompletionReview",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.session.TestContinuationStore",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.skill.TestPrivateWorkflow",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.skill.TestPrivateWorkflowPersistence",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.skill.TestSkillCatalog",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.skill.TestSkillCatalogPersistence",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.skill.TestSkillInstallService",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.skill.executor.TestBrowserSkillBoundary",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.skill.executor.TestExternalSkillExecutor",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.skill.executor.TestSkillExecEncoding",
+      "status": "PASS",
+      "skips": [
+        "[SKIP] GBK fallback charset assertion requires Windows with default GBK; actual=Mac OS X/UTF-8",
+        "[SKIP] GBK decoded-text assertion requires Windows with default GBK",
+        "[SKIP] GBK process-output assertion requires Windows with default GBK"
+      ],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestAgentProductLink",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestAgentSearchIndex",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestAgentSearchWriteTools",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestAttachmentTool",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestDocHistoryLocator",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestDocShareFormat",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestHistoryDocContent",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestHistoryReadTool",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestListDocsFormat",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestListReposFormat",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestLockRetry",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestLoginUserResponseContract",
+      "status": "PASS",
+      "skips": [
+        "[SKIP] Download contract OfficeController.java:downloadHistory requires private websocket source",
+        "[SKIP] Download contract OfficeController.java:downloadHistoryDiff requires private websocket source",
+        "[SKIP] Download contract OfficeController.java:downloadfile requires private websocket source"
+      ],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestOfficeDocWriter",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestOfficeStructure",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestOfficeStructureTool",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestOfficeTextExtract",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestOfficeToolFactory",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestOfficeWriteVerificationController",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestPermissionErrorCoding",
+      "status": "PASS",
+      "skips": [
+        "[SKIP] Private websocket source unavailable: src/com/DocSystem/websocket/BussinessController.java"
+      ],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestPermissionLiveContext",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestProductRelocation",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestReposToolsFormat",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestReturnAjaxErrorCode",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestSearchCrossRepo",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestTextToolCatalog",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestToolCallParser",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestToolFailureContract",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestToolOnboarding",
+      "status": "PASS",
+      "skips": [
+        "[SKIP] Static route /Bussiness/addDocShare.do requires private websocket/BussinessController.java",
+        "[SKIP] Static route /Bussiness/deleteDocShare.do requires private websocket/BussinessController.java",
+        "[SKIP] Static route /Bussiness/getAIOfficeTicket.do requires private websocket/BussinessController.java"
+      ],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestToolOutputContract",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestToolRegistry",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestToolSchemaBuilder",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestToolWriteVerifier",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestUserMemoryTools",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestWebSearchTool",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestWorkflowToolFactory",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestWriteConfirmGateCoverage",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestWriteReceiptFormat",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestWriteTools",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    }
+  ]
+}

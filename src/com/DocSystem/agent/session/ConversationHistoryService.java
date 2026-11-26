@@ -74,7 +74,22 @@ public class ConversationHistoryService {
             return;
         }
         try {
+            com.DocSystem.agent.run.AgentRunService.Run run = com.DocSystem.agent.run.AgentRunService.current();
+            if (run != null && sessionId.equals(run.sessionId)) {
+                com.alibaba.fastjson.JSONObject process = processStepsJson == null || processStepsJson.isEmpty()
+                        ? new com.alibaba.fastjson.JSONObject() : com.alibaba.fastjson.JSON.parseObject(processStepsJson);
+                process.put("runId", run.id);
+                if (!process.containsKey("v")) process.put("v", 1);
+                if (!process.containsKey("steps")) process.put("steps", new com.alibaba.fastjson.JSONArray());
+                processStepsJson = process.toJSONString();
+            }
             appendMessage(sessionId, "user", userMessage);
+            if (run != null && sessionId.equals(run.sessionId)) {
+                for (Object value : com.DocSystem.agent.run.AgentRunService.appliedSteering()) {
+                    com.alibaba.fastjson.JSONObject input = (com.alibaba.fastjson.JSONObject) value;
+                    appendMessage(sessionId, "user", input.getString("text"));
+                }
+            }
             if (reasoning != null && !reasoning.isEmpty()) {
                 appendMessage(sessionId, "reasoning", reasoning);
             }
@@ -89,8 +104,8 @@ public class ConversationHistoryService {
                     com.DocSystem.agent.focus.AgentFocusSupport.stripInjectedBlock(userMessage));
             sessionService.touch(sessionId);
         } catch (Exception e) {
-            log.warn("saveExchange failed (ignored, does not affect response): sessionId={}, err={}",
-                    sessionId, e.getMessage());
+            log.warn("saveExchange failed: {}", com.DocSystem.agent.audit.AuditLogSanitizer.failure(e));
+            throw new IllegalStateException("会话历史未完整保存", e);
         }
     }
 

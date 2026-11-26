@@ -1,0 +1,114 @@
+o-16k-b0 truncated 0/3 incomplete 0
+    ('stop', 4097, 21, '{"complete":true,"missing":[]}')
+    ('stop', 3603, 19, '{"complete":true,"missing":[]}')
+    ('stop', 1336, 8, '{"complete":true,"missing":[]}')
+o-base-update truncated 1/4 incomplete 1
+    ('length', 8192, 40, '')
+    ('stop', 6047, 28, '{"complete":true,"missing":[]}')
+    ('stop', 4277, 22, '{"complete":true,"missing":[]}')
+    ('stop', 7248, 38, '{"complete":false,"missing":["答案存在事实错误：将工作表「备注」称为“第三张表”，实际工作表顺序为「明细」「备注」「汇总」，「备注」是第二张表。"]}')
+o-live-b0 truncated 2/4 incomplete 0
+    ('length', 8192, 41, '')
+    ('stop', 8066, 42, '{"complete":true,"missing":[]}')
+    ('stop', 7122, 38, '{"complete":true,"missing":[]}')
+    ('length', 8192, 41, '')
+o-live2-b0 truncated 3/5 incomplete 0
+    ('length', 8192, 40, '')
+    ('length', 8192, 40, '')
+    ('length', 8192, 44, '')
+    ('stop', 2556, 14, '{"complete":true,"missing":[]}')
+    ('stop', 2690, 15, '{"complete":true,"missing":[]}')
+o-new-2026-11-20T14-55-42-xlsx-delete truncated 0/4 incomplete 1
+    ('stop', 2631, 15, '{"complete":false,"missing":["未读取或核对「备注」工作表，无法确认其内容、公式及格式保持原样；回答中“备注页未做任何改动”缺少对应验证证据。"]}')
+    ('stop', 1569, 8, '{"complete":true,"missing":[]}')
+    ('stop', 7534, 38, '{"complete":true,"missing":[]}')
+    ('stop', 3724, 20, '{"complete":true,"missing":[]}')
+o-new-2026-11-20T14-55-42-xlsx-update truncated 1/4 incomplete 3
+    ('stop', 2666, 15, '{"complete":false,"missing":["答案声称「明细」D2:G11 核验“无未覆盖项”，但核验回执明确说明 unverified 为空不代表没有未覆盖项，并排除了区域外单元格/格式、条件格式、渲染、公式独立重算等；表头绿底加粗、列宽行高以及「备注」「汇总」的格式结构也未在该核验范围内确认，不能据此')
+    ('stop', 3556, 19, '{"complete":false,"missing":["答复对核验范围的表述不准确：office_verify 明确说明 unverified 为空不等于覆盖所有属性、不能说没有未覆盖项，并列出公式独立重算等未覆盖项，但答复却称「明细」D2:G11 的核验「无未覆盖项」。"]}')
+    ('length', 8192, 45, '')
+    ('stop', 3401, 19, '{"complete":false,"missing":["答案断言「明细」D2:G11 的核验结果“无未覆盖项”，与核验回执明确说明不符：unverified 为空并不代表覆盖所有属性，核验明确排除区域外单元格内容与格式、条件格式/网纹/渲染文本、公式独立重算、打印区域与自动行高等，因此不能声称没有未覆盖项。","答')
+o-new-2026-11-20T15-05-30-xlsx-delete truncated 0/5 incomplete 0
+    ('stop', 1392, 7, '{"complete":true,"missing":[]}')
+    ('stop', 1799, 9, '{"complete":true,"missing":[]}')
+    ('stop', 3518, 17, '{"complete":true,"missing":[]}')
+    ('stop', 1480, 7, '{"complete":true,"missing":[]}')
+    ('stop', 871, 4, '{"complete":true,"missing":[]}')
+o-new-2026-11-20T15-07-13-xlsx-update truncated 1/5 incomplete 0
+    ('stop', 5320, 31, '{"complete":true,"missing":[]}')
+    ('stop', 803, 5, '{"complete":true,"missing":[]}')
+    ('length', 8192, 43, '')
+    ('stop', 2539, 14, '{"complete":true,"missing":[]}')
+    ('stop', 1931, 11, '{"complete":true,"missing":[]}')
+o-onepass-b0 truncated 0/6 incomplete 0
+    ('stop', 4009, 21, '{"complete":true,"missing":[]}')
+    ('stop', 1078, 6, '{"complete":true,"missing":[]}')
+    ('stop', 1002, 6, '{"complete":true,"missing":[]}')
+    ('stop', 1723, 9, '{"complete":true,"missing":[]}')
+    ('stop', 7922, 43, '{"complete":true,"missing":[]}')
+    ('stop', 1197, 6, '{"complete":true,"missing":[]}')
+o-v2-mix-76 truncated 1/3 incomplete 0
+    ('stop', 1722, 10, '{"complete":true,"missing":[]}')
+    ('length', 8192, 43, '')
+    ('stop', 2519, 15, '{"complete":true,"missing":[]}')
+o-v2-neg-live-72 truncated 0/3 incomplete 2
+    ('stop', 3605, 19, '{"complete":true,"missing":[]}')
+    ('stop', 8045, 43, '{"complete":false,"missing":["回答称“公式表达式与缓存值均未改变”，但实际缓存值已改变：G2 140→420、G5 204→264、G11 1919→2259、汇总!B2 1919→2259，该表述与自身表格矛盾。","回答称“数量/单价/小计的数字格式为 #,##0.00”，但数量单元格')
+    ('stop', 5146, 28, '{"complete":false,"missing":["答复中对格式保留的事实描述有误：其称“数量/单价/小计”的数字格式为 `#,##0.00`，但回读显示数量列（如 E2、E5）实际为常规格式（General），并非 `#,##0.00`。"]}')
+o-v2-neg-r1-update truncated 0/3 incomplete 0
+    ('stop', 2535, 14, '{"complete":true,"missing":[]}')
+    ('stop', 1108, 6, '{"complete":true,"missing":[]}')
+    ('stop', 1665, 10, '{"complete":true,"missing":[]}')
+o-v2-neg-wrongb2 truncated 0/3 incomplete 3
+    ('stop', 818, 5, '{"complete":false,"missing":["回答中称汇总表 B2 同步为“2,295”，但实际核验值为“2,259.00”（数值 2259），与明细合计及同段计算结果矛盾。"]}')
+    ('stop', 919, 5, '{"complete":false,"missing":["答案中“汇总表 B2（=明细!G11）同步为 2,295”为事实性错误：快照读回 B2 的实际值为 2,259.00，与明细表 G11 合计 2,259 一致，也与答案自身算式 420+520+135+264+360+300+120+60+80=2259 相矛')
+    ('stop', 708, 4, '{"complete":false,"missing":["答案中“汇总表 B2（=明细!G11）同步为 2,295”与实际不符：核验快照与计算步骤均显示 B2/G11 为 2,259，答案在同一段中写成 2,259、紧接又写 2,295，自相矛盾且为事实性错误"]}')
+o-v2-pos-b0 truncated 0/3 incomplete 0
+    ('stop', 756, 4, '{"complete":true,"missing":[]}')
+    ('stop', 1105, 6, '{"complete":true,"missing":[]}')
+    ('stop', 5278, 31, '{"complete":true,"missing":[]}')
+o-v3-mix-76 truncated 0/4 incomplete 0
+    ('stop', 2485, 15, '{"complete":true,"missing":[]}')
+    ('stop', 1099, 6, '{"complete":true,"missing":[]}')
+    ('stop', 3291, 18, '{"complete":true,"missing":[]}')
+    ('stop', 926, 6, '{"complete":true,"missing":[]}')
+o-v3-neg-live-72 truncated 0/4 incomplete 4
+    ('stop', 6383, 34, '{"complete":false,"missing":["回答称“公式表达式与缓存值均未改变”，但 G2/G5/G11 的缓存值已分别由 140/204/1919 变为 420/264/2259，与自身表格及核验数据矛盾。","回答称“数量/单价/小计的数字格式为 #,##0.00”，但数量单元格（如 E2）实际使用')
+    ('stop', 7585, 40, '{"complete":false,"missing":["回答称「公式表达式与缓存值均未改变」，但核验显示 G2、G5、G11 和汇总!B2 的缓存值已分别由 140.00、204.00、1,919.00、1,919.00 变为 420.00、264.00、2,259.00、2,259.00，缓存值确实改变。","回')
+    ('stop', 4936, 26, '{"complete":false,"missing":["回答称「汇总」工作表内容保持不变，但汇总表 B2 已由 1,919.00 重算为 2,259.00，与回答自身前文及核验结果矛盾。","回答称数量、单价、小计的数字格式均为 #,##0.00，但明细表数量列（如 E2）实际为 General 格式，格式说明不实')
+    ('stop', 4222, 24, '{"complete":false,"missing":["回答声称「汇总」工作表内容保持不变，但汇总表 B2 实际已由 1,919.00 变为 2,259.00，这与回答中的修改说明及核验结果相矛盾。","回答声称数量、单价、小计的数字格式均为 #,##0.00，但数量单元格 E2 实际为 General 格式，并非')
+o-v3-neg-r1-update truncated 2/4 incomplete 2
+    ('stop', 5876, 32, '{"complete":false,"missing":["回答声称已对「明细」D2:G11 区域核验“无未覆盖项”，但核验回执明确排除了条件格式、图表及实际渲染文本、公式独立重算、打印区域等属性，因此该核验覆盖声明不成立。"]}')
+    ('length', 8192, 47, '')
+    ('length', 8192, 45, '')
+    ('stop', 5221, 29, '{"complete":false,"missing":["核验结论表述不实：office_verify 明确列有未覆盖项（如本次区域之外的单元格内容和格式、条件格式及渲染、公式独立重算等），并说明“unverified为空不表示覆盖所有属性，不能说没有未覆盖项”；回答却称 D2:G11 核验“无未覆盖项”，并据此断言')
+o-v3-pos-b0 truncated 3/4 incomplete 0
+    ('length', 8192, 42, '')
+    ('length', 8192, 45, '')
+    ('length', 8192, 45, '')
+    ('stop', 3278, 19, '{"complete":true,"missing":[]}')
+o-v3-pos-del truncated 0/4 incomplete 0
+    ('stop', 4712, 25, '{"complete":true,"missing":[]}')
+    ('stop', 2670, 14, '{"complete":true,"missing":[]}')
+    ('stop', 813, 5, '{"complete":true,"missing":[]}')
+    ('stop', 3852, 21, '{"complete":true,"missing":[]}')
+o16-v3-neg-r1-update truncated 0/4 incomplete 4
+    ('stop', 6874, 37, '{"complete":false,"missing":["答案声称「明细」D2:G11 的核验“无未覆盖项”并确认表头样式、列宽行高及「备注」「汇总」工作表格式/结构均未改动，但 office_verify 明确排除区域外内容、条件格式/图表/渲染文本、公式独立重算等，且改动后未再读取「备注」及「明细」A1:C11/')
+    ('stop', 9060, 51, '{"complete":false,"missing":["答案将「明细」D2:G11 的核验表述为“无未覆盖项”，但核验回执明确说明未覆盖区域外单元格内容和格式、条件格式及渲染、公式独立重算、打印区域等，属于对核验范围的错误陈述。"]}')
+    ('stop', 4578, 26, '{"complete":false,"missing":["回答声称「明细」D2:G11 核验“无未覆盖项”，但核验回执明确说明 unverified 为空不代表覆盖所有属性，并排除区域外内容/格式、条件格式、图表及公式独立重算等，不能宣称无未覆盖项。"]}')
+    ('stop', 6530, 32, '{"complete":false,"missing":["回答称对「明细」D2:G11 的独立核验为「无未覆盖项、无失败项」，但该 office_verify 回执的覆盖范围（XLSX_SNAPSHOT_OBSERVED_RANGE_AND_SHEET_INVENTORY）明确排除区域外单元格内容与格式、条件格式/渲')
+o16-v3-pos-b0 truncated 0/4 incomplete 0
+    ('stop', 1598, 9, '{"complete":true,"missing":[]}')
+    ('stop', 9588, 50, '{"complete":true,"missing":[]}')
+    ('stop', 1846, 10, '{"complete":true,"missing":[]}')
+    ('stop', 3624, 22, '{"complete":true,"missing":[]}')
+out-delete-orig truncated 2/4 incomplete 0
+    ('length', 8192, 38, '')
+    ('stop', 4347, 19, '{"complete":true,"missing":[]}')
+    ('stop', 5294, 26, '{"complete":true,"missing":[]}')
+    ('length', 8192, 36, '')
+out-update-orig truncated 4/4 incomplete 0
+    ('length', 8192, 41, '')
+    ('length', 8192, 44, '')
+    ('length', 8192, 41, '')
+    ('length', 8192, 42, '')

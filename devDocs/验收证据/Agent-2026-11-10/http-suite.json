@@ -1,0 +1,623 @@
+{
+  "status": "passed",
+  "namespace": "http-845215d9f18074e6",
+  "base_url": "http://127.0.0.1:8102/DocSystem",
+  "model_kind": "SCRIPTED_FAKE_OPENAI",
+  "checks": [
+    {
+      "name": "admin login",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "user login",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "ordinary metrics forbidden",
+      "passed": true,
+      "http": 403
+    },
+    {
+      "name": "administrator metrics available",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "instance has no active runs",
+      "passed": true
+    },
+    {
+      "name": "user foreign messages denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "user foreign delete denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "user foreign run denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "user foreign cancel denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "user foreign pending denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "user foreign permission denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "user foreign mode denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "admin session remains intact",
+      "passed": true
+    },
+    {
+      "name": "user session list excludes foreign session",
+      "passed": true
+    },
+    {
+      "name": "admin foreign messages denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "admin foreign delete denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "admin foreign run denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "admin foreign cancel denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "admin foreign pending denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "admin foreign permission denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "admin foreign mode denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "user session remains intact",
+      "passed": true
+    },
+    {
+      "name": "admin session list excludes foreign session",
+      "passed": true
+    },
+    {
+      "name": "unique repository created",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "repository filesystem exists",
+      "passed": true
+    },
+    {
+      "name": "write confirmation includes intended preview",
+      "passed": true
+    },
+    {
+      "name": "pending confirmation survives HTTP refresh",
+      "passed": true
+    },
+    {
+      "name": "pending API retains locator and redacted body hash",
+      "passed": true
+    },
+    {
+      "name": "foreign confirmation denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "foreign approval leaves confirmation pending",
+      "passed": true
+    },
+    {
+      "name": "document absent over HTTP and on disk",
+      "passed": true
+    },
+    {
+      "name": "approved-write SSE and persisted outcome agree",
+      "passed": true
+    },
+    {
+      "name": "approved write verified by server",
+      "passed": true
+    },
+    {
+      "name": "document readback and disk match exactly",
+      "passed": true,
+      "content_sha256": "71dc93f53c2deeaf6f96c09904e17a4d80b7dca40aec643e4cbbf0b9feb4fb8d"
+    },
+    {
+      "name": "new workflow is a private draft",
+      "passed": true
+    },
+    {
+      "name": "unapproved draft cannot be enabled",
+      "passed": true
+    },
+    {
+      "name": "private workflow hidden from other user",
+      "passed": true
+    },
+    {
+      "name": "foreign workflow reads and changes denied",
+      "passed": true
+    },
+    {
+      "name": "workflow approval requires separate enable",
+      "passed": true
+    },
+    {
+      "name": "workflow enabled",
+      "passed": true
+    },
+    {
+      "name": "workflow preview binds only current inputs",
+      "passed": true
+    },
+    {
+      "name": "write confirmation includes intended preview",
+      "passed": true
+    },
+    {
+      "name": "pending confirmation survives HTTP refresh",
+      "passed": true
+    },
+    {
+      "name": "pending API retains locator and redacted body hash",
+      "passed": true
+    },
+    {
+      "name": "foreign confirmation denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "foreign approval leaves confirmation pending",
+      "passed": true
+    },
+    {
+      "name": "document absent over HTTP and on disk",
+      "passed": true
+    },
+    {
+      "name": "workflow-reuse SSE and persisted outcome agree",
+      "passed": true
+    },
+    {
+      "name": "workflow reuse records verified child steps",
+      "passed": true
+    },
+    {
+      "name": "document readback and disk match exactly",
+      "passed": true,
+      "content_sha256": "559923a80e3eac0b4246a177b7207b4f3b833f00452387a91e095535cc10f9e0"
+    },
+    {
+      "name": "document readback and disk match exactly",
+      "passed": true,
+      "content_sha256": "71dc93f53c2deeaf6f96c09904e17a4d80b7dca40aec643e4cbbf0b9feb4fb8d"
+    },
+    {
+      "name": "new workflow has one successful reuse",
+      "passed": true
+    },
+    {
+      "name": "write confirmation includes intended preview",
+      "passed": true
+    },
+    {
+      "name": "pending confirmation survives HTTP refresh",
+      "passed": true
+    },
+    {
+      "name": "pending API retains locator and redacted body hash",
+      "passed": true
+    },
+    {
+      "name": "foreign confirmation denied",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "foreign approval leaves confirmation pending",
+      "passed": true
+    },
+    {
+      "name": "document absent over HTTP and on disk",
+      "passed": true
+    },
+    {
+      "name": "rejected-write SSE and persisted outcome agree",
+      "passed": true
+    },
+    {
+      "name": "rejected write has no success or draft",
+      "passed": true
+    },
+    {
+      "name": "document absent over HTTP and on disk",
+      "passed": true
+    },
+    {
+      "name": "request entered the blocking fake model",
+      "passed": true
+    },
+    {
+      "name": "blocked model has not executed tools",
+      "passed": true
+    },
+    {
+      "name": "cancellation completed before fake-model release",
+      "passed": true,
+      "elapsed_seconds": 0.011
+    },
+    {
+      "name": "blocked-cancel SSE and persisted outcome agree",
+      "passed": true
+    },
+    {
+      "name": "model release does not revive cancelled run",
+      "passed": true
+    },
+    {
+      "name": "admin own memory initial",
+      "passed": true
+    },
+    {
+      "name": "admin own memory updated",
+      "passed": true
+    },
+    {
+      "name": "user own memory initial",
+      "passed": true
+    },
+    {
+      "name": "user own memory updated",
+      "passed": true
+    },
+    {
+      "name": "admin memory get is isolated",
+      "passed": true
+    },
+    {
+      "name": "admin memory list is isolated",
+      "passed": true
+    },
+    {
+      "name": "user memory get is isolated",
+      "passed": true
+    },
+    {
+      "name": "user memory list is isolated",
+      "passed": true
+    },
+    {
+      "name": "ordinary memory deleted",
+      "passed": true
+    },
+    {
+      "name": "ordinary deletion preserves administrator memory",
+      "passed": true
+    },
+    {
+      "name": "skill installed privately and enabled",
+      "passed": true
+    },
+    {
+      "name": "installed skill visible to owner",
+      "passed": true
+    },
+    {
+      "name": "private skill hidden from other user",
+      "passed": true
+    },
+    {
+      "name": "foreign skill toggle denied",
+      "passed": true
+    },
+    {
+      "name": "foreign skill metadata denied",
+      "passed": true
+    },
+    {
+      "name": "foreign skill mutation leaves owner state intact",
+      "passed": true
+    },
+    {
+      "name": "private skill enable state persists",
+      "passed": true,
+      "enabled": false
+    },
+    {
+      "name": "private skill enable state persists",
+      "passed": true,
+      "enabled": true
+    },
+    {
+      "name": "private skill enable state persists",
+      "passed": true,
+      "enabled": false
+    },
+    {
+      "name": "skill-failed SSE and persisted outcome agree",
+      "passed": true
+    },
+    {
+      "name": "skill execution respects enable state",
+      "passed": true,
+      "enabled": false
+    },
+    {
+      "name": "skill-completed SSE and persisted outcome agree",
+      "passed": true
+    },
+    {
+      "name": "skill execution respects enable state",
+      "passed": true,
+      "enabled": true
+    },
+    {
+      "name": "prompt skill explicitly reports guidance only",
+      "passed": true
+    },
+    {
+      "name": "ordinary metrics forbidden",
+      "passed": true,
+      "http": 403
+    },
+    {
+      "name": "administrator metrics available",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "name": "instance has no active runs",
+      "passed": true
+    },
+    {
+      "name": "written body markers absent from real runtime log",
+      "passed": true,
+      "markers": 2,
+      "matches": 0,
+      "source": "isolated Tomcat console"
+    }
+  ],
+  "runs": [
+    {
+      "scenario": "approved-write",
+      "status": "completed",
+      "session_hash": "83c620a5bfa654126af16589fff58708ddd95c148bfa33da515b603d013d2286",
+      "events": [
+        "start",
+        "tool_call",
+        "confirm",
+        "tool_result",
+        "tool_call",
+        "tool_result",
+        "text",
+        "notice",
+        "done"
+      ],
+      "steps": [
+        {
+          "name": "write_file",
+          "status": "success",
+          "verification": "VERIFIED"
+        },
+        {
+          "name": "get_doc",
+          "status": "success",
+          "verification": null
+        }
+      ]
+    },
+    {
+      "scenario": "workflow-reuse",
+      "status": "completed",
+      "session_hash": "c48fb410b33b0cf52f3f322dbe87adda14c630ee717d85d66541e7f9e3504f66",
+      "events": [
+        "start",
+        "tool_call",
+        "tool_call",
+        "confirm",
+        "tool_result",
+        "tool_call",
+        "tool_result",
+        "tool_result",
+        "text",
+        "notice",
+        "done"
+      ],
+      "steps": [
+        {
+          "name": "write_file",
+          "status": "success",
+          "verification": "VERIFIED"
+        },
+        {
+          "name": "get_doc",
+          "status": "success",
+          "verification": null
+        }
+      ]
+    },
+    {
+      "scenario": "rejected-write",
+      "status": "rejected",
+      "session_hash": "878d043c00a14608a1a692a547c34a1051bd09d6c5b5476560c850a45b89e7bf",
+      "events": [
+        "start",
+        "tool_call",
+        "confirm",
+        "tool_result",
+        "text",
+        "notice",
+        "done"
+      ],
+      "steps": [
+        {
+          "name": "write_file",
+          "status": "failed",
+          "verification": null
+        }
+      ]
+    },
+    {
+      "scenario": "blocked-cancel",
+      "status": "cancelled",
+      "session_hash": "13da74b0a9851746016b81b315d240c7be31ff59f59d52f955b3ec9f7737b6e9",
+      "events": [
+        "start",
+        "cancelled"
+      ],
+      "steps": []
+    },
+    {
+      "scenario": "skill-failed",
+      "status": "failed",
+      "session_hash": "c21283b42b93ea0acf04f29a9c53613adff59015565311435ec72ec0785fd9c9",
+      "events": [
+        "start",
+        "tool_call",
+        "confirm",
+        "tool_result",
+        "text",
+        "notice",
+        "done"
+      ],
+      "steps": [
+        {
+          "name": "run_skill",
+          "status": "failed",
+          "verification": null
+        }
+      ]
+    },
+    {
+      "scenario": "skill-completed",
+      "status": "completed",
+      "session_hash": "2f323d1b2b77ee731ddf053d639c59323550d9702da4f3faa8f75e9c132359f2",
+      "events": [
+        "start",
+        "tool_call",
+        "confirm",
+        "tool_result",
+        "text",
+        "notice",
+        "done"
+      ],
+      "steps": [
+        {
+          "name": "run_skill",
+          "status": "success",
+          "verification": null
+        }
+      ]
+    }
+  ],
+  "resources": {
+    "session_hashes": {
+      "admin-ownership": "fc82fb1da577a3587fae0dd9b5b36c0087ca0a2ef320b07d6f9354a9cf75176d",
+      "user-ownership": "34d25a68cd092561987043bc31ba31f3aa1365c3ce8ee54d7f1fea09757e5f25",
+      "approved-write": "83c620a5bfa654126af16589fff58708ddd95c148bfa33da515b603d013d2286",
+      "workflow-reuse": "c48fb410b33b0cf52f3f322dbe87adda14c630ee717d85d66541e7f9e3504f66",
+      "rejected-write": "878d043c00a14608a1a692a547c34a1051bd09d6c5b5476560c850a45b89e7bf",
+      "blocked-cancel": "13da74b0a9851746016b81b315d240c7be31ff59f59d52f955b3ec9f7737b6e9",
+      "skill-failed": "c21283b42b93ea0acf04f29a9c53613adff59015565311435ec72ec0785fd9c9",
+      "skill-completed": "2f323d1b2b77ee731ddf053d639c59323550d9702da4f3faa8f75e9c132359f2"
+    },
+    "repository_id": 2,
+    "repository_path": "runtime/data/http-845215d9f18074e6",
+    "workflow_id": "dc28167e-8520-4c58-b1b7-54469e1b37d6",
+    "documents": [
+      "http-845215d9f18074e6-approved.txt",
+      "http-845215d9f18074e6-reused.txt"
+    ],
+    "skill_id": "skill-ba11a368-56df-4879-aa89-d52733ec7e52"
+  },
+  "cleanup": [
+    {
+      "name": "owned run terminal",
+      "passed": true
+    },
+    {
+      "name": "owned run terminal",
+      "passed": true
+    },
+    {
+      "name": "owned run terminal",
+      "passed": true
+    },
+    {
+      "name": "owned run terminal",
+      "passed": true
+    },
+    {
+      "name": "owned run terminal",
+      "passed": true
+    },
+    {
+      "name": "owned run terminal",
+      "passed": true
+    },
+    {
+      "name": "fake model released",
+      "passed": true
+    },
+    {
+      "name": "original model controls restored",
+      "passed": true
+    },
+    {
+      "name": "owned workflow disabled",
+      "passed": true
+    },
+    {
+      "name": "owned skill disabled",
+      "passed": true
+    },
+    {
+      "name": "admin memory removed",
+      "passed": true
+    },
+    {
+      "name": "owned fake model removed",
+      "passed": true
+    }
+  ]
+}

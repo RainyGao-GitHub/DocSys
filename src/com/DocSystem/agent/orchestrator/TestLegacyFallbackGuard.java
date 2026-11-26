@@ -246,9 +246,10 @@ public class TestLegacyFallbackGuard {
         check("标记日志走应用日志渠道 com.DocSystem.common.Log（不是 slf4j）",
                 ma.contains("com.DocSystem.common.Log.warn(LEGACY_FALLBACK_TAG"));
         int acTag = count(ac, "MainAgent.logLegacyFallback(");
-        check("AgentController SSE 两处回退站点统一打标记", acTag == 2, "count=" + acTag);
-        check("AgentController 标记站点事件名齐全（null / 异常）",
-                ac.contains("sse-tool-loop-returned-null") && ac.contains("sse-tool-loop-failed"));
+        check("AgentController has one fallback site after execution outcome handling", acTag == 1, "count=" + acTag);
+        check("AgentController blocks fallback once tools have started",
+                ac.contains("sse-tool-loop-returned-null") && ac.contains("agentRunService.hasToolSteps(run)")
+                        && ac.indexOf("agentRunService.hasToolSteps(run)") < ac.indexOf("sse-tool-loop-returned-null"));
         check("AgentController runCommand 标注 LEGACY-FALLBACK 入口", ac.contains("LEGACY-FALLBACK"));
         check("AgentController /agent/execute 端点仍在（旧入口未误删）",
                 ac.contains("@PostMapping(\"/execute\")"));

@@ -19,7 +19,7 @@
     </select>
 
     <select id="selectByUsername" resultMap="SessionEntityResultMap">
-        SELECT * FROM agent_sessions WHERE username = #{username}
+        SELECT * FROM agent_sessions WHERE username = #{username} ORDER BY last_active DESC, id DESC
     </select>
 
     <insert id="insert" parameterType="com.DocSystem.agent.session.SessionEntity" useGeneratedKeys="true" keyProperty="id">

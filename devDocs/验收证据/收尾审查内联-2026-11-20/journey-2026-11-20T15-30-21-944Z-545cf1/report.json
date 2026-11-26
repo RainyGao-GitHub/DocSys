@@ -1,0 +1,119 @@
+{
+  "scope": "REAL_UI_REAL_MODEL_SAVED_FILE_USER_JOURNEY",
+  "startedAt": "2026-11-20T15:30:21.945Z",
+  "modelSelector": "user:2",
+  "persona": "准备项目周会的负责人",
+  "samples": [
+    {
+      "id": "xlsx-delete",
+      "format": "xlsx",
+      "prompt": "请整理这份费用表：把“明细”里状态为“已取消”的记录整行删除，让后面的记录上移。保留其他记录、金额公式和格式，合计和汇总页要继续正确计算，备注页保持原样。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "roundUndo": true,
+        "undoSurvivesRefresh": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-20T15-30-21-944Z-545cf1-xlsx-delete.xlsx"
+      },
+      "sourceSha256": "36106480a31dfc9d6d996ae3bcc12a557dfb78d5eff10fe5e2488e8b3e80651c",
+      "pageErrors": [],
+      "sessionId": "346cd1fd-d6ca-4764-9cb9-5241019c8a6f",
+      "status": "completed",
+      "durationSeconds": 59.786,
+      "toolScreenshots": [],
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutPreserved": true,
+          "headerPreserved": true,
+          "remainingIdsContiguous": true,
+          "remainingRecordsAndStyles": true,
+          "rowHeightsPreserved": true,
+          "subtotalFormulas": true,
+          "totalRowMoved": true,
+          "noExtraOrHiddenRecords": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-inline-20261120/journey-2026-11-20T15-30-21-944Z-545cf1/xlsx-delete/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutPreserved": true,
+          "headerPreserved": true,
+          "remainingIdsContiguous": true,
+          "remainingRecordsAndStyles": true,
+          "rowHeightsPreserved": true,
+          "subtotalFormulas": true,
+          "totalRowMoved": true,
+          "noExtraOrHiddenRecords": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-inline-20261120/journey-2026-11-20T15-30-21-944Z-545cf1/xlsx-delete/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutPreserved": true,
+          "headerPreserved": true,
+          "remainingIdsContiguous": true,
+          "remainingRecordsAndStyles": true,
+          "rowHeightsPreserved": true,
+          "subtotalFormulas": true,
+          "totalRowMoved": true,
+          "noExtraOrHiddenRecords": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-inline-20261120/journey-2026-11-20T15-30-21-944Z-545cf1/xlsx-delete/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png"
+      ],
+      "restoredChecks": {
+        "passed": true,
+        "checks": {
+          "originalContentAndFormattingRestored": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-inline-20261120/journey-2026-11-20T15-30-21-944Z-545cf1/xlsx-delete/restored-checks.json"
+      }
+    }
+  ],
+  "functionalPassed": true,
+  "visualReview": "PENDING",
+  "passed": false,
+  "model": "deepseek-flash",
+  "checkoutCommit": "1ef61d85adb42d239e1c83d4146f7b42d6e6be45",
+  "deployedHashes": {
+    "plugin.js": "9b084678d6d23319add0deacf47c6dbb44899afc0463d0a93e55aa777a632256",
+    "presentation.js": "79f93e47ccf6eab9462cdc4200c6c286c7ce991415f9145106a900812582c648",
+    "spreadsheet.js": "7dd78110dad51fb530b9a704c72f7f3528dd582187bd7006ca96f79523ce7c3a",
+    "worker": "93877977013714123bf2f1dbd1f6810ae86b784a7ffa6bd32288536f7a540ed5"
+  },
+  "modelConfigurationUnchanged": true,
+  "finishedAt": "2026-11-20T15:31:47.790Z"
+}

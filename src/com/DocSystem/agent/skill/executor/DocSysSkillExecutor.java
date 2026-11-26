@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -77,7 +76,7 @@ public class DocSysSkillExecutor implements SkillExecutor {
     @Override
     public SkillExecutionResult execute(String skillId, Map<String, String> params, AgentContext context) {
         try {
-            log.debug("DocSysSkillExecutor handling: {} params={}", skillId, params);
+            log.debug("DocSysSkillExecutor handling: {} params={}", skillId, com.DocSystem.agent.audit.AuditLogSanitizer.params(params));
             // ---------- SYSTEM（R3-11：help/system_help 已删除，此处不再有 SYSTEM 分支）----------
             if ("banner".equals(skillId)) return handleBanner(params.get("name"));
             // ---------- WEB AUTOMATION (stubs for now) ----------
@@ -128,84 +127,15 @@ public class DocSysSkillExecutor implements SkillExecutor {
     // ==================== WEB AUTOMATION HANDLERS ====================
 
     private SkillExecutionResult handlePlaywright(Map<String, String> params) {
-        String url = params.get("url");
-        String query = params.get("query");
-        if ((url == null || url.isEmpty()) && query != null) {
-            return handleWebSearch(query);
-        }
-        if (url == null || url.isEmpty()) {
-            return SkillExecutionResult.error("请提供要打开的网址，例如: playwright open https://www.baidu.com");
-        }
-        // Note: Full Playwright integration requires WebAutomationSkill from SubAgent
-        // This is a stub that returns a guidance message
-        return SkillExecutionResult.ok(
-            "Playwright 浏览器自动化: 请在 SubAgent 中使用完整 Playwright 支持\n" +
-            "URL: " + url + "\n" +
-            "如需截图/交互，请通过 SubAgent.execute() 调用完整实现。");
+        return SkillExecutionResult.error("请使用 browser_open/read/click/fill/screenshot/close 工具执行真实浏览器操作；此技能入口不执行操作。");
     }
 
     private SkillExecutionResult handleWebSearch(String query) {
-        if (query == null || query.isEmpty()) {
-            return SkillExecutionResult.error("请提供要搜索的内容，例如: web-search ChatGPT 最新消息");
-        }
-        String encodedQuery = URLEncoder.encode(query);
-        String searchUrl = "https://www.baidu.com/s?wd=" + encodedQuery;
-        String markdown = generateWebSearchMarkdown(query, searchUrl);
-        String message = "正在为您搜索网络：【" + query + "】\n\n" +
-            "搜索结果已整理成 Markdown 文档：\n\n" + markdown + "\n\n" +
-            "操作建议：\n" +
-            "   - 【上传到仓库】- 将此内容保存为文档\n" +
-            "   - 【继续提问】- 基于搜索结果进行问答\n" +
-            "   - 【查看原文】- 点击上方链接访问原始网页";
-        return SkillExecutionResult.ok(message, new HashMap<String, Object>(){{
-            put("searchUrl", searchUrl);
-            put("query", query);
-            put("markdown", markdown);
-            put("type", "web_search_result");
-        }});
-    }
-
-    private String generateWebSearchMarkdown(String query, String searchUrl) {
-        StringBuilder md = new StringBuilder();
-        md.append("## Network Search Results: ").append(query).append("\n\n");
-        md.append("> *Content organized by AI from web search results*\n\n");
-        md.append("### Search Info\n\n");
-        md.append("- **Keyword**: ").append(query).append("\n");
-        md.append("- **Time**: ").append(LocalDateTime.now().format(
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))).append("\n");
-        md.append("- **Source**: Baidu Search\n\n");
-        md.append("---\n\n");
-        md.append("### Results Summary\n\n");
-        md.append("Please check web search results for **").append(query).append("**.\n\n");
-        md.append("---\n\n");
-        md.append("### Quick Links\n\n");
-        md.append("| # | Source | Action |\n");
-        md.append("|---|--------|--------|\n");
-        md.append("| 1 | Baidu Search | [View](").append(searchUrl).append(") |\n\n");
-        md.append("---\n\n");
-        md.append("### Next Steps\n\n");
-        md.append("1. **Save to Repo** - Say 'upload this content' or 'save as document'\n");
-        md.append("2. **Continue Q&A** - Ask questions based on search results\n");
-        md.append("3. **View Original** - Click the link above\n");
-        return md.toString();
+        return SkillExecutionResult.error("请使用 web_search 工具获取真实搜索结果；此旧技能入口不执行搜索。");
     }
 
     private SkillExecutionResult handleBrowserUse(String task, String query) {
-        String intent = task != null ? task : query;
-        if (intent == null || intent.isEmpty()) {
-            return SkillExecutionResult.error("请告诉我您想做什么，例如: browse 查找 ChatGPT 最新资讯");
-        }
-        log.info("handleBrowserUse: task={}", intent);
-        String encodedQuery = URLEncoder.encode(intent);
-        String searchUrl = "https://www.baidu.com/s?wd=" + encodedQuery;
-        return SkillExecutionResult.ok(
-            "浏览器自动化任务: " + intent + "\n\n" +
-            "搜索结果: " + searchUrl + "\n\n" +
-            "注: 完整浏览器自动化需要 SubAgent 中的 WebAutomationSkill 支持。",
-            new HashMap<String, Object>(){{
-                put("task", intent);
-                put("searchUrl", searchUrl);
-            }});
+        return SkillExecutionResult.error("请使用 browser_open/read/click/fill/screenshot/close 工具；旧技能入口未执行浏览器操作。");
     }
 
     // ==================== UTILITIES ====================

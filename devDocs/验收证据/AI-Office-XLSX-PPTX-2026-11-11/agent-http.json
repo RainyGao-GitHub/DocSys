@@ -1,0 +1,157 @@
+{
+  "scope": "REAL_AGENT_HTTP_AND_PRODUCT_WORKER",
+  "modelKind": "SCRIPTED_FAKE_OPENAI",
+  "checks": [
+    {
+      "name": "admin login",
+      "passed": true
+    },
+    {
+      "name": "user login",
+      "passed": true
+    },
+    {
+      "name": "xlsx anonymous ticket denied",
+      "passed": true
+    },
+    {
+      "name": "xlsx user without repository permission denied",
+      "passed": true
+    },
+    {
+      "name": "xlsx-read exact successful tool sequence",
+      "passed": true
+    },
+    {
+      "name": "xlsx-edit exact edit approval",
+      "passed": true
+    },
+    {
+      "name": "xlsx-edit exact successful tool sequence",
+      "passed": true
+    },
+    {
+      "name": "xlsx live receipt",
+      "passed": true
+    },
+    {
+      "name": "xlsx private undo fragments excluded",
+      "passed": true
+    },
+    {
+      "name": "xlsx round recorded",
+      "passed": true
+    },
+    {
+      "name": "xlsx foreign chat undo denied",
+      "passed": true
+    },
+    {
+      "name": "xlsx undo HTTP response",
+      "passed": true
+    },
+    {
+      "name": "xlsx round undo succeeds",
+      "passed": true
+    },
+    {
+      "name": "xlsx duplicate undo does not replay",
+      "passed": true
+    },
+    {
+      "name": "xlsx-restored exact successful tool sequence",
+      "passed": true
+    },
+    {
+      "name": "xlsx restored original value",
+      "passed": true
+    },
+    {
+      "name": "pptx anonymous ticket denied",
+      "passed": true
+    },
+    {
+      "name": "pptx user without repository permission denied",
+      "passed": true
+    },
+    {
+      "name": "pptx-read exact successful tool sequence",
+      "passed": true
+    },
+    {
+      "name": "pptx-edit exact edit approval",
+      "passed": true
+    },
+    {
+      "name": "pptx-edit exact successful tool sequence",
+      "passed": true
+    },
+    {
+      "name": "pptx live receipt",
+      "passed": true
+    },
+    {
+      "name": "pptx private undo fragments excluded",
+      "passed": true
+    },
+    {
+      "name": "pptx round recorded",
+      "passed": true
+    },
+    {
+      "name": "pptx foreign chat undo denied",
+      "passed": true
+    },
+    {
+      "name": "pptx undo HTTP response",
+      "passed": true
+    },
+    {
+      "name": "pptx round undo succeeds",
+      "passed": true
+    },
+    {
+      "name": "pptx duplicate undo does not replay",
+      "passed": true
+    },
+    {
+      "name": "pptx-restored exact successful tool sequence",
+      "passed": true
+    },
+    {
+      "name": "pptx restored original text",
+      "passed": true
+    },
+    {
+      "name": "both formats exercised",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "xlsxUndoResponse": {
+    "success": true,
+    "message": "Success",
+    "data": {
+      "success": true,
+      "undoneBatches": 1,
+      "message": "已撤销 AI 本轮修改，其他内容保留，编辑器会自动保存"
+    },
+    "toolCalls": null,
+    "processingTimeMs": null,
+    "errorCode": null,
+    "metadata": {}
+  },
+  "pptxUndoResponse": {
+    "success": true,
+    "message": "Success",
+    "data": {
+      "success": true,
+      "undoneBatches": 1,
+      "message": "已撤销 AI 本轮修改，其他内容保留，编辑器会自动保存"
+    },
+    "toolCalls": null,
+    "processingTimeMs": null,
+    "errorCode": null,
+    "metadata": {}
+  }
+}

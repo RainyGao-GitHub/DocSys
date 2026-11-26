@@ -1,0 +1,16 @@
+{
+  "scope": "ISOLATED_8102_ONLY",
+  "workerSha256": "845426d615e2a762b947d213e02c08659d306007aa7c8c29b68b44ddb2dfc46d",
+  "pluginSha256": {
+    "index.html": "ec4817c542db7b8d5fe5a48e6dc316a4852cdfbb780ffa0039a6455a6d37c246",
+    "config.json": "179e3694209232d31b027200fa9645e90a688ef1a2f81762289a38b55820f5d8",
+    "spreadsheet.js": "5205572213e5ee08f0e29fba74eccae43b45881bf6e37e9f827297e228860434",
+    "presentation.js": "800f08b2f7da1f257e3bbae0e066f5da48d91c2c4faa923c682d5a7d227653a2",
+    "plugin.js": "c9a6352312836d71c66888b0a32f0c25842fa46206dc1c876924ecd09082a2f9"
+  },
+  "jarMatchesBuild": true,
+  "workerMatchesSource": true,
+  "classesMatchBuild": true,
+  "pluginsMatchSource": true,
+  "note": "Current source/deployment hashes verified after final focused regressions; runtime hashes are recorded in the final format reports."
+}

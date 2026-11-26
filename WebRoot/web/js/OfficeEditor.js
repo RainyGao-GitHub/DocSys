@@ -348,7 +348,22 @@ var OfficeEditor = (function () {
                 "width": "100%",
     	};
 		console.log("showOffice() config:", config);
+        if (!isExternalOffice && editEn && type === 'desktop') OfficeAgentPanel.install(docInfo, documentType, config);
         docEditor = new DocsAPI.DocEditor("placeholder", config);
+        if (!isExternalOffice && !docInfo.shareId && !docInfo.commitId && !docInfo.isZip
+                && /^(docx|xlsx|pptx)$/i.test(fileType)) {
+            var checkVersion = function () {
+                $.post('/DocSystem/agent/office/editor-current', {
+                    vid: docInfo.vid, path: docInfo.path || '', name: docInfo.name, key: dockey
+                }).done(function (reply) {
+                    if (reply.success && reply.data === false) {
+                        docEditor.destroyEditor();
+                        location.reload();
+                    } else setTimeout(checkVersion, 2500);
+                }).fail(function () { setTimeout(checkVersion, 2500); });
+            };
+            setTimeout(checkVersion, 2500);
+        }
         
         function getOfficeDocHistoryList(docInfo, successCallback, errorCallback)
         {	

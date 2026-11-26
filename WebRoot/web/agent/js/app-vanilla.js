@@ -171,11 +171,6 @@
     }
 
     // ==================== Shared DocSystem Session ====================
-    // 合并进 DocSystem 后前端不做登录拦截/跳转。未登录时仅提示。
-    function redirectToDocSysLogin() {
-        showToast('您尚未登录 DocSystem，请先登录后再使用', 'error');
-    }
-
     // 后端返回 NOT_LOGGED_IN 时：不跳转，作为普通错误提示。返回 true 让调用处停止后续处理。
     function handleAuthError(message) {
         if (message && String(message).indexOf('NOT_LOGGED_IN') !== -1) {
@@ -817,76 +812,6 @@
     }
 
     /**
-     * 上传文件夹（使用 webkitdirectory）
-     */
-    async function uploadFolder(files, reposId = 1, targetPath = '/') {
-        if (!state.isLoggedIn) {
-            showToast('请先登录', 'error');
-            return;
-        }
-
-        const batchStartTime = Date.now();
-        showToast(`正在上传文件夹 (${files.length} 个文件)...`, 'info');
-        addMessage('system', `📁 上传文件夹: ${files.length} 个文件`);
-
-        // 按 webkitRelativePath 排序，保持文件夹结构
-        const sortedFiles = Array.from(files).sort((a, b) => {
-            const pathA = a.webkitRelativePath || a.name;
-            const pathB = b.webkitRelativePath || b.name;
-            return pathA.localeCompare(pathB);
-        });
-
-        let successCount = 0;
-        let failCount = 0;
-
-        for (let i = 0; i < sortedFiles.length; i++) {
-            const file = sortedFiles[i];
-            const dirPath = file.webkitRelativePath || '';
-            const isEnd = i === sortedFiles.length - 1 ? 1 : 0;
-
-            try {
-                const formData = new FormData();
-                formData.append('file', file);
-                formData.append('reposId', reposId);
-                formData.append('path', targetPath);
-                formData.append('name', file.name);
-                formData.append('dirPath', dirPath);
-                formData.append('batchStartTime', batchStartTime);
-                formData.append('totalCount', sortedFiles.length);
-                formData.append('isEnd', isEnd);
-
-                const response = await fetch(API_BASE + '/upload', {
-                    method: 'POST',
-                    headers: state.sessionId ? { 'X-Session-Id': state.sessionId } : {},
-                    body: formData
-                });
-
-                const data = await response.json();
-                if (data.success) {
-                    successCount++;
-                } else {
-                    failCount++;
-                }
-            } catch (error) {
-                failCount++;
-            }
-
-            // 更新进度
-            if ((i + 1) % 10 === 0 || isEnd) {
-                showToast(`上传进度: ${i + 1}/${sortedFiles.length}`, 'info');
-            }
-        }
-
-        if (failCount === 0) {
-            showToast(`文件夹上传成功: ${successCount} 个文件`, 'success');
-            addMessage('system', `✅ 文件夹上传成功: ${successCount} 个文件`);
-        } else {
-            showToast(`文件夹上传完成: ${successCount} 成功, ${failCount} 失败`, 'warning');
-            addMessage('system', `⚠️ 文件夹上传完成: ${successCount} 成功, ${failCount} 失败`);
-        }
-    }
-
-    /**
      * 保存待上传文件到 localStorage
      */
     function savePendingUploads() {
@@ -904,50 +829,6 @@
         } catch (e) {
             console.error('Failed to save pending uploads:', e);
         }
-    }
-
-    /**
-     * 加载待上传文件
-     */
-    function loadPendingUploads() {
-        // 注意：由于文件对象无法序列化，实际文件会丢失
-        // 这里只是显示提示，让用户重新选择文件
-        const saved = localStorage.getItem('docsys-pending-uploads');
-        if (saved) {
-            const data = JSON.parse(saved);
-            if (data.length > 0) {
-                addMessage('system', `📋 您有 ${data.length} 个待上传文件在上次操作中被暂存。\n\n请重新选择文件进行上传，或输入【新建仓库】创建仓库后再上传。`);
-            }
-        }
-    }
-
-    /**
-     * 清除待上传文件
-     */
-    function clearPendingUploads() {
-        state.pendingUploads = [];
-        localStorage.removeItem('docsys-pending-uploads');
-    }
-
-    /**
-     * 创建文件选择器（多文件选择）
-     */
-    function createFileInput() {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.multiple = true;
-        input.accept = '*/*';
-        return input;
-    }
-
-    /**
-     * 创建文件夹选择器（webkitdirectory）
-     */
-    function createFolderInput() {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.webkitdirectory = true;
-        return input;
     }
 
     function formatFileSize(bytes) {

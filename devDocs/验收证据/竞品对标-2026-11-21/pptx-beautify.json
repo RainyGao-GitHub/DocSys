@@ -1,0 +1,93 @@
+{
+ "id": "pptx-beautify",
+ "prompt": "这份周会PPT太素了，帮我美化一下：统一配色和字体，让它看起来专业一些。再在“本周进展”后面加一页“本周数据”，用柱状图展示周一到周五的缺陷修复数：3、5、4、6、5。",
+ "status": "partial",
+ "seconds": 126.792,
+ "answer": "任务状态：部分完成。存在写入回执未知或读回核验未通过的操作，请先只读核对任务进度；不要重复写入。\n\n美化完成，简要说明改动：\n\n**统一配色与字体（全 5 页）**\n- 字体统一为「文泉驿正黑」（原稿全部是 Calibri，中文实际会回退到默认字体）\n- 主色 `#1F3A5F` 深藏青：用于标题、柱子；辅助 `#2C5A8C`：用于标题下装饰细线；正文 `#33475B`；次要说明 `#6B7C93`\n- 标题：32pt 加粗、改为左对齐（原来居中显得散），并在第 2–5 页标题下加了一条 110×3pt 的短强调线，让版式有统一视觉锚点\n- 正文条目 32pt → 22pt，缩到合适阅读密度；封面标题 44pt → 40pt 加粗、副标题 20pt 灰色\n\n**新增「本周数据」页（现为第 3 页，紧随「本周进展」）**\n- 标题、副标题「缺陷修复数（个）」\n- 柱状图：周一 3、周二 5、周三 4、周四 6、周五 5，统一深藏青单色柱；含两条浅灰网格线、深色基线、柱顶数值标签和周一至周五横轴标签\n\n**需要你知道的一点**：这个编辑器不支持原生图表对象（capabilities 明确限制「不支持图表数据」），所以柱状图是用形状＋文本框搭的矢量图——数值要改的话，需要改对应柱顶的数字文本和柱高，不是我改一个数据表就能联动。如果以后要真图表，建议在 PowerPoint 里插入图表对象后再放进仓库。\n\n另外说明一次过程中的失误：中途删重复数字时误删了 5 根柱子本身，已按原坐标重建并截图确认，现在第 3 页显示正常（3/5/4/6/5 与柱高一致）。",
+ "tools": [
+  [
+   "describe_skill",
+   "success"
+  ],
+  [
+   "office_read",
+   "success"
+  ],
+  [
+   "office_screenshot",
+   "success"
+  ],
+  [
+   "office_screenshot",
+   "success"
+  ],
+  [
+   "office_edit",
+   "success"
+  ],
+  [
+   "office_edit",
+   "success"
+  ],
+  [
+   "office_edit",
+   "success"
+  ],
+  [
+   "office_edit",
+   "failed"
+  ],
+  [
+   "office_edit",
+   "success"
+  ],
+  [
+   "office_edit",
+   "success"
+  ],
+  [
+   "office_edit",
+   "success"
+  ],
+  [
+   "office_edit",
+   "failed"
+  ],
+  [
+   "office_edit",
+   "success"
+  ],
+  [
+   "office_edit",
+   "success"
+  ],
+  [
+   "office_edit",
+   "success"
+  ],
+  [
+   "office_edit",
+   "success"
+  ],
+  [
+   "office_screenshot",
+   "success"
+  ],
+  [
+   "office_edit",
+   "success"
+  ],
+  [
+   "office_screenshot",
+   "success"
+  ],
+  [
+   "office_screenshot",
+   "success"
+  ],
+  [
+   "office_edit",
+   "success"
+  ]
+ ]
+}

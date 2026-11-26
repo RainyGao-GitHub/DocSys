@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "expectedPhase": "original",
+  "checks": {
+    "sourceFixture": true,
+    "selectedAndUnselectedCurrentStatusesCorrect": true,
+    "historicalStatusesUnchanged": true,
+    "formulaResultsAndCachesCorrect": true,
+    "allOtherContentAndFormattingPreserved": true
+  },
+  "differences": [],
+  "formulaResults": {
+    "当期费用!E2": 145.5,
+    "当期费用!E3": 176.0,
+    "当期费用!E4": 60.0,
+    "当期费用!E5": 24.0,
+    "当期费用!E6": 405.5,
+    "历史费用!E2": 56.0,
+    "历史费用!E3": 37.5,
+    "历史费用!E4": 93.5,
+    "费用汇总!B2": 405.5
+  },
+  "staleFormulaCaches": []
+}

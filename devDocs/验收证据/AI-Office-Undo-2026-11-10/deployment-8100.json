@@ -1,0 +1,51 @@
+{
+  "scope": "REAL_8100_DEPLOYMENT_SMOKE_ONLY",
+  "phase": "verified",
+  "class_count": 619,
+  "jar_sha256": "48095f57a3422ef81e70d7e4c88e1acb96bdc81d05f440a196398a4455823404",
+  "frontend_sha256": {
+    "WebRoot/web/agent/index.html": "ede763514cc8dd0701d1aed2973e5502a735415b20566f1b853f043c08519b26",
+    "scripts/office/docsys-ai/plugin.js": "fa20ba9f33a040581eafff4dffe0389b03885e5a5af5f2e084483411a94f8dc8",
+    "scripts/browser/office-worker.mjs": "434bf8decaa6a606305eb5f9909f414f6c38e5d71828f59ba9296eb881e8e7ac"
+  },
+  "verification": {
+    "checks": {
+      "original_account_login": true,
+      "/web/index.html": true,
+      "/web/agent/index.html": true,
+      "/web/static/office-editor/sdkjs-plugins/docsys-ai/plugin.js": true,
+      "health_ready": true,
+      "undo_button_shipped": true,
+      "undo_api_authenticated": true,
+      "config_preserved:bin/setenv.sh": true,
+      "config_preserved:webapps/DocSystem/WEB-INF/classes/jdbc.properties": true,
+      "config_preserved:webapps/DocSystem/WEB-INF/classes/docSysConfig.properties": true,
+      "config_preserved:webapps/docSys.ini/docSysConfig.properties": true,
+      "preserved_table:user_custom_llm_models": true,
+      "preserved_table:agent_config": true,
+      "preserved_table:user": true
+    },
+    "health": {
+      "components": {
+        "database": "UP",
+        "browser": "INSTALLED_NOT_PROBED",
+        "initialization": {
+          "ready": true,
+          "readyScope": "DATABASE_SKILLS_CONFIG",
+          "modelReadiness": "SEPARATE_CHECK_REQUIRED",
+          "state": "READY",
+          "database": "READY",
+          "skills": "READY",
+          "config": "UNCHANGED",
+          "llmSync": "INVOKED"
+        },
+        "model": "CONFIGURED_NOT_PROBED",
+        "office": "INSTALLED_NOT_PROBED"
+      },
+      "ready": true,
+      "status": "UP",
+      "deployment": "single-server"
+    }
+  },
+  "editing_evidence": "Fresh synthetic DOCX in isolated 8102; no user document edited on 8100"
+}

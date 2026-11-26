@@ -1,0 +1,28 @@
+{
+  "scope": "PINNED_SDK_REAL_COEDIT_AND_WORKER_NO_MODEL",
+  "checks": [
+    "targeted read retains complete order, dimensions and geometry",
+    "text preserves dominant formatting; paragraph format and combined edit undo correctly",
+    "geometry validates points, synchronizes, undoes only changed attributes and protects later geometry",
+    "explicit lists preserve literal symbols and defaults, clear blank bullets, support paragraph styles and property undo",
+    "wrong-page target and stale state have distinct failures and fresh snapshots",
+    "real anchored insertion broadcasts to peer, preserves other slides and rejects stale structure",
+    "native flush acknowledges collaboration without closing either editor",
+    "server materializes current saved increments while both editors stay open",
+    "worker screenshots navigate and repaint requested pages with validated bounds",
+    "safe insertion undo detects later edits and supports chronological text+slide undo",
+    "inserted slide, geometry and explicit lists survive saved PPTX reopen",
+    "stored geometry undo survives reopen; normalized blank-run format undo safely conflicts without mutation",
+    "slide undo preserves later peer geometry and fill edits",
+    "real server rejects geometry editing while another participant owns the shape lock"
+  ],
+  "evidence": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-acceptance-8102-xdgc4eat/evidence/ppt-adapter-1794372839231",
+  "passed": true,
+  "fixture": "ppt-adapter-1794372839231.pptx",
+  "snapshot": {
+    "sha256": "6c0d44915c39512dab6af01e1cfaa786651b429723e8ccbe239508c4aac0d79f",
+    "bytes": 28996,
+    "changesIndex": 1419,
+    "source": "COLLABORATIVE_SNAPSHOT"
+  }
+}

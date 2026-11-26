@@ -1,0 +1,197 @@
+{
+  "status": "passed",
+  "scope": "REAL_AGENT_HTTP_REAL_OFFICE_WORKER",
+  "model_kind": "SCRIPTED_FAKE_OPENAI",
+  "checks": [
+    {
+      "name": "process belongs to the supplied instance and Office runtime",
+      "passed": true
+    },
+    {
+      "name": "no pre-existing Service workers",
+      "passed": true
+    },
+    {
+      "name": "admin login",
+      "passed": true
+    },
+    {
+      "name": "user login",
+      "passed": true
+    },
+    {
+      "name": "no active runs before taking the fake plan",
+      "passed": true
+    },
+    {
+      "name": "live pending audit retains locator and redacts ops",
+      "passed": true
+    },
+    {
+      "name": "live exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success",
+        "success"
+      ],
+      "confirmations": 1
+    },
+    {
+      "name": "live approved and execution audit events persisted",
+      "passed": true,
+      "outcome": "success"
+    },
+    {
+      "name": "live tool receipts",
+      "passed": true
+    },
+    {
+      "name": "live round creates one private undo entry",
+      "passed": true
+    },
+    {
+      "name": "live fragments never reach model/history",
+      "passed": true
+    },
+    {
+      "name": "live foreign user cannot undo",
+      "passed": true
+    },
+    {
+      "name": "live real chat button and human keyboard",
+      "passed": true,
+      "detail": "{\"passed\":true,\"conflict\":false,\"humanKeyboardPreserved\":true,\"historyButtonRestored\":true}\n"
+    },
+    {
+      "name": "live duplicate request cannot replay rollback",
+      "passed": true
+    },
+    {
+      "name": "live successful edit receipts invalidated after undo",
+      "passed": true
+    },
+    {
+      "name": "cancel closed worker and browser processes within grace",
+      "passed": true,
+      "elapsed_seconds": 0.492,
+      "processes": 5
+    },
+    {
+      "name": "closed pending audit retains locator and redacts ops",
+      "passed": true
+    },
+    {
+      "name": "closed exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success",
+        "success"
+      ],
+      "confirmations": 1
+    },
+    {
+      "name": "closed approved and execution audit events persisted",
+      "passed": true,
+      "outcome": "success"
+    },
+    {
+      "name": "closed tool receipts",
+      "passed": true
+    },
+    {
+      "name": "closed round creates one private undo entry",
+      "passed": true
+    },
+    {
+      "name": "closed fragments never reach model/history",
+      "passed": true
+    },
+    {
+      "name": "closed foreign user cannot undo",
+      "passed": true
+    },
+    {
+      "name": "cancel closed worker and browser processes within grace",
+      "passed": true,
+      "elapsed_seconds": 0.48,
+      "processes": 5
+    },
+    {
+      "name": "editor actually closed and saved before undo",
+      "passed": true
+    },
+    {
+      "name": "closed real chat button and human keyboard",
+      "passed": true,
+      "detail": "{\"passed\":true,\"conflict\":false,\"humanKeyboardPreserved\":true,\"historyButtonRestored\":true}\n"
+    },
+    {
+      "name": "closed duplicate request cannot replay rollback",
+      "passed": true
+    },
+    {
+      "name": "closed successful edit receipts invalidated after undo",
+      "passed": true
+    },
+    {
+      "name": "cancel closed worker and browser processes within grace",
+      "passed": true,
+      "elapsed_seconds": 0.47,
+      "processes": 5
+    },
+    {
+      "name": "conflict pending audit retains locator and redacts ops",
+      "passed": true
+    },
+    {
+      "name": "conflict exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success",
+        "success"
+      ],
+      "confirmations": 1
+    },
+    {
+      "name": "conflict approved and execution audit events persisted",
+      "passed": true,
+      "outcome": "success"
+    },
+    {
+      "name": "conflict tool receipts",
+      "passed": true
+    },
+    {
+      "name": "conflict round creates one private undo entry",
+      "passed": true
+    },
+    {
+      "name": "conflict fragments never reach model/history",
+      "passed": true
+    },
+    {
+      "name": "conflict foreign user cannot undo",
+      "passed": true
+    },
+    {
+      "name": "conflict real chat button and human keyboard",
+      "passed": true,
+      "detail": "{\"passed\":true,\"conflict\":true,\"humanKeyboardPreserved\":true,\"historyButtonRestored\":true}\n"
+    }
+  ],
+  "cleanup": [
+    {
+      "name": "owned chats, streams, artifacts and fake models reconciled",
+      "passed": true
+    },
+    {
+      "name": "original fake-model controls restored exactly",
+      "passed": true
+    },
+    {
+      "name": "Service worker processes zero",
+      "passed": true,
+      "remaining_workers": 0
+    }
+  ]
+}

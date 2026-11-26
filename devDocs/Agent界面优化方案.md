@@ -140,7 +140,7 @@
 | --- | --- |
 | 前端硬限制 | `<textarea maxlength="4000">` + 右下角 `#charCounter`（"0 / 4000"，>90% 变黄、=100% 变红，<400px 隐藏） |
 | 计数器质量 | 只在 `input` 事件里刷新，**发送时 `input.value=''` 不触发事件 → 数值残留**（实测输入 3 字后清空，仍显示 `3 / 4000`）；初始值是写死的 |
-| 服务端校验 | **无**（Agent 包内唯一 4000 是 `SkillMemoryManager.CONTEXT_WINDOW_LIMIT`，是 token 估算常量，同名巧合） |
+| 服务端校验 | **无**（本节为当时取证；曾出现同值常量的旧记忆管理器已在冗余清理中删除） |
 | 真正的瓶颈 | 整个问题被塞进 **GET 查询串**：`GET /DocSystem/agent/stream?command=<encodeURIComponent(问题)>`；dev Tomcat 的 `Connector` 未配 `maxHttpHeaderSize` → Tomcat 7 默认 **8192 字节**请求行上限，超限由 Tomcat 直接 400（不到应用层） |
 | 编码膨胀 | `encodeURIComponent('中')` = 9 字符 → 中文可用约 **850~870 字**，ASCII 约 7800 字 |
 

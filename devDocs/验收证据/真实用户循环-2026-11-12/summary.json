@@ -1,0 +1,182 @@
+{
+  "scope": "REAL_UI_REAL_MODEL_INDEPENDENT_SAVED_FILES_AND_VISUAL_REVIEW",
+  "model": "deepseek-flash",
+  "date": "2026-11-12",
+  "passed": true,
+  "scenarios": [
+    {
+      "scenario": "ppt-restructure",
+      "status": "completed",
+      "checks": {
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "sourceUnchanged": true
+      },
+      "visualReview": "PASS",
+      "durationSeconds": 51.815,
+      "evidenceDirectory": "/Users/freopen/.local/share/docsys-dev/journey-loop-20261112/journey-2026-11-12T04-43-58-503Z-dd389f/ppt-restructure",
+      "sourceSha256": "6b42f1f853faec220a6411b5c0df2817f987ab3104a534125185973dfc673d10",
+      "deployedHashes": {
+        "plugin.js": "86bf186f51d39a2f6efdbbeaca9897d6c2372ad95c849dd84e1952afc9dd1f8f",
+        "presentation.js": "707e7e23fe11a0f283ce4f12d0ae70d84547b9910fdebcb477ea4449de817ad8",
+        "spreadsheet.js": "ed0d4f5b2b61f7c264680fb2b9ad8b3d723fce7ad9fa69c712fcffb81977de38",
+        "worker": "e24cb0f8ca7974e329964c61e956937db9f543b1254aefa02fa7dd64b533a4bc"
+      },
+      "images": [
+        {
+          "file": "ppt-restructure-page-01.png",
+          "sha256": "a54f6aa1d78460a1f6400ae063accc8563dd1592100e1f738806308d96724b39"
+        },
+        {
+          "file": "ppt-restructure-page-02.png",
+          "sha256": "a597ce4fd776395beb1820b52d4196119fb6ca1efa6531fc7278fa0bb682e51c"
+        },
+        {
+          "file": "ppt-restructure-page-03.png",
+          "sha256": "48a4906931e47121feddcfb133c6fe628e71719ad09341c6af4852023a574568"
+        },
+        {
+          "file": "ppt-restructure-page-04.png",
+          "sha256": "ed8b1c88de7ddbdc9f2ccce9cd7f7cdcab6eab5c40d34be797e3f2b4c36a60c0"
+        },
+        {
+          "file": "ppt-restructure-page-05.png",
+          "sha256": "7c6029348654f352b4ed98642db4b6e4a7b2f02fcba51804fb4d2a75d4be7f82"
+        },
+        {
+          "file": "ppt-restructure-page-06.png",
+          "sha256": "a3edfad1b37929b29d6e2df1e4a802396e8b537882175b8f3d35f123967df410"
+        },
+        {
+          "file": "ppt-restructure-page-07.png",
+          "sha256": "8f40f0d473ed39607148628cf628d0cf682986d3147ce207c07591f3b8763278"
+        }
+      ]
+    },
+    {
+      "scenario": "docx-minutes",
+      "status": "completed",
+      "checks": {
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "sourceUnchanged": true
+      },
+      "visualReview": "PASS",
+      "durationSeconds": 21.856,
+      "evidenceDirectory": "/Users/freopen/.local/share/docsys-dev/journey-loop-20261112/journey-2026-11-12T04-43-58-503Z-dd389f/docx-minutes",
+      "sourceSha256": "c7b63071aa58dd05bf6929b3fc4dd1d11f2b46d3a6f9ac29621407911083f452",
+      "deployedHashes": {
+        "plugin.js": "86bf186f51d39a2f6efdbbeaca9897d6c2372ad95c849dd84e1952afc9dd1f8f",
+        "presentation.js": "707e7e23fe11a0f283ce4f12d0ae70d84547b9910fdebcb477ea4449de817ad8",
+        "spreadsheet.js": "ed0d4f5b2b61f7c264680fb2b9ad8b3d723fce7ad9fa69c712fcffb81977de38",
+        "worker": "e24cb0f8ca7974e329964c61e956937db9f543b1254aefa02fa7dd64b533a4bc"
+      },
+      "images": [
+        {
+          "file": "docx-minutes-page-01.png",
+          "sha256": "78f53b6f8612ba49725dc09fde22f223c223216415430de158253c2fb01d07a8"
+        }
+      ]
+    },
+    {
+      "scenario": "xlsx-delete",
+      "status": "completed",
+      "checks": {
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "roundUndo": true,
+        "undoSurvivesRefresh": true,
+        "sourceUnchanged": true
+      },
+      "visualReview": "PASS",
+      "durationSeconds": 64.892,
+      "evidenceDirectory": "/Users/freopen/.local/share/docsys-dev/journey-loop-20261112/journey-2026-11-12T05-18-28-152Z-863292/xlsx-delete",
+      "sourceSha256": "c74f59da8ecbd2ffbb3214444946ab45d6f36b4d594a4a80df2b6855179b1fb7",
+      "deployedHashes": {
+        "plugin.js": "86bf186f51d39a2f6efdbbeaca9897d6c2372ad95c849dd84e1952afc9dd1f8f",
+        "presentation.js": "707e7e23fe11a0f283ce4f12d0ae70d84547b9910fdebcb477ea4449de817ad8",
+        "spreadsheet.js": "9a8b654d024f7e960bb77f73ea1de4e765c1fa3f564950d6bc4efa90ba3216c4",
+        "worker": "e24cb0f8ca7974e329964c61e956937db9f543b1254aefa02fa7dd64b533a4bc"
+      },
+      "images": [
+        {
+          "file": "xlsx-delete-page-01.png",
+          "sha256": "8342f5f8ff2fe63ef10665d5c83cffa0141a5c316b130d6d22d5ecaeca13d854"
+        }
+      ]
+    },
+    {
+      "scenario": "xlsx-update",
+      "status": "completed",
+      "checks": {
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "sourceUnchanged": true
+      },
+      "visualReview": "PASS",
+      "durationSeconds": 69.428,
+      "evidenceDirectory": "/Users/freopen/.local/share/docsys-dev/journey-loop-20261112/journey-2026-11-12T05-21-25-175Z-d8df54/xlsx-update",
+      "sourceSha256": "9c44fdcfbf20c50c787b8f50a63c202b5827124521880190f69c7c5e6ceeb9d6",
+      "deployedHashes": {
+        "plugin.js": "86bf186f51d39a2f6efdbbeaca9897d6c2372ad95c849dd84e1952afc9dd1f8f",
+        "presentation.js": "707e7e23fe11a0f283ce4f12d0ae70d84547b9910fdebcb477ea4449de817ad8",
+        "spreadsheet.js": "9a8b654d024f7e960bb77f73ea1de4e765c1fa3f564950d6bc4efa90ba3216c4",
+        "worker": "e24cb0f8ca7974e329964c61e956937db9f543b1254aefa02fa7dd64b533a4bc"
+      },
+      "images": [
+        {
+          "file": "xlsx-update-page-01.png",
+          "sha256": "992376a902c6c8c5301feb8952ab0c7136d4ce0087a51b59827e9d6616949dc8"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Four generated normal-business scenarios, not exhaustive Office or provider coverage",
+    "XLSX deletion rejects unsupported complex structures and bounded journal size",
+    "PPT repeated roundtrip coordinate rounding not tested without limit",
+    "Browser test requests entered an existing chat before the session race was fixed; original messages preserved; see incident record"
+  ],
+  "regression": {
+    "javaClassesPassed": 113,
+    "failed": 0,
+    "timeout": 0,
+    "skippedAssertions": 10,
+    "oracleCases": 80,
+    "pptConversionChecks": 67,
+    "wordCompatibilityChecks": 66,
+    "frontendSelectionScenarios": 12,
+    "frontendBrowserSelectionScenarios": 3
+  },
+  "dualEditorDeployed": {
+    "passed": true,
+    "checks": 10,
+    "evidence": "xlsx-dual-deployed.json",
+    "closedSavedReopened": true
+  },
+  "deployment": {
+    "backendJarSha256": "da59458c15cbe4cbd629058819b225dd19fd1737768f6bd71040d4123f1bba41",
+    "websocketCommit": "1c1508e8",
+    "officeCommit": "863ede1ca",
+    "pidObserved": 11136,
+    "base": "http://127.0.0.1:8100/DocSystem/",
+    "log": "/Users/freopen/.local/share/docsys-dev/deployments/journey-loop-20261112/startup-close.log",
+    "functionalVerification": "/Users/freopen/.local/share/docsys-dev/journey-loop-20261112/xlsx-delete-rows-YnSDrI/result.json"
+  }
+}

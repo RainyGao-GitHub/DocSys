@@ -45,7 +45,7 @@ public interface AuditLogRepository {
      * ⇒ 恢复弹窗会把它重新弹出来，用户点"批准"只改数据库、操作不会执行（静默失败）。
      * 启动时作废它们，让 UI 不再展示"其实没人等"的确认。</p>
      *
-     * @param cutoff      只作废此时间之前创建的行（宽限期，避免误伤重启瞬间刚创建的行）
+     * @param cutoff      Service creation time; preserve confirmations created by the current instance.
      * @param completedAt 终态时间
      * @param result      终态说明（写进 result_message）
      * @return 受影响行数

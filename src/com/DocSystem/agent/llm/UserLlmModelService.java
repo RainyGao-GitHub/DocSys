@@ -5,8 +5,9 @@ import com.DocSystem.agent.learning.repository.UserCustomLlmModelRepository;
 import com.DocSystem.common.BaseFunction;
 import com.DocSystem.common.entity.LLMConfig;
 import com.DocSystem.common.entity.SystemLLMConfig;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.ibatis.session.ExecutorType;
+import org.apache.ibatis.session.SqlSessionFactory;
+import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -26,10 +27,14 @@ import java.util.List;
 @Service
 public class UserLlmModelService {
 
-    private static final Logger log = LoggerFactory.getLogger(UserLlmModelService.class);
+    private UserCustomLlmModelRepository repository;
 
     @Autowired(required = false)
-    private UserCustomLlmModelRepository repository;
+    public void setSqlSessionFactory(SqlSessionFactory sqlSessionFactory) {
+        // Single-model CRUD needs affected-row counts; the shared BATCH template returns a sentinel.
+        repository = new SqlSessionTemplate(sqlSessionFactory, ExecutorType.SIMPLE)
+                .getMapper(UserCustomLlmModelRepository.class);
+    }
 
     // ==================== CRUD ====================
 
@@ -71,13 +76,27 @@ public class UserLlmModelService {
         if (repository == null || id == null || userId == null) return null;
         UserCustomLlmModel existing = repository.findByIdAndUserId(id, userId);
         if (existing == null) return null;
+        String candidate = settings == null ? existing.getSettings() : settings;
+        if (settings != null || (candidate != null && !candidate.trim().isEmpty())) {
+            String error = settings == null
+                    ? "已保存的 settings 不是合法的 JSON 对象，请提供新的合法 settings 修复后再保存"
+                    : "settings 必须是合法的 JSON 对象，不能为 null 或非对象值";
+            Object parsed;
+            try {
+                parsed = com.alibaba.fastjson.JSON.parse(candidate,
+                        com.alibaba.fastjson.parser.Feature.DisableSpecialKeyDetect);
+            } catch (com.alibaba.fastjson.JSONException invalid) {
+                throw new IllegalArgumentException(error);
+            }
+            if (!(parsed instanceof com.alibaba.fastjson.JSONObject)) throw new IllegalArgumentException(error);
+        }
         existing.setName(name);
         existing.setModelName(modelName);
         existing.setEndpoint(endpoint);
         if (apiKey != null && !apiKey.trim().isEmpty()) {
             existing.setApiKey(apiKey);
         }
-        existing.setSettings(settings);
+        if (settings != null) existing.setSettings(settings);
         existing.setUpdatedAt(LocalDateTime.now());
         repository.updateByIdAndUserId(existing);
         return existing;
@@ -90,44 +109,37 @@ public class UserLlmModelService {
 
     // ==================== 选择解析 ====================
 
-    /**
-     * 解析前端传来的 selector 为可直接使用的 {@link ResolvedLlmConfig}。
-     * <ul>
-     *   <li>{@code sys:<idx>} / {@code sys:<name>} → 系统模型列表</li>
-     *   <li>{@code user:<id>} → 该用户的自定义模型（取不到则回退默认）</li>
-     *   <li>null/空/不可解析 → 系统 index 0（等价历史默认行为）</li>
-     * </ul>
-     * 无任何可用配置时返回 null（交由上层按"无可用模型"处理）。
-     */
+    /** Resolve an explicit model or fail; only an absent selector uses the system default. */
     public ResolvedLlmConfig resolve(String selector, String userId) {
-        if (selector != null) {
-            String s = selector.trim();
+        if (selector == null || selector.trim().isEmpty()) return defaultSystem();
+        String selected = selector.trim();
+        if (selected.startsWith("user:")) {
+            Long id;
             try {
-                if (s.startsWith("user:")) {
-                    String idStr = s.substring("user:".length());
-                    Long id = Long.parseLong(idStr);
-                    UserCustomLlmModel m = get(id, userId);
-                    if (m != null) {
-                        return new ResolvedLlmConfig(m.getEndpoint(), m.getModelName(), m.getApiKey(), m.getName(),
-                                false, ResolvedLlmConfig.parseMaxTokensFromJson(m.getSettings()));
-                    }
-                    log.warn("resolve: user model not found (selector={}, user={}), falling back to default", selector, userId);
-                    // 落到下面的默认
-                } else if (s.startsWith("sys:")) {
-                    String rest = s.substring("sys:".length());
-                    LLMConfig cfg = resolveSystem(rest);
-                    if (cfg != null) {
-                        return toResolved(cfg);
-                    }
-                    log.warn("resolve: system model not found (selector={}), falling back to default", selector);
-                    // 落到下面的默认
-                }
-            } catch (Exception e) {
-                log.warn("resolve failed for selector={} (falling back to default): {}", selector, e.getMessage());
+                id = Long.valueOf(selected.substring("user:".length()));
+            } catch (NumberFormatException invalid) {
+                throw new IllegalArgumentException("模型选择参数无效，请重新选择模型");
             }
+            if (id <= 0) throw new IllegalArgumentException("模型选择参数无效，请重新选择模型");
+            UserCustomLlmModel model = get(id, userId);
+            if (model == null) throw new IllegalArgumentException("所选个人模型不存在或无权限，请重新选择模型");
+            return new ResolvedLlmConfig(model.getEndpoint(), model.getModelName(), model.getApiKey(), model.getName(),
+                    ResolvedLlmConfig.parseSupportsVisionFromJson(model.getSettings()),
+                    ResolvedLlmConfig.parseMaxTokensFromJson(model.getSettings()));
         }
-        // 默认：系统 index 0
-        return defaultSystem();
+        if (selected.startsWith("sys:")) {
+            String rest = selected.substring("sys:".length());
+            if (rest.isEmpty()) throw new IllegalArgumentException("模型选择参数无效，请重新选择模型");
+            LLMConfig model;
+            try {
+                model = resolveSystem(rest);
+            } catch (NumberFormatException invalid) {
+                throw new IllegalArgumentException("模型选择参数无效，请重新选择模型");
+            }
+            if (model == null) throw new IllegalArgumentException("所选系统模型不存在或不可用，请重新选择模型");
+            return toResolved(model);
+        }
+        throw new IllegalArgumentException("模型选择参数无效，请重新选择模型");
     }
 
     /** rest 为纯数字则按 index，否则按 name 匹配。逻辑与 ReposController.getLLMConfigByIndexOrName 一致。 */
@@ -136,7 +148,7 @@ public class UserLlmModelService {
         if (cfg == null || !cfg.enabled || cfg.llmConfigList == null || cfg.llmConfigList.isEmpty()) {
             return null;
         }
-        if (rest != null && rest.matches("\\d+")) {
+        if (rest != null && rest.matches("[0-9]+")) {
             int idx = Integer.parseInt(rest);
             if (idx >= 0 && idx < cfg.llmConfigList.size()) {
                 return cfg.llmConfigList.get(idx);
@@ -160,7 +172,8 @@ public class UserLlmModelService {
     }
 
     private ResolvedLlmConfig toResolved(LLMConfig c) {
-        return new ResolvedLlmConfig(c.url, c.modelName, c.apikey, c.name, false,
+        return new ResolvedLlmConfig(c.url, c.modelName, c.apikey, c.name,
+                ResolvedLlmConfig.parseSupportsVision(c.settings),
                 ResolvedLlmConfig.parseMaxTokens(c.settings));
     }
 }

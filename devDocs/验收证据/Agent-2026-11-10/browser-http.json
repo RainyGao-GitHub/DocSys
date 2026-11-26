@@ -1,0 +1,10 @@
+{
+  "modelKind": "SCRIPTED_FAKE_OPENAI",
+  "passed": true,
+  "steps": 7,
+  "confirmations": 3,
+  "actualSubmissions": 1,
+  "pngBytes": 17424,
+  "markerObserved": true,
+  "browserClosed": true
+}

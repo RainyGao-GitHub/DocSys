@@ -1,0 +1,104 @@
+{
+  "modelKind": "SCRIPTED_FAKE_OPENAI",
+  "passed": true,
+  "checks": [
+    {
+      "name": "fixture versions share database and Spring resource schema",
+      "passed": true
+    },
+    {
+      "name": "baseline production sources compile",
+      "passed": true
+    },
+    {
+      "name": "admin login",
+      "passed": true
+    },
+    {
+      "name": "user login",
+      "passed": true
+    },
+    {
+      "name": "document readable",
+      "passed": true
+    },
+    {
+      "name": "baseline task writes verified data",
+      "passed": true
+    },
+    {
+      "name": "baseline personal preference saved",
+      "passed": true
+    },
+    {
+      "name": "deploying current classes does not alter existing database",
+      "passed": true
+    },
+    {
+      "name": "external configurations preserved",
+      "passed": true
+    },
+    {
+      "name": "admin login",
+      "passed": true
+    },
+    {
+      "name": "user login",
+      "passed": true
+    },
+    {
+      "name": "current Agent initializes against existing database",
+      "passed": true
+    },
+    {
+      "name": "document readable",
+      "passed": true
+    },
+    {
+      "name": "pre-upgrade document retained",
+      "passed": true
+    },
+    {
+      "name": "pre-upgrade history retained exactly",
+      "passed": true
+    },
+    {
+      "name": "pre-upgrade run identity and status retained",
+      "passed": true
+    },
+    {
+      "name": "pre-upgrade permission mode retained",
+      "passed": true
+    },
+    {
+      "name": "pre-upgrade preference retained",
+      "passed": true
+    },
+    {
+      "name": "pre-upgrade model selectors retained",
+      "passed": true
+    },
+    {
+      "name": "cross-user access stays denied after upgrade",
+      "passed": true
+    },
+    {
+      "name": "document readable",
+      "passed": true
+    },
+    {
+      "name": "new task succeeds through current code",
+      "passed": true
+    }
+  ],
+  "fromCommit": "869240b7498eeb9b2a983f9e9261f6d230b98c01",
+  "toCommit": "fa66530f542ea748c5a1d9c85eb643777599f36f",
+  "scope": "concrete candidate-to-current upgrade with existing SQLite state",
+  "baselineSourceCount": 422,
+  "scopeExcludes": [
+    "arbitrary historical schema migration",
+    "MySQL",
+    "user development database",
+    "real model inference"
+  ]
+}

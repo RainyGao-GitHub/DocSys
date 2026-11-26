@@ -1,0 +1,12 @@
+{
+  "scope": "REAL_WORKER_PINNED_DOCX_SDK_NO_MODEL",
+  "checks": {
+    "pictureTableDeletionAndRoundUndo": true,
+    "rowOperationsAndMultiBatchRoundUndo": true,
+    "sameTextFormatConflict": true,
+    "pageLayoutConflictAndIndependentUndo": true,
+    "pictureBytesDimensionsAndUndoPersistedAfterReopen": true,
+    "editedRowsAndLandscapePersistedAfterReopen": true
+  },
+  "passed": true
+}

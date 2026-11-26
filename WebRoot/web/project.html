@@ -572,24 +572,25 @@
     	d.DOM.wrap.css('zIndex', window.AI_CHAT_ZINDEX);
     }
 
-    // 系统已配置并启用AI模型时才显示AI入口（与仓库列表页行为一致）
-    (function()
+    // Check both system and personal models after session authentication.
+    function getAiModelList()
     {
     	$.ajax({
-            url : "/DocSystem/Repos/getAiModelList.do",
-            type : "post",
+            url : "/DocSystem/agent/models/list",
+            type : "get",
             dataType : "json",
             data : {},
             success : function (ret) {
-                if( "ok" == ret.status )
-                {
-                    $('#ai-chat-icon').show();
-                }
+                $('#ai-chat-icon').toggle(ret.success &&
+                    (ret.data.systemModels.length > 0 || ret.data.userModels.length > 0));
+            },
+            error : function () {
+                $('#ai-chat-icon').hide();
             }
         });
-    })();
+    }
 </script>
 <script type="text/javascript" src="js/UsageActivityReporter.js"></script>
-<script type="text/javascript" src="project.js?v=20261115a"></script>
+<script type="text/javascript" src="project.js?v=20261126"></script>
 </body>
 </html>

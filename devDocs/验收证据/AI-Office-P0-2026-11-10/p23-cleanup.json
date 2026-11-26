@@ -1,0 +1,7 @@
+{
+  "scope": "ISOLATED_8102",
+  "temporary_real_model_removed": true,
+  "private_model_locator_removed": true,
+  "owned_chats_cleaned": true,
+  "note": "Per-run cleanup reports verify workers, chats, artifacts and fake controls; synthetic documents remain for inspection."
+}

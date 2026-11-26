@@ -1,0 +1,104 @@
+{
+  "scope": "REAL_UI_REAL_MODEL_SAVED_FILE_USER_JOURNEY",
+  "startedAt": "2026-11-20T15:50:50.840Z",
+  "modelSelector": "user:2",
+  "persona": "准备项目周会的负责人",
+  "samples": [
+    {
+      "id": "xlsx-update",
+      "format": "xlsx",
+      "prompt": "请将明细表中“联调连接线”的数量改为12，将“测试存储卡”的单价改为88，并将所有已取消记录的状态改为已关闭。保留公式、格式和其他工作表，合计与汇总要继续正确计算。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-20T15-50-50-839Z-ca4a2a-xlsx-update.xlsx"
+      },
+      "sourceSha256": "5190da3923126a79ba615c5c09f19c19c4748af4f5cd08cafb215168ecc39d95",
+      "pageErrors": [],
+      "sessionId": "8ed14c93-5677-4652-b6e6-0f388084304a",
+      "status": "completed",
+      "durationSeconds": 56.189,
+      "toolScreenshots": [],
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutAndRowsPreserved": true,
+          "cellInventoryPreserved": true,
+          "requestedValuesAndTypes": true,
+          "otherValuesTypesAndStylesPreserved": true,
+          "originalFormulasPreserved": true,
+          "subtotalFormulas": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-final-20261120/journey-2026-11-20T15-50-50-839Z-ca4a2a/xlsx-update/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutAndRowsPreserved": true,
+          "cellInventoryPreserved": true,
+          "requestedValuesAndTypes": true,
+          "otherValuesTypesAndStylesPreserved": true,
+          "originalFormulasPreserved": true,
+          "subtotalFormulas": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-final-20261120/journey-2026-11-20T15-50-50-839Z-ca4a2a/xlsx-update/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutAndRowsPreserved": true,
+          "cellInventoryPreserved": true,
+          "requestedValuesAndTypes": true,
+          "otherValuesTypesAndStylesPreserved": true,
+          "originalFormulasPreserved": true,
+          "subtotalFormulas": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-final-20261120/journey-2026-11-20T15-50-50-839Z-ca4a2a/xlsx-update/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png"
+      ]
+    }
+  ],
+  "functionalPassed": true,
+  "visualReview": "PENDING",
+  "passed": false,
+  "model": "deepseek-flash",
+  "checkoutCommit": "1ef61d85adb42d239e1c83d4146f7b42d6e6be45",
+  "deployedHashes": {
+    "plugin.js": "9b084678d6d23319add0deacf47c6dbb44899afc0463d0a93e55aa777a632256",
+    "presentation.js": "79f93e47ccf6eab9462cdc4200c6c286c7ce991415f9145106a900812582c648",
+    "spreadsheet.js": "7dd78110dad51fb530b9a704c72f7f3528dd582187bd7006ca96f79523ce7c3a",
+    "worker": "93877977013714123bf2f1dbd1f6810ae86b784a7ffa6bd32288536f7a540ed5"
+  },
+  "modelConfigurationUnchanged": true,
+  "finishedAt": "2026-11-20T15:52:00.444Z"
+}

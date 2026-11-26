@@ -21,6 +21,8 @@ public class TestSkillExecEncoding {
 
     private static int pass = 0;
     private static int fail = 0;
+    private static final boolean WINDOWS_GBK = System.getProperty("os.name", "").startsWith("Windows")
+            && Charset.forName("GBK").equals(Charset.defaultCharset());
 
     public static void main(String[] args) throws Exception {
         testDetectCharset();
@@ -55,9 +57,15 @@ public class TestSkillExecEncoding {
 
         // 前提：本机默认码页不是 UTF-8（中文 Windows=GBK）时才有回退意义；两种情况都要给出可读结果
         String decoded = new String(gbkBytes, gbkDetected);
-        check("GBK 字节被回退到系统码页（=" + gbkDetected + "）",
-                !StandardCharsets.UTF_8.equals(gbkDetected), "detected=" + gbkDetected);
-        check("GBK 字节回退后中文可读（不再乱码）", decoded.contains("不是内部或外部命令"), decoded);
+        if (WINDOWS_GBK) {
+            check("GBK 字节被回退到系统码页（=" + gbkDetected + "）",
+                    !StandardCharsets.UTF_8.equals(gbkDetected), "detected=" + gbkDetected);
+            check("GBK 字节回退后中文可读（不再乱码）", decoded.contains("不是内部或外部命令"), decoded);
+        } else {
+            System.out.println("[SKIP] GBK fallback charset assertion requires Windows with default GBK; actual="
+                    + System.getProperty("os.name") + "/" + Charset.defaultCharset());
+            System.out.println("[SKIP] GBK decoded-text assertion requires Windows with default GBK");
+        }
         check("GBK 字节若强行按 UTF-8 解会乱码（回归证明）",
                 new String(gbkBytes, StandardCharsets.UTF_8).contains("�"), "");
 
@@ -76,7 +84,11 @@ public class TestSkillExecEncoding {
     private static void testReadProcessOutput() throws Exception {
         byte[] gbkBytes = "系统找不到指定的路径。".getBytes("GBK");
         String out = ExternalSkillExecutor.readProcessOutput(new java.io.ByteArrayInputStream(gbkBytes));
-        check("readProcessOutput 对 GBK 输出给出可读文本", out.contains("系统找不到指定的路径"), out);
+        if (WINDOWS_GBK) {
+            check("readProcessOutput 对 GBK 输出给出可读文本", out.contains("系统找不到指定的路径"), out);
+        } else {
+            System.out.println("[SKIP] GBK process-output assertion requires Windows with default GBK");
+        }
 
         byte[] utf8 = "Python 脚本输出 ✓".getBytes(StandardCharsets.UTF_8);
         check("readProcessOutput 对 UTF-8 输出原样保留", "Python 脚本输出 ✓".equals(

@@ -1,0 +1,31 @@
+DocSys-websocket/OfficeBase.java:95: 错误: 程序包com.DocSystem.websocket.office.fontengine不存在
+import com.DocSystem.websocket.office.fontengine.CX2TFontsMaterializer;
+                                                ^
+DocSys-websocket/OfficeBase.java:96: 错误: 找不到符号
+import com.DocSystem.websocket.office.common.CommonBase;
+                                            ^
+  符号:   类 CommonBase
+  位置: 程序包 com.DocSystem.websocket.office.common
+DocSys-websocket/OfficeBase.java:6624: 错误: 找不到符号
+                        String x2tFontsDir = CX2TFontsMaterializer.ensure(fontDir);
+                                             ^
+  符号:   变量 CX2TFontsMaterializer
+  位置: 类 OfficeBase
+DocSys-websocket/OfficeBase.java:6689: 错误: 找不到符号
+                        String x2tFontsDir = CX2TFontsMaterializer.ensure(fontDir);
+                                             ^
+  符号:   变量 CX2TFontsMaterializer
+  位置: 类 OfficeBase
+DocSys-websocket/OfficeBase.java:6709: 错误: 找不到符号
+                                return CommonBase.SUCCEEDED_X2T(FileConverter.convert(oInputParams));
+                                       ^
+  符号:   变量 CommonBase
+  位置: 类 OfficeBase
+DocSys-websocket/OfficeBase.java:6747: 错误: 找不到符号
+                        String x2tFontsDir = CX2TFontsMaterializer.ensure(fontDir);
+                                             ^
+  符号:   变量 CX2TFontsMaterializer
+  位置: 类 OfficeBase
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+6 个错误

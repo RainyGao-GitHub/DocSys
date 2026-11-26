@@ -1,0 +1,71 @@
+{
+  "scope": "REAL_MODEL_ORIGINAL_REQUEST_ON_COPY",
+  "target": {
+    "vid": 1,
+    "path": "",
+    "name": "ppt-workspace-20261111-125736-ecdfd6.pptx"
+  },
+  "model": "user:2",
+  "modelVisionVerified": false,
+  "sourceSha256": "08e702e98aeeae0f42202bb99fbf3acd062b27d8034f631c875c74485a0d87bc",
+  "prompt": "帮我把这个PPT改得好看一点。然后加个目录。",
+  "sessionId": "8dba33d6-33b4-4056-9b87-96f377625e1c",
+  "runId": "25f8fd48-d8e1-4801-b27b-b3412d477a4f",
+  "status": "completed",
+  "durationSeconds": 101.58,
+  "toolCalls": 9,
+  "toolCounts": {
+    "office_read": 1,
+    "describe_skill": 1,
+    "office_edit": 4,
+    "office_screenshot": 2,
+    "office_verify": 1
+  },
+  "meta": {
+    "toolLoop": "streaming=true, turns=8, toolCalls=9",
+    "completionReview": {
+      "missing": [],
+      "durationMs": 8684,
+      "status": "MODEL_REVIEWED"
+    },
+    "status": "completed"
+  },
+  "sourceReport": "/Users/freopen/.local/share/docsys-dev/deployments/pptx-workspace-20261111-121020/evidence/ppt-workspace-20261111-125736-ecdfd6/result.json",
+  "strictInitialProbePassed": false,
+  "checks": {
+    "taskCompleted": true,
+    "realContentsSlide": true,
+    "allSubmittedValidBatchesApplied": true,
+    "oneMissingTargetCallRejectedBeforeExecution": true,
+    "snapshotVerified": true,
+    "original26TextShapesPreservedIgnoringWhitespaceAndBullets": true,
+    "all14PagesCapturedAndManuallyReviewed": true,
+    "sourceFixtureUnchanged": true,
+    "preexistingRepositoryFilesUnchanged": true,
+    "docxXlsxPptxDeploymentSmokePassed": true
+  },
+  "verification": {
+    "formatScope": "OBSERVED_RUN_PROPERTIES",
+    "visualReview": "NOT_PERFORMED",
+    "failures": [],
+    "scope": "PPTX_SNAPSHOT_TEXT_AND_FORMAT",
+    "geometryScope": "OBSERVED_SHAPE_BOUNDS_PT_TOLERANCE_0.001",
+    "unverified": [],
+    "slideCount": 14,
+    "checkedTextShapes": 28,
+    "status": "VERIFIED",
+    "listScope": "OBSERVED_NONE_OR_BULLET"
+  },
+  "snapshot": {
+    "sha256": "04935e350cbae8918477b2f848a0b4c4b2454da109e116da76544dfad42725bc",
+    "bytes": 48560,
+    "changesIndex": 7436,
+    "documentKey": "972444470",
+    "source": "COLLABORATIVE_SNAPSHOT",
+    "repositoryUpdated": false
+  },
+  "passed": true,
+  "note": "Initial strict probe treats any failed edit call as failure, including an invocation rejected for missing vid before execution. The stored original report is retained; this independent evaluation includes the rejection and confirms final artifact state.",
+  "visualAssessment": "All pages readable, no visible overlap or clipping; restrained text layout with substantial whitespace. The acting model did not receive image pixels.",
+  "preexistingFileCount": 17
+}

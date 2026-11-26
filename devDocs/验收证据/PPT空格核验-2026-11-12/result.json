@@ -1,0 +1,117 @@
+{
+  "scope": "PPT Unicode whitespace observation fix, not general Office completion",
+  "originalFailures": [
+    "第 2 页对象 1 的文字或文字格式与实时状态不一致",
+    "第 2 页对象 3 的文字或文字格式与实时状态不一致",
+    "第 3 页对象 4 的文字或文字格式与实时状态不一致",
+    "第 4 页对象 4 的文字或文字格式与实时状态不一致",
+    "第 5 页对象 4 的文字或文字格式与实时状态不一致",
+    "第 6 页对象 4 的文字或文字格式与实时状态不一致",
+    "第 7 页对象 4 的文字或文字格式与实时状态不一致",
+    "第 8 页对象 4 的文字或文字格式与实时状态不一致",
+    "第 9 页对象 4 的文字或文字格式与实时状态不一致",
+    "第 10 页对象 4 的文字或文字格式与实时状态不一致"
+  ],
+  "rootCause": "Pinned SDK run.tn emits ASCII space for every space node; native qa retains U+3000 and other Unicode spaces. Snapshot text is correct.",
+  "productionAdapterSha256": "8ea36f77d83e6bef2eab44db924881fe329924959e49459132d541a3b5669753",
+  "deployedMatches": true,
+  "realModel": "deepseek-flash",
+  "originalCopy": {
+    "runStatus": "completed",
+    "verification": {
+      "checkedEmptyShapes": 0,
+      "formatScope": "OBSERVED_RUN_PROPERTIES",
+      "visualReview": "NOT_PERFORMED",
+      "failures": [],
+      "geometryScope": "OBSERVED_SHAPE_BOUNDS_PT_TOLERANCE_0.001",
+      "checkedImages": 0,
+      "listScope": "OBSERVED_NONE_OR_BULLET",
+      "parser": {
+        "process": "ISOLATED_JVM",
+        "poiVersion": "5.5.1",
+        "sumHeapPoolPeaksBytes": 149757480,
+        "durationMs": 624,
+        "heapLimitBytes": 514850816
+      },
+      "scope": "PPTX_SNAPSHOT_TEXT_AND_FORMAT",
+      "checkedTables": 0,
+      "unverified": [],
+      "shapeStyleScope": "OBSERVED_SOLID_FILL_STROKE_AND_SLIDE_BACKGROUND",
+      "slideCount": 11,
+      "objectScope": "OBSERVED_STACKING_ORDER_ROTATION_IMAGE_SHA256_AND_TABLE_CELLS",
+      "checkedTextShapes": 50,
+      "status": "VERIFIED"
+    },
+    "functionalPassed": true,
+    "checks": {
+      "runCompleted": true,
+      "readonly": true,
+      "snapshotVerified": true,
+      "noPageErrors": true,
+      "liveContent": true,
+      "savedContent": true,
+      "reopenedContent": true,
+      "sourceUnchanged": true
+    },
+    "visualReview": {
+      "reviewer": "coding-agent",
+      "reviewedFiles": [
+        "page-01.png",
+        "page-02.png",
+        "page-03.png",
+        "page-04.png",
+        "page-05.png",
+        "page-06.png",
+        "page-07.png",
+        "page-08.png",
+        "page-09.png",
+        "page-10.png",
+        "page-11.png"
+      ],
+      "result": "PASS",
+      "scope": "Opened each full-resolution screenshot; slide body, directory bullets and footers readable without clipping. Page 10 retains its original wrapped final word. Thumbnail previews are outside this check."
+    },
+    "evidence": "/Users/freopen/.local/share/docsys-dev/diagnostics/snapshot-mismatch-20261112/journey-2026-11-12T06-46-20-442Z-237577"
+  },
+  "directEditorRegression": {
+    "target": {
+      "reposId": 1,
+      "path": "",
+      "name": "disposable-ppt-text-1794464860703.pptx"
+    },
+    "sourceSHA256": "8ea36f77d83e6bef2eab44db924881fe329924959e49459132d541a3b5669753",
+    "scope": "REAL_EDITOR_EXACT_UNICODE_SNAPSHOT_COLLABORATION_UNDO_REOPEN",
+    "passed": true,
+    "collaboration": true,
+    "fileChecks": {
+      "exactSavedTextPreserved": true,
+      "filesChecked": 3
+    }
+  },
+  "offlineVerifier": {
+    "passed": true,
+    "skips": 0,
+    "evidence": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-q9yn_5hv/report.json"
+  },
+  "independentOracle": {
+    "passed": true,
+    "cases": 84
+  },
+  "failuresRetained": [
+    {
+      "evidence": "/Users/freopen/.local/share/docsys-dev/diagnostics/snapshot-mismatch-20261112/journey-2026-11-12T06-40-16-376Z-e917c0",
+      "issues": [
+        "Snapshot verify passes, model additionally set title formatting; saved endParaRPr language/direct properties changed",
+        "Round undo after closing and reopening returned UNDO_CONFLICT"
+      ],
+      "passed": false
+    },
+    {
+      "evidence": "/Users/freopen/.local/share/docsys-dev/diagnostics/snapshot-mismatch-20261112/journey-2026-11-12T06-44-05-583Z-813092",
+      "issues": [
+        "PLUGIN_NOT_READY; no successful verification. Subsequent new-copy run passed."
+      ],
+      "passed": false
+    }
+  ]
+}

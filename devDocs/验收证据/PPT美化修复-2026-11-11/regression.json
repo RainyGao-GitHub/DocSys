@@ -1,0 +1,95 @@
+{
+  "transcript-regression": {
+    "totals": {
+      "PASS": 4,
+      "FAIL": 0,
+      "TIMEOUT": 0,
+      "SKIP_assertions": 0
+    },
+    "tests": [
+      {
+        "name": "com.DocSystem.agent.orchestrator.TestToolTranscriptRetention",
+        "status": "PASS"
+      },
+      {
+        "name": "com.DocSystem.agent.orchestrator.TestToolUseLoop",
+        "status": "PASS"
+      },
+      {
+        "name": "com.DocSystem.agent.orchestrator.TestToolUseLoopNative",
+        "status": "PASS"
+      },
+      {
+        "name": "com.DocSystem.agent.orchestrator.TestToolUseLoopStreaming",
+        "status": "PASS"
+      }
+    ]
+  },
+  "adjacent-regression": {
+    "totals": {
+      "PASS": 5,
+      "FAIL": 0,
+      "TIMEOUT": 0,
+      "SKIP_assertions": 0
+    },
+    "tests": [
+      {
+        "name": "com.DocSystem.agent.office.TestOfficeCoEditLifecycle",
+        "status": "PASS"
+      },
+      {
+        "name": "com.DocSystem.agent.orchestrator.TestRunCancellationLoop",
+        "status": "PASS"
+      },
+      {
+        "name": "com.DocSystem.agent.orchestrator.TestToolUseLoopSteering",
+        "status": "PASS"
+      },
+      {
+        "name": "com.DocSystem.agent.run.TestAgentRunService",
+        "status": "PASS"
+      },
+      {
+        "name": "com.DocSystem.agent.tool.TestOfficeToolFactory",
+        "status": "PASS"
+      }
+    ]
+  },
+  "font-tool-regression": {
+    "totals": {
+      "PASS": 1,
+      "FAIL": 0,
+      "TIMEOUT": 0,
+      "SKIP_assertions": 0
+    },
+    "tests": [
+      {
+        "name": "com.DocSystem.agent.tool.TestOfficeToolFactory",
+        "status": "PASS"
+      }
+    ]
+  },
+  "completion-regression": {
+    "totals": {
+      "PASS": 2,
+      "FAIL": 0,
+      "TIMEOUT": 0,
+      "SKIP_assertions": 0
+    },
+    "tests": [
+      {
+        "name": "com.DocSystem.agent.orchestrator.TestMainAgentCompletion",
+        "status": "PASS"
+      },
+      {
+        "name": "com.DocSystem.agent.run.TestTaskCompletionReview",
+        "status": "PASS"
+      }
+    ]
+  },
+  "javascript": {
+    "bridgeCases": 15,
+    "fontCases": 4,
+    "scope": "VM_PROTOCOL_NOT_LIVE_EDITOR"
+  }
+}

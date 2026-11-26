@@ -4,7 +4,6 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -25,29 +24,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * DocSysAgentApplication - Native Spring + Tomcat 7.0.56 entry point
- *
- * This replaces Spring Boot with native Spring Framework 5.3.x for WAR deployment.
- * Tomcat 7.0.56 uses javax.* namespace (not jakarta.*).
+ * Agent beans for the merged DocSys WAR.
+ * Root and MVC XML contexts own scanning, the shared DataSource, MyBatis and MVC.
+ * Async and scheduled Agent services run in the root context.
  */
-// MERGED INTO DocSys: this class is no longer the container bootstrap.
-// DocSys' own spring-mybatis.xml (root context) and spring-mvc.xml (mvc context)
-// now drive component scanning, MyBatis mapper scanning, DataSource, MVC and
-// async/websocket support. This class is reduced to a plain @Configuration that
-// is picked up by the root-context component-scan and only contributes the
-// Agent-specific @Beans below (DocSysClient, MainAgent, MeterRegistry,
-// GlobalExceptionHandler).
-//
-// Removed annotations and why:
-//   @EnableWebMvc   -> DocSys spring-mvc.xml already configures Spring MVC
-//   @ComponentScan  -> replaced by <context:component-scan base-package="com.DocSystem.agent"/>
-//   @MapperScan     -> replaced by DocSys MapperScannerConfigurer (multi basePackage)
-//   @EnableWebSocket -> Agent has no WebSocketConfigurer/handler, so it is not needed.
-// Kept annotations and why:
-//   @EnableAsync / @EnableScheduling -> Agent uses @Async (EvolutionTrigger) and
-//     @Scheduled (SessionService). DocSys does NOT enable these itself, so they
-//     must live here. They take effect in the root container, where those
-//     @Component/@Service beans are registered; DocSys is unaffected.
 @Configuration
 @EnableAsync
 @EnableScheduling
@@ -57,8 +37,6 @@ public class DocSysAgentApplication {
 
     /** Reference to the streaming executor so it can be shut down gracefully */
     private ExecutorService streamingExecutor;
-
-    private MainAgent mainAgentField;
 
     @org.springframework.beans.factory.annotation.Value("${docsys.url:http://localhost:8100/DocSystem}")
     private String docsysUrl;
@@ -71,9 +49,6 @@ public class DocSysAgentApplication {
     @PreDestroy
     public void onShutdown() {
         log.info("DocSysAgent shutting down gracefully...");
-        if (mainAgentField != null) {
-            mainAgentField.shutdown();
-        }
         if (streamingExecutor != null) {
             streamingExecutor.shutdown();
             try {
@@ -88,10 +63,6 @@ public class DocSysAgentApplication {
             }
         }
         log.info("DocSysAgent shutdown complete");
-    }
-
-    public void setMainAgent(MainAgent mainAgent) {
-        this.mainAgentField = mainAgent;
     }
 
     /**
@@ -136,48 +107,6 @@ public class DocSysAgentApplication {
     public MeterRegistry meterRegistry() {
         return new SimpleMeterRegistry();
     }
-
-    /**
-     * MySQL-compatible DataSource. Self-discovered at agent startup from
-     * DocSystem's own {@code jdbc.properties} (Path A — see
-     * {@link com.DocSystem.agent.config.DocSysSelfDiscovery}). The agent WAR
-     * carries no database credentials of its own; if DocSystem is not
-     * deployed alongside (e.g. unit tests), the discovery falls back to
-     * a hardcoded localhost URL.
-     *
-     * <p>For production, swap in HikariCP via pom change to
-     * {@code com.zaxxer:HikariDataSource}.
-     */
-    // REMOVED @Bean DataSource dataSource(): merged app reuses DocSys' own
-    // c3p0 ComboPooledDataSource defined in spring-mybatis.xml. Agent no longer
-    // self-discovers the DB — it shares DocSys' single datasource and DB.
-    // (DocSysSelfDiscovery is now dead code for the merged deployment.)
-
-    /**
-     * MultipartResolver for Spring 4.3 + @RequestParam MultipartFile.
-     * Required so /skills/upload and /upload endpoints actually parse multipart bodies.
-     * Without this, Spring returns 400 "Required request part 'file' is not present"
-     * even with commons-fileupload on the classpath.
-     */
-    // REMOVED @Bean multipartResolver(): DocSys spring-mvc.xml already defines a
-    // CommonsMultipartResolver in the MVC container. Two multipartResolver beans
-    // (one per container) would be redundant; the MVC-container one is the one
-    // DispatcherServlet actually uses for /agent/skills/upload etc.
-
-    /**
-     * Single MyBatis SqlSessionFactory bound to the DataSource above.
-     * Mapper XML files live under classpath mapper directories.
-     */
-    // REMOVED @Bean sqlSessionFactory(): merged app reuses DocSys' single
-    // SqlSessionFactory (spring-mybatis.xml). Notes on the two settings this bean
-    // used to carry:
-    //   1. mapUnderscoreToCamelCase=true  -> NOT migrated. Every Agent mapper uses
-    //      an explicit <resultMap> for snake_case -> camelCase, so the global flag
-    //      is unnecessary; leaving it off also avoids changing DocSys' own mappers.
-    //   2. TaskStatusTypeHandler (case-insensitive enum)  -> registered in
-    //      src/mybatis-config.xml <typeHandlers>.
-    // Agent mapper XMLs are picked up by extending DocSys' sqlSessionFactory
-    // mapperLocations to also include classpath:mapper/*.xml.
 
     /**
      * Global exception handler for better error reporting

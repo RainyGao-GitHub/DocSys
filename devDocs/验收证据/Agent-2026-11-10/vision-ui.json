@@ -1,0 +1,48 @@
+{
+  "modelKind": "SCRIPTED_FAKE_OPENAI",
+  "imageRecognitionTested": false,
+  "scenarios": [
+    {
+      "provider": "openai",
+      "supportsVision": true,
+      "pageErrors": [],
+      "taskImageCount": 1,
+      "reviewImageCount": 1,
+      "historyContainsNoImageBytes": true,
+      "passed": true
+    },
+    {
+      "provider": "ollama",
+      "supportsVision": true,
+      "pageErrors": [],
+      "taskImageCount": 1,
+      "reviewImageCount": 1,
+      "historyContainsNoImageBytes": true,
+      "followupDoesNotResendImage": true,
+      "passed": true
+    },
+    {
+      "provider": "openai-text",
+      "supportsVision": false,
+      "pageErrors": [],
+      "taskImageCount": 0,
+      "reviewImageCount": 0,
+      "nonvisualNotice": true,
+      "historyContainsNoImageBytes": true,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "image": {
+    "bytes": 11121,
+    "sha256": "cc5c950ec4b75db3c9a0fa0be511523381ed96c3ac443ca170be4438c5a43c38"
+  },
+  "ownership": {
+    "ownerCanList": true,
+    "otherDenied": true
+  },
+  "uploadSwitch": {
+    "newChatHasNoForeignAttachment": true,
+    "originalChatRetainsUpload": true
+  }
+}

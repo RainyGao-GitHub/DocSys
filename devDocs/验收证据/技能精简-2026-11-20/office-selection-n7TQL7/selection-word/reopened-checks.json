@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "expectedPhase": "edited",
+  "checks": {
+    "sourceFixture": true,
+    "onlyCurrentReminderChanged": true,
+    "referenceAndArchiveUnchanged": true,
+    "allOtherContentAndFormattingPreserved": true
+  },
+  "differences": []
+}

@@ -1,0 +1,29 @@
+{
+  "scope": "REAL_DEEPSEEK_IMAGE_INPUT_PROBE",
+  "modelRequested": "deepseek-flash",
+  "modelReturned": "deepseek-flash",
+  "httpStatus": 200,
+  "durationSeconds": 0.8,
+  "expected": {
+    "code": "93C6B6",
+    "blue_squares": 3,
+    "red_circles": 1
+  },
+  "answer": {
+    "code": "93C6B6",
+    "blue_squares": 3,
+    "red_circles": 1
+  },
+  "passed": true,
+  "imageSha256": "2a97134a6620d3d353d77790af05ad5ea829009b6137cd0fefeb738530ddfde0",
+  "usage": {
+    "prompt_tokens": 274,
+    "completion_tokens": 27,
+    "total_tokens": 301,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 274
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "scope": "8100_PRODUCT_WORKER_SMOKE_NO_MODEL_NO_HUMAN_EDITOR",
+  "passed": true,
+  "startedAt": "2026-11-11T02:13:28.874Z",
+  "finishedAt": "2026-11-11T02:14:33.809Z",
+  "samples": [
+    {
+      "format": "docx",
+      "name": "fixture.docx",
+      "checks": {
+        "normalUpload": true,
+        "aiTicketIdentity": true,
+        "initialRead": true,
+        "editAndRead": true,
+        "editedSave": true,
+        "reopenedUndoAndRead": true,
+        "screenshot": true,
+        "originalContentSaved": true
+      },
+      "passed": true,
+      "marker": "AI_DEPLOY_SMOKE_deploy-smoke-1794363208874-ddeba848",
+      "receipt": {
+        "applied": 1,
+        "complete": true,
+        "operations": [
+          "set_paragraph_text"
+        ]
+      },
+      "editedEvidence": "deploy-smoke-1794363208874-ddeba848-docx-edited-poi.json",
+      "screenshot": {
+        "file": "deploy-smoke-1794363208874-ddeba848-docx.png",
+        "width": 1440,
+        "height": 1600,
+        "page": 1,
+        "pageCount": 1,
+        "view": "fit-page"
+      },
+      "restoredEvidence": "deploy-smoke-1794363208874-ddeba848-docx-restored-poi.json"
+    },
+    {
+      "format": "xlsx",
+      "name": "fixture.xlsx",
+      "checks": {
+        "normalUpload": true,
+        "aiTicketIdentity": true,
+        "initialRead": true,
+        "editAndRead": true,
+        "editedSave": true,
+        "reopenedUndoAndRead": true,
+        "screenshot": true,
+        "originalContentSaved": true
+      },
+      "passed": true,
+      "marker": "AI_DEPLOY_SMOKE_deploy-smoke-1794363208874-ddeba848",
+      "receipt": {
+        "applied": 2,
+        "complete": true,
+        "operations": [
+          "set_cell_value",
+          "set_cell_formula"
+        ]
+      },
+      "editedEvidence": "deploy-smoke-1794363208874-ddeba848-xlsx-edited-poi.json",
+      "screenshot": {
+        "file": "deploy-smoke-1794363208874-ddeba848-xlsx.png",
+        "width": 1440,
+        "height": 1000
+      },
+      "restoredEvidence": "deploy-smoke-1794363208874-ddeba848-xlsx-restored-poi.json"
+    },
+    {
+      "format": "pptx",
+      "name": "fixture.pptx",
+      "checks": {
+        "normalUpload": true,
+        "aiTicketIdentity": true,
+        "initialRead": true,
+        "editAndRead": true,
+        "editedSave": true,
+        "reopenedUndoAndRead": true,
+        "screenshot": true,
+        "originalContentSaved": true
+      },
+      "passed": true,
+      "marker": "AI_DEPLOY_SMOKE_deploy-smoke-1794363208874-ddeba848",
+      "receipt": {
+        "applied": 1,
+        "complete": true,
+        "operations": [
+          "set_shape_text"
+        ]
+      },
+      "editedEvidence": "deploy-smoke-1794363208874-ddeba848-pptx-edited-poi.json",
+      "screenshot": {
+        "file": "deploy-smoke-1794363208874-ddeba848-pptx.png",
+        "width": 1440,
+        "height": 1000
+      },
+      "restoredEvidence": "deploy-smoke-1794363208874-ddeba848-pptx-restored-poi.json"
+    }
+  ],
+  "cleanup": {
+    "worker": true,
+    "repository": true,
+    "localFixtures": true,
+    "requestContext": true,
+    "items": [
+      {
+        "path": "deploy-smoke-1794363208874-ddeba848/",
+        "name": "fixture.pptx",
+        "deleted": true
+      },
+      {
+        "path": "deploy-smoke-1794363208874-ddeba848/",
+        "name": "fixture.docx",
+        "deleted": true
+      },
+      {
+        "path": "deploy-smoke-1794363208874-ddeba848/",
+        "name": "fixture.xlsx",
+        "deleted": true
+      },
+      {
+        "path": "",
+        "name": "deploy-smoke-1794363208874-ddeba848",
+        "deleted": true
+      }
+    ]
+  }
+}

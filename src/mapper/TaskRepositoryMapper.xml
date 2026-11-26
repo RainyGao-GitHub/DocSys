@@ -32,11 +32,6 @@
         SELECT * FROM agent_tasks WHERE status = #{status}
     </select>
 
-    <select id="selectPendingOrRunningOlderThan" resultMap="TaskEntityResultMap">
-        SELECT * FROM agent_tasks
-        WHERE status IN (#{statuses}) AND created_at &lt; #{cutoff}
-    </select>
-
     <select id="selectTimedOutTasks" resultMap="TaskEntityResultMap">
         SELECT * FROM agent_tasks
         WHERE status IN (#{statuses}) AND timeout_at &lt; #{now}

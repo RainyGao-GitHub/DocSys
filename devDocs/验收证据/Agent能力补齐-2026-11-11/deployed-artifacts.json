@@ -1,0 +1,12 @@
+{
+  "plugin.js": true,
+  "presentation.js": true,
+  "spreadsheet.js": true,
+  "index.html": true,
+  "mxsdoc.jar": true,
+  "worker": true,
+  "tool/OfficeToolFactory": true,
+  "run/AgentRunService": true,
+  "office/PresentationSnapshotVerifier": true,
+  "office/OfficeCoEditService": true
+}

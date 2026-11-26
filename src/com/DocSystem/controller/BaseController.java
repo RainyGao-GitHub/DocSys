@@ -514,6 +514,12 @@ public class BaseController  extends BaseFunction{
 			return null;
 		}
 
+		if("officeAI".equals(authCode.getUsage()) && !"officeAI".equals(expUsage))
+		{
+			docSysErrorLog("AI Office 票据不能用于此接口", ErrorCode.NO_PERMISSION, rt);
+			return null;
+		}
+
 		if(authCode.getUsage() == null)
 		{
 			Log.debug("checkAuthCode() 无效授权码: authCode usage is null");
@@ -4368,6 +4374,19 @@ public class BaseController  extends BaseFunction{
 		//BuildMultiActionListForDocAdd();
 		BuildAsyncActionListForDocAdd(asyncActionList, repos, doc, commitMsg, commitUser, context);
 
+		// A successful standalone folder creation must be usable immediately by its next request.
+		if (doc.getType() == 2 && context.folderUploadAction == null) {
+			try {
+				if (!executeCommonActionList(asyncActionList, rt)) {
+					docSysErrorLog("目录已创建，但后续处理失败，请核对目录状态", rt);
+					return 0;
+				}
+				return 1;
+			} finally {
+				unlockDoc(doc, lockType, login_user);
+			}
+		}
+
 		if(asyncActionList != null && asyncActionList.size() > 0)
 		{
 			context.docLockType = lockType;
@@ -5193,17 +5212,17 @@ public class BaseController  extends BaseFunction{
 				null, 
 				false, 
 				null);
-		//Insert index add action for RDoc
-		CommonAction.insertCommonAction(asyncActionList, 
-				repos, doc, null, 
-				commitMsg, commitUser, 
-				ActionType.SearchIndex, Action.ADD, DocType.REALDOC, 
-				null, 
-				null, 
+		// Directories have a name index but no file-content index.
+		if (doc.getType() != 2) {
+			CommonAction.insertCommonAction(asyncActionList,
+				repos, doc, null,
+				commitMsg, commitUser,
+				ActionType.SearchIndex, Action.ADD, DocType.REALDOC,
+				null,
+				null,
 				false,
 				null);
-
-		
+		}
 		//Insert add action for VDoc
 		String content = doc.getContent();
 		if(content == null || content.isEmpty())
@@ -8490,6 +8509,14 @@ public class BaseController  extends BaseFunction{
 				return null;
 			}
 			
+			if ("officeAI".equals(authCodeData.getUsage())
+					&& (!java.util.Objects.equals(reposId, authCodeData.officeReposId)
+					|| !java.util.Objects.equals(path == null ? "" : path, authCodeData.officePath)
+					|| !java.util.Objects.equals(name, authCodeData.officeName))) {
+				docSysErrorLog("AI Office 票据不属于此文档", ErrorCode.NO_PERMISSION, rt);
+				return null;
+			}
+
 			ReposAccess reposAccess = authCodeData.getReposAccess();
 			if(reposAccess== null)
 			{
@@ -15045,6 +15072,7 @@ public class BaseController  extends BaseFunction{
 
 				//DocSysAgent: 数据库已就绪，触发 Agent 初始化（建表 + LLM 同步）
 				triggerAgentInit();
+                triggerSystemSettingInit();
 
 				return "ok";
 			}
@@ -18181,6 +18209,7 @@ public class BaseController  extends BaseFunction{
     		{
 	    		statement.execute("ALTER TABLE `repos` AUTO_INCREMENT = 101");
     		}
+            if (!conn.getAutoCommit()) conn.commit();
             ret = true;
         } catch (Exception e) {
             Log.debug("initDBTables 数据库表初始化发生异常");
@@ -18603,6 +18632,7 @@ public class BaseController  extends BaseFunction{
 		}
 
 		String dbFilePath = urlParts[urlParts.length-1];
+        if (rootPath.isEmpty() && dbFilePath.startsWith("/")) rootPath = "/";
 		Log.debug("getDbPathFromUrl dbFilePath:" + dbFilePath);
 		
 		String[] subStrs = dbFilePath.split("/");
@@ -26420,7 +26450,7 @@ public class BaseController  extends BaseFunction{
 			ReposAccess reposAccess,
 			ReturnAjax rt,
 			HttpSession session, HttpServletRequest request,HttpServletResponse response, 
-			int historyType) 
+			int historyType, String expectedCurrentCommitId)
 	{
 		String reposPath = Path.getReposPath(repos);
 		String localRootPath = Path.getReposRealPath(repos);
@@ -26481,7 +26511,18 @@ public class BaseController  extends BaseFunction{
 
 		//Check Add Right
 		Doc curDoc = docSysGetDoc(repos, doc, false);
-		if(curDoc == null || curDoc.getType() == 0)
+		if (expectedCurrentCommitId != null) {
+            if (curDoc == null || !Integer.valueOf(1).equals(curDoc.getType())) {
+                docSysErrorLog("待恢复的文件不存在", ErrorCode.DOC_NOT_FOUND, rt);
+                writeJson(rt, response);
+                return;
+            }
+            if (!checkHiddenFileAccess(repos, doc, rt) || !checkUserAccessPwd(repos, doc, session, rt)) {
+                writeJson(rt, response);
+                return;
+            }
+        }
+        if(curDoc == null || curDoc.getType() == 0)
 		{
 			Log.debug("revertDocHistory " + curDoc.getPath() + curDoc.getName() + " 不存在！");
 			Doc parentDoc = buildBasicDoc(repos.getId(), doc.getPid(), null, reposPath, path, "", null, 2, true, localRootPath, localVRootPath, null, null);
@@ -26505,7 +26546,8 @@ public class BaseController  extends BaseFunction{
 		//Build ActionContext
 		ActionContext context = buildBasicActionContext(getRequestIpAddress(request), reposAccess.getAccessUser(), "revertDocHistory", "revertDocHistory", "历史版本恢复", taskId, repos, doc, null, null);
 		context.info = "历史版本恢复 [" + doc.getPath() + doc.getName() + "]";
-		context.commitMsg = commitMsg == null? context.info : commitMsg;
+		if (expectedCurrentCommitId != null) commitMsg = context.info + " 至版本:" + commitId;
+        context.commitMsg = commitMsg == null? context.info : commitMsg;
 		context.commitUser = reposAccess.getAccessUser().getName();
 		
 		//lockDoc
@@ -26522,54 +26564,87 @@ public class BaseController  extends BaseFunction{
 			return;
 		}
 		
-		boolean revertResult = false;
-		List<CommonAction> asyncActionList = new ArrayList<CommonAction>();
-		
-		if(isFSM(repos) == false)
-		{
-			//前置类型仓库不需要判断本地是否有改动
-			Log.debug("revertDocHistory reposId:" + repos.getId() + " 前置仓库不需要检查本地是否有改动");
-		}
-		else
-		{
-			if(isLatestCommitEx(repos, doc, commitId, rt, historyType) == true)
-			{
-				docSysErrorLog("恢复失败:" + doc.getPath() + doc.getName() + " 已是最新版本!",rt);					
+        boolean revertResult;
+        List<CommonAction> asyncActionList = new ArrayList<>();
+        try {
+            String previousCommitId = null;
+            if (expectedCurrentCommitId != null && !checkFileRestoreVersion(repos, doc, commitId, expectedCurrentCommitId, rt)) {
+                writeJson(rt, response);
+                return;
+            }
+            if(isFSM(repos) == false)
+            {
+                //前置类型仓库不需要判断本地是否有改动
+                Log.debug("revertDocHistory reposId:" + repos.getId() + " 前置仓库不需要检查本地是否有改动");
+            }
+            else
+            {
+                if(isLatestCommitEx(repos, doc, commitId, rt, historyType) == true)
+                {
+                    docSysErrorLog("恢复失败:" + doc.getPath() + doc.getName() + " 已是最新版本!",rt);
 
-				unlockDoc(doc, lockType, reposAccess.getAccessUser());
-				writeJson(rt, response);
+                    writeJson(rt, response);
 
-				docSysDebugLog("revertDocHistory() localChangeSyncupBeforRevert [" + doc.getPath() + doc.getName() + "] Failed", rt);					
-				addSystemLog(request, reposAccess.getAccessUser(), "revertDocHistory", "revertDocHistory", "历史版本恢复", taskId, "失败", repos, doc, null, buildSystemLogDetailContent(rt));				
-				return;
-			}
-			
-			if(false == localChangeSyncupBeforRevert(taskId, repos, doc, reposAccess, commitId, rt, session, request, response))
-			{
-				unlockDoc(doc, lockType, reposAccess.getAccessUser());
-				writeJson(rt, response);
+                    docSysDebugLog("revertDocHistory() localChangeSyncupBeforRevert [" + doc.getPath() + doc.getName() + "] Failed", rt);
+                    addSystemLog(request, reposAccess.getAccessUser(), "revertDocHistory", "revertDocHistory", "历史版本恢复", taskId, "失败", repos, doc, null, buildSystemLogDetailContent(rt));
+                    return;
+                }
 
-				docSysDebugLog("revertDocHistory() localChangeSyncupBeforRevert [" + doc.getPath() + doc.getName() + "] Failed", rt);					
-				addSystemLog(request, reposAccess.getAccessUser(), "revertDocHistory", "revertDocHistory", "历史版本恢复", taskId, "失败", repos, doc, null, buildSystemLogDetailContent(rt));
-				return;		
-			}
+                if(false == localChangeSyncupBeforRevert(taskId, repos, doc, reposAccess, commitId, rt, session, request, response))
+                {
+                    writeJson(rt, response);
 
-		}
-		
-		//历史版本恢复前可能需要先同步，因此commitId需要在同步之后设置
-		context.commitId = new Date().getTime();
-		
-		revertResult  = revertRealDocHistory(
-				repos, doc, 
-				commitId, commitMsg, commitUser, 
-				downloadAll, needDeletedEntry, 
-				reposAccess.getAccessUser(), 
-				rt, 
-				context, 
-				asyncActionList,
-				historyType);
-		
-		unlockDoc(doc, lockType, reposAccess.getAccessUser());
+                    docSysDebugLog("revertDocHistory() localChangeSyncupBeforRevert [" + doc.getPath() + doc.getName() + "] Failed", rt);
+                    addSystemLog(request, reposAccess.getAccessUser(), "revertDocHistory", "revertDocHistory", "历史版本恢复", taskId, "失败", repos, doc, null, buildSystemLogDetailContent(rt));
+                    return;
+                }
+
+            }
+
+            if (expectedCurrentCommitId != null) {
+                previousCommitId = latestFileRestoreVersion(repos, doc);
+                if (previousCommitId == null || !hasRestorableSnapshot(repos, doc, previousCommitId)) {
+                    docSysErrorLog("当前文件无法保存成可恢复的历史版本，请检查仓库版本存储", ErrorCode.HISTORY_SNAPSHOT_UNAVAILABLE, rt);
+                    writeJson(rt, response);
+                    return;
+                }
+            }
+
+            //历史版本恢复前可能需要先同步，因此commitId需要在同步之后设置
+            context.commitId = new Date().getTime();
+
+            if (expectedCurrentCommitId != null) {
+                try {
+                    byte[] bytes = readFileRestoreVersion(repos, doc, commitId);
+                    revertResult = bytes != null && writeFileRestoreVersion(repos, doc, bytes, context, rt);
+                } catch (IOException failure) {
+                    errorLog(failure);
+                    revertResult = false;
+                }
+                if (!revertResult) docSysErrorLog("历史恢复未取得完整回执，请核对文件与历史", "RESTORE_NOT_VERIFIED", rt);
+            } else {
+                revertResult = revertRealDocHistory(repos, doc, commitId, commitMsg, commitUser,
+                        downloadAll, needDeletedEntry, reposAccess.getAccessUser(), rt, context, asyncActionList, historyType);
+            }
+            if (expectedCurrentCommitId != null && revertResult && "ok".equals(rt.getStatus())) {
+                String newCommitId = latestFileRestoreVersion(repos, doc);
+                boolean committed = isLegacyReposHistory(repos, HistoryType_RealDoc)
+                        ? newCommitId != null && !previousCommitId.equals(newCommitId)
+                        : Long.toString(context.commitId).equals(newCommitId);
+                if (committed && hasRestorableSnapshot(repos, doc, newCommitId)) {
+                    JSONObject receipt = new JSONObject();
+                    receipt.put("restoredCommitId", commitId);
+                    receipt.put("previousCommitId", previousCommitId);
+                    receipt.put("newCommitId", newCommitId);
+                    rt.setData(receipt);
+                } else {
+                    docSysErrorLog("未核验到恢复后的新版本，请先只读核对文件与历史", "RESTORE_NOT_VERIFIED", rt);
+                    revertResult = false;
+                }
+            }
+        } finally {
+            unlockDoc(doc, lockType, reposAccess.getAccessUser());
+        }
 		
 		writeJson(rt, response);
 		
@@ -26584,6 +26659,76 @@ public class BaseController  extends BaseFunction{
 		}
 	}
 	
+    /** Resolve the saved file before a restore changes the repository. */
+    protected byte[] readFileRestoreVersion(Repos repos, Doc doc, String commitId) throws IOException {
+        java.nio.file.Path temporary = java.nio.file.Files.createTempDirectory("docsys-file-restore-");
+        try {
+            if (verReposCheckOutEx(repos, doc, temporary + File.separator, "", doc.getName(),
+                    commitId, 0, 0, true, HistoryType_RealDoc) == null) return null;
+            return decryptData(repos, java.nio.file.Files.readAllBytes(temporary.resolve(doc.getName())));
+        } finally {
+            FileUtil.delDir(temporary.toString());
+        }
+    }
+
+    /** Caller holds the force lock. Version history is part of the receipt; search and backups are asynchronous. */
+    protected boolean writeFileRestoreVersion(Repos repos, Doc doc, byte[] bytes, ActionContext context, ReturnAjax rt) {
+        List<CommonAction> actions = new ArrayList<>();
+        doc.setSize((long) bytes.length);
+        if (!updateRealDocContent_FSM(repos, doc, context.commitMsg, context.commitUser, context.user, rt, actions, context, bytes)) return false;
+        List<CommonAction> history = new ArrayList<>();
+        for (CommonAction action : actions) if (action.getType() == ActionType.VerRepos) history.add(action);
+        if (!executeCommonActionList(history, rt)) return false;
+        actions.removeAll(history);
+        executeCommonActionListAsync(actions, new ReturnAjax());
+        deletePreviewFile(doc);
+        return true;
+    }
+
+	protected String latestFileRestoreVersion(Repos repos, Doc doc) {
+        List<LogEntry> history = getCommitHistoryEx(repos, doc, 1, null, HistoryType_RealDoc);
+        return history == null || history.isEmpty() ? null : history.get(0).getCommitId();
+    }
+
+    private boolean checkFileRestoreVersion(Repos repos, Doc doc, String commitId, String expected, ReturnAjax rt) {
+        boolean git = isLegacyReposHistory(repos, HistoryType_RealDoc) && Integer.valueOf(2).equals(repos.getVerCtrl());
+        String revisionPattern = git ? "[0-9a-fA-F]{40}" : "[0-9]{1,19}";
+        try {
+            if (commitId == null || !commitId.matches(revisionPattern)) throw new NumberFormatException();
+            if (!git) Long.parseLong(commitId);
+        } catch (NumberFormatException e) {
+            docSysErrorLog("请选择文件历史中的完整版本号", ErrorCode.INVALID_PARAM, rt);
+            return false;
+        }
+        if (!checkCurrentFileVersion(repos, doc, expected, rt)) return false;
+        if (expected.equals(commitId)) {
+            docSysErrorLog("文件已经是所选版本", "HISTORY_ALREADY_CURRENT", rt);
+            return false;
+        }
+        if (!hasRestorableSnapshot(repos, doc, commitId)) {
+            docSysErrorLog("这个版本没有可恢复的文件快照，请查看其他历史版本", ErrorCode.HISTORY_SNAPSHOT_UNAVAILABLE, rt);
+            return false;
+        }
+        return true;
+    }
+
+    protected boolean checkCurrentFileVersion(Repos repos, Doc doc, String expected, ReturnAjax rt) {
+        if (!expected.equals(latestFileRestoreVersion(repos, doc))) {
+            docSysErrorLog("文件历史已变化，请重新查看历史并确认要恢复的版本", "HISTORY_CONFLICT", rt);
+            return false;
+        }
+        return true;
+    }
+
+    protected boolean hasRestorableSnapshot(Repos repos, Doc doc, String commitId) {
+        if (!isLegacyReposHistory(repos, HistoryType_RealDoc)) {
+            CommitLog commit = getCommitLogById(repos, commitId, HistoryType_RealDoc);
+            if (commit == null || !Integer.valueOf(200).equals(commit.verReposStatus)) return false;
+        }
+        Doc version = verReposGetDocEx(repos, doc, commitId, HistoryType_RealDoc);
+        return version != null && Integer.valueOf(1).equals(version.getType());
+    }
+
 	private boolean isLatestCommitEx(Repos repos, Doc doc, String commitId, ReturnAjax rt, int historyType) 
 	{
 		if(historyType != HistoryType_RealDoc)
@@ -26977,9 +27122,11 @@ public class BaseController  extends BaseFunction{
 		long usableSpace = diskCheckPath.getUsableSpace();
 		double freePercent = usableSpace * 100.0d / totalSpace;
 		Log.debug("hasEnoughDiskSpaceForUpload() freePercent:" + freePercent);
-		if(freePercent < 10.0d)
+		// The local dev runner lowers this; deployments keep the 10% default.
+		double minFreePercent = Double.parseDouble(System.getProperty("docsys.upload.minFreeDiskPercent", "10"));
+		if(freePercent < minFreePercent)
 		{
-			docSysErrorLog("目标磁盘剩余空间不足10%，已禁止上传，请先清理磁盘空间", rt);
+			docSysErrorLog("目标磁盘剩余空间不足" + minFreePercent + "%，已禁止上传，请先清理磁盘空间", rt);
 			return false;
 		}
 		return true;

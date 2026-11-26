@@ -49,6 +49,14 @@ public class ToolDefinition {
      */
     public final com.DocSystem.agent.permission.ToolRisk riskClass;
 
+    /** 确认弹窗里的"内容预览"（可选）：让用户批准前看到要写入/删除的具体内容；返回 null 表示无预览 */
+    public final ConfirmDetail confirmDetail;
+
+    @FunctionalInterface
+    public interface ConfirmDetail {
+        String render(JSONObject args) throws Exception;
+    }
+
     private ToolDefinition(Builder b) {
         this.name = b.name;
         this.description = b.description;
@@ -58,6 +66,7 @@ public class ToolDefinition {
         this.needsConfirm = b.needsConfirm;
         this.adminOnly = b.adminOnly;
         this.riskClass = b.riskClass;
+        this.confirmDetail = b.confirmDetail;
     }
 
     public static Builder builder(String name, String description, ToolExecutor executor) {
@@ -80,6 +89,7 @@ public class ToolDefinition {
         private boolean needsConfirm = false;
         private boolean adminOnly = false;
         private com.DocSystem.agent.permission.ToolRisk riskClass = null;
+        private ConfirmDetail confirmDetail = null;
 
         public Builder(String name, String description, ToolExecutor executor) {
             this.name = name;
@@ -110,6 +120,11 @@ public class ToolDefinition {
         /** 显式声明权限风险类别（P1；不声明则取集中目录登记值） */
         public Builder riskClass(com.DocSystem.agent.permission.ToolRisk riskClass) {
             this.riskClass = riskClass;
+            return this;
+        }
+
+        public Builder confirmDetail(ConfirmDetail confirmDetail) {
+            this.confirmDetail = confirmDetail;
             return this;
         }
 

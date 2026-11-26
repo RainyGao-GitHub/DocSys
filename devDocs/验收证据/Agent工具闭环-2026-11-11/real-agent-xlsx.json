@@ -1,0 +1,70 @@
+{
+  "scope": "REAL_MODEL_DISPOSABLE_FIXTURE_RECEIPTS_AND_INDEPENDENT_SNAPSHOT",
+  "format": "xlsx",
+  "modelSelector": "user:2",
+  "model": "deepseek-flash",
+  "passed": true,
+  "checks": {
+    "completed": true,
+    "allToolsSuccessful": true,
+    "allEditReceiptsComplete": true,
+    "requiredOperationsUsed": true,
+    "independentToolVerificationAfterLastEdit": true,
+    "snapshotUsesVerifiedSaveWatermark": true,
+    "targetedScreenshotAfterLastEdit": true,
+    "typedRangeValues": true,
+    "wrapAndBorders": true,
+    "rowHeight": true,
+    "columnWidth": true,
+    "sheetInventoryPreserved": true,
+    "outsideCellsPreserved": true,
+    "modelConfigurationUnchanged": true,
+    "sourceUnchanged": true
+  },
+  "visualReview": "PNG_SAVED_NOT_HUMAN_REVIEWED",
+  "repositoryVersionVerified": false,
+  "allowedOperations": [
+    "set_cell_format",
+    "set_column_width",
+    "set_range_format",
+    "set_range_values",
+    "set_row_height"
+  ],
+  "deployedSourceHashes": {
+    "spreadsheet.js": "f2fb6644319908a3fae9aba1b59740745956d85050f5a6841e4bb2e11ad0a1ae",
+    "plugin.js": "eb07a6f4c6005a18205e74dfc45147cc72be4ad829636e0f09868230a9c1dec4",
+    "worker": "4a1828d297162b0ed4159f900d0f1243e490034176d6143e98944b02f2c45e61"
+  },
+  "target": {
+    "vid": 1,
+    "path": "",
+    "name": "office-complete-xlsx-20261111-230342-7f2689.xlsx"
+  },
+  "sourceSha256": "472d29a2f9dc84edb10cf28e997e6cd265f4127fd2496d8ea7b173cfa5389164",
+  "sessionId": "e9f52f6d-07c8-4bac-9195-c0bacb968eef",
+  "prompt": "只编辑本聊天聚焦的测试副本，先读取当前能力、对象和expected，合理合批，后续直接用最新回执。在Data工作表用范围批量写入A1:B2，values为[[\"WRAP-TEXT-ACCEPTANCE\",42],[\"Second row\",true]]，这4格全部启用wrapText、verticalAlignment=top，四边边框都用thin、颜色#123456；第1行高度42磅，第1列宽27字符。保留A1:B2以外所有单元格、所有工作表。最后office_verify必须指定Data工作表和精确区域A1:B2，office_screenshot也必须定向Data的A1:B2。只进行此任务所需的局部编辑；如有失败或未知写回执，停止写入并报告，不重试。",
+  "screenshots": [
+    {
+      "file": "screenshot-1.png",
+      "sha256": "46d083295721147e3ee9c6c665dcdc7a79e0e353a982d789361cd74cf39bc2ab",
+      "width": 1440,
+      "height": 1000
+    }
+  ],
+  "executedOperations": [
+    "set_column_width",
+    "set_range_format",
+    "set_range_values",
+    "set_row_height"
+  ],
+  "runId": "d8c318c2-81ce-4950-b9a0-179ebf9e7672",
+  "status": "completed",
+  "durationSeconds": 41.32,
+  "toolCounts": {
+    "office_read": 3,
+    "office_edit": 2,
+    "office_verify": 1,
+    "office_screenshot": 1
+  },
+  "sourceSha256After": "472d29a2f9dc84edb10cf28e997e6cd265f4127fd2496d8ea7b173cfa5389164"
+}

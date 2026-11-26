@@ -1,0 +1,128 @@
+{
+  "scope": "PPT_TITLE_FORMAT_PRESERVATION_AND_REOPEN_UNDO",
+  "functionalPassed": true,
+  "mainCanvasVisualReview": "PASSED",
+  "titleJourneyPassed": true,
+  "journey": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/journey-2026-11-12T12-06-06-634Z-110553",
+  "regression": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/ppt-text-fidelity-GJBJOZ",
+  "regressionResult": {
+    "target": {
+      "reposId": 1,
+      "path": "",
+      "name": "disposable-ppt-text-1794485562623.pptx"
+    },
+    "sourceSHA256": "95d96aa2fe7bb8320993d62a516e9dc3e2a66002d8de16df7e8f93862c37d3dd",
+    "scope": "REAL_EDITOR_EXACT_UNICODE_SNAPSHOT_COLLABORATION_UNDO_REOPEN",
+    "passed": true,
+    "collaboration": true,
+    "targetTextAndFormatConflictsRejected": true,
+    "nativeDuplicateLocated": true,
+    "sameTitleOnDifferentPageLocated": true,
+    "reopenUndoPreservesUnrelatedEdit": true,
+    "fileChecks": {
+      "exactSavedTextPreserved": true,
+      "filesChecked": 3
+    },
+    "ambiguousTarget": {
+      "reposId": 1,
+      "path": "",
+      "name": "disposable-ppt-ambiguous-1794485672030.pptx"
+    },
+    "ambiguousPageContextRejected": true
+  },
+  "officeVerification": {
+    "checkedEmptyShapes": 0,
+    "formatScope": "OBSERVED_RUN_PROPERTIES",
+    "visualReview": "NOT_PERFORMED",
+    "failures": [],
+    "geometryScope": "OBSERVED_SHAPE_BOUNDS_PT_TOLERANCE_0.001",
+    "checkedImages": 1,
+    "listScope": "OBSERVED_NONE_OR_BULLET",
+    "parser": {
+      "process": "ISOLATED_JVM",
+      "poiVersion": "5.5.1",
+      "sumHeapPoolPeaksBytes": 160080104,
+      "durationMs": 427,
+      "heapLimitBytes": 514850816
+    },
+    "scope": "PPTX_SNAPSHOT_TEXT_AND_FORMAT",
+    "checkedTables": 1,
+    "unverified": [],
+    "shapeStyleScope": "OBSERVED_SOLID_FILL_STROKE_AND_SLIDE_BACKGROUND",
+    "slideCount": 8,
+    "objectScope": "OBSERVED_STACKING_ORDER_ROTATION_IMAGE_SHA256_AND_TABLE_CELLS",
+    "checkedTextShapes": 24,
+    "status": "VERIFIED"
+  },
+  "oracle": {
+    "passed": true,
+    "cases": 87,
+    "file": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/oracle-checks/selfcheck-results.json"
+  },
+  "fontRegression": {
+    "passed": true,
+    "cases": 17
+  },
+  "sdkRegression": {
+    "passed": true,
+    "test": "scripts/office/test_presentation_sdk.py"
+  },
+  "deployedHashes": {
+    "home": 200,
+    "presentation.js": "95d96aa2fe7bb8320993d62a516e9dc3e2a66002d8de16df7e8f93862c37d3dd",
+    "sdk-all.js": "c76d2bf361278f90ad9205e5774a8f285dbe8b20af538c20e9115ffa0f06ecc9"
+  },
+  "visualReview": {
+    "status": "PASSED",
+    "scope": "All eight slide main canvases and refreshed chat undo state",
+    "reviewed": [
+      {
+        "file": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/journey-2026-11-12T12-06-06-634Z-110553/ppt-text/page-01.png",
+        "sha256": "5542696db2988c866a4577aa50963b96404ee5a0d3e17d0fd881473e6de60fa6"
+      },
+      {
+        "file": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/journey-2026-11-12T12-06-06-634Z-110553/ppt-text/page-02.png",
+        "sha256": "1328d6724b899de5299890367d52cb7159349c04afb25d847943a8bcd5408f26"
+      },
+      {
+        "file": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/journey-2026-11-12T12-06-06-634Z-110553/ppt-text/page-03.png",
+        "sha256": "5929fd219b4495ce1184d655683cd6737b161b98477158a5257fa1f756c80a2d"
+      },
+      {
+        "file": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/journey-2026-11-12T12-06-06-634Z-110553/ppt-text/page-04.png",
+        "sha256": "74b37f4fe75ee33943097630e6d386a26f372d2f3a4a1582dd4581499eca9e6a"
+      },
+      {
+        "file": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/journey-2026-11-12T12-06-06-634Z-110553/ppt-text/page-05.png",
+        "sha256": "0983027a824a3c2037e42c6a94a18299f28788f43f51f4206db597f46526eb72"
+      },
+      {
+        "file": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/journey-2026-11-12T12-06-06-634Z-110553/ppt-text/page-06.png",
+        "sha256": "91d36e65e5c2068359080aed22feed28ec72c1fbc30bac885f4c078a72c43c95"
+      },
+      {
+        "file": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/journey-2026-11-12T12-06-06-634Z-110553/ppt-text/page-07.png",
+        "sha256": "c92064a119ef047bf0c09747cb90d7cc2aa4b1be61bb9f01ef30d8b07eeb816d"
+      },
+      {
+        "file": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/journey-2026-11-12T12-06-06-634Z-110553/ppt-text/page-08.png",
+        "sha256": "a4bf798d36712fa7baacb0c804ccd95e2fcf365d9567b914e3d7d3edc144b6c4"
+      },
+      {
+        "file": "/Users/freopen/.local/share/docsys-dev/diagnostics/ppt-format-undo-20261112/journey-2026-11-12T12-06-06-634Z-110553/ppt-text/undo-chat.png"
+      }
+    ],
+    "findings": [
+      "标题、正文、页脚、图片、表格及讲者备注显示可读，主画布没有裁切或重叠。",
+      "聊天刷新后显示“已撤销 AI 本轮修改”；恢复文件经独立解析与源文件一致。"
+    ],
+    "openObservations": [
+      "第5–8页侧边缩略图空白，主画布正常。本次未修复缩略图显示问题。"
+    ]
+  },
+  "limitations": [
+    "历史撤销记录缺少页面上下文时，跨重开撤销会保留冲突。",
+    "重开后目标页其他内容也被改动、或者存在完全相同页面上下文时，仍保守拒绝撤销。",
+    "此次未验证跨重开的独立格式、几何与复杂结构混合撤销。"
+  ]
+}

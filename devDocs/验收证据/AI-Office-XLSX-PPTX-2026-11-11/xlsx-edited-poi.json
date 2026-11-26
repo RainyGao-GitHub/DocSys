@@ -1,0 +1,156 @@
+{
+  "sheets": [
+    {
+      "name": "Data",
+      "cells": {
+        "A1": {
+          "type": "STRING",
+          "value": "AI title 中文 😀 \"quoted\"",
+          "format": {
+            "bold": true,
+            "italic": false,
+            "font": "Arial",
+            "size": 18,
+            "fillPattern": "NO_FILL",
+            "numberFormat": "General",
+            "alignment": "general"
+          }
+        },
+        "A2": {
+          "type": "STRING",
+          "value": "Amount",
+          "format": {
+            "bold": false,
+            "italic": false,
+            "font": "Calibri",
+            "size": 11,
+            "color": "#000000",
+            "fillPattern": "NO_FILL",
+            "numberFormat": "General",
+            "alignment": "general"
+          }
+        },
+        "B2": {
+          "type": "NUMERIC",
+          "value": 64,
+          "format": {
+            "bold": true,
+            "italic": true,
+            "font": "Arial",
+            "size": 18,
+            "color": "#123456",
+            "fill": "#fff2cc",
+            "fillPattern": "SOLID_FOREGROUND",
+            "numberFormat": "0.000",
+            "alignment": "center"
+          }
+        },
+        "C2": {
+          "type": "BOOLEAN",
+          "value": false,
+          "format": {
+            "bold": false,
+            "italic": false,
+            "font": "Calibri",
+            "size": 11,
+            "color": "#000000",
+            "fillPattern": "NO_FILL",
+            "numberFormat": "General",
+            "alignment": "general"
+          }
+        },
+        "B3": {
+          "type": "FORMULA",
+          "formula": "B2*3",
+          "cachedType": "NUMERIC",
+          "value": 192,
+          "format": {
+            "bold": false,
+            "italic": false,
+            "font": "Calibri",
+            "size": 11,
+            "color": "#000000",
+            "fillPattern": "NO_FILL",
+            "numberFormat": "General",
+            "alignment": "general"
+          }
+        },
+        "A4": {
+          "type": "STRING",
+          "value": "HUMAN_ELSEWHERE_1794335508178",
+          "format": {
+            "bold": false,
+            "italic": false,
+            "font": "Calibri",
+            "size": 11,
+            "color": "#000000",
+            "fillPattern": "NO_FILL",
+            "numberFormat": "General",
+            "alignment": "general"
+          }
+        },
+        "A5": {
+          "type": "STRING",
+          "value": "HUMAN_TARGET_1794335508178",
+          "format": {
+            "bold": false,
+            "italic": false,
+            "font": "Calibri",
+            "size": 11,
+            "color": "#000000",
+            "fillPattern": "NO_FILL",
+            "numberFormat": "General",
+            "alignment": "general"
+          }
+        },
+        "A6": {
+          "type": "STRING",
+          "value": "Reopen undo target",
+          "format": {
+            "bold": false,
+            "italic": false,
+            "font": "Calibri",
+            "size": 11,
+            "color": "#000000",
+            "fillPattern": "NO_FILL",
+            "numberFormat": "General",
+            "alignment": "general"
+          }
+        }
+      }
+    },
+    {
+      "name": "Other",
+      "cells": {
+        "A1": {
+          "type": "STRING",
+          "value": "Other sheet preserved",
+          "format": {
+            "bold": false,
+            "italic": false,
+            "font": "Calibri",
+            "size": 11,
+            "color": "#000000",
+            "fillPattern": "NO_FILL",
+            "numberFormat": "General",
+            "alignment": "general"
+          }
+        },
+        "B1": {
+          "type": "NUMERIC",
+          "value": 7,
+          "format": {
+            "bold": false,
+            "italic": false,
+            "font": "Calibri",
+            "size": 11,
+            "color": "#000000",
+            "fillPattern": "NO_FILL",
+            "numberFormat": "General",
+            "alignment": "general"
+          }
+        }
+      }
+    }
+  ]
+}

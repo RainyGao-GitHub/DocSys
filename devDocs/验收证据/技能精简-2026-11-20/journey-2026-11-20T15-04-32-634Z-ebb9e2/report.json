@@ -1,0 +1,121 @@
+{
+  "scope": "REAL_UI_REAL_MODEL_SAVED_FILE_USER_JOURNEY",
+  "startedAt": "2026-11-20T15:04:32.635Z",
+  "modelSelector": "user:2",
+  "persona": "准备项目周会的负责人",
+  "samples": [
+    {
+      "id": "ppt-restructure",
+      "format": "pptx",
+      "prompt": "我要用这个PPT开项目周会。请删掉原来的第3页“已取消的旧方案”和原来的第6页重复的“本周进展”。在封面后加一页目录，按正文顺序列出本周进展、费用概览、风险与应对、下周安排，附录不放进目录。保留其他页面的内容和排版。目录要清楚易读。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "roundUndo": true,
+        "undoSurvivesRefresh": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-20T15-04-32-634Z-ebb9e2-ppt-restructure.pptx"
+      },
+      "sourceSha256": "33217696959fa529f2d043ef28864949ea85254c2ea74da213c30376ba4fc7f9",
+      "pageErrors": [],
+      "sessionId": "a379d13d-1d72-4d72-a749-e71075115dcd",
+      "status": "completed",
+      "durationSeconds": 32.88,
+      "toolScreenshots": [
+        {
+          "step": 3,
+          "artifactId": "0574e604-80c1-4026-b76e-0b0e8bc34764",
+          "file": "tool-step-3.png"
+        },
+        {
+          "step": 6,
+          "artifactId": "c9c1edfa-f344-46af-a2f4-6507bb87ce64",
+          "file": "tool-step-6.png"
+        }
+      ],
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-04-32-634Z-ebb9e2/ppt-restructure/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-04-32-634Z-ebb9e2/ppt-restructure/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-04-32-634Z-ebb9e2/ppt-restructure/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png",
+        "page-02.png",
+        "page-03.png",
+        "page-04.png",
+        "page-05.png",
+        "page-06.png",
+        "page-07.png"
+      ],
+      "restoredChecks": {
+        "passed": true,
+        "checks": {
+          "originalContentAndFormattingRestored": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-04-32-634Z-ebb9e2/ppt-restructure/restored-checks.json"
+      }
+    }
+  ],
+  "functionalPassed": true,
+  "visualReview": "PENDING",
+  "passed": false,
+  "model": "deepseek-flash",
+  "checkoutCommit": "5821287e19a55cf9fff406d0618ee6351f76c323",
+  "deployedHashes": {
+    "plugin.js": "9b084678d6d23319add0deacf47c6dbb44899afc0463d0a93e55aa777a632256",
+    "presentation.js": "79f93e47ccf6eab9462cdc4200c6c286c7ce991415f9145106a900812582c648",
+    "spreadsheet.js": "7dd78110dad51fb530b9a704c72f7f3528dd582187bd7006ca96f79523ce7c3a",
+    "worker": "93877977013714123bf2f1dbd1f6810ae86b784a7ffa6bd32288536f7a540ed5"
+  },
+  "modelConfigurationUnchanged": true,
+  "finishedAt": "2026-11-20T15:05:30.296Z"
+}

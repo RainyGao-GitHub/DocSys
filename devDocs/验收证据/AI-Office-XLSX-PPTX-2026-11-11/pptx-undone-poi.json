@@ -1,0 +1,103 @@
+{
+  "slides": [
+    [
+      {
+        "shapeId": 2,
+        "text": "Original title 中文 😀",
+        "paragraphs": [
+          {
+            "alignment": "left",
+            "runs": [
+              {
+                "text": "Original title 中文 😀",
+                "bold": true,
+                "italic": false,
+                "font": "Arial",
+                "size": 40,
+                "color": "#0000ff"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "shapeId": 3,
+        "text": "HUMAN_ELSEWHERE_1794336518140",
+        "paragraphs": [
+          {
+            "alignment": "left",
+            "runs": [
+              {
+                "text": "HUMAN_ELSEWHERE_1794336518140",
+                "bold": false,
+                "italic": true,
+                "font": "Arial",
+                "size": 24,
+                "color": "#445566"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "shapeId": 4,
+        "text": "HUMAN_TARGET_1794336518140_AFTER_AI",
+        "paragraphs": [
+          {
+            "alignment": "right",
+            "runs": [
+              {
+                "text": "HUMAN_TARGET_1794336518140_AFTER_AI",
+                "bold": false,
+                "italic": false,
+                "font": "Calibri",
+                "size": 18,
+                "color": "#000000"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "shapeId": 2,
+        "text": "Second slide preserved",
+        "paragraphs": [
+          {
+            "alignment": "center",
+            "runs": [
+              {
+                "text": "Second slide preserved",
+                "bold": true,
+                "italic": false,
+                "font": "Arial",
+                "size": 32,
+                "color": "#225522"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "shapeId": 3,
+        "text": "Reopen undo target",
+        "paragraphs": [
+          {
+            "alignment": "left",
+            "runs": [
+              {
+                "text": "Reopen undo target",
+                "bold": false,
+                "italic": true,
+                "font": "Arial",
+                "size": 22,
+                "color": "#663344"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  ]
+}

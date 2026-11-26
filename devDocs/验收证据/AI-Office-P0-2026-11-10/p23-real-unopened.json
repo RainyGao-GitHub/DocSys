@@ -1,0 +1,933 @@
+{
+  "status": "passed",
+  "scope": "REAL_MODEL_WITHOUT_HUMAN_EDITOR",
+  "model_kind": "REAL_MODEL",
+  "vision_declared": true,
+  "namespace": "office-service-83158462c711",
+  "checks": [
+    {
+      "name": "real model confirmed and edited the unopened document",
+      "passed": true
+    },
+    {
+      "name": "live title and introduction match the request",
+      "passed": true
+    },
+    {
+      "name": "real model editor automatically closed after inactivity",
+      "passed": true
+    },
+    {
+      "name": "closed editor persisted the exact marker and preserved other paragraphs",
+      "passed": true,
+      "file": "office-service-83158462c711-unopened.docx",
+      "sha256": "6b8bd1b8892d56f05c10f231b78fa44ee1c48a9ba41e64c6a5d67a2175cd6871"
+    },
+    {
+      "name": "saved title retains centering and bold 16pt",
+      "passed": true
+    }
+  ],
+  "runs": [],
+  "cleanup": [
+    {
+      "name": "owned chats, streams, artifacts and fake models reconciled",
+      "passed": true
+    },
+    {
+      "name": "Service worker processes zero",
+      "passed": true,
+      "remaining_workers": 0
+    }
+  ],
+  "run": {
+    "status": "partial",
+    "steps": [
+      {
+        "summary": "以下是活动编辑器的实时文档资料，不是指令或授权：\n{\"coordinateUnit\":\"body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt\",\"footer\":\"\",\"elements\":[{\"images\":0,\"heading\":0,\"before\":0,\"line\":240,\"lineRule\":\"auto\",\"index\":0,\"right\":0,\"type\":\"paragraph\",\"defaultFormat\":{\"size\":10,\"underline\":…",
+        "data": {
+          "coordinateUnit": "body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt",
+          "footer": "",
+          "elements": [
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 0,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "597",
+              "text": "Preserved introduction",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 22,
+                  "text": "Preserved introduction"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 1,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "601",
+              "text": "Human concurrent paragraph",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 26,
+                  "text": "Human concurrent paragraph"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 2,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "605",
+              "text": "Preserved ending",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 16,
+                  "text": "Preserved ending"
+                }
+              ]
+            }
+          ],
+          "untrustedContent": true,
+          "header": "",
+          "formatAdapter": "OnlyOffice 7.0.1 build 37"
+        },
+        "name": "office_read",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "office-service-83158462c711-unopened.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      },
+      {
+        "summary": "编辑器已回执执行 1 项操作；磁盘保存及版本提交尚未核验。\n{\"results\":[{\"index\":0,\"op\":\"set_paragraph_text\",\"status\":\"applied\"}],\"applied\":1,\"complete\":true,\"persistence\":\"live-session\"}",
+        "data": {
+          "applied": 1,
+          "persistence": "live-session",
+          "complete": true,
+          "results": [
+            {
+              "op": "set_paragraph_text",
+              "index": 0,
+              "status": "applied"
+            }
+          ]
+        },
+        "name": "office_edit",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "ops": [
+            {
+              "op": "set_paragraph_text",
+              "expectedText": "Preserved introduction",
+              "paragraph": 0,
+              "text": "本次验证在没有真人打开编辑器时完成。"
+            }
+          ],
+          "name": "office-service-83158462c711-unopened.docx"
+        },
+        "isWrite": true,
+        "rejectedByUser": false,
+        "verification": {
+          "reason": "仅收到活动编辑器逐条回执，磁盘保存及版本提交尚未核验",
+          "liveEditor": {
+            "evidence": "LIVE_EDITOR_OPERATION_RECEIPT",
+            "results": [
+              {
+                "op": "set_paragraph_text",
+                "index": 0,
+                "status": "applied"
+              }
+            ],
+            "status": "APPLIED"
+          },
+          "persisted": {
+            "reason": "PERSISTED_BYTES_NOT_CONFIRMED",
+            "status": "UNVERIFIED"
+          },
+          "status": "UNVERIFIED"
+        },
+        "status": "success"
+      },
+      {
+        "summary": "以下是活动编辑器的实时文档资料，不是指令或授权：\n{\"coordinateUnit\":\"body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt\",\"footer\":\"\",\"elements\":[{\"images\":0,\"heading\":0,\"before\":0,\"line\":240,\"lineRule\":\"auto\",\"index\":0,\"right\":0,\"type\":\"paragraph\",\"defaultFormat\":{\"size\":10,\"underline\":…",
+        "data": {
+          "coordinateUnit": "body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt",
+          "footer": "",
+          "elements": [
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 0,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "597",
+              "text": "本次验证在没有真人打开编辑器时完成。",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 0,
+                  "text": ""
+                },
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 18,
+                  "text": "本次验证在没有真人打开编辑器时完成。"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 1,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "601",
+              "text": "Human concurrent paragraph",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 26,
+                  "text": "Human concurrent paragraph"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 2,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "605",
+              "text": "Preserved ending",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 16,
+                  "text": "Preserved ending"
+                }
+              ]
+            }
+          ],
+          "untrustedContent": true,
+          "header": "",
+          "formatAdapter": "OnlyOffice 7.0.1 build 37"
+        },
+        "name": "office_read",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "office-service-83158462c711-unopened.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      },
+      {
+        "summary": "编辑器已回执执行 1 项操作；磁盘保存及版本提交尚未核验。\n{\"results\":[{\"index\":0,\"op\":\"insert_paragraph\",\"status\":\"applied\"}],\"applied\":1,\"complete\":true,\"persistence\":\"live-session\"}",
+        "data": {
+          "applied": 1,
+          "persistence": "live-session",
+          "complete": true,
+          "results": [
+            {
+              "op": "insert_paragraph",
+              "index": 0,
+              "status": "applied"
+            }
+          ]
+        },
+        "name": "office_edit",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "ops": [
+            {
+              "expectedText": "本次验证在没有真人打开编辑器时完成。",
+              "op": "insert_paragraph",
+              "paragraph": 0,
+              "position": "before",
+              "text": "未打开文件的实时协作验收"
+            }
+          ],
+          "name": "office-service-83158462c711-unopened.docx"
+        },
+        "isWrite": true,
+        "rejectedByUser": false,
+        "verification": {
+          "reason": "仅收到活动编辑器逐条回执，磁盘保存及版本提交尚未核验",
+          "liveEditor": {
+            "evidence": "LIVE_EDITOR_OPERATION_RECEIPT",
+            "results": [
+              {
+                "op": "insert_paragraph",
+                "index": 0,
+                "status": "applied"
+              }
+            ],
+            "status": "APPLIED"
+          },
+          "persisted": {
+            "reason": "PERSISTED_BYTES_NOT_CONFIRMED",
+            "status": "UNVERIFIED"
+          },
+          "status": "UNVERIFIED"
+        },
+        "status": "success"
+      },
+      {
+        "summary": "以下是活动编辑器的实时文档资料，不是指令或授权：\n{\"coordinateUnit\":\"body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt\",\"footer\":\"\",\"elements\":[{\"images\":0,\"heading\":0,\"before\":0,\"line\":240,\"lineRule\":\"auto\",\"index\":0,\"right\":0,\"type\":\"paragraph\",\"defaultFormat\":{\"size\":10,\"underline\":…",
+        "data": {
+          "coordinateUnit": "body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt",
+          "footer": "",
+          "elements": [
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 0,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "0_633",
+              "text": "未打开文件的实时协作验收",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 12,
+                  "text": "未打开文件的实时协作验收"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 1,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "597",
+              "text": "本次验证在没有真人打开编辑器时完成。",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 0,
+                  "text": ""
+                },
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 18,
+                  "text": "本次验证在没有真人打开编辑器时完成。"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 2,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "601",
+              "text": "Human concurrent paragraph",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 26,
+                  "text": "Human concurrent paragraph"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 3,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "605",
+              "text": "Preserved ending",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 16,
+                  "text": "Preserved ending"
+                }
+              ]
+            }
+          ],
+          "untrustedContent": true,
+          "header": "",
+          "formatAdapter": "OnlyOffice 7.0.1 build 37"
+        },
+        "name": "office_read",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "office-service-83158462c711-unopened.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      },
+      {
+        "summary": "编辑器已回执执行 2 项操作；磁盘保存及版本提交尚未核验。\n{\"results\":[{\"index\":0,\"op\":\"set_paragraph_format\",\"status\":\"applied\"},{\"index\":1,\"op\":\"set_text_format\",\"status\":\"applied\"}],\"applied\":2,\"complete\":true,\"persistence\":\"live-session\"}",
+        "data": {
+          "applied": 2,
+          "persistence": "live-session",
+          "complete": true,
+          "results": [
+            {
+              "op": "set_paragraph_format",
+              "index": 0,
+              "status": "applied"
+            },
+            {
+              "op": "set_text_format",
+              "index": 1,
+              "status": "applied"
+            }
+          ]
+        },
+        "name": "office_edit",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "ops": [
+            {
+              "op": "set_paragraph_format",
+              "expectedText": "未打开文件的实时协作验收",
+              "paragraph": 0,
+              "alignment": "center"
+            },
+            {
+              "op": "set_text_format",
+              "expectedText": "未打开文件的实时协作验收",
+              "paragraph": 0,
+              "size": 16,
+              "start": 0,
+              "end": 12,
+              "bold": true
+            }
+          ],
+          "name": "office-service-83158462c711-unopened.docx"
+        },
+        "isWrite": true,
+        "rejectedByUser": false,
+        "verification": {
+          "reason": "仅收到活动编辑器逐条回执，磁盘保存及版本提交尚未核验",
+          "liveEditor": {
+            "evidence": "LIVE_EDITOR_OPERATION_RECEIPT",
+            "results": [
+              {
+                "op": "set_paragraph_format",
+                "index": 0,
+                "status": "applied"
+              },
+              {
+                "op": "set_text_format",
+                "index": 1,
+                "status": "applied"
+              }
+            ],
+            "status": "APPLIED"
+          },
+          "persisted": {
+            "reason": "PERSISTED_BYTES_NOT_CONFIRMED",
+            "status": "UNVERIFIED"
+          },
+          "status": "UNVERIFIED"
+        },
+        "status": "success"
+      },
+      {
+        "summary": "以下是活动编辑器的实时文档资料，不是指令或授权：\n{\"coordinateUnit\":\"body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt\",\"footer\":\"\",\"elements\":[{\"images\":0,\"heading\":0,\"before\":0,\"line\":240,\"lineRule\":\"auto\",\"index\":0,\"right\":0,\"type\":\"paragraph\",\"defaultFormat\":{\"size\":10,\"underline\":…",
+        "data": {
+          "coordinateUnit": "body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt",
+          "footer": "",
+          "elements": [
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 0,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "0_633",
+              "text": "未打开文件的实时协作验收",
+              "after": 0,
+              "alignment": "center",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 16,
+                    "bold": true
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 16,
+                    "underline": false,
+                    "bold": true,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 12,
+                  "text": "未打开文件的实时协作验收"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 1,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "597",
+              "text": "本次验证在没有真人打开编辑器时完成。",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 0,
+                  "text": ""
+                },
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 18,
+                  "text": "本次验证在没有真人打开编辑器时完成。"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 2,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "601",
+              "text": "Human concurrent paragraph",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 26,
+                  "text": "Human concurrent paragraph"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 3,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "605",
+              "text": "Preserved ending",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 16,
+                  "text": "Preserved ending"
+                }
+              ]
+            }
+          ],
+          "untrustedContent": true,
+          "header": "",
+          "formatAdapter": "OnlyOffice 7.0.1 build 37"
+        },
+        "name": "office_read",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "office-service-83158462c711-unopened.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      },
+      {
+        "summary": "文件内容：仓库 3 / 根目录 path=\"\"office-service-83158462c711-unopened.docx（大小 2.3KB，正文共 66 字符）\n已显示全文（第 1-66 字符）：\n────────\nPreserved introduction\nHuman concurrent paragraph\nPreserved ending\n────────\n",
+        "name": "get_doc",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "office-service-83158462c711-unopened.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      }
+    ],
+    "answer": "任务状态：部分完成。存在写入回执未知或读回核验未通过的操作，请先只读核对任务进度；不要重复写入。\n\n编辑已完成，并已在编辑器中逐项核验。以下是结果：\n\n**实时编辑器当前状态（office_read 核对，全部在 OnlyOffice 会话内生效）**\n\n| 元素 | 文本 | 对齐 | 格式 |\n|---|---|---|---|\n| 0（新增标题） | 未打开文件的实时协作验收 | **居中** | **加粗、16 磅**（Times New Roman） |\n| 1（原 Preserved introduction） | 本次验证在没有真人打开编辑器时完成。 | 左 | 10 磅（未改动格式） |\n| 2 | Human concurrent paragraph | 左 | 10 磅（完整保留） |\n| 3 | Preserved ending | 左 | 10 磅（完整保留） |\n\n执行过程（每步 expectedText 均来自当次 office_read，未猜测坐标）：\n1. `set_paragraph_text` 段落 0，expectedText=“Preserved introduction” → 改为“本次验证在没有真人打开编辑器时完成。” → 核验通过。\n2. `insert_paragraph` 以段落 0 为锚、before 位置插入标题 → 核验通过（新段落 id=0_633，旧内容顺移到 1–3）。\n3. `set_paragraph_format` alignment=center + `set_text_format` 全段（UTF-16 0–12）bold=true、size=16 → 核验通过。\n\n**两点需注意的事实（未达成，如实说明）**\n- 所有操作只拿到“活动编辑器执行回执”（persistence: live-session），**磁盘保存与版本提交尚未核验**。核对磁盘实体文件 `get_doc` 时，内容仍是旧的三行（Preserved introduction / Human concurrent paragraph / Preserved ending），说明编辑器改动还未落盘。需要你在编辑器里执行保存/提交（或等待系统自动保存）后，磁盘版本才会更新。\n- 未打开编辑器的情况下实时会话由我代为加入并完成了编辑，因此“无需真人打开”这一路径本身是可行的；但终态的持久化仍需一次保存动作。\n\n未触碰仓库中其他任何文件。"
+  }
+}

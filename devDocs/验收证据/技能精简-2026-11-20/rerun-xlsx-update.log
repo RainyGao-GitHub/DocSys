@@ -1,0 +1,12 @@
+{"scenario":"xlsx-update","steps":0,"status":"running"}
+{"scenario":"xlsx-update","steps":1,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-update","steps":2,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-update","steps":3,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-update","steps":4,"status":"waiting_confirmation","tool":"office_edit"}
+{"scenario":"xlsx-update","steps":6,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-update","steps":7,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-update","steps":8,"status":"running","tool":"office_verify"}
+{"scenario":"xlsx-update","steps":9,"status":"running","tool":"office_verify"}
+{"scenario":"xlsx-update","steps":10,"status":"running","tool":"calculate"}
+{"scenario":"xlsx-update","functionalPassed":false,"evidence":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-07-13-366Z-76e7ee/xlsx-update"}
+{"report":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-07-13-366Z-76e7ee/report.json","functionalPassed":false,"visualReview":"PENDING"}

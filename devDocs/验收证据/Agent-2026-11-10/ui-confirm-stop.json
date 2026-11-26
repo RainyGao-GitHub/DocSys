@@ -1,0 +1,47 @@
+{
+  "modelKind": "SCRIPTED_FAKE_OPENAI",
+  "checks": [
+    {
+      "name": "Dedicated test account login",
+      "passed": true
+    },
+    {
+      "name": "Write confirmation shows body",
+      "passed": true
+    },
+    {
+      "name": "Reload restores confirmation preview",
+      "passed": true
+    },
+    {
+      "name": "Reload retains the active request",
+      "passed": true
+    },
+    {
+      "name": "Completed response visible after reload",
+      "passed": true
+    },
+    {
+      "name": "UI write persisted exactly",
+      "passed": true
+    },
+    {
+      "name": "Private workflows and their current states visible",
+      "passed": true
+    },
+    {
+      "name": "Own memory editor visible",
+      "passed": true
+    },
+    {
+      "name": "Stop button waits for server cancellation",
+      "passed": true
+    },
+    {
+      "name": "No page JavaScript errors",
+      "passed": true
+    }
+  ],
+  "pageErrors": [],
+  "passed": true
+}

@@ -1,0 +1,19 @@
+{
+  "scope": "full suite plus targeted rerun, not a second full run",
+  "fullSuite": {
+    "passed": 111,
+    "failed": 1,
+    "conditionalSkips": 10
+  },
+  "failure": "TestOfficeDocumentController test-only interruption placed before journal read",
+  "finalTargeted": {
+    "classes": 2,
+    "passed": 2,
+    "failed": 0
+  },
+  "sourceDelta": [
+    "src/com/DocSystem/agent/controller/TestOfficeDocumentController.java"
+  ],
+  "currentJavaDiffersFromFinalTargeted": [],
+  "effectiveClassesPassing": 112
+}

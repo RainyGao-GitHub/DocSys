@@ -39,7 +39,7 @@ public class TestTruncationContract {
         responseSide(mainAgent);
         frontendSide(indexHtml);
         perModelMaxTokensWiring();
-        escalationAndMetrics(mainAgent);
+        escalationAndMetrics(mainAgent, toolUseLoop);
 
         System.out.println("\n======== TestTruncationContract: " + pass + " passed, " + fail
                 + " failed ========");
@@ -103,7 +103,7 @@ public class TestTruncationContract {
                 src.contains("REASON_OUTPUT_TRUNCATED.equals(tr.truncatedReason)")
                         && src.contains("模型本轮输出被截断"));
         check("max-turns wording kept (regression)",
-                src.contains("本轮工具预算到顶"));
+                src.contains("已达到管理员设置的执行上限"));
         check("meta carries truncatedReason",
                 src.contains("resp.addMetadata(\"truncatedReason\""));
         check("meta falls back to maxTurns when reason missing",
@@ -118,7 +118,7 @@ public class TestTruncationContract {
         check("frontend badge literal matches the Java constant",
                 html.contains("'" + ToolUseResult.REASON_OUTPUT_TRUNCATED + "'"));
         check("frontend has distinct badge text for truncation",
-                html.contains("输出被截断") && html.contains("预算到顶"));
+                html.contains("输出被截断") && html.contains("已达执行上限"));
         check("frontend keeps the continue entry for both reasons",
                 html.contains("class=\"continue-btn\"") && html.contains("function continueFromTruncated("));
     }
@@ -132,7 +132,6 @@ public class TestTruncationContract {
     private static void perModelMaxTokensWiring() throws Exception {
         String llm = read("src/com/DocSystem/agent/llm/LLMService.java");
         String resolved = read("src/com/DocSystem/agent/llm/ResolvedLlmConfig.java");
-        String userLlm = read("src/com/DocSystem/agent/llm/UserLlmModelService.java");
 
         check("LLMService resolves per-request budget", llm.contains("private int effectiveMaxTokens(Integer"));
         check("LLMService exposes global default for escalation", llm.contains("public int getDefaultMaxTokens()"));
@@ -145,9 +144,7 @@ public class TestTruncationContract {
                 countOccurrences(llm, "retryBody.put(\"max_tokens\", effectiveMaxTokens(") >= 1);
         check("default-config resolution carries the model's maxTokens",
                 llm.contains("ResolvedLlmConfig.parseMaxTokens(m.settings)"));
-        check("system/user model resolution carries it",
-                userLlm.contains("ResolvedLlmConfig.parseMaxTokens(c.settings)")
-                        && userLlm.contains("ResolvedLlmConfig.parseMaxTokensFromJson(m.getSettings())"));
+        runtimeModelBudgets();
 
         check("ResolvedLlmConfig parses maxTokens (both key spellings)",
                 resolved.contains("parseMaxTokens") && resolved.contains("\"max_tokens\""));
@@ -157,20 +154,75 @@ public class TestTruncationContract {
                 resolved.contains("public ResolvedLlmConfig withMaxTokens(int"));
     }
 
+    /** Verify the resolved values, independently of local variable names in the service. */
+    private static void runtimeModelBudgets() throws Exception {
+        com.DocSystem.common.entity.SystemLLMConfig previous = com.DocSystem.common.BaseFunction.systemLLMConfig;
+        com.DocSystem.common.entity.SystemLLMConfig system = new com.DocSystem.common.entity.SystemLLMConfig();
+        system.enabled = true;
+        com.DocSystem.common.entity.LLMConfig defaultModel = new com.DocSystem.common.entity.LLMConfig();
+        defaultModel.modelName = "default-model";
+        defaultModel.url = "http://127.0.0.1:1/v1";
+        defaultModel.settings = com.alibaba.fastjson.JSON.parseObject("{\"maxTokens\":256}");
+        com.DocSystem.common.entity.LLMConfig selected = new com.DocSystem.common.entity.LLMConfig();
+        selected.name = "selected-system";
+        selected.modelName = "selected-system";
+        selected.url = defaultModel.url;
+        system.llmConfigList.add(defaultModel);
+        system.llmConfigList.add(selected);
+        com.DocSystem.agent.learning.entity.UserCustomLlmModel personal = new com.DocSystem.agent.learning.entity.UserCustomLlmModel();
+        personal.setId(7L);
+        personal.setUserId("alice");
+        personal.setModelName("selected-personal");
+        personal.setEndpoint(defaultModel.url);
+        com.DocSystem.agent.llm.UserLlmModelService service = new com.DocSystem.agent.llm.UserLlmModelService();
+        Class<?> repositoryType = com.DocSystem.agent.learning.repository.UserCustomLlmModelRepository.class;
+        Object repository = java.lang.reflect.Proxy.newProxyInstance(repositoryType.getClassLoader(),
+                new Class<?>[]{repositoryType}, (proxy, method, arguments) -> {
+                    if ("findByIdAndUserId".equals(method.getName()) && Long.valueOf(7).equals(arguments[0])
+                            && "alice".equals(arguments[1])) return personal;
+                    throw new AssertionError("Unexpected model repository call");
+                });
+        java.lang.reflect.Field field = service.getClass().getDeclaredField("repository");
+        field.setAccessible(true);
+        field.set(service, repository);
+        com.DocSystem.common.BaseFunction.systemLLMConfig = system;
+        try {
+            for (String key : new String[]{"maxTokens", "max_tokens"}) {
+                selected.settings = new com.alibaba.fastjson.JSONObject();
+                selected.settings.put(key, 4096);
+                com.alibaba.fastjson.JSONObject settings = new com.alibaba.fastjson.JSONObject();
+                settings.put(key, 8192);
+                personal.setSettings(settings.toJSONString());
+                com.DocSystem.agent.llm.ResolvedLlmConfig resolvedSystem = service.resolve("sys:1", "alice");
+                com.DocSystem.agent.llm.ResolvedLlmConfig resolvedUser = service.resolve("user:7", "alice");
+                check("system/user model resolution carries it: " + key,
+                        "selected-system".equals(resolvedSystem.model) && Integer.valueOf(4096).equals(resolvedSystem.maxTokens)
+                                && "selected-personal".equals(resolvedUser.model) && Integer.valueOf(8192).equals(resolvedUser.maxTokens));
+                check("named system selection keeps maxTokens: " + key,
+                        Integer.valueOf(4096).equals(service.resolve("sys:selected-system", "alice").maxTokens));
+            }
+        } finally {
+            com.DocSystem.common.BaseFunction.systemLLMConfig = previous;
+        }
+    }
+
     // ---------- D2/D3：撞顶升级重试 + 截断计数 ----------
 
-    private static void escalationAndMetrics(String mainAgent) {
+    private static void escalationAndMetrics(String mainAgent, String toolUseLoop) {
         check("escalation hook exists in both run paths",
-                countOccurrences(mainAgent, "escalateAndRerun(toolQuery, tr,") == 2);
+                mainAgent.contains("loop.setOutputTruncationRetry(resolvedLlm.withMaxTokens")
+                        && !mainAgent.contains("escalateAndRerun("));
         check("escalation only fires for output truncation",
-                mainAgent.contains("isOutputTruncated(tr)")
-                        && mainAgent.contains("REASON_OUTPUT_TRUNCATED"));
+                toolUseLoop.contains("if (turn.outputTruncated)")
+                        && toolUseLoop.contains("!outputTruncationRetried && outputTruncationRetryConfig != null"));
         check("escalation tells the frontend to clear the half-streamed text",
-                mainAgent.contains("streamSink.onRetry()"));
+                toolUseLoop.contains("if (sink != null) sink.onRetry()"));
         check("escalation keeps the first partial on failure",
-                mainAgent.contains("keeping the partial answer"));
+                toolUseLoop.contains("return pendingOutputRetry;")
+                        && !mainAgent.contains("retryQueryWithProgress(toolQuery, original)"));
         check("escalation is bounded by a ceiling constant",
-                mainAgent.contains("ESCALATED_MAX_TOKENS = 32768"));
+                com.DocSystem.agent.llm.ResolvedLlmConfig.ESCALATED_MAX_TOKENS == 32768
+                        && mainAgent.contains("ESCALATED_MAX_TOKENS = com.DocSystem.agent.llm.ResolvedLlmConfig.ESCALATED_MAX_TOKENS"));
         check("truncation is counted (observability)",
                 mainAgent.contains("agentMetrics.incrementCounter(\"agent.tool.truncated\"")
                         && mainAgent.contains("countTruncation(tr, \"streaming\")")

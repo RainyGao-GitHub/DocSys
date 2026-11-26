@@ -44,6 +44,7 @@ public class TestWriteConfirmGateCoverage {
         testNoAutoDecisionOnTimeout();
         testMoveDirScope();
         testConfirmAuthorization();
+        testConfirmPreview();
         System.out.println("\n======== TestWriteConfirmGateCoverage: " + pass + " passed, " + fail
                 + " failed ========");
         if (fail > 0) {
@@ -77,6 +78,7 @@ public class TestWriteConfirmGateCoverage {
         DocSysClient client = new DocSysClient("http://127.0.0.1:1/DocSystem");
         ToolRegistry reg = DocSysToolFactory.createFullRegistry(client);
         reg.register(DocSysToolFactory.runSkillTool(null, null));
+        reg.registerAll(OfficeToolFactory.createTools("alice", "chat", client, null, ""));
 
         List<String> missing = new ArrayList<String>();
         int writeTools = 0;
@@ -321,6 +323,102 @@ public class TestWriteConfirmGateCoverage {
                 String.valueOf(AuditWriteConfirmGate.pendingConfirms()));
     }
 
+    /**
+     * ④ 确认弹窗的"内容预览"：批准前能看到要写入的正文 / 要执行的修改 / 被删目录里有什么。
+     * （2026-11-09 实测：write_office 只显示 spec=&lt;223 字符&gt;，删目录不提示里面有几个文件）
+     */
+    private static void testConfirmPreview() throws Exception {
+        //工具 → 注册表 → 确认门：预览原样传到门里；预览抛异常也照常弹确认（只是没预览）
+        final String[] seenDetail = new String[2];
+        ToolRegistry reg = new ToolRegistry();
+        reg.register(ToolDefinition.builder("write_file", "写", a -> ToolResult.ok("ok"))
+                .isWrite(true).needsConfirm(true).confirmDetail(a -> "内容预览：\nhello").build());
+        reg.register(ToolDefinition.builder("write_note", "写备注", a -> ToolResult.ok("ok"))
+                .isWrite(true).needsConfirm(true).confirmDetail(a -> {
+                    throw new IllegalStateException("boom");
+                }).build());
+        reg.setConfirmGate(new WriteConfirmGate() {
+            @Override
+            public boolean confirm(String toolName, com.alibaba.fastjson.JSONObject args) {
+                return true;
+            }
+
+            @Override
+            public boolean confirm(String toolName, com.alibaba.fastjson.JSONObject args, String detail) {
+                seenDetail["write_file".equals(toolName) ? 0 : 1] = detail;
+                return true;
+            }
+        });
+        reg.execute("write_file", new com.alibaba.fastjson.JSONObject());
+        ToolResult noted = reg.execute("write_note", new com.alibaba.fastjson.JSONObject());
+        check("预览：注册表把工具预览传给确认门", "内容预览：\nhello".equals(seenDetail[0]), seenDetail[0]);
+        check("预览：生成失败 → 仍走确认、预览为空", noted.success && seenDetail[1] == null,
+                noted + " / " + seenDetail[1]);
+
+        //确认门：预览进入推送给前端的弹窗文案
+        final String[] pushed = new String[1];
+        AuditWriteConfirmGate gate = new AuditWriteConfirmGate(
+                fakeAuditService(new java.util.concurrent.atomic.AtomicReference<String>("APPROVED")),
+                "u1", "s1", "127.0.0.1", "trace-preview", 1);
+        gate.setConfirmEventSink((toolName, confirmToken, message) -> pushed[0] = message);
+        check("预览：确认门照常批准", gate.confirm("write_office", moveArgs(), "内容预览：\n第一段"));
+        check("预览：弹窗文案写明目标文件和预览，不再罗列原始参数", pushed[0] != null && pushed[0].startsWith("目标：66666/a.txt")
+                && !pushed[0].contains("参数：") && pushed[0].contains("内容预览：\n第一段"), pushed[0]);
+
+        //各写工具都声明了预览
+        ToolRegistry full = DocSysToolFactory.createFullRegistry(new DocSysClient("http://127.0.0.1:1/DocSystem"));
+        for (String t : new String[]{"write_file", "write_note", "write_office", "delete_doc"}) {
+            check("预览：" + t + " 声明了 confirmDetail", full.find(t) != null && full.find(t).confirmDetail != null);
+        }
+
+        //渲染内容
+        com.alibaba.fastjson.JSONObject office = new com.alibaba.fastjson.JSONObject();
+        office.put("spec", "{\"paragraphs\":[{\"text\":\"会议纪要\",\"style\":\"Title\"},\"议题1：待定\","
+                + "{\"table\":[[\"事项\",\"负责人\"],[\"写方案\",\"张三\"]]}]}");
+        String op = DocSysToolFactory.officeSpecPreview(office);
+        check("预览：write_office 段落与表格都可见", op != null && op.contains("会议纪要") && op.contains("议题1：待定")
+                && op.contains("| 事项 | 负责人 |") && op.contains("| 写方案 | 张三 |"), op);
+        office.put("spec", "{\"header\":\"项目资料\",\"pageNumbers\":true,\"paragraphs\":[{\"style\":\"Heading1\","
+                + "\"runs\":[{\"text\":\"结论\",\"bold\":true},{\"text\":\"与建议\"}]}]}");
+        String rich = DocSysToolFactory.officeSpecPreview(office);
+        check("rich text preview retains all run text and document settings", rich.contains("结论与建议")
+                && rich.contains("Heading1") && rich.contains("项目资料") && rich.contains("页码"), rich);
+        office.put("spec", "{\"slides\":[{\"title\":\"封面\",\"bullets\":[\"要点A\"]}]}");
+        String sp = DocSysToolFactory.officeSpecPreview(office);
+        check("预览：write_office pptx 页面大纲", sp != null && sp.contains("第 1 页：封面") && sp.contains("• 要点A"), sp);
+
+        StringBuilder longText = new StringBuilder();
+        for (int i = 0; i < DocSysToolFactory.CONFIRM_PREVIEW_MAX + 50; i++) {
+            longText.append('字');
+        }
+        com.alibaba.fastjson.JSONObject text = new com.alibaba.fastjson.JSONObject();
+        text.put("content", longText.toString());
+        String tp = DocSysToolFactory.textPreview(text);
+        check("预览：长正文截断并注明总字数", tp != null && tp.contains("以下省略，共 "
+                + (DocSysToolFactory.CONFIRM_PREVIEW_MAX + 50) + " 字"), tp == null ? null : tp.substring(tp.length() - 30));
+
+        java.util.Map<String, Object> dir = new java.util.HashMap<String, Object>();
+        dir.put("status", "ok");
+        java.util.List<Object> items = new java.util.ArrayList<Object>();
+        java.util.Map<String, Object> f = new java.util.HashMap<String, Object>();
+        f.put("name", "会议纪要.docx");
+        f.put("type", 1);
+        java.util.Map<String, Object> d = new java.util.HashMap<String, Object>();
+        d.put("name", "附件");
+        d.put("type", 2);
+        items.add(f);
+        items.add(d);
+        dir.put("data", items);
+        String dp = DocSysToolFactory.describeDirForDelete(dir);
+        check("预览：删目录说明项数、名字和子目录", dp.contains("2 项") && dp.contains("会议纪要.docx")
+                && dp.contains("附件") && dp.contains("1 个子目录"), dp);
+        dir.put("data", new java.util.ArrayList<Object>());
+        check("预览：空目录", DocSysToolFactory.describeDirForDelete(dir).contains("空目录"));
+        dir.put("status", "fail");
+        check("预览：列不出明细时不谎称空目录",
+                DocSysToolFactory.describeDirForDelete(dir).contains("未能列出明细"));
+    }
+
     /** 假审计服务：状态由测试控制（真实实现要 DB，离线跑不了） */
     private static com.DocSystem.agent.controller.AuditLogService fakeAuditService(
             final java.util.concurrent.atomic.AtomicReference<String> status) {
@@ -364,6 +462,9 @@ public class TestWriteConfirmGateCoverage {
         System.out.println(s);
         check("摘要含 vid/path/name", s.contains("vid=5") && s.contains("path=66666/") && s.contains("name=a.txt"), s);
         check("短值原样显示", s.contains("content=短文本"), s);
+        args.put(com.DocSystem.agent.office.OfficeTaskScope.OUTSIDE_SELECTION_CONFIRMATION, true);
+        check("选区外确认摘要隐藏内部标记",
+                !AuditWriteConfirmGate.summarizeArgs(args).contains(com.DocSystem.agent.office.OfficeTaskScope.OUTSIDE_SELECTION_CONFIRMATION));
 
         // 长文本只给长度（写 1MB 文件不能把正文堆进弹窗）
         StringBuilder big = new StringBuilder();
@@ -438,7 +539,7 @@ public class TestWriteConfirmGateCoverage {
         check("确认弹窗按目录列表生成选项（源目录/目标目录各一组）",
                 html.contains("collectConfirmDirs") && html.contains("confirmScopeDirs")
                         && html.contains("'dirAll:' + i")
-                        && html.contains("dirs: event.dirs"));
+                        && html.contains("showConfirmModal(event.operation, event.confirmToken, event.message, event)"));
         check("恢复未决确认时按 JSON 解析参数并收集目录（含根目录空串）",
                 html.contains("function putScopeParam") && html.contains("'dstPath'"));
         check("待确认恢复**同时**按对话会话 id 与 HTTP 会话 id 查询（审计里存的是 jsessionid）",

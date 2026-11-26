@@ -1,10 +1,11 @@
 package com.DocSystem.agent.orchestrator;
 
+import com.DocSystem.agent.audit.AuditLogSanitizer;
+import com.DocSystem.agent.run.RunCancellation;
 import com.DocSystem.agent.client.DocSysClient;
 import com.DocSystem.agent.controller.AgentController;
 import com.DocSystem.agent.core.AgentContext;
 import com.DocSystem.agent.core.AgentResponse;
-import com.DocSystem.agent.entity.TaskEntity;
 import com.DocSystem.agent.evolution.EvolutionTrigger;
 import com.DocSystem.agent.evolution.ExperienceMemory;
 import com.DocSystem.agent.evolution.SelfDiagnostics;
@@ -26,15 +27,12 @@ import com.DocSystem.agent.skill.SkillManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * MainAgent - Main orchestrator for dual-layer agent architecture
@@ -59,7 +57,6 @@ import java.util.concurrent.Executors;
 public class MainAgent {
     
     private static final Logger log = LoggerFactory.getLogger(MainAgent.class);
-    private static final int MAX_PARALLEL_TASKS = 5;
 
     /**
      * 旧编排兜底标记（R3-4）：统一日志前缀，便于一次 grep 统计“兜底真实触发次数”。
@@ -79,18 +76,12 @@ public class MainAgent {
      * @param detail 补充信息（可 null）
      */
     public static void logLegacyFallback(String event, String detail) {
-        com.DocSystem.common.Log.warn(LEGACY_FALLBACK_TAG + " " + event
-                + (detail == null || detail.isEmpty() ? "" : " (" + detail + ")"));
+        com.DocSystem.common.Log.warn(LEGACY_FALLBACK_TAG + " " + AuditLogSanitizer.metadata(event)
+                + (detail == null || detail.isEmpty() ? "" : " (" + AuditLogSanitizer.summary(detail) + ")"));
     }
 
-    @Value("${agent.task-timeout:60}")
-    private long taskTimeoutSeconds;
-
-    private long taskTimeoutMs() { return taskTimeoutSeconds * 1000L; }
-    
     private final DocSysClient docSysClient;
     private final SkillManager skillManager;
-    private final ExecutorService executor;
     private final ConcurrentHashMap<String, SubAgent> subAgentPool;
     
     // 进化系统组件
@@ -124,7 +115,7 @@ public class MainAgent {
     @Autowired(required = false)
     private Replanner replanner;
 
-    @Autowired(required = false)
+    @Autowired
     private com.DocSystem.agent.controller.AuditLogService auditLogService;
 
     @Autowired(required = false)
@@ -137,12 +128,24 @@ public class MainAgent {
     @Autowired(required = false)
     private com.DocSystem.agent.session.ContinuationStore continuationStore;
 
+    @Autowired(required = false)
+    private com.DocSystem.agent.skill.PrivateWorkflowService privateWorkflows;
+
+    @Autowired(required = false)
+    private com.DocSystem.agent.browser.BrowserService browserService;
+
+    @Autowired(required = false)
+    private com.DocSystem.agent.office.OfficeCoEditService officeCoEditService;
+
+    @Autowired(required = false)
+    private com.DocSystem.agent.skill.SkillCatalogService skillCatalog;
+
     /** P1：会话级权限模式与规则（未装配时无权限模式，行为同改造前：所有写操作都问） */
     @Autowired(required = false)
     private com.DocSystem.agent.permission.PermissionStore permissionStore;
 
     /** T8.3 用户记忆存储（memory_set/get/list 工具）；未装配时不注册 memory 工具 */
-    @Autowired(required = false)
+    @Autowired
     private com.DocSystem.agent.memory.UserMemoryService userMemoryService;
 
     /** T8.6 管理员提示词配置（system_prompt_override/suffix）；未装配时用默认 prompt */
@@ -205,10 +208,12 @@ public class MainAgent {
     @org.springframework.beans.factory.annotation.Value("${agent.tool-loop.max-pending-confirms-per-session:2}")
     private int toolLoopMaxPendingConfirmsPerSession;
     
+    @Autowired
+    private com.DocSystem.agent.decision.DecisionService decisionService;
+
     public MainAgent(DocSysClient docSysClient) {
         this.docSysClient = docSysClient;
         this.skillManager = SkillManager.getInstance();
-        this.executor = Executors.newFixedThreadPool(MAX_PARALLEL_TASKS);
         this.subAgentPool = new ConcurrentHashMap<>();
         
         // 初始化进化系统
@@ -216,35 +221,6 @@ public class MainAgent {
         this.selfDiagnostics = SelfDiagnostics.getInstance();
         
         log.info("MainAgent initialized with DocSysClient and Evolution System");
-    }
-
-    /**
-     * 启动时任务恢复 —— 合并部署后已废弃，不再自动调用。
-     *
-     * 原设计用于独立部署时扫描 agent_tasks 表、把中断的 pending/running 任务
-     * 重新入队重试。合并进 DocSys 后：Agent 主执行为同步（在 HTTP 请求线程内完成），
-     * Tomcat 崩溃即请求中断，是否继续应由用户在对话中决定，而非后台静默重跑
-     * （重跑还可能重复执行有副作用的操作）。且队列无后台消费者，重入队为空转。
-     * 故移除 @PostConstruct 触发；方法保留仅为兼容潜在的手动调用。
-     */
-    public void resumePendingTasks() {
-        if (taskQueueService == null) {
-            log.debug("TaskQueueService not available, skipping startup recovery");
-            return;
-        }
-        try {
-            List<TaskEntity> staleTasks = taskQueueService.getPendingOrRunningTasksForRecovery();
-            for (TaskEntity task : staleTasks) {
-                taskQueueService.reEnqueue(task);
-                log.info("Recovered task from startup: taskId={}, type={}, retryCount={}",
-                        task.getTaskId(), task.getTaskType(), task.getRetryCount());
-            }
-            if (!staleTasks.isEmpty()) {
-                log.info("Startup recovery: {} stale tasks re-enqueued", staleTasks.size());
-            }
-        } catch (Exception e) {
-            log.error("Failed to resume pending tasks on startup", e);
-        }
     }
 
     public void setLlmService(LLMService llmService) {
@@ -315,8 +291,9 @@ public class MainAgent {
                                   DocSysClient client,
                                   com.DocSystem.agent.llm.ResolvedLlmConfig resolvedLlm) {
         long startTime = System.currentTimeMillis();
-        log.info("MainAgent processing query: {} with sessionInfo: {}, model: {}",
-                userQuery, sessionInfo, resolvedLlm != null ? resolvedLlm.displayName : "default");
+        log.info("MainAgent processing query: {} with sessionPresent: {}, model: {}",
+                AuditLogSanitizer.summary(userQuery), sessionInfo != null,
+                resolvedLlm != null ? AuditLogSanitizer.metadata(resolvedLlm.displayName) : "default");
 
         // 使用传入的 per-session DocSysClient，或创建新的
         DocSysClient authenticatedClient = client != null ? client : this.docSysClient;
@@ -329,7 +306,7 @@ public class MainAgent {
         boolean toolLoopWanted = (toolLoopEnabled || forceToolLoop) && !toolLoopAlreadyAttempted;
         if (toolLoopWanted) {
             log.info("ToolUseLoop {} — routing query: {}",
-                    forceToolLoop ? "(forced by /tool prefix)" : "(enabled)", toolQuery);
+                    forceToolLoop ? "(forced by /tool prefix)" : "(enabled)", AuditLogSanitizer.summary(toolQuery));
             AgentResponse toolResp = runToolUseLoop(toolQuery, context, authenticatedClient,
                     resolvedLlm, sessionInfo, null, null);
             if (toolResp != null) {
@@ -359,14 +336,14 @@ public class MainAgent {
                     log.info("Got {} collaborative recommendations for user {}", recommendations.size(), userId);
                 }
             } catch (Exception e) {
-                log.warn("Failed to get recommendations: {}", e.getMessage());
+                log.warn("Failed to get recommendations: {}", AuditLogSanitizer.failure(e));
             }
         }
 
         // Step 0.5: 从经验中识别意图
         String recognizedIntent = experienceMemory.recognizeIntent(userQuery);
         if (recognizedIntent != null) {
-            log.info("Recognized intent from experience: {}", recognizedIntent);
+            log.info("Recognized intent from experience: {}", AuditLogSanitizer.summary(recognizedIntent));
         }
 
         // Step 1: Task decomposition (shared by both OFF and ON paths)
@@ -383,7 +360,7 @@ public class MainAgent {
             try {
                 behaviorTrackingService.trackBehavior(userId, tenantId, intent, null);
             } catch (Exception e) {
-                log.warn("Failed to track behavior: {}", e.getMessage());
+                log.warn("Failed to track behavior: {}", AuditLogSanitizer.failure(e));
             }
         }
 
@@ -419,6 +396,12 @@ public class MainAgent {
                     });
 
                 AgentResponse response = outcome.response();
+                if (response.getData() instanceof TaskExecutionResult) {
+                    AgentResponse execution = aggregateResults((TaskExecutionResult) response.getData());
+                    response.setMessage(execution.getMessage());
+                    response.setSuccess(response.isSuccess() && execution.isSuccess());
+                    response.getMetadata().putAll(execution.getMetadata());
+                }
                 long duration = System.currentTimeMillis() - startTime;
                 response.withProcessingTime(duration);
 
@@ -435,7 +418,7 @@ public class MainAgent {
                         behaviorTrackingService.trackTaskResult(userId, tenantId, intent,
                             response.isSuccess(), duration);
                     } catch (Exception e) {
-                        log.warn("Failed to track task result: {}", e.getMessage());
+                        log.warn("Failed to track task result: {}", AuditLogSanitizer.failure(e));
                     }
                 }
 
@@ -445,7 +428,7 @@ public class MainAgent {
 
                 return response;
             } catch (Exception e) {
-                log.error("Error processing query (reflection ON path)", e);
+                log.error("Error processing query (reflection ON path): {}", AuditLogSanitizer.failure(e));
                 experienceMemory.recordExecution(userQuery, "unknown", false,
                     System.currentTimeMillis() - startTime, e.getMessage());
                 selfDiagnostics.recordExecution("task_decomposition", false,
@@ -456,7 +439,7 @@ public class MainAgent {
                         behaviorTrackingService.trackTaskResult(userId, tenantId, "unknown", false,
                             System.currentTimeMillis() - startTime);
                     } catch (Exception ex) {
-                        log.warn("Failed to track failure: {}", ex.getMessage());
+                        log.warn("Failed to track failure: {}", AuditLogSanitizer.failure(ex));
                     }
                 }
                 return AgentResponse.error("Failed to process query: " + e.getMessage());
@@ -488,7 +471,7 @@ public class MainAgent {
                 try {
                     behaviorTrackingService.trackTaskResult(userId, tenantId, intent, response.isSuccess(), duration);
                 } catch (Exception e) {
-                    log.warn("Failed to track task result: {}", e.getMessage());
+                    log.warn("Failed to track task result: {}", AuditLogSanitizer.failure(e));
                 }
             }
 
@@ -500,7 +483,7 @@ public class MainAgent {
             return response;
 
         } catch (Exception e) {
-            log.error("Error processing query", e);
+            log.error("Error processing query: {}", AuditLogSanitizer.failure(e));
 
             // 记录失败
             experienceMemory.recordExecution(userQuery, "unknown", false,
@@ -514,7 +497,7 @@ public class MainAgent {
                     behaviorTrackingService.trackTaskResult(userId, tenantId, "unknown", false,
                         System.currentTimeMillis() - startTime);
                 } catch (Exception ex) {
-                    log.warn("Failed to track failure: {}", ex.getMessage());
+                    log.warn("Failed to track failure: {}", AuditLogSanitizer.failure(ex));
                 }
             }
 
@@ -576,32 +559,15 @@ public class MainAgent {
             }
             if (tr.success) {
                 countTruncation(tr, "sync");
-                if (isOutputTruncated(tr)) {
-                    // D2：撞输出上限（reasoning 吃光预算）→ 一次"升级重试"，拿一次干净回答
-                    com.DocSystem.agent.orchestrator.ToolUseResult esc = escalateAndRerun(toolQuery, tr, false,
-                            client, context, sessionInfo, confirmSink, resolvedLlm, historySessionId,
-                            priorHistory, null);
-                    if (esc != null && esc.success) {
-                        savePendingContinuation(esc, historySessionId);
-                        return loopResponse(esc, System.currentTimeMillis() - loopStart, "escalated=true");
-                    }
-                }
                 savePendingContinuation(tr, historySessionId);
                 return loopResponse(tr, duration, null);
             }
 
-            // T5.1 失败重试：注入"直接回答"提示重试一次；P1 起额外携带上一段查到的进展（不重复劳动）
-            log.warn("ToolUseLoop failed ({}), retrying once with direct-answer hint", tr.message);
-            com.DocSystem.agent.orchestrator.ToolUseResult retry = loop.run(
-                    retryQueryWithProgress(toolQuery, tr), priorHistory);
-            if (retry.success) {
-                log.info("ToolUseLoop retry succeeded: turns={}, toolCalls={}", retry.turns, retry.toolCalls);
-                savePendingContinuation(retry, historySessionId);
-                return loopResponse(retry, System.currentTimeMillis() - loopStart, "retry=true");
-            }
-            return null;
+            // Preserve receipts and side effects; a failed execution must never be replayed.
+            return loopResponse(tr, duration, null);
         } catch (Exception e) {
-            log.error("ToolUseLoop exception", e);
+            RunCancellation.checkCurrent();
+            log.error("ToolUseLoop exception: {}", AuditLogSanitizer.failure(e));
             return null;
         }
     }
@@ -639,37 +605,14 @@ public class MainAgent {
             }
             if (tr.success) {
                 countTruncation(tr, "streaming");
-                if (isOutputTruncated(tr)) {
-                    // D2：撞输出上限（reasoning 吃光预算）→ 一次"升级重试"，拿一次干净回答
-                    com.DocSystem.agent.orchestrator.ToolUseResult esc = escalateAndRerun(toolQuery, tr, true,
-                            client, context, sessionInfo, confirmSink, resolvedLlm, historySessionId,
-                            priorHistory, streamSink);
-                    if (esc != null && esc.success) {
-                        savePendingContinuation(esc, historySessionId);
-                        return loopResponse(esc, System.currentTimeMillis() - loopStart,
-                                "streaming=true, escalated=true");
-                    }
-                }
                 savePendingContinuation(tr, historySessionId);
                 return loopResponse(tr, duration, "streaming=true");
             }
 
-            // T5.1 失败重试：注入"直接回答"提示重试一次（重试前通知前端清空已流式内容）；
-            // P1 起额外携带上一段查到的进展，避免重试重头再来（转录重置 → 观察丢掉）
-            log.warn("ToolUseLoop(streaming) failed ({}), retrying once with direct-answer hint", tr.message);
-            if (streamSink != null) {
-                streamSink.onRetry();
-            }
-            com.DocSystem.agent.orchestrator.ToolUseResult retry = loop.runStreaming(
-                    retryQueryWithProgress(toolQuery, tr), priorHistory, streamSink);
-            if (retry.success) {
-                log.info("ToolUseLoop(streaming) retry succeeded: turns={}, toolCalls={}", retry.turns, retry.toolCalls);
-                savePendingContinuation(retry, historySessionId);
-                return loopResponse(retry, System.currentTimeMillis() - loopStart, "streaming=true, retry=true");
-            }
-            return null;
+            return loopResponse(tr, duration, "streaming=true");
         } catch (Exception e) {
-            log.error("ToolUseLoop(streaming) exception", e);
+            RunCancellation.checkCurrent();
+            log.error("ToolUseLoop(streaming) exception: {}", AuditLogSanitizer.failure(e));
             return null;
         }
     }
@@ -685,14 +628,24 @@ public class MainAgent {
         if (tr.truncated) {
             answer = tr.message + "\n\n---\n" + truncationNotice(tr);
         }
-        AgentResponse resp = AgentResponse.ok(answer);
+        AgentResponse resp = tr.success ? AgentResponse.ok(answer) : AgentResponse.error(answer);
+        if (!tr.success) resp.addMetadata("status", tr.toolCalls > 0 ? "partial" : "failed");
         resp.withProcessingTime(durationMs);
         String prefix = (extraMeta == null || extraMeta.isEmpty()) ? "" : extraMeta + ", ";
         resp.addMetadata("toolLoop", prefix + "turns=" + tr.turns + ", toolCalls=" + tr.toolCalls);
+        if (tr.rejectedByUser) resp.addMetadata("status", "rejected");
         if (tr.truncated) {
+            resp.addMetadata("status", "partial");
             resp.addMetadata("truncated", "true");
             resp.addMetadata("truncatedReason", tr.truncatedReason != null
                     ? tr.truncatedReason : com.DocSystem.agent.orchestrator.ToolUseResult.REASON_MAX_TURNS);
+        }
+        if (tr.pendingDecisionIds != null && !tr.pendingDecisionIds.isEmpty()) {
+            resp.addMetadata("pendingDecisionIds", tr.pendingDecisionIds);
+            if (tr.success && !tr.rejectedByUser) {
+                resp.addMetadata("status", "awaiting_decision");
+                resp.setMessage(answer + "\n\n有正式事项仍待业务裁定；已完成的独立操作保留。请在对应卡片答复后继续。");
+            }
         }
         return resp;
     }
@@ -707,15 +660,11 @@ public class MainAgent {
             return "⚠️ 模型本轮输出被截断（没拿到完整正文，通常是思考过程过长触发了输出上限），"
                  + "任务**可能未完成**。回复「继续」我会基于上面的进展接着做。";
         }
-        return "⚠️ 本轮工具预算到顶（" + tr.turns + " 轮 / " + tr.toolCalls
+        if (ToolUseResult.REASON_STALLED.equals(tr.truncatedReason)) {
+            return "暂停原因：连续调用没有新进展。补充信息或调整要求后可继续，已成功的操作不会自动重放。";
+        }
+        return "⚠️ 已达到管理员设置的执行上限（" + tr.turns + " 轮 / " + tr.toolCalls
                 + " 次工具调用），任务**可能未完成**。回复「继续」我会基于上面的进展接着做。";
-    }
-
-    /** 输出被截断（reasoning 吃光 max_tokens）——与"轮数预算到顶"是两回事 */
-    private static boolean isOutputTruncated(com.DocSystem.agent.orchestrator.ToolUseResult tr) {
-        return tr != null && tr.truncated
-                && com.DocSystem.agent.orchestrator.ToolUseResult.REASON_OUTPUT_TRUNCATED
-                        .equals(tr.truncatedReason);
     }
 
     /**
@@ -757,60 +706,7 @@ public class MainAgent {
      * 返回值 ≤ current 时表示"无法升级"（已在上限）。
      */
     static int escalatedMaxTokensFor(int current) {
-        return Math.min(Math.max(current * 4, current + 4096), ESCALATED_MAX_TOKENS);
-    }
-
-    /**
-     * D2（2026-10-08）：输出被截断时的**一次**"升级重试" —— 把 max_tokens 升到
-     * {@code min(当前×4, ESCALATED_MAX_TOKENS)}，带着已查到的进展重跑一轮
-     * （照 Claude Code：撞顶先升到更大预算拿一次干净重试；续接提示明确"不要重复调用同样的工具"）。
-     *
-     * <p>只升一次；升级不了或重试出异常一律返回 null，由调用方**保留第一次的 partial** ——
-     * 升级重试绝不能把"已经有部分成果"变成"什么都没有"。</p>
-     */
-    private ToolUseResult escalateAndRerun(String toolQuery, ToolUseResult original, boolean streaming,
-                                           DocSysClient client, AgentContext context, Object sessionInfo,
-                                           com.DocSystem.agent.tool.ConfirmEventSink confirmSink,
-                                           com.DocSystem.agent.llm.ResolvedLlmConfig resolvedLlm,
-                                           String historySessionId, List<Map<String, String>> priorHistory,
-                                           com.DocSystem.agent.orchestrator.ToolUseLoop.StreamSink streamSink) {
-        Integer escalated = escalatedMaxTokens(resolvedLlm);
-        if (escalated == null) {
-            return null;
-        }
-        try {
-            log.warn("ToolUseLoop output truncated ({}), escalating max_tokens {} → {} and retrying once",
-                    original.truncatedReason, currentMaxTokens(resolvedLlm), escalated);
-            if (streaming && streamSink != null) {
-                streamSink.onRetry();   // 通知前端清空已流式的半截内容（重试会重新流一遍）
-            }
-            com.DocSystem.agent.orchestrator.ToolUseLoop escLoop = buildToolLoop(client, context, sessionInfo,
-                    confirmSink, resolvedLlm.withMaxTokens(escalated.intValue()), streaming, historySessionId);
-            ToolUseResult esc = streaming
-                    ? escLoop.runStreaming(retryQueryWithProgress(toolQuery, original), priorHistory, streamSink)
-                    : escLoop.run(retryQueryWithProgress(toolQuery, original), priorHistory);
-            countTruncation(esc, "escalated");
-            return esc;
-        } catch (Exception e) {
-            log.warn("escalated retry failed (keeping the partial answer): {}", e.getMessage());
-            return null;
-        }
-    }
-
-    /**
-     * P1：失败重试要「带着上一段查到的东西」继续 —— 把第一段的工具结果压成进展摘要拼进提示，
-     * 而不是让模型从零重来（原来只加一句"直接回答"，转录重置导致观察全丢）。
-     */
-    private static String retryQueryWithProgress(
-            String toolQuery, com.DocSystem.agent.orchestrator.ToolUseResult failed) {
-        StringBuilder sb = new StringBuilder(toolQuery);
-        sb.append("\n\n[SYSTEM] 如果无法通过工具完成，请直接基于已有信息回答用户，或说明限制。");
-        String carried = com.DocSystem.agent.orchestrator.TranscriptCompactor.summarize(
-                failed == null ? null : failed.transcript, 2000);
-        if (!carried.isEmpty()) {
-            sb.append("\n[SYSTEM] 上一段已经查到的信息（不要重复调用同样的工具/参数）：\n").append(carried);
-        }
-        return sb.toString();
+        return com.DocSystem.agent.llm.ResolvedLlmConfig.escalatedMaxTokens(current);
     }
 
     /**
@@ -826,10 +722,10 @@ public class MainAgent {
             if (ctx == null || ctx.isEmpty()) {
                 return toolQuery;
             }
-            log.info("ToolUseLoop continuation context injected: sessionId={}, ctxLen={}", sessionId, ctx.length());
+            log.info("ToolUseLoop continuation context injected: sessionId={}, ctxLen={}", AuditLogSanitizer.summary(sessionId), ctx.length());
             return ctx + "\n\n" + toolQuery;
         } catch (Exception e) {
-            log.warn("续接上下文注入失败（按普通消息处理）: {}", e.getMessage());
+            log.warn("续接上下文注入失败（按普通消息处理）: {}", AuditLogSanitizer.failure(e));
             return toolQuery;
         }
     }
@@ -850,7 +746,7 @@ public class MainAgent {
             continuationStore.savePending(sessionId, com.DocSystem.agent.tool.AgentProductLink.strip(tr.message),
                     progress, tr.turns, tr.toolCalls);
         } catch (Exception e) {
-            log.warn("记录未完成标记失败（不影响本轮交付）: {}", e.getMessage());
+            log.warn("记录未完成标记失败（不影响本轮交付）: {}", AuditLogSanitizer.failure(e));
         }
     }
 
@@ -862,19 +758,14 @@ public class MainAgent {
             com.DocSystem.agent.tool.ConfirmEventSink confirmSink,
             com.DocSystem.agent.llm.ResolvedLlmConfig resolvedLlm, boolean streaming,
             String permissionSessionId) {
-        com.DocSystem.agent.tool.ToolRegistry registry;
         com.DocSystem.agent.search.WebSearchService webSearch = buildWebSearchService();
         // T8.3：memory 工具的用户维度取自 sessionInfo.username（SessionInfo 上游已设置），
         // 不能用 client.getCurrentUsername()——getSessionClient 只设 cookie 不设 currentUsername。
         String memoryUsername = extractUserId(sessionInfo);
-        if (userMemoryService != null) {
-            // T8.3：memory 工具绑定用户记忆存储 + 当前用户名（memory_set/get/list）
-            registry = com.DocSystem.agent.tool.DocSysToolFactory.createFullRegistry(
-                    client, userMemoryService, memoryUsername, webSearch);
-        } else {
-            registry = com.DocSystem.agent.tool.DocSysToolFactory.createFullRegistry(
-                    client, null, null, webSearch);
-        }
+        String officeChat = sessionInfo instanceof AgentController.SessionInfo
+                ? ((AgentController.SessionInfo) sessionInfo).agentSessionId : null;
+        com.DocSystem.agent.tool.ToolRegistry registry = com.DocSystem.agent.tool.DocSysToolFactory.createFullRegistry(
+                client, userMemoryService, memoryUsername, webSearch, officeCoEditService, officeChat);
         // Skill 作为工具暴露（T4.4）：有 SkillExecutorRegistry 时注册 run_skill
         if (skillExecutorRegistry != null) {
             registry.register(com.DocSystem.agent.tool.DocSysToolFactory.runSkillTool(
@@ -891,7 +782,8 @@ public class MainAgent {
                         com.DocSystem.agent.attachment.AgentAttachmentSupport.sessionKey(attachSession),
                         false)));
         final String toolUserId = extractUserId(sessionInfo);
-        final String toolSessionId = context != null ? context.getSessionId() : null;
+        final String toolSessionId = permissionSessionId != null ? permissionSessionId
+                : (context != null ? context.getSessionId() : null);
         final String toolTraceId = org.slf4j.MDC.get("traceId");
         final String toolClientIp = org.slf4j.MDC.get("clientIp");
         // 写操作确认门（对接审计 + 轮询等待用户经 /confirm 批准 + 可选 SSE 推送）
@@ -931,7 +823,7 @@ public class MainAgent {
                     permissionStore.getMode(liveSessionId),
                     permissionStore.getRules(liveSessionId),
                     skillRisk));
-            com.DocSystem.common.Log.info("[Permission] sessionId=" + permissionSessionId
+            com.DocSystem.common.Log.info("[Permission] sessionId=" + AuditLogSanitizer.summary(permissionSessionId)
                     + " mode=" + permMode.id + " rules=" + permRules.size() + " live=1");
         }
         final com.DocSystem.agent.permission.PermissionMode activePermMode = permMode;
@@ -946,15 +838,55 @@ public class MainAgent {
                 java.util.Map<String, String> params = new java.util.HashMap<>();
                 if (args != null) {
                     for (java.util.Map.Entry<String, Object> e : args.entrySet()) {
-                        params.put(e.getKey(), String.valueOf(e.getValue()));
+                        params.put(e.getKey(), e.getValue() instanceof String
+                                ? (String) e.getValue() : com.alibaba.fastjson.JSON.toJSONString(e.getValue()));
                     }
                 }
                 auditLogService.record(toolUserId, toolSessionId, tool.name, params,
                         toolClientIp, toolTraceId, result.success,
-                        result.success ? "Tool executed" : result.error);
+                        result.success ? result.summary : result.error);
             }
         });
         boolean isAdmin = extractIsAdmin(sessionInfo);
+        if (privateWorkflows != null && sessionInfo instanceof AgentController.SessionInfo) {
+            AgentController.SessionInfo info = (AgentController.SessionInfo) sessionInfo;
+            if (info.user != null && info.eventSink != null) {
+                registry.registerAll(com.DocSystem.agent.tool.WorkflowToolFactory.create(privateWorkflows,
+                        info.user, registry, info.eventSink));
+            }
+        }
+        if (skillCatalog != null && sessionInfo instanceof AgentController.SessionInfo) {
+            com.DocSystem.entity.User user = ((AgentController.SessionInfo) sessionInfo).user;
+            if (user != null) registry.registerAll(com.DocSystem.agent.tool.SkillDiscoveryTools.create(skillCatalog, user));
+        }
+        if (browserService != null && sessionInfo instanceof AgentController.SessionInfo) {
+            AgentController.SessionInfo info = (AgentController.SessionInfo) sessionInfo;
+            if (info.agentSessionId != null) {
+                registry.registerAll(com.DocSystem.agent.tool.BrowserToolFactory.createTools(info.username,
+                        info.agentSessionId, browserService, info.contextPath));
+            }
+        }
+        if (officeCoEditService != null && sessionInfo instanceof AgentController.SessionInfo) {
+            AgentController.SessionInfo info = (AgentController.SessionInfo) sessionInfo;
+            if (info.agentSessionId != null) {
+                registry.registerAll(com.DocSystem.agent.tool.OfficeToolFactory.createTools(
+                        info.username, info.agentSessionId, client, officeCoEditService, info.contextPath));
+            }
+        }
+
+        com.DocSystem.agent.run.AgentRunService.Run activeRun = com.DocSystem.agent.run.AgentRunService.current();
+        com.DocSystem.agent.decision.DecisionContext decisions = null;
+        if (activeRun != null) {
+            activeRun.registry = registry;
+            if (decisionService != null && activeRun.sessionId.equals(permissionSessionId)) {
+                decisions = new com.DocSystem.agent.decision.DecisionContext(decisionService,
+                        activeRun.sessionId, activeRun.username, activeRun.id);
+                registry.register(decisions.tool());
+                registry.setWriteDependencyCheck(decisions::blockWrite);
+            }
+        }
+        // Rarely used groups (browser, repository admin, sharing, workflows) reach the model only after load_tools.
+        com.DocSystem.agent.tool.ToolGroups.apply(registry);
         // T10：原生工具调用开关（agent_config；auto 默认；none 纯文本通道）
         String toolChoice = null;
         if (agentConfigService != null) {
@@ -972,7 +904,33 @@ public class MainAgent {
             loop = com.DocSystem.agent.orchestrator.ToolUseLoop.forLlmServiceNative(
                     llmService, registry, resolvedLlm, isAdmin, toolChoice);
         }
-        // P1：轮数预算（agent_config.agent_max_turns；未配置/非法 → ToolUseLoop 默认值，越界钳制）
+        loop.setDecisionContext(decisions);
+        Integer escalated = escalatedMaxTokens(resolvedLlm);
+        if (escalated != null) {
+            loop.setOutputTruncationRetry(resolvedLlm.withMaxTokens(escalated.intValue()), () -> {
+                log.warn("ToolUseLoop output truncated, escalating max_tokens {} → {} within the same execution",
+                        currentMaxTokens(resolvedLlm), escalated);
+                if (agentMetrics != null) {
+                    agentMetrics.incrementCounter("agent.tool.truncated", "reason",
+                            ToolUseResult.REASON_OUTPUT_TRUNCATED, "path", "escalated");
+                }
+            });
+        }
+        // Optional administrator cap; the legacy 25-turn budget no longer controls execution.
+        if (sessionInfo instanceof AgentController.SessionInfo) {
+            AgentController.SessionInfo info = (AgentController.SessionInfo) sessionInfo;
+            if (info.attachments != null && !info.attachments.isEmpty()) {
+                loop.setUserMessageBuilder(query -> {
+                    com.DocSystem.agent.attachment.AttachmentVision.Result visual =
+                            com.DocSystem.agent.attachment.AttachmentVision.buildUserMessage(query,
+                                    info.username, info.attachmentSessionKey(), info.attachments, resolvedLlm);
+                    if (info.noticeSink != null) {
+                        for (String notice : visual.notices) info.noticeSink.accept(notice);
+                    }
+                    return visual.userMessage;
+                });
+            }
+        }
         if (agentConfigService != null) {
             String maxTurnsCfg = agentConfigService.getGlobal(
                     com.DocSystem.agent.config.AgentConfigService.KEY_AGENT_MAX_TURNS);
@@ -980,7 +938,7 @@ public class MainAgent {
                 try {
                     loop.setMaxTurns(Integer.parseInt(maxTurnsCfg.trim()));
                 } catch (NumberFormatException nfe) {
-                    log.warn("agent_max_turns 配置不是整数（{}），使用默认值 {}", maxTurnsCfg, loop.getMaxTurns());
+                    log.warn("agent_execution_max_turns 配置不是整数（{}），使用默认值 {}", AuditLogSanitizer.summary(maxTurnsCfg), loop.getMaxTurns());
                 }
             }
         }
@@ -992,21 +950,9 @@ public class MainAgent {
             final String stepRequestId = org.slf4j.MDC.get("requestId") != null
                     ? org.slf4j.MDC.get("requestId") : toolTraceId;
             final String stepSessionId = toolSessionId;
-            loop.setStepAuditSink((turn, call, result, durationMs) -> {
-                String argsJson = call.arguments != null ? call.arguments.toJSONString() : "{}";
-                String summary = result.success ? result.summary : result.error;
-                if (summary != null && summary.length() > 300) {
-                    summary = summary.substring(0, 300) + "...";
-                }
-                com.DocSystem.common.Log.info("[ToolUseLoop][STEP] sessionId=" + stepSessionId
-                        + " requestId=" + stepRequestId
-                        + " turn=" + turn
-                        + " tool=" + call.name
-                        + " args=" + argsJson
-                        + " success=" + result.success
-                        + " durationMs=" + durationMs
-                        + " result=" + summary);
-            });
+            loop.setStepAuditSink((turn, call, result, durationMs) ->
+                    com.DocSystem.common.Log.info(AuditLogSanitizer.step(
+                            stepSessionId, stepRequestId, turn, call, result, durationMs)));
         }
         // T8.6：管理员 system prompt 配置生效（override 整体替换 / suffix 附加；每次请求读取 → 实时生效）
         // P1：计划模式追加"只调研 + 输出可执行计划"段落（该档写操作会被拒绝）
@@ -1037,12 +983,9 @@ public class MainAgent {
 
     /**
      * D2（2026-10-08）：撞输出上限时的"升级重试"上限 —— 一次把预算升到
-     * {@code min(当前×4, 该值)} 再跑（照 Claude Code「撞顶先升到更大预算，拿一次干净重试」）。
-     *
-     * <p>取 32768 是折中：够覆盖已观测的推理长度，又不至于大到常见服务商直接拒绝；真被拒也只是退回
-     * 第一次的 partial（见 {@code escalateAndRerun*}），不会让情况变差。</p>
+     * {@code min(当前×4, 该值)}，在同一工具循环内重试被丢弃的模型轮。
      */
-    private static final int ESCALATED_MAX_TOKENS = 32768;
+    private static final int ESCALATED_MAX_TOKENS = com.DocSystem.agent.llm.ResolvedLlmConfig.ESCALATED_MAX_TOKENS;
 
     /** P1：计划模式的 system prompt 段落（写操作会被策略层拒绝，故先出计划等人批准） */
     static final String PLAN_MODE_PROMPT =
@@ -1064,7 +1007,7 @@ public class MainAgent {
                 declared = s.getRisk();
             }
         } catch (Exception e) {
-            log.debug("resolveSkillRisk 读取技能声明失败（按未声明处理）: {}", e.getMessage());
+            log.debug("resolveSkillRisk 读取技能声明失败（按未声明处理）: {}", AuditLogSanitizer.failure(e));
         }
         return com.DocSystem.agent.permission.SkillRiskRegistry.resolve(skillId, declared);
     }
@@ -1080,7 +1023,7 @@ public class MainAgent {
             }
             return new com.DocSystem.agent.search.WebSearchService();
         } catch (Exception e) {
-            log.warn("buildWebSearchService failed, web_search tool disabled: {}", e.getMessage());
+            log.warn("buildWebSearchService failed, web_search tool disabled: {}", AuditLogSanitizer.failure(e));
             return null;
         }
     }
@@ -1139,7 +1082,7 @@ public class MainAgent {
             }
             return result.isEmpty() ? null : result;
         } catch (Exception e) {
-            log.warn("loadSessionHistory failed: {}", e.getMessage());
+            log.warn("loadSessionHistory failed: {}", AuditLogSanitizer.failure(e));
             return null;
         }
     }
@@ -1159,6 +1102,10 @@ public class MainAgent {
      * 当前简单实现：Admin 用户名视为管理员；后续可对接角色服务精确判断。
      */
     private boolean extractIsAdmin(Object sessionInfo) {
+        if (sessionInfo instanceof AgentController.SessionInfo) {
+            com.DocSystem.entity.User user = ((AgentController.SessionInfo) sessionInfo).user;
+            if (user != null) return user.getType() != null && user.getType() >= 1;
+        }
         String username = extractUserId(sessionInfo);
         return username != null && "Admin".equalsIgnoreCase(username);
     }
@@ -1192,7 +1139,7 @@ public class MainAgent {
         String originalQuery = userQuery.trim();
         String query = originalQuery.toLowerCase();
         
-        log.info("DecomposeTask: originalQuery={}, query={}", originalQuery, query);
+        log.info("DecomposeTask: originalQuery={}, query={}", AuditLogSanitizer.summary(originalQuery), AuditLogSanitizer.summary(query));
 
         // Parse command type and arguments
         // Use max 8 parts to handle commands with many parameters (e.g., add-doc)
@@ -1242,11 +1189,11 @@ public class MainAgent {
         // Route: compound commands → switch (semantics are unambiguous)
         // ALL OTHER queries → LLM NLU PRIMARY (regex is ONLY auxiliary when LLM is unavailable)
         if (isCompoundCommand) {
-            log.info("Detected compound command intent: query={}", lowerQuery);
+            log.info("Detected compound command intent: query={}", AuditLogSanitizer.summary(lowerQuery));
             // command stays as-is, first switch handles it
         } else {
             // EVERYTHING ELSE (English, Chinese, mixed, partial) → LLM NLU is MANDATORY
-            log.info("Routing to LLM NLU (mandatory): query={}", originalQuery);
+            log.info("Routing to LLM NLU (mandatory): query={}", AuditLogSanitizer.summary(originalQuery));
             command = "nlu";
         }
 
@@ -1260,7 +1207,7 @@ public class MainAgent {
         }
 
         if ("create-repos".equals(command) || "add-repos".equals(command)) {
-                log.info("Processing 'create-repos' compound command, args: name={}, rest={}", arg1, arg2);
+                log.info("Processing 'create-repos' compound command, args: name={}, rest={}", AuditLogSanitizer.summary(arg1), AuditLogSanitizer.summary(arg2));
                 // create-repos <name> [path] [desc] [type] [verCtrl]
                 // arg2 format: "path desc type verCtrl" (path is first token after name)
                 // Parse: "RealTestRepo001 F:/TestRepo001" -> name=RealTestRepo001, path=F:/TestRepo001
@@ -1274,7 +1221,7 @@ public class MainAgent {
                 decomposition.addSubTask(new SubTask("add_repos", "Add repository", params));
                 return decomposition;
             } else if ("backup-repos".equals(command)) {
-                log.info("Processing 'backup-repos' compound command with arg1={}, arg2={}", arg1, arg2);
+                log.info("Processing 'backup-repos' compound command with arg1={}, arg2={}", AuditLogSanitizer.summary(arg1), AuditLogSanitizer.summary(arg2));
                 params.put("vid", arg1);
                 params.put("path", arg2);
                 decomposition.addSubTask(new SubTask("backup_repos", "Backup repository", params));
@@ -1407,7 +1354,7 @@ public class MainAgent {
         switch (command) {
             // ========== ENGLISH COMMANDS (non-compound) ==========
             case "list":
-                log.info("Processing 'list' command with arg1={}, arg2={}", arg1, arg2);
+                log.info("Processing 'list' command with arg1={}, arg2={}", AuditLogSanitizer.summary(arg1), AuditLogSanitizer.summary(arg2));
                 if ("repos".equals(arg1) || "repositories".equals(arg1) || arg1.isEmpty()) {
                     decomposition.addSubTask(new SubTask("list_repos", "List repositories"));
                 } else if ("docs".equals(arg1) || "documents".equals(arg1)) {
@@ -1423,7 +1370,7 @@ public class MainAgent {
                 
             case "create":
             case "add":
-                log.info("Processing 'create/add' command with arg1={}, arg2={}", arg1, arg2);
+                log.info("Processing 'create/add' command with arg1={}, arg2={}", AuditLogSanitizer.summary(arg1), AuditLogSanitizer.summary(arg2));
                 if ("repos".equals(arg1) || "repo".equals(arg1)) {
                     // create-repos <name> [desc] [path] [type] [verCtrl]
                     params.put("name", arg2);
@@ -1436,7 +1383,7 @@ public class MainAgent {
                 
             case "delete":
             case "remove":
-                log.info("Processing 'delete/remove' command with arg1={}, arg2={}", arg1, arg2);
+                log.info("Processing 'delete/remove' command with arg1={}, arg2={}", AuditLogSanitizer.summary(arg1), AuditLogSanitizer.summary(arg2));
                 if ("repos".equals(arg1) || "repo".equals(arg1)) {
                     params.put("name", arg2);
                     decomposition.addSubTask(new SubTask("delete_repos", "Delete repository", params));
@@ -1447,7 +1394,7 @@ public class MainAgent {
                 break;
                 
             case "search":
-                log.info("Processing 'search' command with arg1={}", arg1);
+                log.info("Processing 'search' command with arg1={}", AuditLogSanitizer.summary(arg1));
                 params.put("query", arg1);
                 decomposition.addSubTask(new SubTask("search_doc", "Search documents", params));
                 break;
@@ -1458,13 +1405,13 @@ public class MainAgent {
                 break;
                 
             case "download":
-                log.info("Processing 'download' command with arg1={}", arg1);
+                log.info("Processing 'download' command with arg1={}", AuditLogSanitizer.summary(arg1));
                 params.put("docId", arg1);
                 decomposition.addSubTask(new SubTask("download_doc", "Download document", params));
                 break;
             
             case "get":
-                log.info("Processing 'get' command with arg1={}, arg2={}", arg1, arg2);
+                log.info("Processing 'get' command with arg1={}, arg2={}", AuditLogSanitizer.summary(arg1), AuditLogSanitizer.summary(arg2));
                 if ("doc".equals(arg1) && !arg2.isEmpty()) {
                     // get-doc <vid> <docId>
                     String[] ids = arg2.split("\\s+", 2);
@@ -1513,7 +1460,7 @@ public class MainAgent {
                 if (llmResult.isFromLLM() && llmResult.getConfidence() >= 0.6f) {
                     log.info("LLM intent={}, subTaskType={}, confidence={}, reasoning={}",
                             llmResult.getIntent(), llmResult.getSubTaskType(),
-                            llmResult.getConfidence(), llmResult.getReasoning());
+                            llmResult.getConfidence(), AuditLogSanitizer.summary(llmResult.getReasoning()));
                     String subTask = llmResult.getSubTaskType();
                     if (subTask != null && !subTask.isEmpty()) {
                         // chat 子任务需要 message 参数(handleChat 读 params.get("message"))；
@@ -1548,7 +1495,7 @@ public class MainAgent {
                 // ========== REGEX FALLBACK NLU ==========
                 // Use original query (not lowercase) for Chinese pattern matching
                 String nluQuery = originalQuery.toLowerCase();
-                log.info("NLU regex fallback for: {}", nluQuery);
+                log.info("NLU regex fallback for: {}", AuditLogSanitizer.summary(nluQuery));
                 
                 // ========== 搜索相关 ==========
                 // 模式1: "查询xxx的资料" / "搜索xxx" / "找xxx相关文档" / "帮我找" / "查一下" -> 搜索
@@ -1590,7 +1537,7 @@ public class MainAgent {
                 if (nluQuery.contains("仓库") || nluQuery.contains("库列表") || nluQuery.contains("有哪些") ||
                     nluQuery.contains("查看") || nluQuery.contains("列出") || nluQuery.contains("我的")) {
                     if (nluQuery.contains("仓库") || nluQuery.contains("库")) {
-                        log.info("Matched list_repos pattern, query={}", nluQuery);
+                        log.info("Matched list_repos pattern, query={}", AuditLogSanitizer.summary(nluQuery));
                         decomposition.addSubTask(new SubTask("list_repos", "List repositories"));
                         break; // 已匹配仓库相关，不再继续其他模式
                     }
@@ -1666,7 +1613,7 @@ public class MainAgent {
 
         // Default fallback: unrecognized commands → chat with LLM
         if (decomposition.getSubTasks().isEmpty()) {
-            log.info("No sub-tasks matched for '{}', falling back to chat", userQuery);
+            log.info("No sub-tasks matched for '{}', falling back to chat", AuditLogSanitizer.summary(userQuery));
             params.put("message", userQuery);
             decomposition.addSubTask(new SubTask("chat", "Chat with AI", params));
         }
@@ -1675,7 +1622,7 @@ public class MainAgent {
     }
     
     /**
-     * Execute sub-tasks in parallel（LEGACY-FALLBACK 旧编排）
+     * Execute sub-tasks sequentially (LEGACY-FALLBACK).
      * @param authenticatedClient - Request-scoped DocSysClient with session already set
      */
     private TaskExecutionResult executeSubTasks(TaskDecomposition decomposition, AgentContext context,
@@ -1698,7 +1645,7 @@ public class MainAgent {
                         taskId = taskQueueService.enqueue(subTask.getId(), null, params, metadata);
                         taskQueueService.markRunning(taskId);
                     } catch (Exception e) {
-                        log.warn("Failed to track task in queue service: {}", e.getMessage());
+                        log.warn("Failed to track task in queue service: {}", AuditLogSanitizer.failure(e));
                     }
                 }
 
@@ -1715,7 +1662,7 @@ public class MainAgent {
                         }
                     }
                 } catch (Exception e) {
-                    log.error("Failed to execute sub-task: {}", subTask.getId(), e);
+                    log.error("Failed to execute sub-task: {}: {}", subTask.getId(), AuditLogSanitizer.failure(e));
                     result.addResult(subTask.getId(), AgentResponse.error(e.getMessage()));
                     if (taskQueueService != null && taskId != null) {
                         taskQueueService.markFailed(taskId, e.getMessage());
@@ -1731,9 +1678,17 @@ public class MainAgent {
      */
     private AgentResponse aggregateResults(TaskExecutionResult executionResult) {
         StringBuilder aggregated = new StringBuilder();
+        boolean succeeded = false, incomplete = false, partial = false, rejected = false;
         
         for (String taskId : executionResult.getResultIds()) {
             AgentResponse subResult = executionResult.getResult(taskId);
+            Object status = subResult.getMetadata().get("status");
+            rejected |= "rejected".equals(status);
+            partial |= "partial".equals(status)
+                    || "true".equals(String.valueOf(subResult.getMetadata().get("truncated")));
+            boolean success = subResult.isSuccess() && !"failed".equals(status) && !"rejected".equals(status);
+            succeeded |= success;
+            incomplete |= !success;
             if (subResult.isSuccess()) {
                 aggregated.append(subResult.getMessage()).append("\n");
             } else {
@@ -1741,7 +1696,13 @@ public class MainAgent {
             }
         }
         
-        return AgentResponse.ok(aggregated.toString());
+        AgentResponse response = AgentResponse.ok(aggregated.toString());
+        if (rejected) response.addMetadata("status", "rejected");
+        else if (incomplete || partial) {
+            response.setSuccess(false);
+            response.addMetadata("status", succeeded || partial ? "partial" : "failed");
+        }
+        return response;
     }
     
     /**
@@ -1766,7 +1727,6 @@ public class MainAgent {
      */
     public void shutdown() {
         log.info("Shutting down MainAgent");
-        executor.shutdown();
         subAgentPool.clear();
     }
     

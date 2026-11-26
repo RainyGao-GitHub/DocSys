@@ -1,0 +1,18 @@
+[
+  {
+    "mode": "original",
+    "heapMiB": 512,
+    "exitCode": 1,
+    "elapsedSeconds": 0.448,
+    "stdout": "",
+    "stderr": "Exception in thread \"main\" java.lang.OutOfMemoryError: Java heap space\n\tat java.util.Arrays.copyOf(Arrays.java:3308)\n\tat java.util.BitSet.ensureCapacity(BitSet.java:337)\n\tat java.util.BitSet.expandTo(BitSet.java:352)\n\tat java.util.BitSet.set(BitSet.java:447)\n\tat org.apache.poi.xslf.usermodel.XSLFSheet.registerShapeId(XSLFSheet.java:123)\n\tat org.apache.poi.xslf.usermodel.XSLFDrawing.<init>(XSLFDrawing.java:47)\n\tat org.apache.poi.xslf.usermodel.XSLFSheet.initDrawingAndShapes(XSLFSheet.java:214)\n\tat org.apache.poi.xslf.usermodel.XSLFSheet.getShapes(XSLFSheet.java:201)\n\tat ShapeIdProbe.main(ShapeIdProbe.java:16)\n"
+  },
+  {
+    "mode": "compact_ids_in_memory_only",
+    "heapMiB": 512,
+    "exitCode": 0,
+    "elapsedSeconds": 0.421,
+    "stdout": "Parsed slide 1 shapes=4\nParsed slide 2 shapes=4\nParsed slide 3 shapes=4\nParsed slide 4 shapes=4\nParsed slide 5 shapes=4\nParsed slide 6 shapes=4\nParsed slide 7 shapes=4\nParsed slide 8 shapes=4\nParsed slide 9 shapes=4\nParsed slide 10 shapes=4\nParsed slide 11 shapes=4\nParsed slide 12 shapes=4\nParsed slide 13 shapes=4\nPASS slides=13 shapes=52\n",
+    "stderr": ""
+  }
+]

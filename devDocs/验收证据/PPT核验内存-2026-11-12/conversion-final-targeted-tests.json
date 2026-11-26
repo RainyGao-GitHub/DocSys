@@ -1,0 +1,49 @@
+{
+  "scope": "offline-agent-java",
+  "source_root": "/Users/freopen/Code/DocSys",
+  "selected": [
+    "com.DocSystem.agent.controller.TestOfficeDocumentController",
+    "com.DocSystem.agent.office.TestOfficeSnapshotConversion"
+  ],
+  "java_home": "/Users/freopen/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home",
+  "timeout": 60.0,
+  "office_verifier_runtime": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-ap3ri4eu/office-verifier",
+  "dependency_classpath": "/Users/freopen/.local/share/docsys-dev/apache-tomcat-9.0.123/lib/*:/Users/freopen/Code/DocSys/WebRoot/WEB-INF/lib/*",
+  "vavr_sha256": "1b2ae46cf352627e05b39ac1f1d3bda7b285a8f643cdc7472aea4aa279492e54",
+  "results": [
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 1.04,
+      "skips": [],
+      "failed_assertions": [],
+      "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-ap3ri4eu/cases/com.DocSystem.agent.controller.TestOfficeDocumentController/test.log",
+      "test": "com.DocSystem.agent.controller.TestOfficeDocumentController",
+      "rerun": "python3 scripts/dev.py test --test com.DocSystem.agent.controller.TestOfficeDocumentController --timeout 60.0"
+    },
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 4.52,
+      "skips": [],
+      "failed_assertions": [],
+      "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-ap3ri4eu/cases/com.DocSystem.agent.office.TestOfficeSnapshotConversion/test.log",
+      "test": "com.DocSystem.agent.office.TestOfficeSnapshotConversion",
+      "rerun": "python3 scripts/dev.py test --test com.DocSystem.agent.office.TestOfficeSnapshotConversion --timeout 60.0"
+    }
+  ],
+  "compile": {
+    "status": "PASS",
+    "exit_code": 0,
+    "seconds": 4.1,
+    "skips": [],
+    "failed_assertions": [],
+    "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-ap3ri4eu/compile.log"
+  },
+  "totals": {
+    "PASS": 2,
+    "FAIL": 0,
+    "TIMEOUT": 0,
+    "SKIP_assertions": 0
+  }
+}

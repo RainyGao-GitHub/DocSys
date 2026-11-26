@@ -31,6 +31,7 @@ public class TestWriteTools {
         testNoopGatePassThrough();
         testReadToolsNoGate();
         testRagAiToolsRetired();
+        testDeleteFailureResult();
         System.out.println("\n======== TestWriteTools: " + pass + " passed, " + fail + " failed ========");
         if (fail > 0) {
             System.exit(1);
@@ -49,13 +50,29 @@ public class TestWriteTools {
 
     // ---------- 测试 ----------
 
+    private static void testDeleteFailureResult() {
+        DocSysClient client = new DocSysClient("http://localhost:9999") {
+            @Override
+            public java.util.Map<String, Object> deleteDoc(Integer vid, Long docId, Long pid,
+                    String path, String name, Integer type, String commitMsg) {
+                return JSON.parseObject("{\"status\":\"fail\",\"errorCode\":\"NO_PERMISSION\",\"msgInfo\":\"Denied\"}");
+            }
+        };
+        ToolRegistry registry = new ToolRegistry();
+        registry.register(DocSysToolFactory.deleteDoc(client));
+        ToolResult result = registry.execute("delete_doc",
+                JSON.parseObject("{\"vid\":1,\"path\":\"\",\"name\":\"a.txt\"}"));
+        check("server deletion failure is not a successful tool result", !result.success);
+        check("server deletion failure preserves its error code", result.error != null && result.error.contains("NO_PERMISSION"));
+    }
+
     private static void testWriteToolsFlags() {
         // 构造（不执行 HTTP，仅验证定义）
         DocSysClient client = new DocSysClient("http://localhost:9999");
         ToolRegistry reg = DocSysToolFactory.createFullRegistry(client);
 
         String[] writeTools = {"create_repos", "delete_repos", "update_repos", "create_folder",
-                "write_file", "write_office", "edit_office", "write_note", "delete_doc", "rename_doc", "move_doc", "copy_doc",
+                "write_file", "restore_doc_version", "write_office", "write_note", "delete_doc", "rename_doc", "move_doc", "copy_doc",
                 "create_doc_share", "backup_repos"};
         for (String name : writeTools) {
             ToolDefinition def = reg.find(name);
@@ -65,7 +82,7 @@ public class TestWriteTools {
                 check(name + " needsConfirm", def.needsConfirm);
             }
         }
-        check("full registry size=24", reg.size() == 24);
+        check("full registry size=26", reg.size() == 26);
     }
 
     private static void testConfirmGateInvoked() {

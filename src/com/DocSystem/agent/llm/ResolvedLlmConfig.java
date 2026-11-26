@@ -15,13 +15,7 @@ public final class ResolvedLlmConfig {
     public final boolean openAiCompatible;
     /** 显示名，仅用于日志/回显，不参与请求 */
     public final String displayName;
-    /**
-     * 是否支持图片输入（多模态）。
-     *
-     * <p>默认 false（与改造前行为一致）。接入多模态时，它是「要不要走视觉路径」的**唯一事实来源**：
-     * 模型配置里声明后，注入块文案与图片传递方式都按它分支（见 `devDocs/Agent关注对象与操作设计方案.md` §14.8）。
-     * 预留字段，目前尚未接线。
-     */
+    /** Explicit per-model capability; image bytes are sent only when this is true. */
     public final boolean supportsVision;
 
     /**
@@ -64,6 +58,17 @@ public final class ResolvedLlmConfig {
         this.openAiCompatible = LLMService.detectOpenAiCompatible(endpoint);
     }
 
+    /** Upper bound of the one-time retry after an output-limit truncation. */
+    public static final int ESCALATED_MAX_TOKENS = 32768;
+
+    /**
+     * Budget for the one-time retry after {@code finish_reason=length}: {@code min(max(current×4, current+4096), 32768)}.
+     * A result not above {@code current} means the budget cannot be raised.
+     */
+    public static int escalatedMaxTokens(int current) {
+        return Math.min(Math.max(current * 4, current + 4096), ESCALATED_MAX_TOKENS);
+    }
+
     /** 复制一份并替换最大输出 token（"撞输出上限 → 升级重试一次"用，见 MainAgent） */
     public ResolvedLlmConfig withMaxTokens(int newMaxTokens) {
         return new ResolvedLlmConfig(endpoint, model, apiKey, displayName, supportsVision,
@@ -95,6 +100,23 @@ public final class ResolvedLlmConfig {
             return parseMaxTokens(com.alibaba.fastjson.JSON.parseObject(settingsJson));
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    /** Missing or unrecognized settings never enable image transmission. */
+    public static boolean parseSupportsVision(com.alibaba.fastjson.JSONObject settings) {
+        if (settings == null) return false;
+        Object value = settings.get("supportsVision");
+        return Boolean.TRUE.equals(value)
+                || (value instanceof String && "true".equalsIgnoreCase(((String) value).trim()));
+    }
+
+    public static boolean parseSupportsVisionFromJson(String settingsJson) {
+        if (settingsJson == null || settingsJson.trim().isEmpty()) return false;
+        try {
+            return parseSupportsVision(com.alibaba.fastjson.JSON.parseObject(settingsJson));
+        } catch (com.alibaba.fastjson.JSONException e) {
+            return false;
         }
     }
 

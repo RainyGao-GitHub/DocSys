@@ -1,0 +1,14 @@
+{"scenario":"xlsx-delete","steps":0,"status":"running"}
+{"scenario":"xlsx-delete","steps":1,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-delete","steps":3,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-delete","steps":4,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-delete","steps":5,"status":"waiting_confirmation","tool":"office_edit"}
+{"scenario":"xlsx-delete","steps":6,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-delete","steps":7,"status":"waiting_confirmation","tool":"office_edit"}
+{"scenario":"xlsx-delete","steps":8,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-delete","steps":9,"status":"waiting_confirmation","tool":"office_edit"}
+{"scenario":"xlsx-delete","steps":11,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-delete","steps":12,"status":"running","tool":"calculate"}
+{"scenario":"xlsx-delete","steps":13,"status":"running","tool":"office_read"}
+{"scenario":"xlsx-delete","functionalPassed":false,"evidence":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-05-30-728Z-476d4d/xlsx-delete"}
+{"report":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-05-30-728Z-476d4d/report.json","functionalPassed":false,"visualReview":"PENDING"}

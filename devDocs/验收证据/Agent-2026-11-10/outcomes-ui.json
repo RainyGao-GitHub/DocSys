@@ -1,0 +1,34 @@
+{
+  "modelKind": "SCRIPTED_FAKE_OPENAI",
+  "scenarios": [
+    {
+      "expected": "failed",
+      "pageErrors": [],
+      "status": "failed",
+      "steps": [
+        {
+          "name": "get_doc",
+          "status": "failed"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "expected": "partial",
+      "pageErrors": [],
+      "status": "partial",
+      "steps": [
+        {
+          "name": "write_file",
+          "status": "success"
+        },
+        {
+          "name": "get_doc",
+          "status": "failed"
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,8 @@
+{
+  "com/DocSystem/agent/orchestrator/ToolUseLoop.class": true,
+  "com/DocSystem/agent/run/AgentRunService.class": true,
+  "com/DocSystem/agent/controller/AgentController.class": true,
+  "com/DocSystem/agent/tool/OfficeToolFactory.class": true,
+  "presentation.js": true,
+  "agentUI": true
+}

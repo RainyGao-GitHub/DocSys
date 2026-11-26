@@ -1,0 +1,15 @@
+{
+  "scope": "PINNED_SDK_REAL_COEDIT_AND_WORKER_NO_MODEL",
+  "checks": [
+    "delete first/middle/last by stable id; cover deletion promotes contents; native undo preserves original objects",
+    "full-page precondition detects later text changes with unchanged slide structure",
+    "delete undo retains later edits on surviving slides",
+    "undo refuses changed slide order without overwriting later structural edits",
+    "delete survives PPTX save/reopen; stored full-page undo restores mixed text, shape and image then persists again",
+    "last slide cannot be deleted; sequential deletion undo restores order",
+    "real coedit target-slide deletion lock rejects competing deletion"
+  ],
+  "evidence": "/private/tmp/docsys-acceptance-8102-ppt-capabilities-20261111/evidence/ppt-adapter-1794391160450",
+  "passed": true,
+  "fixture": "ppt-delete-1794391160450.pptx"
+}

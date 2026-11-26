@@ -1,0 +1,152 @@
+{
+  "source.pptx": [
+    [
+      "目录",
+      "01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12",
+      "file:// 协议\nphp://input 协议\nphp://filter 协议\ndata:// 协议\ndict:// 协议\ngopher:// 协议（概述）\ngopher:// 之 GET 提交\ngopher:// 之 POST 提交\nzip:// 协议\ncompress.bzip2:// 与 compress.zlib://\nphar:// 协议\n配置依赖速查",
+      "2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13",
+      "CONTENTS"
+    ],
+    [
+      "01  file:// 协议",
+      "作用：读取本地文件\n常见漏洞检测写法：?file=file:///etc/passwd\n不受 allow_url_fopen、allow_url_include 配置影响",
+      "2"
+    ],
+    [
+      "02  php://input 协议",
+      "作用：一般用于输入 getshell 的代码\n用法：GET 处传 ?cmd=php://input，POST body 中写 PHP 代码，如 <?php phpinfo();?>\n受 allow_url_include 配置影响",
+      "3"
+    ],
+    [
+      "03  php://filter 协议",
+      "作用：一般用来查看源码\n常用写法：file=php://filter/read=convert.base64-encode/resource=index.php\n不受 allow_url_fopen、allow_url_include 配置影响",
+      "4"
+    ],
+    [
+      "04  data:// 协议",
+      "前提：allow_url_fopen 与 allow_url_include 均为 On\n输入流执行协议：向服务器输入数据，服务器会执行\ndata://text/plain,<?php phpinfo();?> 表示纯文本\n纯文本无效时改用 base64：data://text/plain;base64,PD9waHAgcGhwaW5mbygpOz8+",
+      "5"
+    ],
+    [
+      "05  dict:// 协议",
+      "作用：探测内网其他机器或本机开放的端口\n示例：dict://192.168.1.1:80/",
+      "6"
+    ],
+    [
+      "06  gopher:// 协议（概述）",
+      "可用于 GET 提交、POST 提交，以及 redis、fastcgi、sql 等场景\npayload 一般借助工具构造，如 gopherus\n基本格式：gopher://<host>:<port>/<gopher-path>\n注意：访问 web 需显式写端口 80，因为 gopher 默认端口是 70\n数据提交示例：curl gopher://127.0.0.1:7777/_abcd（下划线填充首位，可发送 abcd 到服务器）",
+      "7"
+    ],
+    [
+      "07  gopher:// 之 GET 提交",
+      "需保留的 Header：路径、目标 IP\n请求样例：GET /name.php?name=benben HTTP/1.1 + Host: 172.250.250.4\n最后一定要加回车（换行）\n发送请求需要二次 URL 编码，如 gopher://172.250.250.4:80/_%25%34%37...（%25 为二次编码后的 %）",
+      "8"
+    ],
+    [
+      "08  gopher:// 之 POST 提交",
+      "需保留的 Header：路径、目标 IP、Content-Type、Content-Length\n请求样例：POST /name.php + Host、Content-Type: application/x-www-form-urlencoded、Content-Length: 15\nbody：name=benben2222\npayload 同样需二次 URL 编码后拼到 gopher://<ip>:80/_ 之后",
+      "9"
+    ],
+    [
+      "09  zip:// 协议",
+      "可访问服务器中的压缩包，包内文件不限类型都可执行\n典型利用：服务端禁传 php 时，把 php 改后缀后压缩再上传，再用 zip 协议访问\n需结合文件上传与文件包含两个漏洞\n写法：?file=zip:///php.zip#phpinfo.jpg\n# 表示 php.zip 内的子文件名，有时需写成 %23（URL 编码）",
+      "10"
+    ],
+    [
+      "10  compress.bzip2:// 与 compress.zlib://",
+      "compress.bzip2://：与 zip 协议类似，只是要压缩成 bzip2 格式\ncompress.zlib://：与 zip 协议类似，只是要压缩成 zlib 格式",
+      "11"
+    ],
+    [
+      "11  phar:// 协议",
+      "与 zip:// 协议类似，也可访问 zip 包\n访问格式不同：用 / 分隔子文件\n示例：http://127.0.0.1/include.php?file=phar:///phpinfo.zip/phpinfo.txt",
+      "12"
+    ],
+    [
+      "12  配置依赖速查",
+      "不受 allow_url_fopen / allow_url_include 限制：file://、php://filter\n受 allow_url_include 限制：php://input\n需 allow_url_fopen 与 allow_url_include 均 On：data://\n压缩包类：zip://、compress.bzip2://、compress.zlib://、phar://（多结合文件上传+文件包含）\n端口探测/内网交互：dict://、gopher://（web 场景记得写 :80）",
+      "13"
+    ]
+  ],
+  "saved.pptx": [
+    [
+      "目录",
+      "01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12",
+      "file:// 协议\nphp://input 协议\nphp://filter 协议\ndata:// 协议\ndict:// 协议\ngopher:// 协议（概述）\ngopher:// 之 GET 提交\ngopher:// 之 POST 提交\nzip:// 协议\ncompress.bzip2:// 与 compress.zlib://\nphar:// 协议\n配置依赖速查",
+      "2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13",
+      "CONTENTS"
+    ],
+    [
+      "01  file:// 协议",
+      "作用：读取本地文件\n常见漏洞检测写法：?file=file:///etc/passwd\n不受 allow_url_fopen、allow_url_include 配置影响",
+      "2"
+    ],
+    [
+      "02  php://input 协议",
+      "作用：一般用于输入 getshell 的代码\n用法：GET 处传 ?cmd=php://input，POST body 中写 PHP 代码，如 <?php phpinfo();?>\n受 allow_url_include 配置影响",
+      "3"
+    ],
+    [
+      "03  php://filter 协议",
+      "作用：一般用来查看源码\n常用写法：file=php://filter/read=convert.base64-encode/resource=index.php\n不受 allow_url_fopen、allow_url_include 配置影响",
+      "4"
+    ],
+    [
+      "04  data:// 协议",
+      "前提：allow_url_fopen 与 allow_url_include 均为 On\n输入流执行协议：向服务器输入数据，服务器会执行\ndata://text/plain,<?php phpinfo();?> 表示纯文本\n纯文本无效时改用 base64：data://text/plain;base64,PD9waHAgcGhwaW5mbygpOz8+",
+      "5"
+    ],
+    [
+      "05  dict:// 协议",
+      "作用：探测内网其他机器或本机开放的端口\n示例：dict://192.168.1.1:80/",
+      "6"
+    ],
+    [
+      "06  gopher:// 协议（概述）",
+      "可用于 GET 提交、POST 提交，以及 redis、fastcgi、sql 等场景\npayload 一般借助工具构造，如 gopherus\n基本格式：gopher://<host>:<port>/<gopher-path>\n注意：访问 web 需显式写端口 80，因为 gopher 默认端口是 70\n数据提交示例：curl gopher://127.0.0.1:7777/_abcd（下划线填充首位，可发送 abcd 到服务器）",
+      "7"
+    ],
+    [
+      "07  gopher:// 之 GET 提交",
+      "需保留的 Header：路径、目标 IP\n请求样例：GET /name.php?name=benben HTTP/1.1 + Host: 172.250.250.4\n最后一定要加回车（换行）\n发送请求需要二次 URL 编码，如 gopher://172.250.250.4:80/_%25%34%37...（%25 为二次编码后的 %）",
+      "8"
+    ],
+    [
+      "08  gopher:// 之 POST 提交",
+      "需保留的 Header：路径、目标 IP、Content-Type、Content-Length\n请求样例：POST /name.php + Host、Content-Type: application/x-www-form-urlencoded、Content-Length: 15\nbody：name=benben2222\npayload 同样需二次 URL 编码后拼到 gopher://<ip>:80/_ 之后",
+      "9"
+    ],
+    [
+      "09  zip:// 协议",
+      "可访问服务器中的压缩包，包内文件不限类型都可执行\n典型利用：服务端禁传 php 时，把 php 改后缀后压缩再上传，再用 zip 协议访问\n需结合文件上传与文件包含两个漏洞\n写法：?file=zip:///php.zip#phpinfo.jpg\n# 表示 php.zip 内的子文件名，有时需写成 %23（URL 编码）",
+      "10"
+    ],
+    [
+      "10  compress.bzip2:// 与 compress.zlib://",
+      "compress.bzip2://：与 zip 协议类似，只是要压缩成 bzip2 格式\ncompress.zlib://：与 zip 协议类似，只是要压缩成 zlib 格式",
+      "11"
+    ],
+    [
+      "11  phar:// 协议",
+      "与 zip:// 协议类似，也可访问 zip 包\n访问格式不同：用 / 分隔子文件\n示例：http://127.0.0.1/include.php?file=phar:///phpinfo.zip/phpinfo.txt",
+      "12"
+    ],
+    [
+      "12  配置依赖速查",
+      "不受 allow_url_fopen / allow_url_include 限制：file://、php://filter\n受 allow_url_include 限制：php://input\n需 allow_url_fopen 与 allow_url_include 均 On：data://\n压缩包类：zip://、compress.bzip2://、compress.zlib://、phar://（多结合文件上传+文件包含）\n端口探测/内网交互：dict://、gopher://（web 场景记得写 :80）",
+      "13"
+    ]
+  ],
+  "checks": {
+    "sameSlides": true,
+    "tocMatchesAllTitles": true,
+    "tocPageNumbersCorrect": true,
+    "sha256": {
+      "source.pptx": "21dec7451af82c613f3ebfdccf28f7603365272b742dbf24bed440ccbf1f53a8",
+      "saved.pptx": "21dec7451af82c613f3ebfdccf28f7603365272b742dbf24bed440ccbf1f53a8",
+      "repository.pptx": "21dec7451af82c613f3ebfdccf28f7603365272b742dbf24bed440ccbf1f53a8",
+      "reopened.pptx": "21dec7451af82c613f3ebfdccf28f7603365272b742dbf24bed440ccbf1f53a8"
+    },
+    "originalSha256": "21dec7451af82c613f3ebfdccf28f7603365272b742dbf24bed440ccbf1f53a8"
+  }
+}

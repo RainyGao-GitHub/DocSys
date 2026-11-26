@@ -3,6 +3,7 @@ package com.DocSystem.agent.learning.controller;
 import com.DocSystem.agent.learning.entity.*;
 import com.DocSystem.agent.learning.service.CollaborativeFilteringService;
 import com.DocSystem.agent.learning.service.Experience;
+import com.DocSystem.entity.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpSession;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +32,30 @@ public class LearningController {
     
     @Autowired
     private CollaborativeFilteringService learningService;
+
+    private User currentUser(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object value = session == null ? null : session.getAttribute("login_user");
+        if (!(value instanceof User)) return null;
+        User user = (User) value;
+        return user.getName() == null || user.getName().trim().isEmpty() ? null : user;
+    }
+
+    private ResponseEntity<Map<String, Object>> accessError(User user, Object requestedUserId) {
+        if (user == null) return error(HttpStatus.UNAUTHORIZED, "NOT_LOGGED_IN");
+        // Existing learning records use the DocSys username as their user key.
+        if (requestedUserId != null && !user.getName().equals(requestedUserId)) {
+            return error(HttpStatus.FORBIDDEN, "Cannot access another user's learning data");
+        }
+        return null;
+    }
+
+    private ResponseEntity<Map<String, Object>> error(HttpStatus status, String message) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", "error");
+        response.put("message", message);
+        return ResponseEntity.status(status).body(response);
+    }
     
     /**
      * 获取推荐
@@ -34,13 +63,28 @@ public class LearningController {
      */
     @GetMapping("/recommend")
     public ResponseEntity<Map<String, Object>> getRecommendations(
-            @RequestParam String userId,
-            @RequestParam(defaultValue = "10") int limit) {
+            @RequestParam(value = "userId", required = false) String requestedUserId,
+            @RequestParam(value = "limit", defaultValue = "10") int limit,
+            HttpServletRequest request) {
+        User user = currentUser(request);
+        ResponseEntity<Map<String, Object>> denied = accessError(user, requestedUserId);
+        if (denied != null) return denied;
+        String userId = user.getName();
         
         log.info("Getting recommendations for user: {}, limit: {}", userId, limit);
         
         try {
-            List<Recommendation> recommendations = learningService.recommend(userId, limit);
+            List<Recommendation> recommendations = new ArrayList<>();
+            for (Recommendation recommendation : learningService.recommend(userId, limit)) {
+                // Actions contain other users' taskOutput; expose only recommendation summaries.
+                Recommendation summary = new Recommendation();
+                summary.setIntent(recommendation.getIntent());
+                summary.setConfidenceScore(recommendation.getConfidenceScore());
+                summary.setReason(recommendation.getReason());
+                summary.setSourceCount(recommendation.getSourceCount());
+                summary.setActions(Collections.emptyList());
+                recommendations.add(summary);
+            }
             
             Map<String, Object> response = new HashMap<>();
             response.put("status", "ok");
@@ -53,7 +97,7 @@ public class LearningController {
             log.error("Error getting recommendations", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new HashMap<String, Object>(){{
                 put("status", "error");
-                put("message", e.getMessage());
+                put("message", "Unable to get recommendations");
             }});
         }
     }
@@ -70,13 +114,17 @@ public class LearningController {
      * }
      */
     @PostMapping("/user/register")
-    public ResponseEntity<Map<String, Object>> registerUser(@RequestBody Map<String, Object> request) {
-
-        String userId = (String) request.get("userId");
-        String tenantId = (String) request.get("tenantId");
-        String role = (String) request.get("role");
-        String departmentId = (String) request.get("departmentId");
-        Integer permissionLevel = (Integer) request.get("permissionLevel");
+    public ResponseEntity<Map<String, Object>> registerUser(
+            @RequestBody Map<String, Object> request, HttpServletRequest servletRequest) {
+        User user = currentUser(servletRequest);
+        ResponseEntity<Map<String, Object>> denied = accessError(user, request.get("userId"));
+        if (denied != null) return denied;
+        String userId = user.getName();
+        // DocSys supplies no trusted tenant or department in login_user.
+        String tenantId = null;
+        String departmentId = null;
+        Integer permissionLevel = user.getType() == null ? 0 : user.getType();
+        String role = permissionLevel >= 1 ? "admin" : "user";
 
         log.info("Registering user: {}, tenant: {}, role: {}", userId, tenantId, role);
 
@@ -91,7 +139,7 @@ public class LearningController {
             log.error("Error registering user", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new HashMap<String, Object>(){{
                 put("status", "error");
-                put("message", e.getMessage());
+                put("message", "Unable to register user");
             }});
         }
     }
@@ -106,10 +154,13 @@ public class LearningController {
      * }
      */
     @PostMapping("/behavior/tag")
-    public ResponseEntity<Map<String, Object>> recordBehaviorTag(@RequestBody Map<String, Object> request) {
-
-        String userId = (String) request.get("userId");
-        String tenantId = (String) request.get("tenantId");
+    public ResponseEntity<Map<String, Object>> recordBehaviorTag(
+            @RequestBody Map<String, Object> request, HttpServletRequest servletRequest) {
+        User user = currentUser(servletRequest);
+        ResponseEntity<Map<String, Object>> denied = accessError(user, request.get("userId"));
+        if (denied != null) return denied;
+        String userId = user.getName();
+        String tenantId = null;
         String tag = (String) request.get("tag");
 
         log.debug("Recording behavior tag: {} for user: {}", tag, userId);
@@ -125,7 +176,7 @@ public class LearningController {
             log.error("Error recording behavior tag", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new HashMap<String, Object>(){{
                 put("status", "error");
-                put("message", e.getMessage());
+                put("message", "Unable to record tag");
             }});
         }
     }
@@ -143,10 +194,13 @@ public class LearningController {
      * }
      */
     @PostMapping("/experience")
-    public ResponseEntity<Map<String, Object>> recordExperience(@RequestBody Map<String, Object> request) {
-
-        String userId = (String) request.get("userId");
-        String tenantId = (String) request.get("tenantId");
+    public ResponseEntity<Map<String, Object>> recordExperience(
+            @RequestBody Map<String, Object> request, HttpServletRequest servletRequest) {
+        User user = currentUser(servletRequest);
+        ResponseEntity<Map<String, Object>> denied = accessError(user, request.get("userId"));
+        if (denied != null) return denied;
+        String userId = user.getName();
+        String tenantId = null;
         String intent = (String) request.get("intent");
         Boolean success = (Boolean) request.get("success");
         String taskInput = (String) request.get("taskInput");
@@ -157,6 +211,7 @@ public class LearningController {
 
         try {
             Experience exp = new Experience();
+            exp.setUserId(userId);
             exp.setIntent(intent);
             exp.setSuccess(success);
             exp.setTaskInput(taskInput);
@@ -174,7 +229,7 @@ public class LearningController {
             log.error("Error recording experience", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new HashMap<String, Object>(){{
                 put("status", "error");
-                put("message", e.getMessage());
+                put("message", "Unable to record experience");
             }});
         }
     }
@@ -184,7 +239,13 @@ public class LearningController {
      * GET /api/learning/profile?userId=xxx
      */
     @GetMapping("/profile")
-    public ResponseEntity<Map<String, Object>> getUserProfile(@RequestParam String userId) {
+    public ResponseEntity<Map<String, Object>> getUserProfile(
+            @RequestParam(value = "userId", required = false) String requestedUserId,
+            HttpServletRequest request) {
+        User user = currentUser(request);
+        ResponseEntity<Map<String, Object>> denied = accessError(user, requestedUserId);
+        if (denied != null) return denied;
+        String userId = user.getName();
 
         log.debug("Getting profile for user: {}", userId);
 
@@ -201,12 +262,13 @@ public class LearningController {
 
             Map<String, Object> response = new HashMap<>();
             response.put("status", "ok");
-            response.put("userId", profile.getUserId());
-            response.put("tenantId", profile.getTenantId());
-            response.put("username", profile.getUsername());
-            response.put("roles", profile.getRoles());
-            response.put("departmentId", profile.getDepartmentId());
-            response.put("permissionLevel", profile.getPermissionLevel());
+            response.put("userId", userId);
+            response.put("tenantId", null);
+            response.put("username", user.getName());
+            int permissionLevel = user.getType() == null ? 0 : user.getType();
+            response.put("roles", Collections.singleton(permissionLevel >= 1 ? "admin" : "user"));
+            response.put("departmentId", null);
+            response.put("permissionLevel", permissionLevel);
             response.put("exists", true);
 
             return ResponseEntity.ok(response);
@@ -214,7 +276,7 @@ public class LearningController {
             log.error("Error getting user profile", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new HashMap<String, Object>(){{
                 put("status", "error");
-                put("message", e.getMessage());
+                put("message", "Unable to get user profile");
             }});
         }
     }
@@ -224,7 +286,13 @@ public class LearningController {
      * POST /api/learning/init
      */
     @PostMapping("/init")
-    public ResponseEntity<Map<String, Object>> initSampleData() {
+    public ResponseEntity<Map<String, Object>> initSampleData(HttpServletRequest request) {
+        User user = currentUser(request);
+        ResponseEntity<Map<String, Object>> denied = accessError(user, null);
+        if (denied != null) return denied;
+        if (user.getType() == null || user.getType() < 1) {
+            return error(HttpStatus.FORBIDDEN, "Administrator access required");
+        }
 
         log.info("Initializing sample data");
 
@@ -239,7 +307,7 @@ public class LearningController {
             log.error("Error initializing sample data", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new HashMap<String, Object>(){{
                 put("status", "error");
-                put("message", e.getMessage());
+                put("message", "Unable to initialize sample data");
             }});
         }
     }
@@ -249,7 +317,9 @@ public class LearningController {
      * GET /api/learning/health
      */
     @GetMapping("/health")
-    public ResponseEntity<Map<String, Object>> health() {
+    public ResponseEntity<Map<String, Object>> health(HttpServletRequest request) {
+        ResponseEntity<Map<String, Object>> denied = accessError(currentUser(request), null);
+        if (denied != null) return denied;
         return ResponseEntity.ok(new HashMap<String, Object>(){{
             put("status", "ok");
             put("service", "learning");

@@ -1,0 +1,43 @@
+{
+  "scope": "REAL_PINNED_SDK_FOCUSED_PLUGIN_PROBE",
+  "source": "Subagent runtime stdout; scripts/office/test-spreadsheet.mjs",
+  "passed": true,
+  "pluginSha256": "5205572213e5ee08f0e29fba74eccae43b45881bf6e37e9f827297e228860434",
+  "invalidExistingFormula": {
+    "requested": "=SUM(",
+    "before": "=1+1",
+    "after": "=1+1",
+    "applied": 0,
+    "complete": false,
+    "code": "INVALID_FORMULA",
+    "undoRecords": 0,
+    "unchanged": true
+  },
+  "validFormulaNormalization": [
+    {
+      "requested": "= sum( 1 , 2 )",
+      "formula": "=SUM(1,2)",
+      "value": 3
+    },
+    {
+      "requested": "=sum(1,2)",
+      "formula": "=SUM(1,2)",
+      "value": 3
+    },
+    {
+      "requested": "= 1 + 2 ",
+      "formula": "=1+2",
+      "value": 3
+    },
+    {
+      "requested": "= \"a b\" & \"C\"",
+      "formula": "=\"a b\"&\"C\"",
+      "value": "a bC"
+    },
+    {
+      "requested": "=1/0",
+      "formula": "=1/0",
+      "value": "#DIV/0!"
+    }
+  ]
+}

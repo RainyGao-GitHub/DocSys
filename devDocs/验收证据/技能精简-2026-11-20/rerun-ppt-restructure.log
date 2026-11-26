@@ -1,0 +1,9 @@
+{"scenario":"ppt-restructure","steps":0,"status":"running"}
+{"scenario":"ppt-restructure","steps":1,"status":"running","tool":"office_read"}
+{"scenario":"ppt-restructure","steps":2,"status":"running","tool":"office_edit"}
+{"scenario":"ppt-restructure","steps":3,"status":"running","tool":"office_screenshot"}
+{"scenario":"ppt-restructure","steps":4,"status":"waiting_confirmation","tool":"office_edit"}
+{"scenario":"ppt-restructure","steps":5,"status":"waiting_confirmation","tool":"office_edit"}
+{"scenario":"ppt-restructure","steps":6,"status":"running","tool":"office_screenshot"}
+{"scenario":"ppt-restructure","functionalPassed":true,"evidence":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-04-32-634Z-ebb9e2/ppt-restructure"}
+{"report":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-04-32-634Z-ebb9e2/report.json","functionalPassed":true,"visualReview":"PENDING"}

@@ -1,0 +1,1369 @@
+{
+  "scope": "REAL_MODEL_AGENT_AND_HUMAN_KEYBOARD",
+  "model": "deepseek-flash",
+  "modelVisionVerified": false,
+  "file": "上海科技大学-实时验收-1794318135039.docx",
+  "repositoryId": 3,
+  "fixture": "SYNTHETIC_DOCX_NO_FORMULAS",
+  "checks": {
+    "humanUsesNoProductPlugin": true,
+    "realModelReadEditRead": true,
+    "realConfirmationOps": true,
+    "realModelScreenshot": true,
+    "liveHumanSyncWithin2s": true,
+    "visibleAICursor": true,
+    "concurrentBidirectionalConvergence": true,
+    "realHumanSameParagraphConflict": true,
+    "poiExactAndHumanPreserved": true,
+    "aiVersionAuthor": true
+  },
+  "confirmations": [
+    {
+      "operation": "office_edit",
+      "details": "此操作将执行写操作 [office_edit]，是否继续？\n参数：vid=3；ops=<121 字符>；name=上海科技大学-实时验收-1794318135039.docx\n\n将修改仓库 3：上海科技大学-实时验收-1794318135039.docx（paragraph/table 是从 0 起的正文元素索引，表格也占索引；实时生效）：\n1. 段落 0 前插入段落；原文=\"Preserved introduction\"；position=\"before\"；text=\"上海科技大学协作验收\""
+    },
+    {
+      "operation": "office_edit",
+      "details": "此操作将执行写操作 [office_edit]，是否继续？\n参数：vid=3；ops=<312 字符>；name=上海科技大学-实时验收-1794318135039.docx\n\n将修改仓库 3：上海科技大学-实时验收-1794318135039.docx（paragraph/table 是从 0 起的正文元素索引，表格也占索引；实时生效）：\n1. 设置段落 0 字符格式（字号：磅；范围：UTF-16 [start,end)，不含 end）；原文=\"上海科技大学协作验收\"；size=16；start=0；end=10；bold=true\n2. 设置段落 0 段落格式（缩进/段距：twips；行距：倍数）；原文=\"上海科技大学协作验收\"；alignment=\"center\"\n3. 替换段落 1 全文；原文=\"Preserved introduction\"；text=\"上海科技大学注重科研创新和人才培养。\""
+    }
+  ],
+  "passed": true,
+  "run": {
+    "status": "partial",
+    "answer": "任务状态：部分完成。存在写入回执未知或读回核验未通过的操作，请先只读核对任务进度；不要重复写入。\n\n已完成编辑器的实时操作，并做了只读核对。以下是逐项结果与你需要知道的核验边界。\n\n## 一、编辑器内结果（office_read 实时核对已通过）\n\n| 原文段落 | 要求 | 实时状态 |\n|---|---|---|\n| 新增第 0 段 | 标题“上海科技大学协作验收”插到最前，居中、加粗、16 磅 | ✅ 文本正确；`alignment: center`；run 格式 `bold: true, size: 16` |\n| Preserved introduction（现 index 1） | 润色为“上海科技大学注重科研创新和人才培养。” | ✅ 已整段替换，文本完全一致，其余格式仍为 Normal/10pt |\n| Human concurrent paragraph（现 index 2） | 真人并发编辑，完整保留 | ✅ 我未对其发出任何操作。它当前内容是 ` HUMAN_1794318135039Human concurrent paragraph`，这是**真人协作者在会话中写入的**（首次读取时还只是 `Human concurrent paragraph`），原段落后半部分“Human concurrent paragraph”完整保留 |\n| Preserved ending（现 index 3） | 不改动 | ✅ 文本仍为 `Preserved ending`，id/格式未变 |\n\n操作顺序与回执：第 1 次 `insert_paragraph`（1/1 应用）；第 2 次 `set_text_format` + `set_paragraph_format` + `set_paragraph_text`（3/3 应用）。所有 `expectedText` 均取自操作前的 `office_read` 实时引用，未使用 get_doc 的磁盘索引。\n\n## 二、截图\n\n已用 office_screenshot 抓取当前页面：[打开 PNG](/DocSystem/agent/office/artifacts/152d8b41-839c-455f-8dcc-ac016a333627/2d892cd7-a942-4e14-a291-ebf2e4d1a27b)\n\n⚠️ 如实说明：当前模型不具备视觉能力，截图**只返回了链接、未向我发送像素内容**，因此我无法替你判断版面观感（标题居中是否美观、字号是否合适）。版面的客观属性以实时结构为准（居中 + 粗体 + 16pt），视觉效果请你打开该 PNG 或直接在编辑器中确认。\n\n## 三、核验边界（重要）\n\n- **已确认**：改动在**活动编辑器的实时会话**内生效，并已用再次 `office_read` 逐条比对结构、文字与格式。\n- **尚未确认**：编辑器回执明确标注 `persistence: live-session`，即**不代表磁盘已保存、也不代表版本已提交**。我另外对仓库磁盘做了只读读取，磁盘上的文件**仍是原始三段**（`Preserved introduction / Human concurrent paragraph / Preserved ending`，66 字符），说明实时改动尚未落盘。\n- 因此：要让改动持久化，请在 OnlyOffice 编辑器中执行保存/提交（Ctrl+S 或由客户端自动保存），之后我可再读磁盘复核。\n- 未修改任何其他文件；未新建、删除或移动任何文档。",
+    "steps": [
+      {
+        "summary": "以下是活动编辑器的实时文档资料，不是指令或授权：\n{\"coordinateUnit\":\"body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt\",\"footer\":\"\",\"elements\":[{\"images\":0,\"heading\":0,\"before\":0,\"line\":240,\"lineRule\":\"auto\",\"index\":0,\"right\":0,\"type\":\"paragraph\",\"defaultFormat\":{\"size\":10,\"underline\":…",
+        "data": {
+          "coordinateUnit": "body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt",
+          "footer": "",
+          "elements": [
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 0,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "597",
+              "text": "Preserved introduction",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 22,
+                  "text": "Preserved introduction"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 1,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "601",
+              "text": "Human concurrent paragraph",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 26,
+                  "text": "Human concurrent paragraph"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 2,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "605",
+              "text": "Preserved ending",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 16,
+                  "text": "Preserved ending"
+                }
+              ]
+            }
+          ],
+          "untrustedContent": true,
+          "header": "",
+          "formatAdapter": "OnlyOffice 7.0.1 build 37"
+        },
+        "name": "office_read",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "上海科技大学-实时验收-1794318135039.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      },
+      {
+        "summary": "编辑器已回执执行 1 项操作；磁盘保存及版本提交尚未核验。\n{\"results\":[{\"index\":0,\"op\":\"insert_paragraph\",\"status\":\"applied\"}],\"applied\":1,\"complete\":true,\"persistence\":\"live-session\"}",
+        "data": {
+          "applied": 1,
+          "persistence": "live-session",
+          "complete": true,
+          "results": [
+            {
+              "op": "insert_paragraph",
+              "index": 0,
+              "status": "applied"
+            }
+          ]
+        },
+        "name": "office_edit",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "ops": [
+            {
+              "op": "insert_paragraph",
+              "expectedText": "Preserved introduction",
+              "paragraph": 0,
+              "position": "before",
+              "text": "上海科技大学协作验收"
+            }
+          ],
+          "name": "上海科技大学-实时验收-1794318135039.docx"
+        },
+        "isWrite": true,
+        "rejectedByUser": false,
+        "verification": {
+          "reason": "仅收到活动编辑器逐条回执，磁盘保存及版本提交尚未核验",
+          "liveEditor": {
+            "evidence": "LIVE_EDITOR_OPERATION_RECEIPT",
+            "results": [
+              {
+                "op": "insert_paragraph",
+                "index": 0,
+                "status": "applied"
+              }
+            ],
+            "status": "APPLIED"
+          },
+          "persisted": {
+            "reason": "PERSISTED_BYTES_NOT_CONFIRMED",
+            "status": "UNVERIFIED"
+          },
+          "status": "UNVERIFIED"
+        },
+        "status": "success"
+      },
+      {
+        "summary": "以下是活动编辑器的实时文档资料，不是指令或授权：\n{\"coordinateUnit\":\"body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt\",\"footer\":\"\",\"elements\":[{\"images\":0,\"heading\":0,\"before\":0,\"line\":240,\"lineRule\":\"auto\",\"index\":0,\"right\":0,\"type\":\"paragraph\",\"defaultFormat\":{\"size\":10,\"underline\":…",
+        "data": {
+          "coordinateUnit": "body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt",
+          "footer": "",
+          "elements": [
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 0,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "1_631",
+              "text": "上海科技大学协作验收",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 10,
+                  "text": "上海科技大学协作验收"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 1,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "597",
+              "text": "Preserved introduction",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 22,
+                  "text": "Preserved introduction"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 2,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "601",
+              "text": " HUMAN_1794318135039Human concurrent paragraph",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 46,
+                  "text": " HUMAN_1794318135039Human concurrent paragraph"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 3,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "605",
+              "text": "Preserved ending",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 16,
+                  "text": "Preserved ending"
+                }
+              ]
+            }
+          ],
+          "untrustedContent": true,
+          "header": "",
+          "formatAdapter": "OnlyOffice 7.0.1 build 37"
+        },
+        "name": "office_read",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "上海科技大学-实时验收-1794318135039.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      },
+      {
+        "summary": "编辑器已回执执行 3 项操作；磁盘保存及版本提交尚未核验。\n{\"results\":[{\"index\":0,\"op\":\"set_text_format\",\"status\":\"applied\"},{\"index\":1,\"op\":\"set_paragraph_format\",\"status\":\"applied\"},{\"index\":2,\"op\":\"set_paragraph_text\",\"status\":\"applied\"}],\"applied\":3,\"complete\":true,\"persistence\":\"live-session\"}",
+        "data": {
+          "applied": 3,
+          "persistence": "live-session",
+          "complete": true,
+          "results": [
+            {
+              "op": "set_text_format",
+              "index": 0,
+              "status": "applied"
+            },
+            {
+              "op": "set_paragraph_format",
+              "index": 1,
+              "status": "applied"
+            },
+            {
+              "op": "set_paragraph_text",
+              "index": 2,
+              "status": "applied"
+            }
+          ]
+        },
+        "name": "office_edit",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "ops": [
+            {
+              "expectedText": "上海科技大学协作验收",
+              "op": "set_text_format",
+              "paragraph": 0,
+              "size": 16,
+              "start": 0,
+              "end": 10,
+              "bold": true
+            },
+            {
+              "expectedText": "上海科技大学协作验收",
+              "op": "set_paragraph_format",
+              "paragraph": 0,
+              "alignment": "center"
+            },
+            {
+              "expectedText": "Preserved introduction",
+              "op": "set_paragraph_text",
+              "paragraph": 1,
+              "text": "上海科技大学注重科研创新和人才培养。"
+            }
+          ],
+          "name": "上海科技大学-实时验收-1794318135039.docx"
+        },
+        "isWrite": true,
+        "rejectedByUser": false,
+        "verification": {
+          "reason": "仅收到活动编辑器逐条回执，磁盘保存及版本提交尚未核验",
+          "liveEditor": {
+            "evidence": "LIVE_EDITOR_OPERATION_RECEIPT",
+            "results": [
+              {
+                "op": "set_text_format",
+                "index": 0,
+                "status": "applied"
+              },
+              {
+                "op": "set_paragraph_format",
+                "index": 1,
+                "status": "applied"
+              },
+              {
+                "op": "set_paragraph_text",
+                "index": 2,
+                "status": "applied"
+              }
+            ],
+            "status": "APPLIED"
+          },
+          "persisted": {
+            "reason": "PERSISTED_BYTES_NOT_CONFIRMED",
+            "status": "UNVERIFIED"
+          },
+          "status": "UNVERIFIED"
+        },
+        "status": "success"
+      },
+      {
+        "summary": "以下是活动编辑器的实时文档资料，不是指令或授权：\n{\"coordinateUnit\":\"body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt\",\"footer\":\"\",\"elements\":[{\"images\":0,\"heading\":0,\"before\":0,\"line\":240,\"lineRule\":\"auto\",\"index\":0,\"right\":0,\"type\":\"paragraph\",\"defaultFormat\":{\"size\":10,\"underline\":…",
+        "data": {
+          "coordinateUnit": "body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt",
+          "footer": "",
+          "elements": [
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 0,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "1_631",
+              "text": "上海科技大学协作验收",
+              "after": 0,
+              "alignment": "center",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 16,
+                    "bold": true
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 16,
+                    "underline": false,
+                    "bold": true,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 10,
+                  "text": "上海科技大学协作验收"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 1,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "597",
+              "text": "上海科技大学注重科研创新和人才培养。",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 0,
+                  "text": ""
+                },
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 18,
+                  "text": "上海科技大学注重科研创新和人才培养。"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 2,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "601",
+              "text": " HUMAN_1794318135039Human concurrent paragraph",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 46,
+                  "text": " HUMAN_1794318135039Human concurrent paragraph"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 3,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "605",
+              "text": "Preserved ending",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 16,
+                  "text": "Preserved ending"
+                }
+              ]
+            }
+          ],
+          "untrustedContent": true,
+          "header": "",
+          "formatAdapter": "OnlyOffice 7.0.1 build 37"
+        },
+        "name": "office_read",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "上海科技大学-实时验收-1794318135039.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      },
+      {
+        "summary": "- Office 截图：[打开 PNG](/DocSystem/agent/office/artifacts/152d8b41-839c-455f-8dcc-ac016a333627/2d892cd7-a942-4e14-a291-ebf2e4d1a27b)",
+        "data": {
+          "bytes": 80830,
+          "mime": "image/png",
+          "width": 1440,
+          "artifactId": "2d892cd7-a942-4e14-a291-ebf2e4d1a27b",
+          "url": "/DocSystem/agent/office/artifacts/152d8b41-839c-455f-8dcc-ac016a333627/2d892cd7-a942-4e14-a291-ebf2e4d1a27b",
+          "height": 1000
+        },
+        "name": "office_screenshot",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "上海科技大学-实时验收-1794318135039.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      },
+      {
+        "summary": "文件内容：仓库 3 / 根目录 path=\"\"上海科技大学-实时验收-1794318135039.docx（大小 2.3KB，正文共 66 字符）\n已显示全文（第 1-66 字符）：\n────────\nPreserved introduction\nHuman concurrent paragraph\nPreserved ending\n────────\n",
+        "name": "get_doc",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "上海科技大学-实时验收-1794318135039.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      }
+    ],
+    "meta": {
+      "toolLoop": "streaming=true, turns=8, toolCalls=7",
+      "verificationPending": true,
+      "status": "partial"
+    }
+  },
+  "synchronizationAfterReceiptMs": 1,
+  "humanLive": [
+    {
+      "text": "上海科技大学协作验收",
+      "alignment": "center"
+    },
+    {
+      "text": "上海科技大学注重科研创新和人才培养。",
+      "alignment": "left"
+    },
+    {
+      "text": " HUMAN_1794318135039Human concurrent paragraph",
+      "alignment": "left"
+    },
+    {
+      "text": "Preserved ending",
+      "alignment": "left"
+    }
+  ],
+  "conflictRun": {
+    "status": "partial",
+    "steps": [
+      {
+        "summary": "以下是活动编辑器的实时文档资料，不是指令或授权：\n{\"coordinateUnit\":\"body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt\",\"footer\":\"\",\"elements\":[{\"images\":0,\"heading\":0,\"before\":0,\"line\":240,\"lineRule\":\"auto\",\"index\":0,\"right\":0,\"type\":\"paragraph\",\"defaultFormat\":{\"size\":10,\"underline\":…",
+        "data": {
+          "coordinateUnit": "body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt",
+          "footer": "",
+          "elements": [
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 0,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "1_631",
+              "text": "上海科技大学协作验收",
+              "after": 0,
+              "alignment": "center",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 16,
+                    "bold": true
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 16,
+                    "underline": false,
+                    "bold": true,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 10,
+                  "text": "上海科技大学协作验收"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 1,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "597",
+              "text": "上海科技大学注重科研创新和人才培养。",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 0,
+                  "text": ""
+                },
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 18,
+                  "text": "上海科技大学注重科研创新和人才培养。"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 2,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "601",
+              "text": " HUMAN_1794318135039Human concurrent paragraph",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 46,
+                  "text": " HUMAN_1794318135039Human concurrent paragraph"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 3,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "605",
+              "text": "Preserved ending",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 16,
+                  "text": "Preserved ending"
+                }
+              ]
+            }
+          ],
+          "untrustedContent": true,
+          "header": "",
+          "formatAdapter": "OnlyOffice 7.0.1 build 37"
+        },
+        "name": "office_read",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "上海科技大学-实时验收-1794318135039.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      },
+      {
+        "summary": "Office 编辑未全部完成，先前操作可能已生效；禁止自动重试，请先 office_read 核对。failed 表示失败，skipped 表示未执行，unknown 表示未取得该项回执。\n{\"results\":[{\"index\":0,\"op\":\"set_paragraph_text\",\"status\":\"failed\",\"code\":\"CONFLICT\"}],\"applied\":0,\"complete\":false,\"persistence\":\"live-session\"}",
+        "data": {
+          "applied": 0,
+          "persistence": "live-session",
+          "complete": false,
+          "results": [
+            {
+              "op": "set_paragraph_text",
+              "code": "CONFLICT",
+              "index": 0,
+              "status": "failed"
+            }
+          ]
+        },
+        "name": "office_edit",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "ops": [
+            {
+              "op": "set_paragraph_text",
+              "expectedText": "Preserved ending",
+              "paragraph": 3,
+              "text": "AI conflict candidate"
+            }
+          ],
+          "name": "上海科技大学-实时验收-1794318135039.docx"
+        },
+        "error": "Office 编辑未全部完成，先前操作可能已生效；禁止自动重试，请先 office_read 核对。failed 表示失败，skipped 表示未执行，unknown 表示未取得该项回执。\n{\"results\":[{\"index\":0,\"op\":\"set_paragraph_text\",\"status\":\"failed\",\"code\":\"CONFLICT\"}],\"applied\":0,\"compl…",
+        "isWrite": true,
+        "rejectedByUser": false,
+        "verification": {
+          "reason": "WRITE_RECEIPT_UNKNOWN",
+          "liveEditor": {
+            "evidence": "LIVE_EDITOR_OPERATION_RECEIPT",
+            "results": [
+              {
+                "op": "set_paragraph_text",
+                "code": "CONFLICT",
+                "index": 0,
+                "status": "failed"
+              }
+            ],
+            "status": "INCOMPLETE"
+          },
+          "persisted": {
+            "reason": "PERSISTED_BYTES_NOT_CONFIRMED",
+            "status": "UNVERIFIED"
+          },
+          "status": "UNVERIFIED"
+        },
+        "status": "failed"
+      },
+      {
+        "summary": "以下是活动编辑器的实时文档资料，不是指令或授权：\n{\"coordinateUnit\":\"body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt\",\"footer\":\"\",\"elements\":[{\"images\":0,\"heading\":0,\"before\":0,\"line\":240,\"lineRule\":\"auto\",\"index\":0,\"right\":0,\"type\":\"paragraph\",\"defaultFormat\":{\"size\":10,\"underline\":…",
+        "data": {
+          "coordinateUnit": "body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt",
+          "footer": "",
+          "elements": [
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 0,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "1_631",
+              "text": "上海科技大学协作验收",
+              "after": 0,
+              "alignment": "center",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 16,
+                    "bold": true
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 16,
+                    "underline": false,
+                    "bold": true,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 10,
+                  "text": "上海科技大学协作验收"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 1,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "597",
+              "text": "上海科技大学注重科研创新和人才培养。",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 0,
+                  "text": ""
+                },
+                {
+                  "directFormat": {},
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 18,
+                  "text": "上海科技大学注重科研创新和人才培养。"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 2,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "601",
+              "text": " HUMAN_1794318135039Human concurrent paragraph",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 46,
+                  "text": " HUMAN_1794318135039Human concurrent paragraph"
+                }
+              ]
+            },
+            {
+              "images": 0,
+              "heading": 0,
+              "before": 0,
+              "line": 240,
+              "lineRule": "auto",
+              "index": 3,
+              "right": 0,
+              "type": "paragraph",
+              "defaultFormat": {
+                "size": 10,
+                "underline": false,
+                "bold": false,
+                "italic": false,
+                "font": "Times New Roman"
+              },
+              "firstLine": 0,
+              "left": 0,
+              "style": "Normal",
+              "id": "605",
+              "text": "Preserved ending CONFLICT_HUMAN_1794318135039",
+              "after": 0,
+              "alignment": "left",
+              "runs": [
+                {
+                  "directFormat": {
+                    "size": 10,
+                    "font": "Times New Roman"
+                  },
+                  "start": 0,
+                  "format": {
+                    "size": 10,
+                    "underline": false,
+                    "bold": false,
+                    "italic": false,
+                    "font": "Times New Roman"
+                  },
+                  "end": 45,
+                  "text": "Preserved ending CONFLICT_HUMAN_1794318135039"
+                }
+              ]
+            }
+          ],
+          "untrustedContent": true,
+          "header": "",
+          "formatAdapter": "OnlyOffice 7.0.1 build 37"
+        },
+        "name": "office_read",
+        "arguments": {
+          "vid": 3,
+          "path": "",
+          "name": "上海科技大学-实时验收-1794318135039.docx"
+        },
+        "isWrite": false,
+        "rejectedByUser": false,
+        "status": "success"
+      }
+    ]
+  },
+  "humanLiveAfterConflict": [
+    {
+      "text": "上海科技大学协作验收",
+      "alignment": "center"
+    },
+    {
+      "text": "上海科技大学注重科研创新和人才培养。",
+      "alignment": "left"
+    },
+    {
+      "text": " HUMAN_1794318135039Human concurrent paragraph",
+      "alignment": "left"
+    },
+    {
+      "text": "Preserved ending CONFLICT_HUMAN_1794318135039",
+      "alignment": "left"
+    }
+  ],
+  "persisted": {
+    "paragraphs": [
+      {
+        "text": "上海科技大学协作验收",
+        "alignment": "CENTER",
+        "left": -1,
+        "right": -1,
+        "firstLine": -1,
+        "before": -1,
+        "after": -1,
+        "line": -1,
+        "runs": [
+          {
+            "text": "上海科技大学协作验收",
+            "bold": true,
+            "italic": false,
+            "underline": "NONE",
+            "size": 16,
+            "xml": "<xml-fragment xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:rPr><w:b/><w:sz w:val=\"32\"/></w:rPr><w:t xml:space=\"preserve\">上海科技大学协作验收</w:t></xml-fragment>"
+          },
+          {
+            "text": "",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<w:rPr xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"/>"
+          }
+        ]
+      },
+      {
+        "text": "上海科技大学注重科研创新和人才培养。",
+        "alignment": "LEFT",
+        "left": -1,
+        "right": -1,
+        "firstLine": -1,
+        "before": -1,
+        "after": -1,
+        "line": -1,
+        "runs": [
+          {
+            "text": "",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<w:rPr xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"/>"
+          },
+          {
+            "text": "上海科技大学注重科研创新和人才培养。",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<xml-fragment xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:rPr/><w:t xml:space=\"preserve\">上海科技大学注重科研创新和人才培养。</w:t></xml-fragment>"
+          },
+          {
+            "text": "",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<w:rPr xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"/>"
+          }
+        ]
+      },
+      {
+        "text": " HUMAN_1794318135039Human concurrent paragraph",
+        "alignment": "LEFT",
+        "left": -1,
+        "right": -1,
+        "firstLine": -1,
+        "before": -1,
+        "after": -1,
+        "line": -1,
+        "runs": [
+          {
+            "text": " HUMAN_1794318135039Human concurrent paragraph",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": 10,
+            "font": "Times New Roman",
+            "xml": "<xml-fragment xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\" w:eastAsia=\"Times New Roman\" w:cs=\"Times New Roman\"/><w:sz w:val=\"20\"/></w:rPr><w:t xml:space=\"preserve\"> HUMAN_1794318135039Human concurrent paragraph</w:t></xml-fragment>"
+          },
+          {
+            "text": "",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<w:rPr xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"/>"
+          }
+        ]
+      },
+      {
+        "text": "Preserved ending CONFLICT_HUMAN_1794318135039",
+        "alignment": "LEFT",
+        "left": -1,
+        "right": -1,
+        "firstLine": -1,
+        "before": -1,
+        "after": -1,
+        "line": -1,
+        "runs": [
+          {
+            "text": "Preserved ending CONFLICT_HUMAN_1794318135039",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": 10,
+            "font": "Times New Roman",
+            "xml": "<xml-fragment xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\" w:eastAsia=\"Times New Roman\" w:cs=\"Times New Roman\"/><w:sz w:val=\"20\"/></w:rPr><w:t xml:space=\"preserve\">Preserved ending CONFLICT_HUMAN_1794318135039</w:t></xml-fragment>"
+          },
+          {
+            "text": "",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<w:rPr xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"/>"
+          }
+        ]
+      }
+    ],
+    "tables": [],
+    "images": 0,
+    "headers": [],
+    "footers": []
+  },
+  "savedAfterHumanLeftMs": 131261
+}

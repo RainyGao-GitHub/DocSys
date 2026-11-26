@@ -43,6 +43,8 @@ public class TestToolUseLoop {
         testTranscriptTrimming();
         testHistoryInjection();
         testProductFooter();
+        testDeletedProductFooter();
+        testUserRejectionStops();
         System.out.println("\n======== TestToolUseLoop: " + pass + " passed, " + fail + " failed ========");
         if (fail > 0) {
             System.exit(1);
@@ -162,6 +164,66 @@ public class TestToolUseLoop {
         check("product footer: no marker without writes", r3.message != null
                 && !r3.message.contains(com.DocSystem.agent.tool.AgentProductLink.MARK_START));
     }
+    private static void testDeletedProductFooter() {
+        for (boolean deleteSucceeds : new boolean[]{true, false}) {
+            ToolRegistry reg = buildRegistry(false);
+            reg.register(ToolDefinition.builder("delete_doc", "Delete file",
+                    args -> deleteSucceeds ? ToolResult.ok("Deleted") : ToolResult.error("Deletion failed"))
+                    .isWrite(true).build());
+            List<String> script = new ArrayList<>();
+            script.add("<tool_call>{\"name\":\"write_file\",\"arguments\":{\"vid\":1,\"path\":\"work\",\"name\":\"a.txt\",\"content\":\"x\"}}</tool_call>");
+            script.add("<tool_call>{\"name\":\"delete_doc\",\"arguments\":{\"vid\":1,\"path\":\"work/\",\"name\":\"a.txt\"}}</tool_call>");
+            script.add("Finished.");
+            ToolUseResult result = new ToolUseLoop(scripted(script), reg, false).run("Write and delete a file");
+            List<com.DocSystem.agent.tool.AgentProductLink.Product> products =
+                    com.DocSystem.agent.tool.AgentProductLink.parse(result.message);
+            check("delete footer: completed both operations", result.success && result.toolCalls == 2);
+            check("delete footer: success removes product, failure preserves it (" + deleteSucceeds + ")",
+                    products.size() == (deleteSucceeds ? 0 : 1), result.message);
+            if (deleteSucceeds) {
+                check("delete footer: no empty marker",
+                        !result.message.contains(com.DocSystem.agent.tool.AgentProductLink.MARK_START));
+            }
+        }
+    }
+
+    /**
+     * 用户在确认弹窗里拒绝 → 同批其余调用不执行、不再给模型工具，只跑一轮文字收尾；
+     * 模型脚本里第 3 轮的"换个文件名重试"永远不会被取到。
+     */
+    private static void testUserRejectionStops() {
+        final int[] executed = {0, 0};
+        ToolRegistry reg = new ToolRegistry();
+        reg.register(ToolDefinition.builder("write_file", "写文件", args -> {
+            executed[0]++;
+            return ToolResult.ok("✅ 已写入");
+        }).isWrite(true).needsConfirm(true).build());
+        reg.register(ToolDefinition.builder("list_repos", "列出仓库", args -> {
+            executed[1]++;
+            return ToolResult.ok("[仓库1]");
+        }).build());
+        reg.setConfirmGate((name, args) -> false);
+
+        List<String> script = new ArrayList<>();
+        script.add("<tool_call>{\"name\":\"write_file\",\"arguments\":{\"vid\":1,\"path\":\"\",\"name\":\"_t1.txt\",\"content\":\"x\"}}</tool_call>"
+                + "<tool_call>{\"name\":\"list_repos\",\"arguments\":{}}</tool_call>");
+        script.add("好的，已停止，文件没有写入。需要怎么调整？");
+        script.add("<tool_call>{\"name\":\"write_file\",\"arguments\":{\"vid\":1,\"path\":\"\",\"name\":\"_t2.txt\",\"content\":\"x\"}}</tool_call>");
+        List<List<Map<String, String>>> seen = new ArrayList<>();
+        ToolUseResult r = new ToolUseLoop(recording(script, seen), reg, false).run("写个文件");
+
+        check("rejection: request ends successfully", r.success, r.message);
+        check("rejection: task outcome is explicitly rejected", r.rejectedByUser);
+        check("rejection: wrap-up text delivered", r.message != null && r.message.contains("已停止"), r.message);
+        check("rejection: only 2 LLM calls (no retry turn)", seen.size() == 2, String.valueOf(seen.size()));
+        check("rejection: rejected tool never executed", executed[0] == 0, String.valueOf(executed[0]));
+        check("rejection: rest of the batch skipped", executed[1] == 0, String.valueOf(executed[1]));
+        check("rejection: model told to stop",
+                seen.size() == 2 && hasMessageContaining(seen.get(1), "用户拒绝了「write_file」"));
+        check("rejection: tool result marks the rejection",
+                seen.size() == 2 && hasMessageContaining(seen.get(1), "用户拒绝了此操作"));
+    }
+
     private static void testMultiTurnChain() {
         // turn1: list_repos → turn2: get_repos → turn3: final answer
         List<String> script = new ArrayList<>();
@@ -254,19 +316,20 @@ public class TestToolUseLoop {
     private static void testMaxTurnsExceeded() {
         // 一直调工具不回答 → 超轮数预算：收尾轮仍然只会调工具（剥掉标记后无文字）→ 回退为 error
         List<String> script = new ArrayList<>();
-        for (int i = 0; i < ToolUseLoop.MAX_TURNS + 2; i++) {
+        for (int i = 0; i < 5 + 2; i++) {
             script.add("<tool_call>{\"name\":\"list_repos\",\"arguments\":{}}</tool_call>");
         }
 
         ToolUseLoop loop = new ToolUseLoop(scripted(script), buildRegistry(false), false);
+        loop.setMaxTurns(5);
         ToolUseResult r = loop.run("循环调工具");
 
         check("max turns: not success", !r.success);
         check("max turns: flag set", r.maxTurnsExceeded);
         check("max turns: not truncated", !r.truncated);
-        check("max turns: turns=" + (ToolUseLoop.MAX_TURNS + 1) + " (incl. wrap-up)",
-                r.turns == ToolUseLoop.MAX_TURNS + 1);
-        check("max turns: toolCalls=" + ToolUseLoop.MAX_TURNS, r.toolCalls == ToolUseLoop.MAX_TURNS);
+        check("max turns: turns=" + (5 + 1) + " (incl. wrap-up)",
+                r.turns == 5 + 1);
+        check("max turns: toolCalls=" + 5, r.toolCalls == 5);
     }
 
     /**
@@ -275,20 +338,21 @@ public class TestToolUseLoop {
     private static void testBudgetWrapupPartial() {
         // 前 MAX_TURNS 轮一直调工具，收尾轮给出“已完成 / 还缺 / 下一步”
         List<String> script = new ArrayList<>();
-        for (int i = 0; i < ToolUseLoop.MAX_TURNS; i++) {
+        for (int i = 0; i < 5; i++) {
             script.add("<tool_call>{\"name\":\"get_repos\",\"arguments\":{\"vid\":" + i + "}}</tool_call>");
         }
         script.add("① 已完成：查到 25 个仓库；② 还缺：仓库 26；③ 下一步：继续查 26。");
 
         List<List<Map<String, String>>> seen = new ArrayList<>();
         ToolUseLoop loop = new ToolUseLoop(recording(script, seen), buildRegistry(false), false);
+        loop.setMaxTurns(5);
         ToolUseResult r = loop.run("查全部仓库");
 
         check("wrap-up: success (partial delivered)", r.success);
         check("wrap-up: truncated flag", r.truncated);
         check("wrap-up: not maxTurnsExceeded", !r.maxTurnsExceeded);
-        check("wrap-up: turns=MAX_TURNS+1", r.turns == ToolUseLoop.MAX_TURNS + 1);
-        check("wrap-up: toolCalls=MAX_TURNS", r.toolCalls == ToolUseLoop.MAX_TURNS);
+        check("wrap-up: turns=MAX_TURNS+1", r.turns == 5 + 1);
+        check("wrap-up: toolCalls=MAX_TURNS", r.toolCalls == 5);
         check("wrap-up: answer kept", r.message != null && r.message.contains("已完成"));
 
         // 收尾轮必须带上“预算用尽”提示（否则模型不知道要收口）
@@ -309,7 +373,7 @@ public class TestToolUseLoop {
                 resultCount++;
             }
         }
-        check("wrap-up: no extra tool executed", resultCount == ToolUseLoop.MAX_TURNS);
+        check("wrap-up: no extra tool executed", resultCount == 5);
     }
 
     /**
@@ -338,7 +402,7 @@ public class TestToolUseLoop {
         check("configurable: toolCalls=5", r2.toolCalls == 5);
 
         ToolUseLoop high = new ToolUseLoop(scripted(script), buildRegistry(false), false);
-        high.setMaxTurns(999);
+        high.setMaxTurns(9999);
         check("configurable: clamp high → MAX_TURNS_LIMIT",
                 high.getMaxTurns() == ToolUseLoop.MAX_TURNS_LIMIT);
         high.setMaxTurns(1);
@@ -428,26 +492,20 @@ public class TestToolUseLoop {
     // ---------- T2.2/T2.3 增强测试 ----------
 
     private static void testConsecutiveIdenticalToolCall() {
-        // 连续 3 次相同工具调用 → 注入提示 → 第4轮给最终回答
         List<String> script = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
             script.add("<tool_call>{\"name\":\"list_repos\",\"arguments\":{}}</tool_call>");
         }
         script.add("基于已有信息回答。");
-
-        ToolUseLoop loop = new ToolUseLoop(scripted(script), buildRegistry(false), false);
+        List<List<Map<String, String>>> seen = new ArrayList<>();
+        ToolUseLoop loop = new ToolUseLoop(recording(script, seen), buildRegistry(false), false);
         ToolUseResult r = loop.run("反复查仓库");
-
-        check("identical calls: success", r.success);
-        // transcript 应包含"重复调用"提示
+        check("identical calls: may answer after warning", r.success && !r.truncated);
         boolean hasHint = false;
-        for (Map<String, String> m : r.transcript) {
-            if (m.get("content") != null && m.get("content").contains("连续多次调用相同工具")) {
-                hasHint = true;
-                break;
-            }
+        for (Map<String, String> m : seen.get(seen.size() - 1)) {
+            if (m.get("content") != null && m.get("content").contains(ToolUseLoop.STALL_HINT)) hasHint = true;
         }
-        check("identical calls: hint injected", hasHint);
+        check("identical calls: observed repetition triggers warning", hasHint);
     }
 
     private static void testHistoryInjection() {
@@ -486,10 +544,11 @@ public class TestToolUseLoop {
     }
 
     private static void testTranscriptTrimming() {
-        // 每轮 3 个不同工具调用（避开 identical 检测），8 轮后消息数 2+8*4=34 → 触发裁剪到 ≤30，
-        // 第 9 轮给出最终回答（未超轮数预算）。
+        // 每轮 3 个不同工具调用（避开 identical 检测），每轮 4 条消息；超过 MAX_TRANSCRIPT_SIZE 后
+        // 一次性裁剪到 TRIM_TARGET_SIZE（留出余量，避免每轮都改写历史而让提示缓存失效），最后一轮给出最终回答。
+        int rounds = ToolUseLoop.MAX_TRANSCRIPT_SIZE / 4 + 1;
         List<String> script = new ArrayList<>();
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < rounds; i++) {
             String turn = "<tool_call>{\"name\":\"list_repos\",\"arguments\":{}}</tool_call>"
                     + "<tool_call>{\"name\":\"get_repos\",\"arguments\":{\"vid\":" + (i * 2) + "}}</tool_call>"
                     + "<tool_call>{\"name\":\"get_repos\",\"arguments\":{\"vid\":" + (i * 2 + 1) + "}}</tool_call>";
@@ -501,11 +560,13 @@ public class TestToolUseLoop {
         ToolUseResult r = loop.run("连续查询");
 
         check("trimming: success", r.success);
-        check("trimming: turns=9", r.turns == 9);
-        check("trimming: toolCalls=24", r.toolCalls == 24);
+        check("trimming: turns=" + (rounds + 1), r.turns == rounds + 1);
+        check("trimming: toolCalls=" + rounds * 3, r.toolCalls == rounds * 3);
         check("trimming: not maxTurnsExceeded", !r.maxTurnsExceeded);
-        // transcript 不应无限膨胀（裁剪后 ≤ 31）
-        check("trimming: transcript capped", r.transcript.size() <= 31);
+        // transcript 不应无限膨胀：超限后裁剪到目标值（+最终回答一条）
+        check("trimming: transcript capped", r.transcript.size() <= ToolUseLoop.MAX_TRANSCRIPT_SIZE + 1);
+        // 超限一次就裁到目标值并留出余量（最后一轮 4 条 + 最终回答 1 条），而不是每轮贴着上限改写历史
+        check("trimming: trims down to target with headroom", r.transcript.size() <= ToolUseLoop.TRIM_TARGET_SIZE + 5);
 
         // P2：超限是“折叠成摘要”而不是整条丢弃 —— 早期工具名/结论仍可见
         boolean hasSummary = false;

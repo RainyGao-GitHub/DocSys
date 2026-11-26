@@ -1,0 +1,128 @@
+{
+  "status": "passed",
+  "scope": "REAL_AGENT_HTTP_REAL_OFFICE_WORKER",
+  "model_kind": "SCRIPTED_FAKE_OPENAI",
+  "vision_declared": true,
+  "namespace": "office-service-11daae2d561d",
+  "checks": [
+    {
+      "name": "process belongs to the supplied instance and Office runtime",
+      "passed": true
+    },
+    {
+      "name": "no pre-existing Service workers",
+      "passed": true
+    },
+    {
+      "name": "admin login",
+      "passed": true
+    },
+    {
+      "name": "user login",
+      "passed": true
+    },
+    {
+      "name": "no active runs before taking the fake plan",
+      "passed": true
+    },
+    {
+      "name": "image-live-read exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "image-live-read tool receipts",
+      "passed": true
+    },
+    {
+      "name": "authorized-repository-image pending audit retains locator and redacts ops",
+      "passed": true
+    },
+    {
+      "name": "authorized-repository-image exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success",
+        "success"
+      ],
+      "confirmations": 1
+    },
+    {
+      "name": "authorized-repository-image approved and execution audit events persisted",
+      "passed": true,
+      "outcome": "success"
+    },
+    {
+      "name": "authorized-repository-image tool receipts",
+      "passed": true
+    },
+    {
+      "name": "repository image was downloaded privately and inserted into the live editor",
+      "passed": true
+    },
+    {
+      "name": "closed editor persisted the exact marker and preserved other paragraphs",
+      "passed": true,
+      "file": "office-service-11daae2d561d-image-doc.docx",
+      "sha256": "c79189bdf9eb7e1befdb5aeb929ecec4bc4d7d34f80eb3e4bcd113ee2ea3249f"
+    },
+    {
+      "name": "authorized repository image persisted in the saved DOCX",
+      "passed": true
+    }
+  ],
+  "runs": [
+    {
+      "scenario": "office-service-11daae2d561d-image-live-read",
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-11daae2d561d-authorized-repository-image",
+      "status": "partial",
+      "tools": [
+        {
+          "name": "office_edit",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    }
+  ],
+  "cleanup": [
+    {
+      "name": "owned chats, streams, artifacts and fake models reconciled",
+      "passed": true
+    },
+    {
+      "name": "original fake-model controls restored exactly",
+      "passed": true
+    },
+    {
+      "name": "Service worker processes zero",
+      "passed": true,
+      "remaining_workers": 0
+    }
+  ],
+  "repository_id": 3,
+  "documents": [
+    "office-service-11daae2d561d-slot0.docx",
+    "office-service-11daae2d561d-slot1.docx",
+    "office-service-11daae2d561d-slot2.docx",
+    "office-service-11daae2d561d-slot3.docx",
+    "office-service-11daae2d561d-slot4.docx",
+    "office-service-11daae2d561d-cancel.docx",
+    "office-service-11daae2d561d-idle.docx"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "reviewedBy": "main-agent",
+  "visualReview": "SCREENSHOTS_OBSERVED",
+  "checks": {
+    "docx": "Two-row, three-column table preserves four original values, image absent, surrounding paragraphs visible.",
+    "xlsx": "Data A1:B2 selected, typed values visible, row height and column width visible, outside marker retained.",
+    "pptx": "Original and rotated copied shape visible, native 2x2 table visible and 42 bold; slide remains in bounds."
+  },
+  "scope": "Functional visual check, not a professional design-quality benchmark"
+}

@@ -1,0 +1,65 @@
+{
+  "scope": "REAL_MODEL_DISPOSABLE_FIXTURE_RECEIPTS_AND_INDEPENDENT_SNAPSHOT",
+  "format": "docx",
+  "modelSelector": "user:2",
+  "model": "deepseek-flash",
+  "passed": true,
+  "checks": {
+    "completed": true,
+    "allToolsSuccessful": true,
+    "allEditReceiptsComplete": true,
+    "requiredOperationsUsed": true,
+    "independentToolVerificationAfterLastEdit": true,
+    "snapshotUsesVerifiedSaveWatermark": true,
+    "targetedScreenshotAfterLastEdit": true,
+    "originalParagraphsPreserved": true,
+    "columnInserted": true,
+    "columnWidths": true,
+    "imageDeleted": true,
+    "modelConfigurationUnchanged": true,
+    "sourceUnchanged": true
+  },
+  "visualReview": "PNG_SAVED_NOT_HUMAN_REVIEWED",
+  "repositoryVersionVerified": false,
+  "allowedOperations": [
+    "delete_image",
+    "insert_table_column",
+    "set_table_column_widths",
+    "set_table_format"
+  ],
+  "deployedSourceHashes": {
+    "plugin.js": "eb07a6f4c6005a18205e74dfc45147cc72be4ad829636e0f09868230a9c1dec4",
+    "worker": "acc8ee97d8d9fd17b98e134602ded8f5f79d8df8a04c4b5b23ce69e8973c7bcd"
+  },
+  "target": {
+    "vid": 1,
+    "path": "",
+    "name": "office-complete-docx-20261111-224356-061f0c.docx"
+  },
+  "sourceSha256": "e393a32c80c7b9d0595f6ce4a124ab78a1a4b8261103ee6ac3eff7c62fdc7aa7",
+  "sessionId": "81d03a31-c55e-41ce-a2bd-84bdbd7ba6db",
+  "prompt": "只编辑本聊天聚焦的测试副本，先读取当前能力、对象和expected，合理合批，后续直接用最新回执。在唯一的2行2列表格最后插入一列空列，原两列文字顺序不变；将三列宽度依次设为2000、3000、2500 twips。删除正文中唯一的蓝色图片，保留图片所在段落与所有其他段落、文字。最后office_verify核验并office_screenshot查看第1页。只进行此任务所需的局部编辑；如有失败或未知写回执，停止写入并报告，不重试。",
+  "screenshots": [
+    {
+      "file": "screenshot-1.png",
+      "sha256": "525b80328e5dddd7163c87ffa33d532681b8e6f838094ba4e562f7c0f171524d",
+      "width": 1440,
+      "height": 1600
+    }
+  ],
+  "executedOperations": [
+    "delete_image",
+    "insert_table_column",
+    "set_table_column_widths"
+  ],
+  "runId": "83997d17-5cf5-4f45-9fa6-0de256787b19",
+  "status": "completed",
+  "durationSeconds": 28.66,
+  "toolCounts": {
+    "office_read": 1,
+    "office_edit": 2,
+    "office_verify": 1,
+    "office_screenshot": 1
+  },
+  "sourceSha256After": "e393a32c80c7b9d0595f6ce4a124ab78a1a4b8261103ee6ac3eff7c62fdc7aa7"
+}

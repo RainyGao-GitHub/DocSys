@@ -1,0 +1,564 @@
+{
+  "passed": true,
+  "scope": "Real converter and native SDK; no browser, model, deployment or visual acceptance",
+  "jarSha256": "a58cd8974e71926e30423a8ff96f9f43faefc5c25b6e08f559783641156c4c8d",
+  "sdkSha256": "bccd2e85640cc0338472e0d73f9ab527a36666176f943774ea2b5dea9d23a73d",
+  "checks": {
+    "body-direct-pageSize": true,
+    "body-direct-themeAndMaster": true,
+    "body-direct-notes": true,
+    "body-direct-slides": true,
+    "body-saved-pageSize": true,
+    "body-saved-themeAndMaster": true,
+    "body-saved-notes": true,
+    "body-saved-slides": true,
+    "body-reopened-pageSize": true,
+    "body-reopened-themeAndMaster": true,
+    "body-reopened-notes": true,
+    "body-reopened-slides": true,
+    "body-releasedThemeFailureDetected": true,
+    "body-releasedStandardNotesPreserved": true,
+    "textbox-direct-pageSize": true,
+    "textbox-direct-themeAndMaster": true,
+    "textbox-direct-notes": true,
+    "textbox-direct-slides": true,
+    "textbox-saved-pageSize": true,
+    "textbox-saved-themeAndMaster": true,
+    "textbox-saved-notes": true,
+    "textbox-saved-slides": true,
+    "textbox-reopened-pageSize": true,
+    "textbox-reopened-themeAndMaster": true,
+    "textbox-reopened-notes": true,
+    "textbox-reopened-slides": true,
+    "textbox-releasedThemeFailureDetected": true,
+    "textbox-releasedNotesFailureDetected": true,
+    "journey-direct-pageSize": true,
+    "journey-direct-themeAndMaster": true,
+    "journey-direct-notes": true,
+    "journey-direct-slides": true,
+    "journey-saved-pageSize": true,
+    "journey-saved-themeAndMaster": true,
+    "journey-saved-notes": true,
+    "journey-saved-slides": true,
+    "journey-reopened-pageSize": true,
+    "journey-reopened-themeAndMaster": true,
+    "journey-reopened-notes": true,
+    "journey-reopened-slides": true,
+    "journey-releasedThemeFailureDetected": true,
+    "journey-releasedStandardNotesPreserved": true,
+    "original-direct-pageSize": true,
+    "original-direct-themeAndMaster": true,
+    "original-direct-notes": true,
+    "original-direct-slides": true,
+    "original-saved-pageSize": true,
+    "original-saved-themeAndMaster": true,
+    "original-saved-notes": true,
+    "original-saved-slides": true,
+    "original-reopened-pageSize": true,
+    "original-reopened-themeAndMaster": true,
+    "original-reopened-notes": true,
+    "original-reopened-slides": true,
+    "original-releasedThemeFailureDetected": true,
+    "original-releasedNotesFailureDetected": true,
+    "editedHansFontSaved": true,
+    "editedLatinFontSaved": true,
+    "editedPercentSpacingSaved": true,
+    "editedKerningSaved": true,
+    "deletedSlideAndNotesFollowIdentity": true,
+    "editedNotesSaved": true,
+    "editedSlideSaved": true,
+    "editedReopen-pageSize": true,
+    "editedReopen-themeAndMaster": true,
+    "editedReopen-notes": true,
+    "editedReopen-slides": true
+  },
+  "cases": {
+    "body": {
+      "checks": {
+        "direct-pageSize": true,
+        "direct-themeAndMaster": true,
+        "direct-notes": true,
+        "direct-slides": true,
+        "saved-pageSize": true,
+        "saved-themeAndMaster": true,
+        "saved-notes": true,
+        "saved-slides": true,
+        "reopened-pageSize": true,
+        "reopened-themeAndMaster": true,
+        "reopened-notes": true,
+        "reopened-slides": true,
+        "releasedThemeFailureDetected": true,
+        "releasedStandardNotesPreserved": true
+      },
+      "typographyDifferences": [],
+      "cumulativeReopenContentDifferences": [],
+      "savedNotes": [
+        [
+          [
+            "讲者备注第1页：预算和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲者备注第2页：预算和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲者备注第3页：预算和后续安排。"
+          ]
+        ]
+      ]
+    },
+    "textbox": {
+      "checks": {
+        "direct-pageSize": true,
+        "direct-themeAndMaster": true,
+        "direct-notes": true,
+        "direct-slides": true,
+        "saved-pageSize": true,
+        "saved-themeAndMaster": true,
+        "saved-notes": true,
+        "saved-slides": true,
+        "reopened-pageSize": true,
+        "reopened-themeAndMaster": true,
+        "reopened-notes": true,
+        "reopened-slides": true,
+        "releasedThemeFailureDetected": true,
+        "releasedNotesFailureDetected": true
+      },
+      "typographyDifferences": [],
+      "cumulativeReopenContentDifferences": [],
+      "savedNotes": [
+        [
+          [
+            "讲者备注第1页：预算和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲者备注第2页：预算和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲者备注第3页：预算和后续安排。"
+          ]
+        ]
+      ]
+    },
+    "journey": {
+      "checks": {
+        "direct-pageSize": true,
+        "direct-themeAndMaster": true,
+        "direct-notes": true,
+        "direct-slides": true,
+        "saved-pageSize": true,
+        "saved-themeAndMaster": true,
+        "saved-notes": true,
+        "saved-slides": true,
+        "reopened-pageSize": true,
+        "reopened-themeAndMaster": true,
+        "reopened-notes": true,
+        "reopened-slides": true,
+        "releasedThemeFailureDetected": true,
+        "releasedStandardNotesPreserved": true
+      },
+      "typographyDifferences": [],
+      "cumulativeReopenContentDifferences": [
+        {
+          "path": "/3/3/0/3/0/3/5/3/2/3/0/3/0/3/2/1/0/1",
+          "before": "660400",
+          "after": "660398"
+        },
+        {
+          "path": "/3/3/0/3/0/3/5/3/2/3/0/3/0/3/3/1/0/1",
+          "before": "660400",
+          "after": "660398"
+        },
+        {
+          "path": "/3/3/0/3/0/3/5/3/2/3/0/3/0/3/4/1/0/1",
+          "before": "660400",
+          "after": "660398"
+        }
+      ],
+      "savedNotes": [
+        [
+          [
+            "讲解提示：青禾项目周报。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：本周进展。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：已取消的旧方案。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：费用概览。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：风险与应对。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：本周进展。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：下周安排。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：附录：指标口径。请结合本页记录说明进展和后续安排。"
+          ]
+        ]
+      ]
+    },
+    "original": {
+      "checks": {
+        "direct-pageSize": true,
+        "direct-themeAndMaster": true,
+        "direct-notes": true,
+        "direct-slides": true,
+        "saved-pageSize": true,
+        "saved-themeAndMaster": true,
+        "saved-notes": true,
+        "saved-slides": true,
+        "reopened-pageSize": true,
+        "reopened-themeAndMaster": true,
+        "reopened-notes": true,
+        "reopened-slides": true,
+        "releasedThemeFailureDetected": true,
+        "releasedNotesFailureDetected": true
+      },
+      "typographyDifferences": [],
+      "cumulativeReopenContentDifferences": [
+        {
+          "path": "/3/3/0/3/0/3/5/3/2/3/0/3/0/3/2/1/0/1",
+          "before": "660400",
+          "after": "660398"
+        },
+        {
+          "path": "/3/3/0/3/0/3/5/3/2/3/0/3/0/3/3/1/0/1",
+          "before": "660400",
+          "after": "660398"
+        },
+        {
+          "path": "/3/3/0/3/0/3/5/3/2/3/0/3/0/3/4/1/0/1",
+          "before": "660400",
+          "after": "660398"
+        }
+      ],
+      "savedNotes": [
+        [
+          [
+            "讲解提示：青禾项目周报。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：本周进展。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：已取消的旧方案。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：费用概览。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：风险与应对。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：本周进展。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：下周安排。请结合本页记录说明进展和后续安排。"
+          ]
+        ],
+        [
+          [
+            "讲解提示：附录：指标口径。请结合本页记录说明进展和后续安排。"
+          ]
+        ]
+      ]
+    }
+  },
+  "equivalentSerialization": [
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/body-reopened/empty-changes.pptx",
+      "slide": 1,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/body-reopened/empty-changes.pptx",
+      "slide": 2,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/body-reopened/empty-changes.pptx",
+      "slide": 3,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/body-reopened/empty-changes.pptx",
+      "slide": 1,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/body-reopened/empty-changes.pptx",
+      "slide": 2,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/body-reopened/empty-changes.pptx",
+      "slide": 3,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/textbox-reopened/empty-changes.pptx",
+      "slide": 1,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/textbox-reopened/empty-changes.pptx",
+      "slide": 2,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/textbox-reopened/empty-changes.pptx",
+      "slide": 3,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/textbox-reopened/empty-changes.pptx",
+      "slide": 1,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/textbox-reopened/empty-changes.pptx",
+      "slide": 2,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/textbox-reopened/empty-changes.pptx",
+      "slide": 3,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 1,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 2,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 3,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 4,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 5,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 6,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 7,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 8,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 1,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 2,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 3,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 4,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 5,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 6,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 7,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/journey-reopened/empty-changes.pptx",
+      "slide": 8,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 1,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 2,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 3,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 4,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 5,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 6,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 7,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 8,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 1,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 2,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 3,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 4,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 5,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 6,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 7,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/original-reopened/empty-changes.pptx",
+      "slide": 8,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/edited-reopened/empty-changes.pptx",
+      "slide": 1,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/edited-reopened/empty-changes.pptx",
+      "slide": 2,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/edited-reopened/empty-changes.pptx",
+      "slide": 3,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/edited-reopened/empty-changes.pptx",
+      "slide": 4,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/edited-reopened/empty-changes.pptx",
+      "slide": 5,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/edited-reopened/empty-changes.pptx",
+      "slide": 6,
+      "difference": "Empty p:timing, no animation payload"
+    },
+    {
+      "file": "/private/tmp/docsys-ppt-fidelity-regression-20261112-e/edited-reopened/empty-changes.pptx",
+      "slide": 7,
+      "difference": "Empty p:timing, no animation payload"
+    }
+  ]
+}

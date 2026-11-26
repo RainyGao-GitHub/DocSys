@@ -1,0 +1,7 @@
+{
+  "id": 2,
+  "selector": "user:2",
+  "name": "ds-new",
+  "modelName": "deepseek-flash",
+  "supportsVision": true
+}

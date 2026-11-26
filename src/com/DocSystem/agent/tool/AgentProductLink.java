@@ -39,7 +39,7 @@ import com.alibaba.fastjson.JSONObject;
 public class AgentProductLink {
 
     /** 会产生"可打开产物"的工具（白名单，用户 2026-09-23 裁定；2026-10-28 M3 增 compare_docs） */
-    public static final String[] PRODUCT_TOOLS = {"write_office", "edit_office", "write_file", "compare_docs"};
+    public static final String[] PRODUCT_TOOLS = {"write_office", "write_file", "compare_docs"};
 
     /** 标记前后缀（前端 index.html 用同一对常量解析） */
     public static final String MARK_START = "[[ds-products]]";
@@ -66,6 +66,22 @@ public class AgentProductLink {
 
         /** 去重键（同一文件被改两次只留一条） */
         public String key() {
+            if (pair != null) {
+                JSONArray coordinates = new JSONArray();
+                for (String sideName : new String[]{"left", "right"}) {
+                    JSONObject side = pair.getJSONObject(sideName);
+                    JSONArray locator = new JSONArray();
+                    if (side != null) {
+                        locator.add(side.getInteger("vid"));
+                        locator.add(normalize(side.getString("path")));
+                        locator.add(side.getString("name"));
+                        locator.add("dir".equals(side.getString("kind")));
+                        locator.add(side.getInteger("docType"));
+                    }
+                    coordinates.add(locator);
+                }
+                return "compare|" + coordinates.toJSONString();
+            }
             return (vid == null ? "" : String.valueOf(vid)) + "|" + (path == null ? "" : path) + "|"
                     + (name == null ? "" : name);
         }
@@ -217,8 +233,7 @@ public class AgentProductLink {
         if (name == null || name.trim().isEmpty()) {
             return null;
         }
-        return of(args.getInteger("vid"), args.getString("path"), name, null,
-                "edit_office".equals(toolName) ? "modified" : "new");
+        return of(args.getInteger("vid"), args.getString("path"), name, null, "new");
     }
 
     /**
@@ -255,6 +270,131 @@ public class AgentProductLink {
         if (list.size() < MAX_ITEMS) {
             list.add(p);
         }
+    }
+
+    /**
+     * Update existing links after a successful rename or move within one repository.
+     * Source and destination paths name parent directories; a missing destination name keeps the source name.
+     * Directory descendants and either comparison side follow the move. Path-derived docIds are discarded.
+     * Callers must not invoke this for failed operations or copies. Stored chat text is not rewritten.
+     */
+    public static void relocate(List<Product> list, Integer vid, String srcPath, String srcName,
+                                String dstPath, String dstName) {
+        if (list == null || vid == null || srcName == null || srcName.trim().isEmpty()) {
+            return;
+        }
+        String source = normalize(srcPath);
+        String sourceName = srcName.trim();
+        String destination = normalize(dstPath);
+        String destinationName = dstName == null || dstName.trim().isEmpty() ? sourceName : dstName.trim();
+        if (source.equals(destination) && sourceName.equals(destinationName)) {
+            return;
+        }
+        String sourcePrefix = DocSysToolFactory.childDocPath(source, sourceName);
+        String destinationPrefix = DocSysToolFactory.childDocPath(destination, destinationName);
+        boolean changed = false;
+        for (Product p : list) {
+            if (p.pair == null) {
+                if (!matchesTarget(p.vid, p.path, p.name, vid, source, sourceName, sourcePrefix)) {
+                    continue;
+                }
+                String oldPath = normalize(p.path);
+                if (oldPath.equals(source)) {
+                    p.path = destination;
+                    p.name = destinationName;
+                } else {
+                    p.path = destinationPrefix + oldPath.substring(sourcePrefix.length());
+                }
+                p.docId = null;
+                changed = true;
+            } else {
+                boolean pairChanged = false;
+                for (String sideName : new String[]{"left", "right"}) {
+                    JSONObject side = p.pair.getJSONObject(sideName);
+                    if (side == null || !matchesTarget(side.getInteger("vid"), side.getString("path"),
+                            side.getString("name"), vid, source, sourceName, sourcePrefix)) {
+                        continue;
+                    }
+                    String oldPath = normalize(side.getString("path"));
+                    if (oldPath.equals(source)) {
+                        side.put("path", destination);
+                        side.put("name", destinationName);
+                    } else {
+                        side.put("path", destinationPrefix + oldPath.substring(sourcePrefix.length()));
+                    }
+                    side.remove("docId");
+                    pairChanged = true;
+                }
+                if (pairChanged) {
+                    JSONObject left = p.pair.getJSONObject("left");
+                    JSONObject right = p.pair.getJSONObject("right");
+                    p.vid = left.getInteger("vid");
+                    p.path = "";
+                    p.name = left.getString("name") + ("dir".equals(left.getString("kind")) ? "/" : "")
+                            + " ⟷ " + right.getString("name") + ("dir".equals(right.getString("kind")) ? "/" : "");
+                    p.docId = null;
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            // A destination may already have a card; keep first position and last action, as add() does.
+            Map<String, Product> unique = new LinkedHashMap<String, Product>();
+            java.util.Iterator<Product> it = list.iterator();
+            while (it.hasNext()) {
+                Product p = it.next();
+                Product previous = unique.get(p.key());
+                if (previous == null) {
+                    unique.put(p.key(), p);
+                } else {
+                    previous.action = p.action;
+                    previous.docId = null;
+                    if (previous.pair != null) {
+                        previous.pair.getJSONObject("left").remove("docId");
+                        previous.pair.getJSONObject("right").remove("docId");
+                    }
+                    it.remove();
+                }
+            }
+        }
+    }
+
+    /** Remove links to deleted files, descendants, and comparisons using either side. */
+    public static void removeDeleted(List<Product> list, Integer vid, String path, String name) {
+        if (list == null || vid == null || name == null || name.trim().isEmpty()) {
+            return;
+        }
+        String p0 = normalize(path);
+        String n0 = name.trim();
+        String dirPrefix = DocSysToolFactory.childDocPath(p0, n0);
+        java.util.Iterator<Product> it = list.iterator();
+        while (it.hasNext()) {
+            Product p = it.next();
+            boolean gone;
+            if (p.pair != null) {
+                gone = sideDeleted(p.pair.getJSONObject("left"), vid, p0, n0, dirPrefix)
+                        || sideDeleted(p.pair.getJSONObject("right"), vid, p0, n0, dirPrefix);
+            } else {
+                gone = matchesTarget(p.vid, p.path, p.name, vid, p0, n0, dirPrefix);
+            }
+            if (gone) {
+                it.remove();
+            }
+        }
+    }
+
+    private static boolean sideDeleted(JSONObject side, Integer vid, String path, String name, String dirPrefix) {
+        return side != null && matchesTarget(side.getInteger("vid"), side.getString("path"), side.getString("name"),
+                vid, path, name, dirPrefix);
+    }
+
+    private static boolean matchesTarget(Integer pVid, String pPath, String pName,
+                                   Integer vid, String path, String name, String dirPrefix) {
+        if (pVid == null || !pVid.equals(vid)) {
+            return false;
+        }
+        String pp = normalize(pPath);
+        return (pp.equals(path) && name.equals(pName)) || pp.startsWith(dirPrefix);
     }
 
     /** 生成标记行（json 为 null 时给空数组） */

@@ -1,0 +1,10 @@
+{
+  "sha256": {
+    "scripts/acceptance/office-ops-p23.mjs": "10395d80c3180a2c0d3339b7e793aa5d59dfb543c1883d80bc273866bb682d12",
+    "scripts/acceptance/office-real.mjs": "1aea06925b0098743c11cb8929783fb09387f29c639285ac97e4103868880851",
+    "scripts/acceptance/office-service.py": "f05102be790cee15bb8719ee3e19b15ce1675e8d07557a94af2f6d4e19d5a388",
+    "scripts/acceptance/office-unopened.py": "b1e0362ed13dd2ff7684aa3f317ca5b2e45f631d9512803344cd4cf7b9ee93c4",
+    "scripts/acceptance/OfficeCoEditOpsProbe.java": "b8f22ecca6cdb15ebff3678d5b590f16f2831d4a5dcfba3bcb0cfbf782b6bbd6",
+    "src/com/DocSystem/agent/office/TestOfficeCoEditLifecycle.java": "954b7d0d926e0e241c188f390bdb37a091c2515c4b7e08bdaf682b19b02019a7"
+  }
+}

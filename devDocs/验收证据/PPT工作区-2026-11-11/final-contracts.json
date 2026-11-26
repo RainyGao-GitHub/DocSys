@@ -1,0 +1,32 @@
+{
+  "scope": "offline-agent-java",
+  "compile": "PASS",
+  "classes": 4,
+  "results": [
+    {
+      "test": "com.DocSystem.agent.controller.TestOfficeDocumentController",
+      "status": "PASS",
+      "skips": [],
+      "failedAssertions": []
+    },
+    {
+      "test": "com.DocSystem.agent.office.TestPresentationSnapshotVerifier",
+      "status": "PASS",
+      "skips": [],
+      "failedAssertions": []
+    },
+    {
+      "test": "com.DocSystem.agent.run.TestAgentRunService",
+      "status": "PASS",
+      "skips": [],
+      "failedAssertions": []
+    },
+    {
+      "test": "com.DocSystem.agent.run.TestTaskCompletionReview",
+      "status": "PASS",
+      "skips": [],
+      "failedAssertions": []
+    }
+  ],
+  "sourceReport": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-7glyj4n1/report.json"
+}

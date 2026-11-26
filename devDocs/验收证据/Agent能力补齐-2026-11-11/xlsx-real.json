@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "mode": "pinned-sdk-single-editor",
+  "checks": [
+    "typed matrix and null clearing",
+    "clear preserves format",
+    "range format",
+    "stale expected",
+    "invalid matrix and format",
+    "1000-cell boundary",
+    "chronological undo and intervening edit conflict",
+    "merged range preflight",
+    "saved content after close/reopen"
+  ],
+  "sheetStableAfterReopen": false,
+  "notCovered": [
+    "independent human editor broadcast and lock rejection",
+    "repository snapshot verification",
+    "shared Java schema"
+  ]
+}

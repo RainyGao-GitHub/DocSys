@@ -1,0 +1,5 @@
+{"evidence":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/office-selection-n7TQL7","report":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/office-selection-n7TQL7/report.json"}
+{"scenario":"selection-word","folder":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/office-selection-n7TQL7/selection-word","functionalPassed":true,"errors":{}}
+{"scenario":"selection-ppt","folder":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/office-selection-n7TQL7/selection-ppt","functionalPassed":true,"errors":{}}
+{"scenario":"selection-excel","folder":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/office-selection-n7TQL7/selection-excel","functionalPassed":true,"errors":{}}
+{"report":"/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/office-selection-n7TQL7/report.json","fixturesPassed":true,"functionalPassed":true,"visualReview":"PENDING"}

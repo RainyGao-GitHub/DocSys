@@ -3,8 +3,7 @@ package com.DocSystem.agent.controller;
 import com.DocSystem.agent.entity.AuditLogEntity;
 import com.DocSystem.agent.entity.AuditLogEntity.OperationStatus;
 import com.DocSystem.agent.repository.AuditLogRepository;
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
+import com.DocSystem.agent.audit.AuditLogSanitizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,9 +11,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -52,26 +48,18 @@ public class AuditLogService
         // P2（2026-09-23）：write_office 不在下面的 create_/add_ 子串启发式里（"write_"前缀不匹配）
         // → 不显式登记就会“不弹确认、不写审计”
         "write_office",
-        // P2 阶段二（2026-09-23）：改已有 Office 文件，同样必须显式登记
-        "edit_office"
-    ));
-
-    /** Field names that contain sensitive data — redact these (per D-15) */
-    private static final Set<String> SENSITIVE_FIELDS = new HashSet<>(Arrays.asList(
-        "password", "token", "apiKey", "api_key", "secret", "authorization",
-        "cookie", "jsessionid", "sessionCookie", "content", "fileContent",
-        "fileData", "file_data", "body", "credential", "privateKey",
-        "accessToken", "refreshToken"
+        // Live Office edits use the write confirmation and audit gate.
+        "office_edit"
     ));
 
     @Autowired
     private AuditLogRepository auditLogRepository;
 
-    /** 启动清理的宽限期（秒）：只作废早于「启动时间 − 该值」的行，避免误伤刚创建的行 */
-    private static final long ABANDON_GRACE_SECONDS = 60;
+    // No pending worker from before this service instance can survive a restart.
+    private final LocalDateTime startupCutoff = LocalDateTime.now();
 
-    /** 同一 JVM 只扫一次（root 与 mvc 两个上下文都会发 ContextRefreshedEvent） */
-    private static final java.util.concurrent.atomic.AtomicBoolean STALE_SWEPT =
+    // Root and MVC refresh events share this service instance.
+    private final java.util.concurrent.atomic.AtomicBoolean staleSwept =
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
     /** 启动时是否作废"重启前遗留的待确认"（集群环境下可关掉，见 mapper 注释） */
@@ -80,7 +68,7 @@ public class AuditLogService
 
     /**
      * 启动清理入口：**根上下文 refresh 完成之后**才跑（不用 `@PostConstruct`——那时上下文还在
-     * 装配、启动早期的日志也不可靠）。{@link #STALE_SWEPT} 保证整个 JVM 只跑一次。
+     * 装配、启动早期的日志也不可靠）。同一服务实例成功清理一次。
      */
     @Override
     public void onApplicationEvent(org.springframework.context.event.ContextRefreshedEvent event) {
@@ -103,13 +91,13 @@ public class AuditLogService
                     + "(agent.tool-loop.sweep-stale-confirms-on-start=false)");
             return;
         }
-        if (!STALE_SWEPT.compareAndSet(false, true) || auditLogRepository == null) {
+        if (auditLogRepository == null || !staleSwept.compareAndSet(false, true)) {
             return;
         }
         try {
             LocalDateTime now = LocalDateTime.now();
             int n = auditLogRepository.markPendingAbandonedBefore(
-                    now.minusSeconds(ABANDON_GRACE_SECONDS), now,
+                    startupCutoff, now,
                     "服务重启导致本次确认失效（操作未执行）；请重新发起该操作");
             if (n > 0) {
                 // 同时走 SLF4J（DocSys 日志文件/控制台）与项目日志（系统日志），便于运维排查
@@ -119,7 +107,8 @@ public class AuditLogService
                         + " 条重启前遗留的待确认（PENDING→ABANDONED，操作未执行）");
             }
         } catch (Exception e) {
-            log.warn("abandonStalePendingOnStartup failed: {}", e.getMessage());
+            staleSwept.set(false);
+            log.warn("abandonStalePendingOnStartup failed: {}", AuditLogSanitizer.failure(e));
         }
     }
 
@@ -143,114 +132,14 @@ public class AuditLogService
                skillId.contains("copy_");
     }
 
-    /**
-     * Sanitize a parameters map for audit logging.
-     * Per D-15: Sensitive fields are redacted or hashed.
-     * Non-sensitive fields are preserved.
-     */
+    /** Sanitize nested parameters using the same policy as ordinary tool logs. */
     public String sanitizeParams(Map<String, String> params) {
-        if (params == null || params.isEmpty()) return null;
-        try {
-            Map<String, Object> sanitized = new LinkedHashMap<>();
-            for (Map.Entry<String, String> entry : params.entrySet()) {
-                String key = entry.getKey();
-                String value = entry.getValue();
-
-                if (isSensitiveField(key)) {
-                    // Hash the value (preserves uniqueness for investigation without exposing data)
-                    sanitized.put(key, hashValue(value));
-                } else {
-                    sanitized.put(key, value);
-                }
-            }
-            return JSON.toJSONString(sanitized);
-        } catch (Exception e) {
-            log.warn("Failed to sanitize params: {}", e.getMessage());
-            return "[UNPARSEABLE_PARAMS]";
-        }
+        return AuditLogSanitizer.params(params);
     }
 
-    /**
-     * Sanitize a JSON string for audit logging.
-     */
+    /** Accept objects, arrays and encoded nested JSON without retaining plaintext payloads. */
     public String sanitizeJson(String json) {
-        if (json == null || json.isEmpty()) return null;
-        try {
-            JSONObject obj = JSON.parseObject(json);
-            return sanitizeJsonObject(obj).toJSONString();
-        } catch (Exception e) {
-            log.warn("Failed to sanitize JSON: {}", e.getMessage());
-            return "[UNPARSEABLE_JSON]";
-        }
-    }
-
-    private JSONObject sanitizeJsonObject(JSONObject obj) {
-        JSONObject sanitized = new JSONObject();
-        for (String key : obj.keySet()) {
-            Object value = obj.get(key);
-            if (isSensitiveField(key)) {
-                if (value instanceof String) {
-                    sanitized.put(key, hashValue((String) value));
-                } else {
-                    sanitized.put(key, "[REDACTED]");
-                }
-            } else if (value instanceof JSONObject) {
-                sanitized.put(key, sanitizeJsonObject((JSONObject) value));
-            } else if (value instanceof String) {
-                String strVal = (String) value;
-                if (strVal.length() > 200 || containsSensitivePattern(strVal)) {
-                    sanitized.put(key, "[SENSITIVE_CONTENT]");
-                } else {
-                    sanitized.put(key, value);
-                }
-            } else {
-                sanitized.put(key, value);
-            }
-        }
-        return sanitized;
-    }
-
-    private boolean containsSensitivePattern(String value) {
-        if (value == null) return false;
-        String lower = value.toLowerCase();
-        return lower.contains("password") ||
-               lower.contains("token=") ||
-               lower.contains("bearer ") ||
-               lower.contains("base64");
-    }
-
-    /**
-     * Hash a value using SHA-256.
-     * Per D-15: Preserves uniqueness for investigation while hiding actual data.
-     */
-    private String hashValue(String value) {
-        if (value == null) return "[NULL]";
-        if (value.length() <= 8) return "[SHORT_VALUE_HASH:" + sha256(value) + "]";
-        if (value.length() > 20) {
-            return "[HASH:" + sha256(value) + "]";
-        }
-        return "[REDACTED]";
-    }
-
-    private String sha256(String input) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hash) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) hexString.append('0');
-                hexString.append(hex);
-            }
-            return hexString.toString().substring(0, 16);
-        } catch (NoSuchAlgorithmException e) {
-            return "HASH_ERROR";
-        }
-    }
-
-    private boolean isSensitiveField(String key) {
-        if (key == null) return false;
-        return SENSITIVE_FIELDS.contains(key.toLowerCase());
+        return AuditLogSanitizer.json(json);
     }
 
     /**
@@ -293,9 +182,9 @@ public class AuditLogService
 
         entry.setCreatedAt(LocalDateTime.now());
         auditLogRepository.insert(entry);
-        // token 等于"一次批准权"→ 日志只留前 8 位（原来把完整 token 明文打进日志）
+        // Confirmation tokens authorize a write; keep only their audit fingerprint.
         log.info("Audit log created: operation={}, userId={}, confirmToken={}", operation, userId,
-                com.DocSystem.agent.tool.AuditWriteConfirmGate.maskToken(confirmToken));
+                AuditLogSanitizer.summary(confirmToken));
         return confirmToken;
     }
 
@@ -310,7 +199,7 @@ public class AuditLogService
         }
         auditLogRepository.updateStatusByConfirmToken(
                 confirmToken, "APPROVED",
-                LocalDateTime.now(), resultMessage);
+                LocalDateTime.now(), AuditLogSanitizer.summary(resultMessage));
         return true;
     }
 
@@ -336,7 +225,7 @@ public class AuditLogService
     public void markCompleted(String confirmToken, String resultMessage) {
         auditLogRepository.updateStatusByConfirmToken(
                 confirmToken, "COMPLETED",
-                LocalDateTime.now(), resultMessage);
+                LocalDateTime.now(), AuditLogSanitizer.summary(resultMessage));
     }
 
     /**
@@ -346,7 +235,7 @@ public class AuditLogService
     public void markFailed(String confirmToken, String errorMessage) {
         auditLogRepository.updateStatusByConfirmToken(
                 confirmToken, "FAILED",
-                LocalDateTime.now(), errorMessage);
+                LocalDateTime.now(), AuditLogSanitizer.summary(errorMessage));
     }
 
     /**
@@ -365,6 +254,7 @@ public class AuditLogService
                 .withOperation(operation)
                 .withOperationParams(sanitizeParams(params))
                 .withStatus(success ? OperationStatus.COMPLETED : OperationStatus.FAILED)
+                .withResultMessage(AuditLogSanitizer.summary(resultMessage))
                 .withClientIp(clientIp)
                 .withTraceId(traceId);
         entry.setCreatedAt(LocalDateTime.now());
@@ -391,7 +281,7 @@ public class AuditLogService
         try {
             return auditLogRepository.findPendingBySessionId(sessionId.trim(), limit > 0 ? limit : 50);
         } catch (Exception e) {
-            log.warn("findPendingBySessionId failed for session={}: {}", sessionId, e.getMessage());
+            log.warn("findPendingBySessionId failed for session={}: {}", AuditLogSanitizer.summary(sessionId), AuditLogSanitizer.failure(e));
             return java.util.Collections.emptyList();
         }
     }

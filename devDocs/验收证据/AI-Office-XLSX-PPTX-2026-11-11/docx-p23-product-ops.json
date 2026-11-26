@@ -1,0 +1,27 @@
+{
+  "scope": "REAL_PRODUCT_WORKER_PLUGIN_NO_MODEL",
+  "checks": {
+    "workerAIIdentity": true,
+    "insertParagraph": true,
+    "replaceText": true,
+    "escapedTextRoundTrip": true,
+    "rangeFormattingUnicode": true,
+    "splitSurrogateRejected": true,
+    "paragraphFormatting": true,
+    "unknownStyleRejectedBeforeEdit": true,
+    "deleteParagraph": true,
+    "bulletAndNumbered": true,
+    "removeList": true,
+    "tableAndCell": true,
+    "image": true,
+    "headerFooter": true,
+    "conflictStopsBatch": true,
+    "partialReceipt": true,
+    "screenshot": true,
+    "gracefulWorkerExit": true,
+    "pageBreak": true,
+    "poiPersistedExact": true,
+    "versionAuthor": true
+  },
+  "passed": true
+}

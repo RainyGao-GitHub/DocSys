@@ -1,0 +1,9 @@
+CLASS ToolUseLoop=file:/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-ppt-diagnosis-hipvi2bw/classes/
+CLASS AgentRunService=file:/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-ppt-diagnosis-hipvi2bw/classes/
+PROBE1 fixedChars=20000 readChars=23311 turns=3 fullReadBeforeIndependent=true fullReadAfterIndependent=true officeReadSummary=false
+PROBE1 fixedChars=37139 readChars=23311 turns=3 fullReadBeforeIndependent=true fullReadAfterIndependent=false officeReadSummary=true
+PROBE2 initial=partial applied=1 reason=WRITE_RECEIPT_UNKNOWN
+PROBE2 continuation=1 readSuccess=true repairApplied=false review={"status":"MODEL_REVIEWED","missing":[],"durationMs":0} verificationPending=true status=partial unresolvedInherited=1
+PROBE2 continuation=2 readSuccess=true repairApplied=false review={"status":"MODEL_REVIEWED","missing":[],"durationMs":0} verificationPending=true status=partial unresolvedInherited=1
+PROBE2 continuation=3 readSuccess=true repairApplied=true review={"status":"MODEL_REVIEWED","missing":[],"durationMs":0} verificationPending=true status=partial unresolvedInherited=1
+ALL_PROBES_PASSED

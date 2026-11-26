@@ -1,0 +1,66 @@
+{
+  "source_commit": "8bdda68e2a6932f1d206c9c1d245b4998e36ef0d",
+  "target": "http://127.0.0.1:8100/DocSystem",
+  "businessSources": 423,
+  "anonymousSessionsHttp": 401,
+  "health": {
+    "components": {
+      "database": "UP",
+      "browser": "INSTALLED_NOT_PROBED",
+      "initialization": {
+        "ready": true,
+        "readyScope": "DATABASE_SKILLS_CONFIG",
+        "modelReadiness": "SEPARATE_CHECK_REQUIRED",
+        "state": "READY",
+        "database": "READY",
+        "skills": "READY",
+        "config": "UNCHANGED",
+        "llmSync": "INVOKED"
+      },
+      "model": "NOT_CONFIGURED",
+      "office": "INSTALLED_NOT_PROBED"
+    },
+    "ready": false,
+    "status": "DEGRADED",
+    "deployment": "single-server"
+  },
+  "hashChecks": [
+    {
+      "path": "web/agent/index.html",
+      "sha256": "f9089a11bd1824f385f6647973a721acbb55348fcc40187838bdcc80894aefc5",
+      "matches": true
+    },
+    {
+      "path": "WEB-INF/classes/com/DocSystem/agent/run/AgentRunService.class",
+      "sha256": "070f7baba190398c3717257fade1505ff657bfc90eb08b5f7993c55773a02cf2",
+      "matches": true
+    },
+    {
+      "path": "WEB-INF/classes/com/DocSystem/agent/controller/AgentController.class",
+      "sha256": "8445d38fd3438d786b0c9a6fb05204ac17a5c7fb39e93f357b460d1502bafe22",
+      "matches": true
+    },
+    {
+      "path": "WEB-INF/classes/com/DocSystem/agent/controller/AuditLogService.class",
+      "sha256": "0d2f150271ebfd45c48eb0985fea4fdfa242ae9652abdbfa69f412e50af89c6e",
+      "matches": true
+    },
+    {
+      "path": "WEB-INF/classes/com/DocSystem/agent/llm/UserLlmModelService.class",
+      "sha256": "67c6dc83cd5842d15ecf260b75319a910e27ae8a6ff825b286054b4c35b4df0a",
+      "matches": true
+    },
+    {
+      "path": "WEB-INF/classes/com/DocSystem/agent/tool/AuditWriteConfirmGate.class",
+      "sha256": "31247c911858b123be280421b2f134486d95f49be70c0ede68dcc08f3da20859",
+      "matches": true
+    },
+    {
+      "path": "WEB-INF/classes/com/DocSystem/agent/run/TaskCompletionReview.class",
+      "sha256": "3534d8a34976968ca908d9b1da0117eed31edafb40a3f4aa363a86bd95bde339",
+      "matches": true
+    }
+  ],
+  "modelAcceptance": "NOT_PERFORMED",
+  "scope": "single-server local development"
+}

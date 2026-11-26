@@ -1,0 +1,534 @@
+{
+  "scope": "PINNED_SDK_REAL_COEDIT_AND_WORKER_NO_MODEL",
+  "checks": [
+    "image rotation preserves original object and targeted undo",
+    "replace existing native image bytes preserving identity/geometry and undo",
+    "native shape duplication and undo",
+    "native object order and undo",
+    "native editable table insertion and read",
+    "native table cell text, run formatting, fill and targeted undo",
+    "compound table creation and cell change undo",
+    "compound duplicate, replace, rotate and reorder undo",
+    "full native expected rejects stale object state before duplication",
+    "table cell undo preserves independent edits in other cells",
+    "table cell undo rejects later edits to the same cell",
+    "peer observes native table cell edits",
+    "replacement image bytes, rotation, object order and table text/format survive repository save and reopen"
+  ],
+  "evidence": "/private/tmp/docsys-acceptance-8105-ppt-v2-20261111/evidence/ppt-capabilities-v2-1794406954204",
+  "passed": true,
+  "fixture": "ppt-delete-1794406954204.pptx",
+  "initial": {
+    "full": true,
+    "slideCount": 4,
+    "structureExpected": "pptx-v1:2d1f530851dc4b7d10f268c710cb2cb6e5297282afdea9f9bf286b140baaa834",
+    "width": 960,
+    "height": 540,
+    "units": "pt",
+    "slideOrder": [
+      {
+        "id": "1367",
+        "index": 0,
+        "title": "Cover"
+      },
+      {
+        "id": "1410",
+        "index": 1,
+        "title": "Contents"
+      },
+      {
+        "id": "1453",
+        "index": 2,
+        "title": "Middle"
+      },
+      {
+        "id": "1496",
+        "index": 3,
+        "title": "End"
+      }
+    ],
+    "slides": [
+      {
+        "index": 0,
+        "id": "1367",
+        "expected": "pptx-v1:3f6e529dad14e1b4778a48d8fa8e8a2cc774adf9da3ee599f11bc8f1908d6425",
+        "background": {
+          "fill": null
+        },
+        "shapes": [
+          {
+            "id": "1375",
+            "index": 0,
+            "type": "shape",
+            "name": "TextBox 2",
+            "shapeType": "rect",
+            "rotation": 0,
+            "style": {
+              "fill": null,
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:fff9c0657a0ac1690fde426e71c6a3ed27719e02427e62852269d3efa6425d47",
+            "x": 40,
+            "y": 40,
+            "width": 500,
+            "height": 90,
+            "text": "Cover",
+            "paragraphs": [
+              {
+                "index": 0,
+                "text": "Cover",
+                "alignment": "left",
+                "list": "none",
+                "runs": [
+                  {
+                    "text": "Cover",
+                    "format": {
+                      "bold": true,
+                      "italic": false,
+                      "font": "Liberation Sans",
+                      "size": 32,
+                      "color": "#000000"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "1394",
+            "index": 1,
+            "type": "shape",
+            "name": "AutoShape 3",
+            "shapeType": "ellipse",
+            "rotation": 0,
+            "style": {
+              "fill": "#0000ff",
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:31c9f88dfaa57f277ed525d9ac3f047cf20cb2f8c63968814839184bf6d98b7e",
+            "x": 40,
+            "y": 160,
+            "width": 100,
+            "height": 80
+          },
+          {
+            "id": "1402",
+            "index": 2,
+            "type": "image",
+            "name": "Picture 4",
+            "shapeType": "rect",
+            "rotation": 0,
+            "style": {
+              "fill": null,
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:d48c826e30822909d4abdfdbbf63921efe0bef81b852331fe7a2e4fd9e8dad96",
+            "x": 200,
+            "y": 160,
+            "width": 90,
+            "height": 80,
+            "imageHash": "4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5"
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "id": "1410",
+        "expected": "pptx-v1:e26ea49f06627ca14e7fa51873bef8bc14938460dea40575f575bb2dbc868c80",
+        "background": {
+          "fill": null
+        },
+        "shapes": [
+          {
+            "id": "1418",
+            "index": 0,
+            "type": "shape",
+            "name": "TextBox 2",
+            "shapeType": "rect",
+            "rotation": 0,
+            "style": {
+              "fill": null,
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:43850933a837804325b5a1b64315bdcac0bf91b5bee838c444d86ceaa5bfb95f",
+            "x": 40,
+            "y": 40,
+            "width": 500,
+            "height": 90,
+            "text": "Contents",
+            "paragraphs": [
+              {
+                "index": 0,
+                "text": "Contents",
+                "alignment": "left",
+                "list": "none",
+                "runs": [
+                  {
+                    "text": "Contents",
+                    "format": {
+                      "bold": true,
+                      "italic": false,
+                      "font": "Liberation Sans",
+                      "size": 32,
+                      "color": "#000000"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "1437",
+            "index": 1,
+            "type": "shape",
+            "name": "AutoShape 3",
+            "shapeType": "ellipse",
+            "rotation": 0,
+            "style": {
+              "fill": "#0000ff",
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:3ddc150e8850d0c8ff9051e69f2ab3aff0b9516a1edb4a025789bb0753441bd2",
+            "x": 40,
+            "y": 160,
+            "width": 100,
+            "height": 80
+          },
+          {
+            "id": "1445",
+            "index": 2,
+            "type": "image",
+            "name": "Picture 4",
+            "shapeType": "rect",
+            "rotation": 0,
+            "style": {
+              "fill": null,
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:80d3466cc9b02004770c4079ab1b5c201954a5e819a993c066f6a009c8d76e0b",
+            "x": 200,
+            "y": 160,
+            "width": 90,
+            "height": 80,
+            "imageHash": "4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5"
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "id": "1453",
+        "expected": "pptx-v1:7f575ae8853795cede7c0d44fdec3e7ff95579ef6d8d1cbaee6c59548642097f",
+        "background": {
+          "fill": null
+        },
+        "shapes": [
+          {
+            "id": "1461",
+            "index": 0,
+            "type": "shape",
+            "name": "TextBox 2",
+            "shapeType": "rect",
+            "rotation": 0,
+            "style": {
+              "fill": null,
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:309ba8ffad1b1d7646ec6a68fb3c8bc6752ba8a59aef367e97e974253f4f4a0a",
+            "x": 40,
+            "y": 40,
+            "width": 500,
+            "height": 90,
+            "text": "Middle",
+            "paragraphs": [
+              {
+                "index": 0,
+                "text": "Middle",
+                "alignment": "left",
+                "list": "none",
+                "runs": [
+                  {
+                    "text": "Middle",
+                    "format": {
+                      "bold": true,
+                      "italic": false,
+                      "font": "Liberation Sans",
+                      "size": 32,
+                      "color": "#000000"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "1480",
+            "index": 1,
+            "type": "shape",
+            "name": "AutoShape 3",
+            "shapeType": "ellipse",
+            "rotation": 0,
+            "style": {
+              "fill": "#0000ff",
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:644dce4650cd79a0197be449e854b06c884586abfe343f3419fa546736699cc5",
+            "x": 40,
+            "y": 160,
+            "width": 100,
+            "height": 80
+          },
+          {
+            "id": "1488",
+            "index": 2,
+            "type": "image",
+            "name": "Picture 4",
+            "shapeType": "rect",
+            "rotation": 0,
+            "style": {
+              "fill": null,
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:871dd86b22d2f95c97fe7856e6344dc3b3c3e2d1a2e8dce4891ca93e283f4118",
+            "x": 200,
+            "y": 160,
+            "width": 90,
+            "height": 80,
+            "imageHash": "4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5"
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "id": "1496",
+        "expected": "pptx-v1:bda86e4b1425f74f2ec0c6beff2ee5f5074203a43d12a003cfd7ee5a8134d667",
+        "background": {
+          "fill": null
+        },
+        "shapes": [
+          {
+            "id": "1504",
+            "index": 0,
+            "type": "shape",
+            "name": "TextBox 2",
+            "shapeType": "rect",
+            "rotation": 0,
+            "style": {
+              "fill": null,
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:9801e10425bbbde88872b07989f1b4881c2b03040482abac603b1abb01fb8907",
+            "x": 40,
+            "y": 40,
+            "width": 500,
+            "height": 90,
+            "text": "End",
+            "paragraphs": [
+              {
+                "index": 0,
+                "text": "End",
+                "alignment": "left",
+                "list": "none",
+                "runs": [
+                  {
+                    "text": "End",
+                    "format": {
+                      "bold": true,
+                      "italic": false,
+                      "font": "Liberation Sans",
+                      "size": 32,
+                      "color": "#000000"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "1523",
+            "index": 1,
+            "type": "shape",
+            "name": "AutoShape 3",
+            "shapeType": "ellipse",
+            "rotation": 0,
+            "style": {
+              "fill": "#0000ff",
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:3e1c902c682d838371c401d9e942fd5320feb9b6ff34404db8a9e52d239ac9ef",
+            "x": 40,
+            "y": 160,
+            "width": 100,
+            "height": 80
+          },
+          {
+            "id": "1531",
+            "index": 2,
+            "type": "image",
+            "name": "Picture 4",
+            "shapeType": "rect",
+            "rotation": 0,
+            "style": {
+              "fill": null,
+              "lineColor": null,
+              "lineWidth": null
+            },
+            "expected": "pptx-v1:c3df5af46a79522839707d09cdce20f4c4fb49888a4d74b51163ab37c6edb600",
+            "x": 200,
+            "y": 160,
+            "width": 90,
+            "height": 80,
+            "imageHash": "4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5"
+          }
+        ]
+      }
+    ],
+    "fonts": [
+      "AR PL UKai CN",
+      "AR PL UKai HK",
+      "AR PL UKai TW",
+      "AR PL UKai TW MBE",
+      "ASCW3",
+      "Abyssinica SIL",
+      "Ani",
+      "Asana",
+      "Asana Math",
+      "Carlito",
+      "DejaVu Math TeX Gyre",
+      "DejaVu Sans",
+      "DejaVu Sans Condensed",
+      "DejaVu Sans Light",
+      "DejaVu Sans Mono",
+      "DejaVu Serif",
+      "DejaVu Serif Condensed",
+      "Droid Sans Fallback",
+      "FreeMono",
+      "FreeSans",
+      "FreeSerif",
+      "Jamrul",
+      "KacstArt",
+      "KacstBook",
+      "KacstDecorative",
+      "KacstDigital",
+      "KacstFarsi",
+      "KacstLetter",
+      "KacstNaskh",
+      "KacstOffice",
+      "KacstOne",
+      "KacstPen",
+      "KacstPoster",
+      "KacstQurn",
+      "KacstScreen",
+      "KacstTitle",
+      "KacstTitleL",
+      "Khmer OS",
+      "Khmer OS System",
+      "Liberation Mono",
+      "Liberation Sans",
+      "Liberation Sans Narrow",
+      "Liberation Serif",
+      "Likhan",
+      "Lohit Assamese",
+      "Lohit Bengali",
+      "Lohit Devanagari",
+      "Lohit Gujarati",
+      "Lohit Gurmukhi",
+      "Lohit Kannada",
+      "Lohit Malayalam",
+      "Lohit Odia",
+      "Lohit Tamil",
+      "Lohit Tamil Classical",
+      "Lohit Telugu",
+      "Mitra Mono",
+      "Mukti Narrow",
+      "NanumBarunGothic",
+      "NanumGothic",
+      "NanumMyeongjo",
+      "NanumSquare",
+      "NanumSquare Bold",
+      "Noto Emoji",
+      "Noto Naskh Arabic",
+      "Noto Naskh Arabic UI",
+      "Noto Sans Adlam Unjoined",
+      "Noto Sans AnatoHiero",
+      "Noto Sans Avestan",
+      "Noto Sans Bamum",
+      "Noto Sans Brahmi",
+      "Noto Sans Buginese",
+      "Noto Sans Canadian Aboriginal",
+      "Noto Sans Chakma",
+      "Noto Sans Cuneiform",
+      "Noto Sans Cypriot",
+      "Noto Sans EgyptHiero",
+      "Noto Sans Glagolitic",
+      "Noto Sans ImpAramaic",
+      "Noto Sans InsPahlavi",
+      "Noto Sans InsParthi",
+      "Noto Sans Javanese",
+      "Noto Sans KR",
+      "Noto Sans KR Black",
+      "Noto Sans KR Light",
+      "Noto Sans KR Medium",
+      "Noto Sans KR Thin",
+      "Noto Sans Kaithi",
+      "Noto Sans Kayah Li",
+      "Noto Sans Kharoshthi",
+      "Noto Sans Limbu",
+      "Noto Sans Lydian",
+      "Noto Sans Mongolian",
+      "Noto Sans NewTaiLue",
+      "Noto Sans Osage",
+      "Noto Sans Osmanya",
+      "Noto Sans Phoenician",
+      "Noto Sans Rejang",
+      "Noto Sans Tagalog",
+      "Noto Sans Tagbanwa",
+      "Noto Sans Tai Le",
+      "Noto Sans Tai Tham",
+      "Noto Sans Tamil",
+      "Noto Sans Yi",
+      "Noto Serif Sinhala",
+      "Open Sans",
+      "Open Sans Extrabold",
+      "Open Sans Light",
+      "Open Sans Semibold",
+      "OpenSymbol",
+      "Padauk",
+      "Padauk Book",
+      "Pothana2000",
+      "Rekha",
+      "Samyak Devanagari",
+      "Samyak Gujarati",
+      "Samyak Malayalam",
+      "Samyak Tamil",
+      "Symbola",
+      "TakaoExGothic",
+      "TakaoGothic",
+      "TakaoPGothic",
+      "Tibetan Machine Uni",
+      "Ubuntu",
+      "Ubuntu Condensed",
+      "Ubuntu Light",
+      "Ubuntu Mono",
+      "Vemana2000",
+      "WenQuanYi Zen Hei",
+      "WenQuanYi Zen Hei Mono",
+      "WenQuanYi Zen Hei Sharp",
+      "mry_KacstQurn",
+      "padmaa"
+    ],
+    "persistence": "live-session",
+    "formatAdapter": "OnlyOffice 7.0.1 build 37",
+    "untrustedContent": true
+  }
+}

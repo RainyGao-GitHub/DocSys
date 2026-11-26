@@ -30,6 +30,7 @@ public class TestPermissionRules {
 
     public static void main(String[] args) {
         testAddReadDedupe();
+        testFileScope();
         testCapAndClear();
         testMetadataMerge();
         testRuleEffectOnPolicy();
@@ -37,6 +38,27 @@ public class TestPermissionRules {
         if (fail > 0) {
             System.exit(1);
         }
+    }
+
+    private static void testFileScope() {
+        PermissionRule rule = new PermissionRule(PermissionRule.Kind.FILE, "office_edit", 1, "reports/q3.docx");
+        com.alibaba.fastjson.JSONObject same = com.alibaba.fastjson.JSON.parseObject("{vid:1,path:'reports/',name:'q3.docx'}");
+        check("文件授权命中同一文件", rule.matches("office_edit", same));
+        check("文件授权不覆盖同目录其他文件", !rule.matches("office_edit", com.alibaba.fastjson.JSON.parseObject("{vid:1,path:'reports',name:'q4.docx'}")));
+        check("文件授权不覆盖其他工具", !rule.matches("write_file", same));
+        check("文件授权不跨仓库", !rule.matches("office_edit", com.alibaba.fastjson.JSON.parseObject("{vid:2,path:'reports',name:'q3.docx'}")));
+        PermissionRule root = new PermissionRule(PermissionRule.Kind.FILE, "office_edit", 1, "a.xlsx");
+        check("根目录文件授权", root.matches("office_edit", com.alibaba.fastjson.JSON.parseObject("{vid:1,path:'',name:'a.xlsx'}")));
+        check("文件授权可序列化往返", PermissionRule.fromJson(rule.toJson()).matches("office_edit", same));
+        List<PermissionRule> rules = java.util.Collections.singletonList(root);
+        com.alibaba.fastjson.JSONObject first = com.alibaba.fastjson.JSON.parseObject("{vid:1,path:'',name:'a.xlsx'}");
+        com.alibaba.fastjson.JSONObject second = com.alibaba.fastjson.JSON.parseObject("{vid:1,path:'',name:'b.xlsx'}");
+        check("标准模式首次编辑后可继续编辑同一文件", PermissionPolicy.decide(PermissionMode.MANUAL,
+                ToolRisk.NORMAL, rules, "office_edit", first).isAllow());
+        check("标准模式编辑另一文件仍需确认", PermissionPolicy.decide(PermissionMode.MANUAL,
+                ToolRisk.NORMAL, rules, "office_edit", second).isAsk());
+        check("同文件规则不放行创建", PermissionPolicy.decide(PermissionMode.MANUAL,
+                ToolRisk.NORMAL, rules, "write_office", first).isAsk());
     }
 
     private static void check(String name, boolean cond) {

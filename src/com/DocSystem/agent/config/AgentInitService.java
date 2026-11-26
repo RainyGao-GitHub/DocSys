@@ -1,6 +1,13 @@
 package com.DocSystem.agent.config;
 
 import java.io.File;
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.nio.file.Files;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.FileVisitResult;
+import java.nio.file.attribute.BasicFileAttributes;
+import com.alibaba.fastjson.JSONObject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +39,7 @@ import com.DocSystem.agent.skill.EnhancedSkillManager;
  *   <li>{@link DatabaseInitializer#init()} —— CREATE TABLE IF NOT EXISTS 建 agent_* 表</li>
  *   <li>{@link LlmConfigSyncService#syncLlmConfigFromDocSys()} —— 从 DocSys 内存配置同步 LLM</li>
  * </ol>
- * 任务恢复（原 MainAgent.resumePendingTasks）已废弃，不在此触发。
+ * Task execution is request-scoped; startup does not replay interrupted tasks.
  */
 @Component
 public class AgentInitService {
@@ -41,6 +48,7 @@ public class AgentInitService {
 
     /** 保证只初始化一次（docSysInit 在某些路径下可能被多次调用）。 */
     private volatile boolean initialized = false;
+    private volatile JSONObject status = initialStatus();
 
     @Autowired(required = false)
     private DatabaseInitializer databaseInitializer;
@@ -51,6 +59,26 @@ public class AgentInitService {
     /** AI接入设置：系统级模型列表（agent_config.llm_models 为权威源，启动时覆盖 docSys.ini 的引导值） */
     @Autowired(required = false)
     private AgentLlmConfigStore agentLlmConfigStore;
+
+    private static JSONObject initialStatus() {
+        JSONObject value = new JSONObject(true);
+        value.put("ready", false);
+        value.put("readyScope", "DATABASE_SKILLS_CONFIG");
+        value.put("modelReadiness", "SEPARATE_CHECK_REQUIRED");
+        value.put("state", "NOT_STARTED");
+        value.put("reason", "INITIALIZATION_NOT_STARTED");
+        return value;
+    }
+
+    /** Initialization readiness only; model connectivity has its own health check. */
+    public boolean isReady() {
+        return status.getBooleanValue("ready");
+    }
+
+    /** A detached snapshot containing fixed stage codes, never configuration or exception text. */
+    public JSONObject getStatus() {
+        return new JSONObject(new LinkedHashMap<String, Object>(status));
+    }
 
     /**
      * 在 DocSys 确认数据库就绪后触发 Agent 初始化。
@@ -63,52 +91,55 @@ public class AgentInitService {
             return;
         }
         log.info("=== DocSysAgent 初始化开始（由 docSysInit 触发）===");
-
-        // 1) 建表（幂等：CREATE TABLE IF NOT EXISTS）
-        if (databaseInitializer != null) {
-            try {
-                databaseInitializer.init();
-            } catch (Exception e) {
-                log.error("Agent 数据库表初始化失败（不影响 DocSys 启动）: {}", e.getMessage(), e);
-            }
-        } else {
-            log.warn("DatabaseInitializer 未注入，跳过 Agent 建表");
-        }
-
-        // 1.5) 拷贝默认技能到配置的技能目录（逐技能，不覆盖已存在的——保护进化改过的技能）
+        JSONObject attempt = new JSONObject(true);
+        attempt.put("ready", false);
+        attempt.put("readyScope", "DATABASE_SKILLS_CONFIG");
+        attempt.put("modelReadiness", "SEPARATE_CHECK_REQUIRED");
+        attempt.put("state", "INITIALIZING");
+        status = attempt;
+        String stage = "DATABASE";
         try {
+            if (databaseInitializer == null) throw new IllegalStateException("Missing database initializer");
+            databaseInitializer.init();
+            attempt = new JSONObject(new LinkedHashMap<String, Object>(attempt));
+            attempt.put("database", "READY");
+            status = attempt;
+
+            stage = "SKILLS";
             purgeRetiredSkills();
             copyDefaultSkillsIfAbsent();
-        } catch (Exception e) {
-            log.error("默认技能拷贝失败（不影响 DocSys 启动）: {}", e.getMessage(), e);
-        }
+            attempt = new JSONObject(new LinkedHashMap<String, Object>(attempt));
+            attempt.put("skills", "READY");
+            status = attempt;
 
-        // 1.8) AI接入设置：用 agent_config.llm_models（权威源）覆盖运行期配置
-        //      —— 未配置即不动，保持 docSys.ini 的引导值（与改造前行为一致）；
-        //      必须早于下方 LLM 同步（后者要读 systemLLMConfig 取默认模型）
-        if (agentLlmConfigStore != null) {
-            try {
-                agentLlmConfigStore.applyToRuntime();
-            } catch (Exception e) {
-                log.error("AI接入配置覆盖失败（不影响 DocSys 启动）: {}", e.getMessage(), e);
-            }
-        } else {
-            log.warn("AgentLlmConfigStore 未注入，跳过AI接入配置覆盖");
-        }
+            stage = "CONFIG";
+            if (agentLlmConfigStore == null) throw new IllegalStateException("Missing model config store");
+            boolean applied = agentLlmConfigStore.applyToRuntime();
+            attempt = new JSONObject(new LinkedHashMap<String, Object>(attempt));
+            // false means no stored override, not a failed write, under the existing store contract.
+            attempt.put("config", applied ? "APPLIED" : "UNCHANGED");
+            status = attempt;
 
-        // 2) LLM 配置同步（直接读 DocSys 内存配置，无网络阻塞）
-        if (llmConfigSyncService != null) {
-            try {
-                llmConfigSyncService.syncLlmConfigFromDocSys();
-            } catch (Exception e) {
-                log.error("Agent LLM 配置同步失败（不影响 DocSys 启动）: {}", e.getMessage(), e);
-            }
-        } else {
-            log.warn("LlmConfigSyncService 未注入，跳过 LLM 同步");
+            stage = "LLM_SYNC";
+            if (llmConfigSyncService == null) throw new IllegalStateException("Missing model sync service");
+            llmConfigSyncService.syncLlmConfigFromDocSys();
+            attempt = new JSONObject(new LinkedHashMap<String, Object>(attempt));
+            // The legacy void API does not report internal sync failure or model availability.
+            attempt.put("llmSync", "INVOKED");
+            attempt.put("state", "READY");
+            attempt.put("ready", true);
+            status = attempt;
+            initialized = true;
+            log.info("Agent initialization completed");
+        } catch (Exception failure) {
+            initialized = false;
+            attempt = new JSONObject(new LinkedHashMap<String, Object>(attempt));
+            attempt.put("state", "FAILED");
+            attempt.put("ready", false);
+            attempt.put("reason", stage + "_INITIALIZATION_FAILED");
+            status = attempt;
+            log.warn("Agent initialization failed at {}; DocSys remains available and initialization may be retried", stage);
         }
-
-        initialized = true;
-        log.info("=== DocSysAgent 初始化完成 ===");
     }
 
     /**
@@ -144,7 +175,7 @@ public class AgentInitService {
     private void purgeRetiredSkills() {
         String dstSkillsDir = Path.getAgentSkillStorePath(BaseFunction.OSType);
         if (dstSkillsDir == null || dstSkillsDir.trim().isEmpty()) {
-            return;
+            throw new IllegalStateException("Skill destination is unavailable");
         }
         File dstRoot = new File(dstSkillsDir);
         if (!dstRoot.exists() || !dstRoot.isDirectory()) {
@@ -163,7 +194,7 @@ public class AgentInitService {
                 purged++;
                 log.info("已下线技能清理: {}{}", dstSkillsDir, id);
             } else {
-                log.warn("已下线技能清理失败（可手工删除）: {}", retired.getAbsolutePath());
+                throw new IllegalStateException("Retired skill cleanup failed");
             }
         }
         if (purged > 0) {
@@ -183,21 +214,21 @@ public class AgentInitService {
      * <p>拷贝完成后 reload 两个技能单例(SkillManager/EnhancedSkillManager)——它们在
      * Spring 容器构造期就已加载技能(早于本方法)，需重新加载才能读到刚拷入的默认技能。
      */
-    private void copyDefaultSkillsIfAbsent() {
+    protected void copyDefaultSkillsIfAbsent() throws IOException {
         int OSType = BaseFunction.OSType;
         String srcSkillsDir = Path.getWebPath(OSType) + "WEB-INF/skills/";
         String dstSkillsDir = Path.getAgentSkillStorePath(OSType);
 
         File srcDir = new File(srcSkillsDir);
         if (!srcDir.exists() || !srcDir.isDirectory()) {
-            log.warn("默认技能源目录不存在，跳过拷贝: {}", srcSkillsDir);
-            return;
+            throw new IOException("Default skill source is unavailable");
         }
-
-        FileUtil.createDir(dstSkillsDir);
+        if (dstSkillsDir == null || dstSkillsDir.trim().isEmpty()) throw new IOException("Skill destination is unavailable");
+        Files.createDirectories(new File(dstSkillsDir).toPath());
         log.info("默认技能拷贝: src={}, dst={}", srcSkillsDir, dstSkillsDir);
 
         File[] skillDirs = srcDir.listFiles();
+        if (skillDirs == null) throw new IOException("Default skill source cannot be listed");
         int copied = 0, skipped = 0;
         if (skillDirs != null) {
             for (File skill : skillDirs) {
@@ -207,15 +238,41 @@ public class AgentInitService {
                 String skillId = skill.getName();
                 File dstSkill = new File(dstSkillsDir + skillId);
                 if (dstSkill.exists()) {
+                    if (!dstSkill.isDirectory()) throw new IOException("Existing skill target is not a directory");
                     skipped++;
                     log.debug("技能已存在，跳过(保护进化产物): {}", skillId);
                     continue;
                 }
-                boolean ok = FileUtil.copyDir(skill.getAbsolutePath(), dstSkillsDir + skillId, false);
-                if (ok) {
+                // Publish only a fully copied skill so a failed attempt cannot be skipped on retry.
+                java.nio.file.Path staged = Files.createTempDirectory(new File(dstSkillsDir).toPath(), ".init-");
+                try {
+                    final java.nio.file.Path source = skill.toPath();
+                    Files.walkFileTree(source, new SimpleFileVisitor<java.nio.file.Path>() {
+                        @Override public FileVisitResult preVisitDirectory(java.nio.file.Path dir, BasicFileAttributes attrs) throws IOException {
+                            Files.createDirectories(staged.resolve(source.relativize(dir)));
+                            return FileVisitResult.CONTINUE;
+                        }
+                        @Override public FileVisitResult visitFile(java.nio.file.Path file, BasicFileAttributes attrs) throws IOException {
+                            Files.copy(file, staged.resolve(source.relativize(file)), java.nio.file.StandardCopyOption.COPY_ATTRIBUTES);
+                            return FileVisitResult.CONTINUE;
+                        }
+                    });
+                    Files.move(staged, dstSkill.toPath());
                     copied++;
-                } else {
-                    log.warn("默认技能拷贝失败: {}", skillId);
+                } finally {
+                    if (Files.exists(staged)) {
+                        Files.walkFileTree(staged, new SimpleFileVisitor<java.nio.file.Path>() {
+                            @Override public FileVisitResult visitFile(java.nio.file.Path file, BasicFileAttributes attrs) throws IOException {
+                                Files.delete(file);
+                                return FileVisitResult.CONTINUE;
+                            }
+                            @Override public FileVisitResult postVisitDirectory(java.nio.file.Path dir, IOException failure) throws IOException {
+                                if (failure != null) throw failure;
+                                Files.delete(dir);
+                                return FileVisitResult.CONTINUE;
+                            }
+                        });
+                    }
                 }
             }
         }
@@ -223,13 +280,9 @@ public class AgentInitService {
 
         // 拷贝后把两个技能单例指向配置目录并 reload——它们在容器构造期用 user.dir 加载过一次(早于本方法)，
         // 需重新指向配置目录才能读到刚拷入的默认技能，脱离 user.dir 隐式依赖。
-        try {
-            SkillManager.getInstance().setSkillsDirectory(dstSkillsDir);
-            EnhancedSkillManager.getInstance().setSkillsDirectory(dstSkillsDir);
-            log.info("技能单例已指向配置目录并 reload: {}", dstSkillsDir);
-        } catch (Exception e) {
-            log.error("技能单例重定向/reload 失败: {}", e.getMessage(), e);
-        }
+        SkillManager.getInstance().setSkillsDirectory(dstSkillsDir);
+        EnhancedSkillManager.getInstance().setSkillsDirectory(dstSkillsDir);
+        log.info("技能单例已指向配置目录并 reload: {}", dstSkillsDir);
     }
 
     /**
@@ -238,16 +291,41 @@ public class AgentInitService {
      * 需立即按当前 schema 重建,避免用户重置后不重启就使用 Agent 时表不存在报错。
      * 不受 initAfterDocSysReady 的一次性标志约束。
      */
-    public void rebuildTables() {
+    public synchronized void rebuildTables() {
+        boolean wasReady = initialized;
+        initialized = false;
+        JSONObject rebuilding = new JSONObject(new LinkedHashMap<String, Object>(status));
+        rebuilding.put("ready", false);
+        rebuilding.put("state", "INITIALIZING");
+        rebuilding.put("database", "INITIALIZING");
+        rebuilding.remove("reason");
+        status = rebuilding;
         if (databaseInitializer == null) {
-            log.warn("DatabaseInitializer 未注入，跳过 Agent 表重建");
+            rebuilding = new JSONObject(new LinkedHashMap<String, Object>(rebuilding));
+            rebuilding.put("state", "FAILED");
+            rebuilding.put("database", "FAILED");
+            rebuilding.put("reason", "DATABASE_INITIALIZATION_FAILED");
+            status = rebuilding;
             return;
         }
         try {
             log.info("=== DocSysAgent 重建数据库表（由 resetDatabase 触发）===");
             databaseInitializer.init();
+            rebuilding = new JSONObject(new LinkedHashMap<String, Object>(rebuilding));
+            rebuilding.put("database", "READY");
+            rebuilding.put("ready", wasReady);
+            rebuilding.put("state", wasReady ? "READY" : "NOT_STARTED");
+            if (wasReady) rebuilding.remove("reason");
+            else rebuilding.put("reason", "FULL_INITIALIZATION_REQUIRED");
+            status = rebuilding;
+            initialized = wasReady;
         } catch (Exception e) {
-            log.error("Agent 数据库表重建失败（不影响 DocSys）: {}", e.getMessage(), e);
+            rebuilding = new JSONObject(new LinkedHashMap<String, Object>(rebuilding));
+            rebuilding.put("state", "FAILED");
+            rebuilding.put("database", "FAILED");
+            rebuilding.put("reason", "DATABASE_INITIALIZATION_FAILED");
+            status = rebuilding;
+            log.warn("Agent database rebuild failed; DocSys remains available and initialization may be retried");
         }
     }
 }

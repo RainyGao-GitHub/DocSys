@@ -1,0 +1,9 @@
+{
+  "created_via": [
+    "Manage/addFirstAdminUser",
+    "Manage/addUser"
+  ],
+  "admin_login": "PASS",
+  "ordinary_user_login": "PASS",
+  "credentials": "private ephemeral only"
+}

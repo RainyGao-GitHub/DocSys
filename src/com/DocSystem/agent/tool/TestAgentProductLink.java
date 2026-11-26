@@ -14,7 +14,7 @@ import com.alibaba.fastjson.JSONObject;
  *
  * <p>覆盖四件事：</p>
  * <ol>
- *   <li><b>覆盖范围锁定</b>（用户裁定）：只有 write_office / edit_office / write_file 登记产物；
+ *   <li><b>覆盖范围锁定</b>（用户裁定）：只有 write_office / write_file 登记产物；
  *       rename/move/copy（目录整理场景会刷屏）、create_folder（目录打开无意义）、write_note（虚拟内容）一律不登记；</li>
  *   <li>产物提取：参数里取 vid/path/name，path 与工具层同一归一化（"66666" → "66666/"）、根目录空串；
  *       缺 vid/缺 name → 不登记（宁缺勿滥）；</li>
@@ -32,6 +32,8 @@ public class TestAgentProductLink {
         whitelist();
         fromArgs();
         dedupeAndCap();
+        relocateRoundTrip();
+        removeDeleted();
         markerRoundTrip();
         stripBehavior();
         describe();
@@ -47,7 +49,7 @@ public class TestAgentProductLink {
 
     private static void whitelist() {
         check("write_office is product tool", AgentProductLink.isProductTool("write_office"));
-        check("edit_office is product tool", AgentProductLink.isProductTool("edit_office"));
+        check("live edits do not register persisted products", !AgentProductLink.isProductTool("office_edit"));
         check("write_file is product tool", AgentProductLink.isProductTool("write_file"));
         check("rename_doc NOT product tool (user ruling)",
                 !AgentProductLink.isProductTool("rename_doc"));
@@ -59,6 +61,7 @@ public class TestAgentProductLink {
         check("delete_doc NOT product tool", !AgentProductLink.isProductTool("delete_doc"));
         check("get_doc NOT product tool", !AgentProductLink.isProductTool("get_doc"));
         check("null NOT product tool", !AgentProductLink.isProductTool(null));
+        check("compare_docs is product tool", AgentProductLink.isProductTool("compare_docs"));
         check("product tools exactly 3", AgentProductLink.PRODUCT_TOOLS.length == 3,
                 String.valueOf(AgentProductLink.PRODUCT_TOOLS.length));
     }
@@ -85,9 +88,9 @@ public class TestAgentProductLink {
         AgentProductLink.Product p4 = AgentProductLink.fromArgs("write_file", nulPath);
         check("null path → empty path", p4 != null && "".equals(p4.path));
 
-        AgentProductLink.Product p5 = AgentProductLink.fromArgs("edit_office",
+        AgentProductLink.Product p5 = AgentProductLink.fromArgs("office_edit",
                 JSON.parseObject("{\"vid\":3,\"path\":\"x/\",\"name\":\"d.docx\"}"));
-        check("edit_office action=modified", p5 != null && "modified".equals(p5.action));
+        check("live edit arguments cannot invent a persisted product", p5 == null);
 
         check("missing vid → null", AgentProductLink.fromArgs("write_file",
                 JSON.parseObject("{\"path\":\"\",\"name\":\"e.txt\"}")) == null);
@@ -101,7 +104,7 @@ public class TestAgentProductLink {
 
         // fromResult：工具自带 data（带 docId）优先；否则回退参数
         JSONObject toolProduct = AgentProductLink.of(9, "p/", "g.docx", Long.valueOf(123456L), "modified").toJson();
-        AgentProductLink.Product p6 = AgentProductLink.fromResult("edit_office",
+        AgentProductLink.Product p6 = AgentProductLink.fromResult("write_office",
                 JSON.parseObject("{\"vid\":1,\"path\":\"\",\"name\":\"h.docx\"}"), toolProduct);
         check("fromResult prefers tool-provided data", p6 != null && p6.vid == 9 && p6.docId != null
                 && p6.docId.longValue() == 123456L, p6 == null ? "null" : String.valueOf(p6.vid));
@@ -142,6 +145,46 @@ public class TestAgentProductLink {
         }
         check("capped at MAX_ITEMS", many.size() == AgentProductLink.MAX_ITEMS,
                 String.valueOf(many.size()));
+    }
+
+    private static void relocateRoundTrip() {
+        AgentProductLink.Product file = AgentProductLink.of(1, "work/", "a.txt", 41L, "new");
+        AgentProductLink.Product comparison = AgentProductLink.compareOf(1, "work/", "a.txt", 2, "", "b.txt");
+        List<AgentProductLink.Product> products = list(file, comparison);
+        AgentProductLink.relocate(products, 1, "work/", "a.txt", "archive/", "renamed.txt");
+        List<AgentProductLink.Product> parsed = AgentProductLink.parse(AgentProductLink.marker(products));
+        check("relocation keeps existing cards and clears stale file ID", parsed.size() == 2
+                && "archive/".equals(parsed.get(0).path) && "renamed.txt".equals(parsed.get(0).name)
+                && parsed.get(0).docId == null && "new".equals(parsed.get(0).action));
+        check("relocation updates comparison coordinates and label",
+                "archive/".equals(parsed.get(1).pair.getJSONObject("left").getString("path"))
+                && "renamed.txt ⟷ b.txt".equals(parsed.get(1).name));
+        AgentProductLink.removeDeleted(parsed, 1, "archive/", "renamed.txt");
+        check("delete after relocation removes both cards", parsed.isEmpty());
+    }
+
+    private static void removeDeleted() {
+        AgentProductLink.Product sameNameElsewhere = AgentProductLink.of(2, "work/", "a.txt", null, "new");
+        AgentProductLink.Product sibling = AgentProductLink.of(1, "work-old/", "a.txt", null, "new");
+        List<AgentProductLink.Product> products = list(
+                AgentProductLink.of(1, "work/", "a.txt", null, "new"),
+                AgentProductLink.of(1, "work/sub/", "b.txt", null, "new"),
+                sameNameElsewhere, sibling,
+                AgentProductLink.compareOf(1, "work/", "a.txt", 2, "", "other.txt"),
+                AgentProductLink.compareOf(2, "", "other.txt", 1, "work/", "a.txt"),
+                AgentProductLink.compareOf(2, "work/", "a.txt", 2, "", "other.txt"));
+        AgentProductLink.removeDeleted(products, 1, "/work", "a.txt");
+        check("delete file removes its product and both comparison sides", products.size() == 4);
+        check("delete file keeps same name in another repository", products.contains(sameNameElsewhere));
+        check("delete file keeps unrelated comparison", products.get(3).pair != null);
+        AgentProductLink.add(products, AgentProductLink.compareOfDir(1, "", "work", 2, "", "work"));
+        AgentProductLink.add(products, AgentProductLink.compareOf(1, "work/sub/", "b.txt", 2, "", "other.txt"));
+        AgentProductLink.removeDeleted(products, 1, "", "work");
+        check("delete directory removes descendants and comparisons", products.size() == 3);
+        check("delete directory preserves sibling prefix", products.contains(sibling));
+        check("delete directory preserves another repository", products.contains(sameNameElsewhere));
+        AgentProductLink.add(products, AgentProductLink.of(1, "work/", "a.txt", null, "new"));
+        check("recreated file is registered again", products.size() == 4);
     }
 
     // ---------- 4. 标记编解码 ----------
@@ -244,10 +287,9 @@ public class TestAgentProductLink {
                 main.replace(" ", "").contains("AgentProductLink.strip(tr.message)"));
 
         String factory = read("src/com/DocSystem/agent/tool/DocSysToolFactory.java");
-        // 只有 3 处工具带上产物（覆盖范围锁：多一处就说明有别的工具被放进了链接）
+        // Only file creation tools attach a direct product; comparisons use compareOf.
         int ofCount = count(factory, "AgentProductLink.of(");
-        // 定义处 1 次（of 方法本身在别的文件）+ 3 个工具调用点
-        check("exactly 3 tools attach a product", ofCount == 3, String.valueOf(ofCount));
+        check("exactly 2 creation tools attach a product", ofCount == 2, String.valueOf(ofCount));
         check("rename_doc does not attach product",
                 !factory.contains("rename_doc\")") || !substringBetween(factory, "public static ToolDefinition renameDoc",
                         "public static ToolDefinition").contains("AgentProductLink"));

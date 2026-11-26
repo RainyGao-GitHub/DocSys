@@ -1,7 +1,7 @@
 # Agent 工具与接口可靠性计划
 
 > 建立于 2026-09-20。本文是 **Agent 工具链待办的总清单**，避免遗漏；每项都带"现状/证据/方案/验收"，做完即勾选并记 commit。
-> 关联：工作卡 `CURRENT_STATE_agent技能与工具清理.md`（会话恢复入口）、记忆 `/memories/repo/agent-tools.md`、`/memories/repo/agent-skill-tool-cleanup.md`。
+> 关联：[技能与工具清理计划](Agent技能与工具清理计划.md)（清理决策与实施记录）、记忆 `/memories/repo/agent-tools.md`、`/memories/repo/agent-skill-tool-cleanup.md`。
 
 ## 0. 背景与目标
 
@@ -594,7 +594,7 @@
 | 零调用者 client 方法 | — | `getManagerReposList` / `getSessionCookie` / `getSystemEmailConfig`（纯死代码） |
 
 旧编排的三条入口逐条核过：① ToolLoop 失败兜底 —— `runToolUseLoop` 返回 null 只有"抛异常"或"畸形终止重试一次仍失败"两种**运行期真会发生**的情况（不是配置问题），日志里 `falling back to legacy` = 0 次；
-② `POST /agent/execute` —— 全仓（前端/文档/脚本）**无调用者**；③ 灰度开关 `agent.tool-loop.enabled=false`（默认 true，`devDocs/Agent工具化改造开发上下文.md` 明写它是回退开关）。
+② `POST /agent/execute` —— 全仓（前端/文档/脚本）**无调用者**；③ 灰度开关 `agent.tool-loop.enabled=false`（默认 true，见[工具化开发计划](Agent工具化改造开发计划.md) T6.3 的回退开关说明）。
 
 **用户裁定（2026-09-21）：方案 1 = 保守封口**（"这部分代码没什么实质影响"）——不删旧编排（保留 ToolLoop 失败时的降级答案），但**冻结**；CLI 不动。
 

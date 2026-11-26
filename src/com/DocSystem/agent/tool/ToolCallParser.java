@@ -1,5 +1,6 @@
 package com.DocSystem.agent.tool;
 
+import com.DocSystem.agent.audit.AuditLogSanitizer;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONException;
 import com.alibaba.fastjson.JSONObject;
@@ -129,7 +130,7 @@ public class ToolCallParser {
         if (!sawMarker) {
             if (looksLikeMalformedToolCall(normalized)) {
                 com.DocSystem.common.Log.info("[ToolCallParser] 检测到工具调用标记但无法解析(畸形), 长度=" + output.length()
-                        + " 首段=[" + normalized.substring(0, Math.min(200, normalized.length())) + "]");
+                        + " output=" + AuditLogSanitizer.summary(output));
                 return null;
             }
             // 无任何工具调用标记 → 视为最终回答
@@ -137,14 +138,14 @@ public class ToolCallParser {
         }
         if (anyInvalid && calls.isEmpty()) {
             com.DocSystem.common.Log.info("[ToolCallParser] 有标记但全部解析失败(畸形), 长度=" + output.length()
-                    + " 首段=[" + normalized.substring(0, Math.min(200, normalized.length())) + "]");
+                    + " output=" + AuditLogSanitizer.summary(output));
             return null;
         }
         if (anyInvalid) {
             log.warn("ToolCallParser: some tool_call blocks were invalid, using {} valid calls", calls.size());
         }
         com.DocSystem.common.Log.info("[ToolCallParser] 解析到 " + calls.size() + " 个工具调用: "
-                + (calls.isEmpty() ? "(无)" : calls.get(0).name));
+                + (calls.isEmpty() ? "(无)" : AuditLogSanitizer.metadata(calls.get(0).name)));
         return calls;
     }
 
@@ -181,7 +182,7 @@ public class ToolCallParser {
             }
             String name = obj.getString("name");
             if (name == null || name.trim().isEmpty()) {
-                log.warn("ToolCallParser: tool_call missing 'name': {}", body);
+                log.warn("ToolCallParser: tool_call missing 'name': {}", AuditLogSanitizer.summary(body));
                 return null;
             }
             Object argsObj = obj.get("arguments");
@@ -195,7 +196,7 @@ public class ToolCallParser {
                 try {
                     args = JSON.parseObject(argsObj.toString());
                 } catch (JSONException e) {
-                    log.warn("ToolCallParser: arguments not a JSON object: {}", body);
+                    log.warn("ToolCallParser: arguments not a JSON object: {}", AuditLogSanitizer.summary(body));
                     args = new JSONObject();
                 }
             }
@@ -204,10 +205,10 @@ public class ToolCallParser {
             // T5.3：模型偶发输出 Anthropic/Claude XML 格式 <invoke name="x"><parameter name="k">v</parameter></invoke>
             ToolCall xmlCall = parseAnthropicXml(body, rawOutput);
             if (xmlCall != null) {
-                log.warn("ToolCallParser: fell back to Anthropic XML format for: {}", body);
+                log.warn("ToolCallParser: fell back to Anthropic XML format for: {}", AuditLogSanitizer.summary(body));
                 return xmlCall;
             }
-            log.warn("ToolCallParser: invalid JSON in tool_call: {}", body);
+            log.warn("ToolCallParser: invalid JSON in tool_call: {}", AuditLogSanitizer.summary(body));
             return null;
         }
     }
@@ -270,7 +271,7 @@ public class ToolCallParser {
             }
             return new ToolCall(name, args, rawOutput);
         } catch (Exception e) {
-            log.warn("ToolCallParser: failed to parse Anthropic XML tool_call: {}", body);
+            log.warn("ToolCallParser: failed to parse Anthropic XML tool_call: {}", AuditLogSanitizer.summary(body));
             return null;
         }
     }

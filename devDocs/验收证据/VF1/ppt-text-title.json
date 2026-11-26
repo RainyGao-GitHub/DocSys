@@ -1,0 +1,101 @@
+{
+  "full": true,
+  "slides": [
+    {
+      "shapes": [
+        {
+          "hyperlink": null,
+          "textBox": {
+            "top": 3.6,
+            "left": 7.2,
+            "bottom": 3.6,
+            "anchor": "top",
+            "autofit": "none",
+            "right": 7.2,
+            "wrap": true
+          },
+          "expected": "pptx-v1:e6e55fe600874d2d99b4f7e4bbc0385e0287a7a98d2780908d06a64c95144869",
+          "rotation": 0,
+          "index": 0,
+          "flipH": false,
+          "type": "shape",
+          "paragraphs": [
+            {
+              "numbering": null,
+              "bulletCharacter": null,
+              "level": 0,
+              "index": 0,
+              "list": "none",
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceAfter": 0,
+              "spaceBefore": 0,
+              "formatSource": {
+                "spaceAfter": "master",
+                "spaceBefore": "master",
+                "lineSpacing": "master",
+                "firstLineIndent": "master"
+              },
+              "text": "青禾项目　验收汇报",
+              "alignment": "left",
+              "runs": [
+                {
+                  "format": {
+                    "underlineStyle": "none",
+                    "color": "#243746",
+                    "bold": true,
+                    "baseline": "normal",
+                    "italic": false,
+                    "formatSource": {
+                      "underlineStyle": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "fontEastAsia": "explicit",
+                      "bold": "explicit",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "italic": "master",
+                      "font": "explicit",
+                      "fontComplexScript": "explicit",
+                      "characterSpacing": "master"
+                    },
+                    "size": 30,
+                    "colorSource": null,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "strikethrough": "none",
+                    "font": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "characterSpacing": 0
+                  },
+                  "text": "青禾项目　验收汇报"
+                }
+              ],
+              "hyperlinks": [],
+              "firstLineIndent": 0
+            }
+          ],
+          "shapeType": "rect",
+          "name": "TextBox 2",
+          "x": 48.00000000000001,
+          "width": 864.0000000000001,
+          "y": 34,
+          "flipV": false,
+          "style": {
+            "startArrow": "none",
+            "shadow": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "fill": null,
+            "linePaint": null,
+            "endArrow": "none",
+            "lineWidth": null
+          },
+          "id": "1376",
+          "text": "青禾项目　验收汇报",
+          "height": 64.00000000000001
+        }
+      ]
+    }
+  ]
+}

@@ -35,6 +35,7 @@ public final class ToolRiskCatalog {
 
         // 破坏性：删除 / 仓库更新
         TABLE.put("delete_doc", ToolRisk.DESTRUCTIVE);
+        TABLE.put("restore_doc_version", ToolRisk.DESTRUCTIVE);
         TABLE.put("update_repos", ToolRisk.DESTRUCTIVE);
 
         // 权限/共享变更
@@ -45,7 +46,7 @@ public final class ToolRiskCatalog {
         TABLE.put("create_folder", ToolRisk.NORMAL);
         TABLE.put("write_file", ToolRisk.NORMAL);
         TABLE.put("write_office", ToolRisk.NORMAL);
-        TABLE.put("edit_office", ToolRisk.NORMAL);
+        TABLE.put("office_edit", ToolRisk.NORMAL);
         TABLE.put("write_note", ToolRisk.NORMAL);
         TABLE.put("copy_doc", ToolRisk.NORMAL);
         TABLE.put("backup_repos", ToolRisk.NORMAL);

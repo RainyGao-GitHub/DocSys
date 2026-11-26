@@ -1,0 +1,132 @@
+{
+  "modelKind": "SCRIPTED_FAKE_OPENAI",
+  "passed": true,
+  "checks": [
+    {
+      "name": "admin login",
+      "passed": true
+    },
+    {
+      "name": "user login",
+      "passed": true
+    },
+    {
+      "name": "no other active run at checkpoint setup",
+      "passed": true
+    },
+    {
+      "name": "fixture readable over normal HTTP",
+      "passed": true
+    },
+    {
+      "name": "baseline written and verified",
+      "passed": true
+    },
+    {
+      "name": "uploaded restore-0770dac047f7.md",
+      "passed": true
+    },
+    {
+      "name": "uploaded restore-0770dac047f7-attachment.txt",
+      "passed": true
+    },
+    {
+      "name": "offline checkpoint copies every selected data/config file",
+      "passed": true
+    },
+    {
+      "name": "admin login",
+      "passed": true
+    },
+    {
+      "name": "fixture readable over normal HTTP",
+      "passed": true
+    },
+    {
+      "name": "negative control changed persisted document and memory",
+      "passed": true
+    },
+    {
+      "name": "restored bytes equal checkpoint before startup",
+      "passed": true
+    },
+    {
+      "name": "restored SQLite integrity check",
+      "passed": true
+    },
+    {
+      "name": "admin login",
+      "passed": true
+    },
+    {
+      "name": "user login",
+      "passed": true
+    },
+    {
+      "name": "fixture readable over normal HTTP",
+      "passed": true
+    },
+    {
+      "name": "document restored to checkpoint content",
+      "passed": true
+    },
+    {
+      "name": "personal memory restored",
+      "passed": true
+    },
+    {
+      "name": "workflow approval and enable state restored",
+      "passed": true
+    },
+    {
+      "name": "private skill files and enable state restored",
+      "passed": true
+    },
+    {
+      "name": "attachment restored",
+      "passed": true
+    },
+    {
+      "name": "completed run and history restored",
+      "passed": true
+    },
+    {
+      "name": "post-checkpoint chat absent",
+      "passed": true
+    },
+    {
+      "name": "personal model selectors restored",
+      "passed": true
+    },
+    {
+      "name": "authenticated screenshot restored byte-for-byte",
+      "passed": true
+    },
+    {
+      "name": "user isolation survives restoration",
+      "passed": true
+    },
+    {
+      "name": "restoration does not restart completed tasks",
+      "passed": true
+    },
+    {
+      "name": "fixture readable over normal HTTP",
+      "passed": true
+    },
+    {
+      "name": "new approved task can write after restoration",
+      "passed": true
+    }
+  ],
+  "scope": "offline same-version restore of an isolated local SQLite instance",
+  "checkpointFileCount": 133,
+  "checkpointManifestSha256": "002da517c691136164e238383079c756a31e559fa88947f8028f049395c30ace",
+  "backupLocation": "private/restore-0770dac047f7",
+  "scopeExcludes": [
+    "live backup",
+    "different-version schema migration",
+    "user 8100 database",
+    "cross-platform restore"
+  ]
+}

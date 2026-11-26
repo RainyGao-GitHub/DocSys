@@ -62,7 +62,6 @@
     sending: false,
     sessionId: null,
   };
-  let eventSource = null;
   let currentController = null;
 
   // ─── DOM References ──────────────────────────────────────────────────────
@@ -76,10 +75,6 @@
   let typingEl = null;
 
   // ─── Utilities ─────────────────────────────────────────────────────────────
-
-  function generateSessionId() {
-    return 'w_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now().toString(36);
-  }
 
   function escHtml(str) {
     return String(str)
@@ -121,14 +116,6 @@
     return msg;
   }
 
-  function appendSystem(content) {
-    const msg = document.createElement('div');
-    msg.className = 'dsa-msg system';
-    msg.textContent = content;
-    messagesEl.appendChild(msg);
-    scrollBottom();
-  }
-
   function showTyping() {
     if (typingEl) return;
     typingEl = document.createElement('div');
@@ -151,12 +138,32 @@
 
   // ─── SSE Communication ────────────────────────────────────────────────────
 
-  function connectSSE(command) {
+  async function connectSSE(command) {
     disconnectSSE();
-
-    const sid = state.sessionId || generateSessionId();
-    state.sessionId = sid;
     setState({ connected: false, sending: true });
+    let sid = state.sessionId;
+    if (!sid) {
+      try {
+        const response = await fetch(config.apiBase + '/sessions', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.data || !result.data.sessionId) {
+          throw new Error(result.message || '创建会话失败');
+        }
+        sid = result.data.sessionId;
+        state.sessionId = sid;
+      } catch (error) {
+        hideTyping();
+        setState({ connected: false, sending: false });
+        appendMessage('agent', error.message || '创建会话失败', 'error');
+        if (config.onError) config.onError(error);
+        return;
+      }
+    }
 
     const url = config.apiBase + '/stream?command=' + encodeURIComponent(command) + '&sessionId=' + encodeURIComponent(sid);
 
@@ -220,10 +227,6 @@
   }
 
   function disconnectSSE() {
-    if (eventSource) {
-      eventSource.close();
-      eventSource = null;
-    }
     if (currentController) {
       currentController.abort();
       currentController = null;
@@ -371,11 +374,6 @@
     }
   }
 
-  function toggle() {
-    if (state.collapsed) expand();
-    else collapse();
-  }
-
   // ─── Build DOM ────────────────────────────────────────────────────────────
 
   function buildDOM() {
@@ -485,11 +483,7 @@
       collapsedBtn.style.display = 'flex';
     }
 
-    // Restore session from sessionStorage
-    try {
-      var saved = sessionStorage.getItem('dsa_sessionId');
-      if (saved) state.sessionId = saved;
-    } catch (e) {}
+    state.sessionId = config.sessionId || null;
 
     return DSAWidget;
   }

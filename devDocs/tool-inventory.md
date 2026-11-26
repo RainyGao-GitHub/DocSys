@@ -1,8 +1,37 @@
-# DocSysClient API 工具清单（T1.1 交付物）
+# DocSysClient API 候选盘点（历史设计）
 
-> 用途：把 `DocSysClient` 的全部 API 盘点为 LLM 可调用的候选 Tool，作为 `ToolDefinition` 的定义依据。
+> 本文主体保留 2026-07-31 的候选 API 盘点，不是当前注册工具全集。实际工具以 [DocSysToolFactory](../src/com/DocSystem/agent/tool/DocSysToolFactory.java) 和 [MainAgent.buildToolLoop](../src/com/DocSystem/agent/orchestrator/MainAgent.java) 为准，当前能力边界见 [Agent 审计](Agent产品目标与完成度审计-2026-11-09.md)。
+>
+> 原用途：把 `DocSysClient` 的全部 API 盘点为 LLM 可调用的候选 Tool，作为 `ToolDefinition` 的定义依据。
 > 来源：`src/com/DocSystem/agent/client/DocSysClient.java`（2026-07-31 盘点，共 35 个业务 API + 8 个辅助方法）。
 > 分组：读 / 写（需审计）/ 会话 / 危险（需白名单）。
+
+---
+
+## 当前 Office 工具契约（2026-11-11 能力补齐）
+
+以 [OfficeToolFactory](../src/com/DocSystem/agent/tool/OfficeToolFactory.java) 的操作规格和 MainAgent 注册表为准；部署与真实验收见 [能力审查报告](Agent能力审查与补齐-2026-11-11.md)。下文历史候选 API 不是当前工具全集。
+
+| 工具 | 当前用途 |
+| --- | --- |
+| `write_office` | 新建 DOCX/XLSX/PPTX，不覆盖已有文件 |
+| `get_doc` | 读取磁盘或指定历史版本；不能代替活动编辑器引用 |
+| `office_read` | 读取活动编辑器内容、格式、对象身份、前置状态和 capabilities |
+| `office_edit` | 在协作会话内按序执行 1–50 项结构化操作，保留逐项结果及撤销记录 |
+| `office_screenshot` | 生成受会话所有者权限保护的 PNG；接入启用图片输入时发送像素，关闭时明确只返回文字/链接 |
+| `office_verify` | 独立导出并解析 PPTX 协同快照，比较已覆盖的文字、格式、位置及实色样式/背景；未覆盖项明确报告 |
+
+实时工具要求 `vid,path,name`。DOCX 现有正文操作使用完整精确 `expectedText`；表格格式用 `expectedRows`。新增删表/表格行操作使用表格完整 `expected`；单节页面设置使用 `pageLayout.expected`。正文元素索引包含表格，从 0 起。
+
+XLSX 支持单格值/公式/格式、内容清空及范围批量值/格式/清空。范围操作使用当前 `sheetId`、A1 `range` 和相同完整区域的 `rangeExpected`，每项最多 1000 格；截断读取没有区域签名。values 保留字符串/数字/布尔类型，null 清空内容并保留格式，以 = 开头的字符串仍是文字。公式使用 `set_cell_formula`。工作表 ID 在运行时稳定，不保证跨重开不变。
+
+PPTX 支持页面插入/删除/复制/调序、文字和格式、位置尺寸、文本框/矩形/椭圆/仓库图片插入、对象删除、填充描边和页面背景。页/对象 ID 与 expected 从实时读取或上一步回执取得；插页和调序使用 `structureExpected`。具体必填字段和限制见操作 schema 及审查报告，不猜 API。
+
+PPTX 坐标、对象尺寸、字号和描边宽度为磅；DOCX 插图尺寸为毫米，页面尺寸/边距为 twips。图片 source 仅接受仓库 `{vid,path,name}` PNG/JPEG，由当前登录身份完成下载权限检查，不跟随重定向、不接受任意 URL。dataUrl 只放在私有 worker 参数和撤销片段中，不进入确认卡、工具回执或会话。
+
+各格式复用 AI 协作身份、权限、确认卡、逐项回执及按轮撤销。只有回执数量对应、全部 applied、complete=true 才算完整成功；失败、冲突、部分成功或未知回执明确保留。未知结果禁止重放，先读取核对。确定的执行前拒绝保留工作集，并附实际 capabilities。
+
+编辑器实时生效、协同增量保存、快照核验与仓库最终文件版本分别记录。`COEDIT/VCOEDIT` 不自动重试，文件移动/删除需先结束协作；内容修改应走实时编辑。仅支持 DOCX/XLSX/PPTX，旧格式不在此契约内。
 
 ---
 
@@ -27,9 +56,9 @@
 | R3 | ~~`list_repos_admin`~~ | ~~`getManagerReposList()`~~ | ~~POST /Repos/getManagerReposList.do~~ | — | 已下线（工具删，R3-5 连带删方法） |
 | R4 | `get_repos` | `getRepos(vid)` | POST /Repos/getRepos.do | `{"vid": "int(必填)"}` | 仓库详情 |
 | R5 | `list_docs` | `getDocList(vid,pid,path)` | POST /Doc/getDocList.do | `{"vid":"int(必填)","pid":"long(可选)","path":"string(可选)"}` | 文档列表 |
-| R6 | `get_doc` | `getDoc(reposId,docId,path,name)` | POST /Doc/getDoc.do | `{"vid":"int","docId":"long","path":"string(可选)","name":"string(可选)"}` | 文档内容 |
+| R6 | `get_doc` | `getDoc(reposId,docId,path,name,commitId)` | POST /Doc/getDoc.do | `vid/path/name` 必填；`commitId/offset/maxChars` 可选 | 当前或指定历史快照的文本；续读保留 commitId；只读，无确认门 |
 | R7 | `download_doc` | `downloadDoc(reposId,docId,path,name)` | POST /Doc/downloadDoc.do | `{"vid":"int","docId":"long","path":"string(可选)","name":"string(可选)"}` | 下载文档 |
-| R8 | `get_doc_history` | `getDocHistory(reposId,docId)` | POST /Doc/getDocHistory.do | `{"vid":"int","docId":"long"}` | 版本历史 |
+| R8 | `get_doc_history` | `getDocHistory(reposId,docId,path,name,level,type,maxLogNum,commitId)` | POST /Doc/getDocHistory.do | `vid/path/name` 必填；`maxLogNum/commitId` 可选 | 提交列表；用返回的完整 commitId 调用 get_doc 读取正文 |
 | R9 | `search_docs` | `searchDocs(searchWord,vid)` | POST /Doc/searchDoc.do | `{"searchWord":"string(必填)","vid":"int(可选)"}` | 全文搜索 |
 | R10 | `list_ai_models` | `getAiModelList()` | POST /Repos/getAiModelList.do | `{}` | AI 模型列表 |
 | R11 | `get_sys_config` | `getDocSysConfig()` | POST /Repos/getDocSysConfig.do | `{}` | 系统配置 |

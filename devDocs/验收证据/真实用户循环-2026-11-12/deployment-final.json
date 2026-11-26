@@ -1,0 +1,9 @@
+{
+  "backendJarSha256": "da59458c15cbe4cbd629058819b225dd19fd1737768f6bd71040d4123f1bba41",
+  "websocketCommit": "1c1508e8",
+  "officeCommit": "863ede1ca",
+  "pidObserved": 11136,
+  "base": "http://127.0.0.1:8100/DocSystem/",
+  "log": "/Users/freopen/.local/share/docsys-dev/deployments/journey-loop-20261112/startup-close.log",
+  "functionalVerification": "/Users/freopen/.local/share/docsys-dev/journey-loop-20261112/xlsx-delete-rows-YnSDrI/result.json"
+}

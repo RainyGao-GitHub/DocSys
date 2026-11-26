@@ -318,6 +318,11 @@ public final class AgentFocusSupport {
             int idx = 1;
             for (FocusItem it : items) {
                 sb.append(idx++).append(". ").append(describe(it)).append('\n');
+                if (KIND_FILE.equals(it.getKind())) {
+                    com.alibaba.fastjson.JSONObject locator = new com.alibaba.fastjson.JSONObject(true);
+                    locator.put("vid", it.getVid()); locator.put("path", normalizePath(it.getPath())); locator.put("name", it.getName());
+                    sb.append("   工具定位参数：").append(locator.toJSONString()).append('\n');
+                }
             }
         }
         if (hasAttach) {
@@ -330,7 +335,7 @@ public final class AgentFocusSupport {
             sb.append(OP_HEAD).append(operationLabel(operation)).append('\n');
         }
         sb.append("【约束】以上对象是本轮唯一事实来源；对象内容需用工具按需读取，不得臆造；")
-          .append("目录代表检索范围（path 为 / 的目录表示整个仓库），不代表其全部内容；写操作仍需用户确认；");
+          .append("目录代表检索范围（path 为 / 的目录表示整个仓库），不代表其全部内容；写操作由工具调用后的权限层按当前模式处理，需要确认时显示批准/拒绝对话框，批准前不会执行；用户已明确要求的操作应提交具体工具请求，不要另以文字询问代替该流程。范围不明、仅要求方案或计划模式时先澄清或调研，用户拒绝后停止；");
         if (hasAttach) {
             sb.append("附件是用户本轮上传的临时文件（不在仓库里），内容同样需用 attachment 工具按需读取，不得臆造；");
         }

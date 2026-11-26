@@ -39,7 +39,6 @@ import com.DocSystem.common.FolderUploadAction;
 import com.DocSystem.common.HitDoc;
 import com.DocSystem.common.IPUtil;
 import com.DocSystem.common.Log;
-import com.DocSystem.common.OfficeDocEditor;
 import com.DocSystem.common.OfficeDocWriter;
 import com.DocSystem.common.Path;
 import com.DocSystem.common.VersionIgnoreConfig;
@@ -50,6 +49,7 @@ import com.DocSystem.common.entity.CompressExtractTask;
 import com.DocSystem.common.entity.DownloadPrepareTask;
 import com.DocSystem.common.entity.LargeFileScanTask;
 import com.DocSystem.common.entity.RemoteStorageConfig;
+import com.DocSystem.common.entity.AuthCode;
 import com.DocSystem.common.entity.ReposAccess;
 import com.DocSystem.common.entity.SystemLog;
 import com.DocSystem.common.entity.UserPreferServer;
@@ -3915,6 +3915,31 @@ public class DocController extends BaseController{
 		return targetDoc;
 	}
 
+    private AuthCode checkOfficeDownloadAuthCode(String code, Integer vid, String path, String name,
+            String targetPath, String targetName, ReturnAjax result) throws java.io.IOException {
+        AuthCode stored = getAuthCode(code);
+        if (stored == null || !"officeAI".equals(stored.getUsage())) return checkAuthCode(code, null, result);
+        AuthCode checked = checkAuthCode(code, "officeAI", result);
+        if (checked == null) return null;
+        String docPath = Base64Util.base64Decode(new String(path.getBytes("ISO8859-1"), "UTF-8"));
+        String docName = Base64Util.base64Decode(new String(name.getBytes("ISO8859-1"), "UTF-8"));
+        String directory = Base64Util.base64Decode(new String(targetPath.getBytes("ISO8859-1"), "UTF-8"));
+        String filename = Base64Util.base64Decode(new String(targetName.getBytes("ISO8859-1"), "UTF-8"));
+        if (!java.util.Objects.equals(vid, checked.officeReposId)
+                || !java.util.Objects.equals(docPath, checked.officePath)
+                || !java.util.Objects.equals(docName, checked.officeName)
+                || directory == null || filename == null) {
+            docSysErrorLog("AI Office 票据不属于此文档", ErrorCode.NO_PERMISSION, result);
+            return null;
+        }
+        String target = new File(directory, filename).getCanonicalPath();
+        if (!target.equals(checked.officeFile) && !target.startsWith(checked.officeCacheRoot + File.separator)) {
+            docSysErrorLog("AI Office 票据不能读取此文件", ErrorCode.NO_PERMISSION, result);
+            return null;
+        }
+        return checked;
+    }
+
 	@RequestMapping(value="/downloadDoc/{vid}/{path}/{name}/{targetPath}/{targetName}/{authCode}/{shareId}/{encryptEn}", method=RequestMethod.GET)
 	public void downloadDoc(@PathVariable("vid") Integer vid, @PathVariable("path") String path, @PathVariable("name") String name, @PathVariable("targetPath") String targetPath,@PathVariable("targetName") String targetName,
 			@PathVariable("authCode") String authCode, @PathVariable("shareId") Integer shareId, @PathVariable("encryptEn") Integer encryptEn,
@@ -3939,7 +3964,7 @@ public class DocController extends BaseController{
 	
 		if(authCode != null)
 		{
-			if(checkAuthCode(authCode, null, rt) == null)
+			if(checkOfficeDownloadAuthCode(authCode, vid, path, name, targetPath, targetName, rt) == null)
 			{
 				//docSysErrorLog("无效授权码或授权码已过期！", rt);
 				//writeJson(rt, response);			
@@ -4029,7 +4054,7 @@ public class DocController extends BaseController{
 	
 		if(authCode != null)
 		{
-			if(checkAuthCode(authCode, null, rt) == null)
+			if(checkOfficeDownloadAuthCode(authCode, vid, path, name, targetPath, targetName, rt) == null)
 			{
 				//docSysErrorLog("无效授权码或授权码已过期！", rt);
 				//writeJson(rt, response);			
@@ -4120,7 +4145,7 @@ public class DocController extends BaseController{
 	
 		if(authCode != null)
 		{
-			if(checkAuthCode(authCode, null, rt) == null)
+			if(checkOfficeDownloadAuthCode(authCode, vid, path, name, targetPath, targetName, rt) == null)
 			{
 				//docSysErrorLog("无效授权码或授权码已过期！", rt);
 				//writeJson(rt, response);			
@@ -4710,7 +4735,7 @@ public class DocController extends BaseController{
 	/****************   get Document Info ******************/
 	@RequestMapping("/getDoc.do")
 	public void getDoc(Integer reposId, Long docId, Long pid, String path, String name,  Integer level, Integer type, Integer docType,
-			Integer shareId,
+			Integer shareId, String commitId,
 			HttpSession session,HttpServletRequest request,HttpServletResponse response)
 	{
 		Log.infoHead("*************** getDoc [" + path + name + "] ********************");
@@ -4751,21 +4776,137 @@ public class DocController extends BaseController{
 			return;
 		}
 		
-		Doc dbDoc = fsGetDoc(repos, doc);
-		if(dbDoc == null || dbDoc.getType() == null || dbDoc.getType() == 0)
+		Doc dbDoc;
+		if(commitId != null)
 		{
-			if(isFSM(repos))
+			if(!Integer.valueOf(1).equals(docType) || !isFSM(repos))
 			{
-				RemoteStorageConfig remote = repos.remoteStorageConfig;
-				if(remote != null)
-				{
-					dbDoc = getRemoteStorageEntry(repos, doc, remote);
+				docSysErrorLog("历史正文仅支持文件管理型仓库的 docType=1", ErrorCode.INVALID_PARAM, rt);
+				writeJson(rt, response);
+				return;
+			}
+			if(!checkHiddenFileAccess(repos, doc, rt))
+			{
+				writeJson(rt, response);
+				return;
+			}
+			boolean legacy = isLegacyReposHistory(repos, HistoryType_RealDoc);
+			boolean gitRevision = legacy && Integer.valueOf(2).equals(repos.getVerCtrl());
+			if(!commitId.matches(gitRevision ? "[0-9a-fA-F]{40}" : "[0-9]{1,19}"))
+			{
+				docSysErrorLog("commitId 必须是历史列表中的完整提交 ID", ErrorCode.INVALID_PARAM, rt);
+				writeJson(rt, response);
+				return;
+			}
+			if(!gitRevision)
+			{
+				try {
+					Long.parseLong(commitId);
+				} catch (NumberFormatException e) {
+					docSysErrorLog("commitId 超出有效范围", ErrorCode.INVALID_PARAM, rt);
+					writeJson(rt, response);
+					return;
 				}
 			}
-			else
-			{	
-				dbDoc = remoteServerGetDoc(repos, doc, null);
-			}			
+			try {
+				if(legacy)
+				{
+					if(!Integer.valueOf(1).equals(repos.getVerCtrl()) && !gitRevision)
+					{
+						docSysErrorLog("仓库没有可读取的历史快照", ErrorCode.HISTORY_SNAPSHOT_UNAVAILABLE, rt);
+						writeJson(rt, response);
+						return;
+					}
+				}
+				else
+				{
+					com.DocSystem.common.entity.CommitLog commit = getCommitLogById(repos, commitId, HistoryType_RealDoc);
+					if(commit == null)
+					{
+						docSysErrorLog("历史版本 " + commitId + " 不存在", ErrorCode.DOC_NOT_FOUND, rt);
+						writeJson(rt, response);
+						return;
+					}
+					RemoteStorageConfig historyStorage = Integer.valueOf(200).equals(commit.verReposStatus)
+							? getHistoryVerReposConfig(repos, commit) : null;
+					if(historyStorage == null
+							|| (historyStorage.isVerRepos && (commit.verReposRevision == null || commit.verReposRevision.isEmpty()))
+							|| (!historyStorage.isVerRepos && (commit.verReposOffsetPath == null || commit.verReposOffsetPath.isEmpty())))
+					{
+						docSysErrorLog("历史版本 " + commitId + " 没有可读取的快照（未保存或保存失败）", ErrorCode.HISTORY_SNAPSHOT_UNAVAILABLE, rt);
+						writeJson(rt, response);
+						return;
+					}
+				}
+				dbDoc = verReposGetDocEx(repos, doc, commitId, HistoryType_RealDoc);
+				if(dbDoc == null || dbDoc.getType() == null || dbDoc.getType() == 0)
+				{
+					docSysErrorLog("文件在历史版本 " + commitId + " 中不存在：" + doc.getPath() + doc.getName(), ErrorCode.DOC_NOT_FOUND, rt);
+					writeJson(rt, response);
+					return;
+				}
+				if(dbDoc.getType() != 1)
+				{
+					docSysErrorLog("历史目标是目录，不能读取文件正文", ErrorCode.INVALID_PARAM, rt);
+					writeJson(rt, response);
+					return;
+				}
+				String historyRoot = Path.getReposTmpPathForHistory(repos, commitId, true);
+				File historyFile = new File(historyRoot + doc.getPath() + doc.getName());
+				if(!historyFile.exists())
+				{
+					historyFile.getParentFile().mkdirs();
+					List<Doc> checkedOut;
+					try {
+						checkedOut = verReposCheckOutEx(repos, doc, historyRoot, null, null,
+								commitId, 0, 0, true, HistoryType_RealDoc);
+					} catch (Exception e) {
+						historyFile.delete();
+						throw e;
+					}
+					if(checkedOut == null || checkedOut.isEmpty())
+					{
+						historyFile.delete();
+						docSysErrorLog("历史版本 " + commitId + " 快照检出失败", ErrorCode.INTERNAL, rt);
+						writeJson(rt, response);
+						return;
+					}
+				}
+				if(!historyFile.isFile() || !historyFile.canRead())
+				{
+					docSysErrorLog("历史版本 " + commitId + " 快照文件不可读取", ErrorCode.INTERNAL, rt);
+					writeJson(rt, response);
+					return;
+				}
+				doc.setLocalRootPath(historyRoot);
+				doc.setRevision(commitId);
+				dbDoc.setSize(historyFile.length());
+				name = doc.getName();
+			} catch (Exception e) {
+				Log.info(e);
+				docSysErrorLog("历史版本 " + commitId + " 快照读取失败", ErrorCode.INTERNAL, rt);
+				writeJson(rt, response);
+				return;
+			}
+		}
+		else
+		{
+			dbDoc = fsGetDoc(repos, doc);
+			if(dbDoc == null || dbDoc.getType() == null || dbDoc.getType() == 0)
+			{
+				if(isFSM(repos))
+				{
+					RemoteStorageConfig remote = repos.remoteStorageConfig;
+					if(remote != null)
+					{
+						dbDoc = getRemoteStorageEntry(repos, doc, remote);
+					}
+				}
+				else
+				{
+					dbDoc = remoteServerGetDoc(repos, doc, null);
+				}
+			}
 		}
 		
 		if(dbDoc == null || dbDoc.getType() == 0)
@@ -4779,6 +4920,48 @@ public class DocController extends BaseController{
 		doc.setCreateTime(dbDoc.getCreateTime());
 		doc.setLatestEditTime(dbDoc.getLatestEditTime());
 			
+        if ("structure".equals(request.getParameter("view"))) {
+            if (!Integer.valueOf(1).equals(doc.getType()) || !isFSM(repos)) {
+                docSysErrorLog("结构化读取仅支持文件管理型仓库中的 Office 文件", ErrorCode.INVALID_PARAM, rt);
+                writeJson(rt, response);
+                return;
+            }
+            if (!checkHiddenFileAccess(repos, doc, rt)) {
+                writeJson(rt, response);
+                return;
+            }
+            try {
+                int offset = request.getParameter("offset") == null ? 0 : Integer.parseInt(request.getParameter("offset"));
+                int limit = request.getParameter("limit") == null ? 200 : Integer.parseInt(request.getParameter("limit"));
+                if (Long.valueOf(0).equals(doc.getSize())) {
+                    throw new IllegalArgumentException("Office 文件为空，无法读取结构");
+                }
+                if (doc.getSize() != null && doc.getSize() > 20L * 1024 * 1024) {
+                    throw new IllegalArgumentException("结构化读取文件上限为 20MB");
+                }
+                byte[] bytes = readRealDocData(repos, doc);
+                if (bytes == null) {
+                    docSysErrorLog("无法读取 Office 文件", ErrorCode.INTERNAL, rt);
+                } else if (bytes.length == 0) {
+                    docSysErrorLog("Office 文件为空，无法读取结构", ErrorCode.INVALID_PARAM, rt);
+                } else {
+                    JSONObject structure = com.DocSystem.common.OfficeStructure.inspect(
+                            FileUtil.getFileSuffix(doc.getName()), bytes, offset, limit);
+                    structure.put("vid", reposId);
+                    structure.put("path", doc.getPath());
+                    structure.put("name", doc.getName());
+                    if (commitId != null) structure.put("commitId", commitId);
+                    rt.setData(structure);
+                }
+            } catch (IllegalArgumentException invalid) {
+                docSysErrorLog(invalid.getMessage(), ErrorCode.INVALID_PARAM, rt);
+            } catch (Exception failure) {
+                docSysErrorLog("Office 结构读取失败：文件损坏、加密或格式不受支持", ErrorCode.INTERNAL, rt);
+            }
+            writeJson(rt, response);
+            return;
+        }
+
 		//图片、视频、音频文件需要返回文件的访问信息，如果是文本文件或Office文件需要根据前端需求返回docText
 		if(doc.getType() == 1)
 		{
@@ -4794,13 +4977,28 @@ public class DocController extends BaseController{
 				if(FileUtil.isText(fileSuffix))
 				{
 					docText = readRealDocContentEx(repos, doc);
-					tmpDocText= readTmpRealDocContent(repos, doc, reposAccess.getAccessUser());
+					if(commitId == null)
+					{
+						tmpDocText= readTmpRealDocContent(repos, doc, reposAccess.getAccessUser());
+					}
+					else if(docText == null || (docText.isEmpty() && doc.getSize() > 0))
+					{
+						docSysErrorLog("历史文件正文读取失败", ErrorCode.INTERNAL, rt);
+						writeJson(rt, response);
+						return;
+					}
 				}
 				else if(FileUtil.isOffice(fileSuffix) || FileUtil.isPdf(fileSuffix))
 				{
 					if(checkAndGenerateOfficeContentEx(repos, doc, fileSuffix))
 					{
 						docText = readOfficeContent(repos, doc);
+					}
+					if(commitId != null && docText == null)
+					{
+						docSysErrorLog("历史 Office/PDF 正文提取失败", ErrorCode.INTERNAL, rt);
+						writeJson(rt, response);
+						return;
 					}
 				}
 				doc.setDocText(docText);
@@ -4809,7 +5007,7 @@ public class DocController extends BaseController{
 		}
 		
 		//获取文件备注信息
-		if(Integer.valueOf(2).equals(docType) || Integer.valueOf(3).equals(docType))	//T8.1 修复：docType 可能为 null，禁止自动拆箱
+		if(commitId == null && (Integer.valueOf(2).equals(docType) || Integer.valueOf(3).equals(docType)))	//T8.1 修复：docType 可能为 null，禁止自动拆箱
 		{
 			String content = readVirtualDocContent(repos, doc);
 			if( null !=content){
@@ -6332,7 +6530,7 @@ public class DocController extends BaseController{
 	public void revertDocHistory(
 			String taskId,
 			Integer reposId, Long docId, Long pid, String path, String name,  Integer level, Integer type,
-			String commitId,
+			String commitId, String expectedCurrentCommitId,
 			Integer historyType, 
 			String entryPath,
 			Integer downloadAll,
@@ -6381,6 +6579,20 @@ public class DocController extends BaseController{
 			historyType = HistoryType_RealDoc;
 		}
 		
+        if (expectedCurrentCommitId != null) {
+            if (historyType != HistoryType_RealDoc || !isFSM(repos) || entryPath != null || !validRestoreLocator(path, name)) {
+                docSysErrorLog("请选择文件管理型仓库中的单个文件", ErrorCode.INVALID_PARAM, rt);
+                writeJson(rt, response);
+                return;
+            }
+            docId = null;
+            pid = null;
+            level = null;
+            type = 1;
+            downloadAll = 0;
+            needDeletedEntry = 0;
+        }
+
 		if(historyType == HistoryType_VirtualDoc)
 		{
 			revertVirtualDocHistory(
@@ -6429,8 +6641,17 @@ public class DocController extends BaseController{
 				reposAccess, 
 				rt, 
 				session, request, response,
-				historyType);
+				historyType, expectedCurrentCommitId);
 	}
+
+    private static boolean validRestoreLocator(String path, String name) {
+        if (path == null || name == null || name.trim().isEmpty() || name.contains("/")
+                || (!path.isEmpty() && !path.endsWith("/")) || (path + name).matches("(?s).*[\\\\:%\\x00-\\x1f\\x7f].*")) return false;
+        for (String part : (path + name).split("/", -1)) {
+            if (part.isEmpty() || ".".equals(part) || "..".equals(part)) return false;
+        }
+        return true;
+    }
 
 	/****************   set  Doc RemoteStorage Ignore ******************/
 	@RequestMapping("/setRemoteStorageIgnore.do")
@@ -8535,180 +8756,22 @@ public class DocController extends BaseController{
 			}
 			docInfo.put("ext", fileSuffix);
 			docInfo.put("spec", specObj);	//回执里带上 spec，便于模型核对"写了什么"
+            JSONObject verification = new JSONObject();
+            verification.put("writeAcknowledged", true);
+            verification.put("evidence", "SERVER_BINARY_READBACK");
+            byte[] savedBytes = null;
+            try { savedBytes = readRealDocData(repos, doc); }
+            catch (RuntimeException readFailure) { Log.warn("Office write acknowledged; persisted bytes could not be read back"); }
+            boolean verified = savedBytes != null && java.util.Arrays.equals(savedBytes, wr.data);
+            verification.put("status", verified ? "VERIFIED" : "UNVERIFIED");
+            verification.put("reason", verified ? "EXACT_BINARY_MATCH" : "PERSISTED_BYTES_NOT_CONFIRMED");
+            docInfo.put("verification", verification);
 			rt.setData(docInfo);
 			addSystemLog(request, login_user, "agentWriteOffice", "agentWriteOffice", "Agent新建Office", null, "成功", repos, doc, null, buildSystemLogDetailContent(rt));
 		}
 		else
 		{
 			addSystemLog(request, login_user, "agentWriteOffice", "agentWriteOffice", "Agent新建Office", null, "失败", repos, doc, null, buildSystemLogDetailContent(rt));
-		}
-		writeJson(rt, response);
-	}
-
-	/**
-	 * Agent 修改已有 Office 文件（P2 阶段二，只 docx/xlsx/pptx）。
-	 *
-	 * <p><b>为什么单独一个端点</b>：与 {@code agentWriteOffice.do} 同因（二进制 + spec），
-	 * 但语义相反 —— 这里是<b>改已有文件</b>，所以必须过 {@link OfficeDocEditor} 的三层保证：</p>
-	 * <ol>
-	 *   <li>白名单操作（replace_text / append_paragraph / set_cell_text / append_table_row / append_slide）；</li>
-	 *   <li>写前预检：含 图表/OLE/内容控件/域/修订/公式/批注 → 拒绝，且<b>不做任何改动</b>；</li>
-	 *   <li>写后部件级不变量 + 文本保真校验：不通过就<b>放弃写入</b>（原文件保持不动）。</li>
-	 * </ol>
-	 * 落盘仍走既有写链路（{@code updateRealDocData}：锁 / 版本提交 / 远程推送 / 备份 / 索引）。
-	 *
-	 * <p>参数 {@code spec} = {@code {"ops":[...]}}，结构见 {@link OfficeDocEditor}。</p>
-	 */
-	@RequestMapping("/agentEditOffice.do")
-	public void agentEditOffice(
-			Integer reposId, String path, String name, String spec, String commitMsg,
-			HttpSession session, HttpServletRequest request, HttpServletResponse response)
-	{
-		Log.infoHead("************** agentEditOffice [" + path + name + "] ****************");
-		Log.info("agentEditOffice reposId:" + reposId + " path:" + path + " name:" + name
-				+ " specLen:" + (spec != null ? spec.length() : 0));
-
-		ReturnAjax rt = new ReturnAjax(new Date().getTime());
-		ReposAccess reposAccess = checkAndGetAccessInfo(null, session, request, response, reposId, path, name, true, rt);
-		if(reposAccess == null)
-		{
-			writeJson(rt, response);
-			return;
-		}
-
-		Repos repos = getReposEx(reposId);
-		if(!reposCheck(repos, rt, response))
-		{
-			return;
-		}
-
-		if(name == null || name.isEmpty())
-		{
-			docSysErrorLog("文件名不能为空！", ErrorCode.INVALID_PARAM, rt);
-			writeJson(rt, response);
-			return;
-		}
-		//隐藏/系统文件检查
-		if(checkHiddenFileAccess(repos, Path.getReposRealPath(repos), path, name, rt) == false)
-		{
-			writeJson(rt, response);
-			return;
-		}
-
-		String fileSuffix = FileUtil.getFileSuffix(name);
-		if(OfficeDocEditor.supportedOps(fileSuffix).length == 0)
-		{
-			docSysErrorLog("暂不支持修改该文件类型（当前可修改 " + OfficeDocWriter.supportedHint()
-					+ "；老格式 .doc/.xls/.ppt 只读）", ErrorCode.INVALID_PARAM, rt);
-			writeJson(rt, response);
-			return;
-		}
-		if(spec == null || spec.trim().isEmpty())
-		{
-			docSysErrorLog("spec 不能为空（{\"ops\":[...]}）！", ErrorCode.INVALID_PARAM, rt);
-			writeJson(rt, response);
-			return;
-		}
-		if(spec.length() > AGENT_WRITE_OFFICE_MAX_SPEC_LEN)
-		{
-			docSysErrorLog("spec 超过 2MB 上限，请拆分修改", ErrorCode.INVALID_PARAM, rt);
-			writeJson(rt, response);
-			return;
-		}
-
-		JSONObject specObj = null;
-		try
-		{
-			specObj = JSONObject.parseObject(spec);
-		}
-		catch(Exception e)
-		{
-			Log.info(e);
-			docSysErrorLog("spec 不是合法 JSON：" + e.getMessage(), ErrorCode.INVALID_PARAM, rt);
-			writeJson(rt, response);
-			return;
-		}
-
-		//目标必须已存在（本端点只改已有文件；新建请用 agentWriteOffice.do）
-		String reposPath = Path.getReposPath(repos);
-		String localRootPath = Path.getReposRealPath(repos);
-		String localVRootPath = Path.getReposVirtualPath(repos);
-		Doc doc = buildBasicDoc(reposId, null, null, reposPath, path, name, null, 1, true, localRootPath, localVRootPath, 0L, "");
-		Doc dbDoc = docSysGetDoc(repos, doc, false);
-		if(dbDoc == null || dbDoc.getType() == null || dbDoc.getType() == 0)
-		{
-			docSysErrorLog("文件不存在：" + path + name + "（本接口只修改已有文件）", ErrorCode.DOC_NOT_FOUND, rt);
-			writeJson(rt, response);
-			return;
-		}
-		if(dbDoc.getType() != 1)
-		{
-			docSysErrorLog("目标 " + path + name + " 是目录，不能修改文件内容", ErrorCode.INVALID_PARAM, rt);
-			writeJson(rt, response);
-			return;
-		}
-		doc.setType(dbDoc.getType());
-		doc.setSize(dbDoc.getSize());
-		doc.setLatestEditTime(dbDoc.getLatestEditTime());
-
-		//读原始字节（加密仓库先解密到临时目录）
-		byte[] srcData = readRealDocData(repos, doc);
-		if(srcData == null || srcData.length == 0)
-		{
-			docSysErrorLog("读取原文件失败：" + path + name, ErrorCode.INTERNAL, rt);
-			writeJson(rt, response);
-			return;
-		}
-
-		//三层保证的编辑（预检 + 白名单 + 写后不变量；失败时不产出任何字节）
-		OfficeDocEditor.Result er = OfficeDocEditor.edit(fileSuffix, srcData, specObj);
-		if(er.ok() == false)
-		{
-			docSysErrorLog(er.message == null ? "修改 Office 文件失败" : er.message,
-					er.errorCode == null ? ErrorCode.INTERNAL : er.errorCode, rt);
-			writeJson(rt, response);
-			addSystemLog(request, reposAccess.getAccessUser(), "agentEditOffice", "agentEditOffice", "Agent修改Office", null, "失败", repos, doc, null, buildSystemLogDetailContent(rt));
-			return;
-		}
-
-		User login_user = reposAccess.getAccessUser();
-		String commitUser = login_user.getName();
-		if(commitMsg == null || commitMsg.isEmpty())
-		{
-			commitMsg = "Agent修改 [" + path + name + "]";
-		}
-
-		doc.setContent(null);
-		doc.setCharset(null);
-		doc.autoCharsetDetect = false;
-		List<CommonAction> actionList = new ArrayList<CommonAction>();
-		boolean ok = updateRealDocData(repos, doc, er.data, commitMsg, commitUser, login_user, rt, actionList,
-				request, "agentEditOffice", "agentEditOffice", "Agent修改Office", null);
-		if(ok)
-		{
-			deleteTmpRealDocContent(repos, doc, login_user);
-			executeCommonActionList(actionList, rt);
-			Doc updatedDoc = docSysGetDoc(repos, doc, false);
-			Map<String, Object> docInfo = new HashMap<String, Object>();
-			docInfo.put("reposId", reposId);
-			docInfo.put("docId", updatedDoc != null ? updatedDoc.getDocId() : doc.getDocId());
-			docInfo.put("path", updatedDoc != null ? updatedDoc.getPath() : doc.getPath());
-			docInfo.put("name", updatedDoc != null ? updatedDoc.getName() : doc.getName());
-			docInfo.put("type", updatedDoc != null ? updatedDoc.getType() : doc.getType());
-			docInfo.put("size", updatedDoc != null ? updatedDoc.getSize() : doc.getSize());
-			docInfo.put("ext", fileSuffix);
-			docInfo.put("ops", er.ops);
-			docInfo.put("changedParts", er.changedParts);
-			docInfo.put("addedParts", er.addedParts);
-			docInfo.put("structureOnlyParts", er.structureOnlyParts);
-			docInfo.put("textAfter", er.textAfter);
-			docInfo.put("origSize", srcData.length);
-			rt.setData(docInfo);
-			addSystemLog(request, login_user, "agentEditOffice", "agentEditOffice", "Agent修改Office", null, "成功", repos, doc, null, buildSystemLogDetailContent(rt));
-		}
-		else
-		{
-			addSystemLog(request, login_user, "agentEditOffice", "agentEditOffice", "Agent修改Office", null, "失败", repos, doc, null, buildSystemLogDetailContent(rt));
 		}
 		writeJson(rt, response);
 	}

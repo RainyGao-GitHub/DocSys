@@ -1,0 +1,90 @@
+DocSys-Office/OOXML/NSFontCutter/CEmbeddedFontsManager.java:245: 错误: 非法的表达式开始
+                        CoCreateInstance(__uuidof(Fonts::CFontConverter), NULL, CLSCTX_ALL, __uuidof(Fonts::IFontConverter), (void**)&pFontConverter);
+                                                                                                                              ^
+DocSys-Office/OOXML/NSFontCutter/CEmbeddedFontsManager.java:245: 错误: 非法的表达式开始
+                        CoCreateInstance(__uuidof(Fonts::CFontConverter), NULL, CLSCTX_ALL, __uuidof(Fonts::IFontConverter), (void**)&pFontConverter);
+                                                                                                                                   ^
+DocSys-Office/OOXML/NSFontCutter/CEmbeddedFontsManager.java:245: 错误: 非法的表达式开始
+                        CoCreateInstance(__uuidof(Fonts::CFontConverter), NULL, CLSCTX_ALL, __uuidof(Fonts::IFontConverter), (void**)&pFontConverter);
+                                                                                                                                    ^
+DocSys-Office/OOXML/NSFontCutter/CEmbeddedFontsManager.java:257: 错误: 非法的表达式开始
+                        WriteFont(oInfo.Name, oInfo.FaceRegular, oInfo.PathRegular, &oFile, pArrayUnicodes, pArrayUnicodesLength, pFontConverter);
+                                                                                    ^
+DocSys-Office/OOXML/NSFontCutter/CEmbeddedFontsManager.java:284: 错误: 非法的表达式开始
+                        WriteFont(oInfo.Name, oInfo.FaceBold, oInfo.PathBold, &oFile, pArrayUnicodes, pArrayUnicodesLength, pFontConverter);
+                                                                              ^
+DocSys-Office/OOXML/NSFontCutter/CEmbeddedFontsManager.java:311: 错误: 非法的表达式开始
+                        WriteFont(oInfo.Name, oInfo.FaceItalic, oInfo.PathItalic, &oFile, pArrayUnicodes, pArrayUnicodesLength, pFontConverter);
+                                                                                  ^
+DocSys-Office/OOXML/NSFontCutter/CEmbeddedFontsManager.java:338: 错误: 非法的表达式开始
+                        WriteFont(oInfo.Name, oInfo.FaceBoldItalic, oInfo.PathBoldItalic, &oFile, pArrayUnicodes, pArrayUnicodesLength, pFontConverter);
+                                                                                          ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:205: 错误: 需要<标识符>
+public          HRESULT get_BrushTextureImage(Aggplus::CImage pImage) { return S_OK; }
+                                                     ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:205: 错误: 需要';'
+public          HRESULT get_BrushTextureImage(Aggplus::CImage pImage) { return S_OK; }
+                                                       ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:205: 错误: 需要<标识符>
+public          HRESULT get_BrushTextureImage(Aggplus::CImage pImage) { return S_OK; }
+                                                                    ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:207: 错误: 需要<标识符>
+public          HRESULT put_BrushTextureImage(Aggplus::CImage pImage) { return S_OK; }
+                                                     ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:207: 错误: 需要';'
+public          HRESULT put_BrushTextureImage(Aggplus::CImage pImage) { return S_OK; }
+                                                       ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:207: 错误: 需要<标识符>
+public          HRESULT put_BrushTextureImage(Aggplus::CImage pImage) { return S_OK; }
+                                                                    ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:209: 错误: 需要<标识符>
+public          HRESULT get_BrushTransform(Aggplus::CMatrix oMatrix) { return S_OK; }
+                                                  ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:209: 错误: 需要';'
+public          HRESULT get_BrushTransform(Aggplus::CMatrix oMatrix) { return S_OK; }
+                                                    ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:209: 错误: 需要<标识符>
+public          HRESULT get_BrushTransform(Aggplus::CMatrix oMatrix) { return S_OK; }
+                                                                   ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:212: 错误: 需要<标识符>
+public          HRESULT put_BrushTransform( Aggplus::CMatrix oMatrix) { return S_OK; }//
+                                                   ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:212: 错误: 需要';'
+public          HRESULT put_BrushTransform( Aggplus::CMatrix oMatrix) { return S_OK; }//
+                                                     ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:212: 错误: 需要<标识符>
+public          HRESULT put_BrushTransform( Aggplus::CMatrix oMatrix) { return S_OK; }//
+                                                                    ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:581: 错误: 需要'('或'['
+                m_pSimpleGraphicsConverter = new Aggplus::CGraphicsPathSimpleConverter();
+                                                        ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:581: 错误: 需要';'
+                m_pSimpleGraphicsConverter = new Aggplus::CGraphicsPathSimpleConverter();
+                                                                                      ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:589: 错误: 需要'('或'['
+                m_pPen = new NSStructures::CPen();
+                                         ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:589: 错误: 需要';'
+                m_pPen = new NSStructures::CPen();
+                                               ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:590: 错误: 需要'('或'['
+                m_pBrush = new NSStructures::CBrush();
+                                           ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:590: 错误: 需要';'
+                m_pBrush = new NSStructures::CBrush();
+                                                   ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:591: 错误: 需要'('或'['
+                m_pFont = new NSStructures::CFont();
+                                          ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:591: 错误: 需要';'
+                m_pFont = new NSStructures::CFont();
+                                                 ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:592: 错误: 需要'('或'['
+                m_pInstalledFont = new NSStructures::CFont();
+                                                   ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:592: 错误: 需要';'
+                m_pInstalledFont = new NSStructures::CFont();
+                                                          ^
+DocSys-Office/HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java:594: 错误: 需要'('或'['
+                m_pBaseTransform = new Aggplus::CMatrix();
+                                              ^

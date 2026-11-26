@@ -28,6 +28,7 @@ public class ErrorCode {
 
     /** 目标文档/目录不存在（含 docId 已失效：被移动、重命名或删除） */
     public static final String DOC_NOT_FOUND = "DOC_NOT_FOUND";
+    public static final String HISTORY_SNAPSHOT_UNAVAILABLE = "HISTORY_SNAPSHOT_UNAVAILABLE";
 
     /** 仓库不存在或已被禁用 */
     public static final String REPOS_NOT_FOUND = "REPOS_NOT_FOUND";

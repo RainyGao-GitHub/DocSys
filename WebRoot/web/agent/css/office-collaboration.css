@@ -1,0 +1,33 @@
+#officeSelectionChips { max-height: 190px; overflow-y: auto; padding: 4px 0; }
+.office-selection-chip { margin: 4px 0; padding: 6px 8px; border: 1px solid #c6dced; border-radius: 6px; background: #f2f8ff; }
+.office-selection-head { color: #19496b; font-size: 12px; overflow-wrap: anywhere; }
+.office-selection-head button { float: right; border: 0; background: transparent; font: inherit; cursor: pointer; }
+.office-selection-chip > span { display: block; white-space: pre-wrap; overflow-wrap: anywhere; color: #39495a; font-size: 13px; }
+.office-result, .business-decision {
+    margin: 12px 0; padding: 10px; border: 1px solid #d5e1eb; border-radius: 8px; font-size: 13px; color: #2a3c50;
+}
+.office-result h4, .business-decision h4 { margin: 0 0 8px; font-size: 14px; }
+.office-result-file { font-weight: 600; margin-bottom: 6px; overflow-wrap: anywhere; }
+.office-result-group { margin: 6px 0; }
+.office-result-group summary, .decision-search summary { cursor: pointer; }
+.office-change { border-top: 1px solid #e4eaf0; margin-top: 5px; padding-top: 6px; }
+.office-change-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.office-change-head span { font-size: 11px; color: #475b73; }
+.office-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 5px 0; }
+.office-comparison div { padding: 6px; border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.office-comparison small { display: block; color: #42526b; font-weight: 600; }
+.office-before { background: #fbefee; }
+.office-after { background: #edf7f0; }
+.office-unfinished, .business-decision-progress { padding: 6px; background: #fffaed; color: #654700; }
+.office-unfinished ul { margin: 4px 0; padding-left: 20px; }
+.office-result button, .business-decision button, .business-decision-progress button {
+    font: inherit; color: #17466e; border: 1px solid #bdcfe0; background: white; border-radius: 5px; padding: 4px 7px; cursor: pointer;
+}
+.business-decision { background: #fffcf4; border-color: #e8d6a5; }
+.business-decision p { margin: 6px 0; }
+.business-decision blockquote { margin: 6px 0; padding-left: 8px; border-left: 2px solid #c8ad69; }
+.business-decision blockquote div { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.business-decision textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; margin-bottom: 5px; padding: 5px; }
+.business-decision-option { margin: 6px 5px 6px 0; }
+.office-agent-embedded .top-bar-right { display: none; }
+.office-agent-embedded .empty-state { display: none; }

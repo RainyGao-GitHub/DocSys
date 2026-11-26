@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "scope": "REAL_TWO_EDITOR_LOCAL_ADAPTER_NO_MODEL",
+  "target": {
+    "reposId": 1,
+    "path": "",
+    "name": "disposable-xlsx-delete-rows-1794462853871.xlsx"
+  },
+  "evidence": "/Users/freopen/.local/share/docsys-dev/journey-loop-20261112/xlsx-delete-rows-YnSDrI",
+  "sourceSha256": "9a8b654d024f7e960bb77f73ea1de4e765c1fa3f564950d6bc4efa90ba3216c4",
+  "checks": [
+    "peer range lock on another sheet rejects structural delete without writes",
+    "serialized adapter reads and rejects exhausted budget before writes",
+    "native whole-row delete accepted",
+    "peer observes shifted rows and dependent formulas",
+    "serialized round undo restores deleted row while preserving peer note",
+    "native structural locks released after flush",
+    "three noncontiguous row deletions update totals and summary",
+    "peer tail edit rejects whole multi-batch undo without overwriting it",
+    "close/reopen retains row deletion and restores serialized journal",
+    "mixed cell row-height and three-delete round survives materialization"
+  ],
+  "fullEvidence": "/Users/freopen/.local/share/docsys-dev/journey-loop-20261112/xlsx-delete-rows-YnSDrI/result.json"
+}

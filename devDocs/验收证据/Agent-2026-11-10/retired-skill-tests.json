@@ -1,0 +1,85 @@
+{
+  "scope": "offline-agent-java",
+  "source_root": "/Users/freopen/Code/DocSys",
+  "selected": [
+    "com.DocSystem.agent.skill.TestSkillCatalog",
+    "com.DocSystem.agent.skill.TestSkillInstallService",
+    "com.DocSystem.agent.skill.executor.TestBrowserSkillBoundary",
+    "com.DocSystem.agent.skill.executor.TestExternalSkillExecutor",
+    "com.DocSystem.agent.skill.executor.TestSkillExecEncoding"
+  ],
+  "java_home": "/Users/freopen/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home",
+  "timeout": 180,
+  "dependency_classpath": "/Users/freopen/.local/share/docsys-dev/apache-tomcat-9.0.123/lib/*:/Users/freopen/Code/DocSys/WebRoot/WEB-INF/lib/*",
+  "vavr_sha256": "1b2ae46cf352627e05b39ac1f1d3bda7b285a8f643cdc7472aea4aa279492e54",
+  "results": [
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 0.46,
+      "skips": [],
+      "failed_assertions": [],
+      "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-dtcg_zg4/cases/com.DocSystem.agent.skill.TestSkillCatalog/test.log",
+      "test": "com.DocSystem.agent.skill.TestSkillCatalog",
+      "rerun": "python3 scripts/dev.py test --test com.DocSystem.agent.skill.TestSkillCatalog --timeout 180"
+    },
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 0.45,
+      "skips": [],
+      "failed_assertions": [],
+      "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-dtcg_zg4/cases/com.DocSystem.agent.skill.TestSkillInstallService/test.log",
+      "test": "com.DocSystem.agent.skill.TestSkillInstallService",
+      "rerun": "python3 scripts/dev.py test --test com.DocSystem.agent.skill.TestSkillInstallService --timeout 180"
+    },
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 0.24,
+      "skips": [],
+      "failed_assertions": [],
+      "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-dtcg_zg4/cases/com.DocSystem.agent.skill.executor.TestBrowserSkillBoundary/test.log",
+      "test": "com.DocSystem.agent.skill.executor.TestBrowserSkillBoundary",
+      "rerun": "python3 scripts/dev.py test --test com.DocSystem.agent.skill.executor.TestBrowserSkillBoundary --timeout 180"
+    },
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 4.17,
+      "skips": [],
+      "failed_assertions": [],
+      "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-dtcg_zg4/cases/com.DocSystem.agent.skill.executor.TestExternalSkillExecutor/test.log",
+      "test": "com.DocSystem.agent.skill.executor.TestExternalSkillExecutor",
+      "rerun": "python3 scripts/dev.py test --test com.DocSystem.agent.skill.executor.TestExternalSkillExecutor --timeout 180"
+    },
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 0.24,
+      "skips": [
+        "[SKIP] GBK fallback charset assertion requires Windows with default GBK; actual=Mac OS X/UTF-8",
+        "[SKIP] GBK decoded-text assertion requires Windows with default GBK",
+        "[SKIP] GBK process-output assertion requires Windows with default GBK"
+      ],
+      "failed_assertions": [],
+      "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-dtcg_zg4/cases/com.DocSystem.agent.skill.executor.TestSkillExecEncoding/test.log",
+      "test": "com.DocSystem.agent.skill.executor.TestSkillExecEncoding",
+      "rerun": "python3 scripts/dev.py test --test com.DocSystem.agent.skill.executor.TestSkillExecEncoding --timeout 180"
+    }
+  ],
+  "compile": {
+    "status": "PASS",
+    "exit_code": 0,
+    "seconds": 4.8,
+    "skips": [],
+    "failed_assertions": [],
+    "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-dtcg_zg4/compile.log"
+  },
+  "totals": {
+    "PASS": 5,
+    "FAIL": 0,
+    "TIMEOUT": 0,
+    "SKIP_assertions": 3
+  }
+}

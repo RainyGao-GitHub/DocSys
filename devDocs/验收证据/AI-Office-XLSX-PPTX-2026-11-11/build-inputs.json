@@ -1,0 +1,22 @@
+{
+  "scope": "SOURCE_COEDIT_SERVICE_WITH_RUN_PROPERTY_SOURCE_OVERLAY",
+  "conversion_engine_scope": "Only Binary_rPrReader and Binary_rPrWriter rebuilt; remaining engine is the pinned release",
+  "base_engine_sha256": "23dd35923d8a4ef822bf225f694247688be9194387a08511595e8517fe64303f",
+  "built_jar_sha256": "6c4fd22c83278e8ba3ec14250eb26d96a0066f467e67fc22f2a7785002f19a7f",
+  "main_source_count": 424,
+  "service_source_count": 37,
+  "source_engine_classes": {
+    "com/DocSystem/websocket/office/OOXML/BinDocxRW/Binary_rPrReader.class": "5513b2a750138b36c4824e3d34ac9d2e94d0d1b9830aeb74aae27af642745229",
+    "com/DocSystem/websocket/office/OOXML/BinDocxRW/Binary_rPrWriter.class": "92a4e18e9e8aa541cb55536d67a40af548dbec8340f0e0060826addd5ebc170f"
+  },
+  "run_property_test": {
+    "status": "PASS",
+    "log": "run-properties-test.log"
+  },
+  "websocketCommit": "bf3baa4e",
+  "sdkVersion": "OnlyOffice 7.0.1 build37",
+  "sdkSha256": {
+    "cell/sdk-all.js": "c2369882f23f5b35665b092ea45b79f8e98c586c3524a6f937a45d0a57614212",
+    "slide/sdk-all.js": "281fbd6e5b3a2a449b8b2a307a622321901a60bd95e9ff71ee6b6fb0333d9df0"
+  }
+}

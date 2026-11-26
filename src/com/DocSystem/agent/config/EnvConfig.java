@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -42,31 +41,6 @@ public class EnvConfig {
 
     // LLM config keys in .env (supports multiple keys via index)
     private static final String LLM_KEY_PREFIX = "LLM_KEY_";
-    private static volatile String cachedLlmConfig = null;
-    private static volatile long lastLlmRefreshMs = 0;
-    private static final long LLM_REFRESH_INTERVAL_MS = 5_000;
-
-    /**
-     * LLM config entry stored in .env.
-     */
-    public static class LlmConfig {
-        private final String name;
-        private final String endpoint;
-        private final String model;
-        private final String apiKey;
-
-        public LlmConfig(String name, String endpoint, String model, String apiKey) {
-            this.name = name;
-            this.endpoint = endpoint;
-            this.model = model;
-            this.apiKey = apiKey;
-        }
-
-        public String name() { return name; }
-        public String endpoint() { return endpoint; }
-        public String model() { return model; }
-        public String apiKey() { return apiKey; }
-    }
 
     /**
      * Returns the Agent URL from .env, or empty if not set.
@@ -201,55 +175,6 @@ public class EnvConfig {
     // ── LLM Config (multiple keys) ──────────────────────────────────────────────
 
     /**
-     * Load all LLM configs from .env.
-     * Keys: LLM_KEY_<name> = <endpoint> | <model> | <apiKey>
-     */
-    public List<LlmConfig> loadLlmConfigs() {
-        long now = System.currentTimeMillis();
-        if (cachedLlmConfig != null && (now - lastLlmRefreshMs) < LLM_REFRESH_INTERVAL_MS) {
-            return parseLlmConfigs(cachedLlmConfig);
-        }
-
-        String envFile = findEnvFile();
-        if (envFile == null) {
-            return new java.util.ArrayList<>();
-        }
-
-        try {
-            String content = new String(Files.readAllBytes(Paths.get(envFile)), StandardCharsets.UTF_8);
-            cachedLlmConfig = content;
-            lastLlmRefreshMs = System.currentTimeMillis();
-            return parseLlmConfigs(content);
-        } catch (IOException e) {
-            log.warn("Failed to load LLM configs from .env: {}", e.getMessage());
-            return new java.util.ArrayList<>();
-        }
-    }
-
-    private List<LlmConfig> parseLlmConfigs(String content) {
-        List<LlmConfig> result = new java.util.ArrayList<>();
-        Pattern p = Pattern.compile("^\\s*LLM_KEY_([^=]+)\\s*=\\s*(.*)\\s*$",
-            Pattern.CASE_INSENSITIVE);
-        for (String line : content.split("\n", -1)) {
-            java.util.regex.Matcher m = p.matcher(line);
-            if (m.matches()) {
-                String name = m.group(1).trim();
-                String value = m.group(2).trim();
-                String[] parts = value.split("\\s*\\|\\s*", 4);
-                if (parts.length >= 3) {
-                    result.add(new LlmConfig(
-                        name,
-                        parts[0].trim(),
-                        parts[1].trim(),
-                        parts.length > 3 ? parts[3].trim() : ""
-                    ));
-                }
-            }
-        }
-        return result;
-    }
-
-    /**
      * Save an LLM config to .env, replacing existing entry with the same name.
      * Format: LLM_KEY_<name> = <endpoint> | <model> | <apiKey>
      */
@@ -283,10 +208,6 @@ public class EnvConfig {
 
             Files.write(path, sb.toString().getBytes(StandardCharsets.UTF_8),
                 StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
-
-            // Invalidate cache
-            cachedLlmConfig = null;
-            lastLlmRefreshMs = 0;
 
             log.info("LLM config saved: name={}, endpoint={}, model={}", name, endpoint, model);
         } catch (IOException e) {

@@ -1,0 +1,34 @@
+{
+  "scope": "REAL_MODEL_AND_INDEPENDENT_SAVED_OOXML_VERIFICATION",
+  "model": "deepseek-flash",
+  "sessionId": "78a10a11-9024-45af-a3e5-e8a0b5426a79",
+  "runId": "e267ee05-3e76-4ddc-9dd0-5bbb5544c7a9",
+  "status": "completed",
+  "target": {
+    "vid": 1,
+    "path": "pptx-context-acceptance-20261111-103554/",
+    "name": "PHP伪协议总结-最终验收.pptx"
+  },
+  "toolCalls": 7,
+  "editOperations": 26,
+  "checks": {
+    "editedWithoutReadLoop": true,
+    "allEditsApplied": true,
+    "readAfterEdit": true,
+    "completed": true,
+    "liveContentPreserved": true,
+    "formattingChanged": true,
+    "allSlidesStyled": true,
+    "screenshotCaptured": true,
+    "persistedContentPreserved": true,
+    "savedBytesChanged": true,
+    "sourceUnchanged": true,
+    "onlyRecoveredPathReadFailed": true,
+    "allShapesPersistedWithExpectedFormatting": true,
+    "allPersistedTextMatches": true
+  },
+  "passed": true,
+  "note": "One leading-slash read was rejected and then recovered; strict zero-tool-error probe was not passed. All edits, completion review and saved-file checks passed.",
+  "sourceSha256": "08e702e98aeeae0f42202bb99fbf3acd062b27d8034f631c875c74485a0d87bc",
+  "savedFile": "/Users/freopen/.local/share/docsys-dev/data/DocSysReposes/1/data/rdata/pptx-context-acceptance-20261111-103554/PHP伪协议总结-最终验收.pptx"
+}

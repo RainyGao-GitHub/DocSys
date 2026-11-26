@@ -3118,7 +3118,7 @@ function SysInit()
 
 	if(gShareId)
 	{
-
+		getAiModelList();
 		getReposInfo(gInitReposInfo.id,InitMenuAndDoc);
 	}
 	else
@@ -3137,6 +3137,7 @@ function SysInit()
                 	//显示用户信息
                 	ShowUserInfo(user);
                 	loginBtnCtrl(user);
+                    getAiModelList();
 
                 	//启动Office保存失败通知轮询（登录后才开始）
                 	startSaveFailNoticePolling();
@@ -3201,7 +3202,7 @@ function showInitDocAndSubDocList()
 {
 	console.log("showInitDocAndSubDocList() gInitDocInfo:",gInitDocInfo);
 	showDocList(gInitDocInfo);
-	getAndShowDoc(gInitDocInfo, 1, gInitDocInfo.edit);
+	getAndShowDoc(gInitDocInfo, getQueryString("openFile") === "1" ? 2 : 1, gInitDocInfo.edit);
 }
 
 function userLogout()

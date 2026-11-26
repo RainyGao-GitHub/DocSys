@@ -34,11 +34,8 @@ public class AgentConfigService {
      */
     public static final String KEY_AGENT_TOOL_CHOICE = "agent_tool_choice";
 
-    /**
-     * P1：单次请求的工具轮数预算（agent_max_turns）。未配置 → 默认 25；
-     * 越界由 ToolUseLoop.setMaxTurns 钳制到 [5, 50]。到顶不再直接失败，而是交付阶段性成果。
-     */
-    public static final String KEY_AGENT_MAX_TURNS = "agent_max_turns";
+    /** Explicit total-turn cap: 0 (default) is unlimited. Legacy agent_max_turns is not used. */
+    public static final String KEY_AGENT_MAX_TURNS = "agent_execution_max_turns";
 
     /** P3：追加的绝对保护工具名（逗号分隔；delete_repos 为内置项不可移除） */
     public static final String KEY_AGENT_ABSOLUTE_GUARDED_EXTRA =

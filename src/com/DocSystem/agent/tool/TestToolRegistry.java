@@ -30,6 +30,7 @@ public class TestToolRegistry {
         testReadOnlyRoleFiltering();
         testExecutionListener();
         testFactorySchemaRequiredIsValidatable();
+        testOfficeSelectionPermissionBoundary();
         System.out.println("\n======== TestToolRegistry: " + pass + " passed, " + fail + " failed ========");
         if (fail > 0) {
             System.exit(1);
@@ -240,6 +241,56 @@ public class TestToolRegistry {
         reg.register(buildDeleteDoc());
         ToolDefinition def = reg.find("delete_doc");
         check("write tool flagged", def.isWrite && def.needsConfirm);
+    }
+
+    private static void testOfficeSelectionPermissionBoundary() {
+        com.DocSystem.agent.session.SessionEntity session =
+                new com.DocSystem.agent.session.SessionEntity("selection-chat", "alice", null);
+        com.DocSystem.agent.session.SessionService sessions = new com.DocSystem.agent.session.SessionService() {
+            @Override public com.DocSystem.agent.session.SessionEntity findBySessionId(String id) {
+                return "selection-chat".equals(id) ? session : null;
+            }
+            @Override public synchronized boolean putMetaJson(String id, String key, Object value) { return true; }
+        };
+        com.DocSystem.agent.run.AgentRunService runs = new com.DocSystem.agent.run.AgentRunService();
+        try {
+            java.lang.reflect.Field field = com.DocSystem.agent.run.AgentRunService.class.getDeclaredField("sessions");
+            field.setAccessible(true); field.set(runs, sessions);
+            com.alibaba.fastjson.JSONArray selections = JSON.parseArray("[{document:{vid:1,path:'docs/',name:'report.docx'},"
+                    + "anchor:{paragraph:2},label:'Paragraph 2',preview:'Old text'}]");
+            com.DocSystem.agent.run.AgentRunService.Run run = runs.start("selection-chat", "alice", "edit", selections);
+            runs.attachWorker(run);
+            try {
+                final int[] executed = {0};
+                ToolDefinition edit = ToolDefinition.builder("office_edit", "edit", a -> {
+                    executed[0]++; return ToolResult.ok("done");
+                }).isWrite(true).needsConfirm(false).build();
+                ToolRegistry registry = new ToolRegistry(); registry.register(edit);
+                JSONObject args = new JSONObject(); args.put("beyondSelection", true);
+                final int[] confirms = {0};
+                registry.setConfirmGate(new WriteConfirmGate() {
+                    @Override public boolean confirm(String name, JSONObject a) { confirms[0]++; return true; }
+                });
+                registry.setPermissionContext(new com.DocSystem.agent.permission.PermissionContext(
+                        com.DocSystem.agent.permission.PermissionMode.AUTO,
+                        java.util.Collections.singletonList(new com.DocSystem.agent.permission.PermissionRule(
+                                com.DocSystem.agent.permission.PermissionRule.Kind.TOOL, "office_edit", null, ""))));
+                ToolResult auto = registry.execute("office_edit", args);
+                check("auto with remembered rule still confirms beyond selection", auto.success && confirms[0] == 1);
+                registry.setPermissionContext(new com.DocSystem.agent.permission.PermissionContext(
+                        com.DocSystem.agent.permission.PermissionMode.ALLOW_ALL, null));
+                ToolResult all = registry.execute("office_edit", args);
+                check("allowAll beyond selection keeps existing direct-allow behavior", all.success && confirms[0] == 1);
+                registry.setPermissionContext(new com.DocSystem.agent.permission.PermissionContext(
+                        com.DocSystem.agent.permission.PermissionMode.PLAN, null));
+                ToolResult plan = registry.execute("office_edit", args);
+                check("plan still denies beyond selection", !plan.success && plan.error.contains("计划模式"));
+            } finally {
+                runs.detachWorker(run);
+            }
+        } catch (Exception failure) {
+            check("office selection permission setup", false, failure.toString());
+        }
     }
 
     private static void testReadOnlyRoleFiltering() {

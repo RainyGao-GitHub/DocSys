@@ -4,6 +4,7 @@
 /src/rebel.xml
 /Docs
 /WebRoot/WEB-INF/lib
+/WebRoot/WEB-INF/office-verifier/
 /WebRoot/web/sales
 /WebRoot/web/static/office-editor
 /src/com/DocSystem/sales
@@ -11,3 +12,6 @@
 /WebRoot/tmp
 # Gitee API 私人令牌（本地使用，绝不入库）
 DevAgentControl/.gitee_token
+
+# macOS Finder metadata
+.DS_Store

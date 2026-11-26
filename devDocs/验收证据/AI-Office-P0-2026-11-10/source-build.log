@@ -1,0 +1,223 @@
+DocSys-websocket/OfficeBase.java:96: 错误: 找不到符号
+import com.DocSystem.websocket.office.common.CommonBase;
+                                            ^
+  符号:   类 CommonBase
+  位置: 程序包 com.DocSystem.websocket.office.common
+DocSys-Office/FileConverter/FileConverter.java:7: 错误: 找不到符号
+import com.DocSystem.websocket.office.common.CommonBase;
+                                            ^
+  符号:   类 CommonBase
+  位置: 程序包 com.DocSystem.websocket.office.common
+DocSys-Office/FileConverter/FileConverter.java:8: 错误: 程序包com.DocSystem.websocket.office.common.NSFile不存在
+import com.DocSystem.websocket.office.common.NSFile.NSFile;
+                                                   ^
+DocSys-Office/FontGenerator/FontGenerator.java:6: 错误: 找不到符号
+import com.DocSystem.websocket.office.common.CommonBase;
+                                            ^
+  符号:   类 CommonBase
+  位置: 程序包 com.DocSystem.websocket.office.common
+DocSys-Office/FontGenerator/FontGenerator.java:7: 错误: 找不到符号
+import com.DocSystem.websocket.office.fontengine.CApplicationFonts;
+                                                ^
+  符号:   类 CApplicationFonts
+  位置: 程序包 com.DocSystem.websocket.office.fontengine
+DocSys-Office/FontGenerator/FontGenerator.java:8: 错误: 找不到符号
+import com.DocSystem.websocket.office.fontengine.CApplicationFontsWorker;
+                                                ^
+  符号:   类 CApplicationFontsWorker
+  位置: 程序包 com.DocSystem.websocket.office.fontengine
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:13: 错误: 找不到符号
+import com.DocSystem.websocket.office.common.CommonBase;
+                                            ^
+  符号:   类 CommonBase
+  位置: 程序包 com.DocSystem.websocket.office.common
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:14: 错误: 找不到符号
+import com.DocSystem.websocket.office.common.NSBase64;
+                                            ^
+  符号:   类 NSBase64
+  位置: 程序包 com.DocSystem.websocket.office.common
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:15: 错误: 程序包com.DocSystem.websocket.office.common.NSCommon不存在
+import com.DocSystem.websocket.office.common.NSCommon.nullable;
+                                                     ^
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:16: 错误: 程序包com.DocSystem.websocket.office.common.NSFile不存在
+import com.DocSystem.websocket.office.common.NSFile.CBase64Converter;
+                                                   ^
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:17: 错误: 程序包com.DocSystem.websocket.office.common.NSFile不存在
+import com.DocSystem.websocket.office.common.NSFile.NSFile;
+                                                   ^
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:18: 错误: 程序包com.DocSystem.websocket.office.common.NSMemoryUtils不存在
+import com.DocSystem.websocket.office.common.NSMemoryUtils.CByteBuilder;
+                                                          ^
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:123: 错误: 找不到符号
+        private static CByteBuilder buildRanges(CFontList fontList)
+                                                ^
+  符号:   类 CFontList
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:123: 错误: 找不到符号
+        private static CByteBuilder buildRanges(CFontList fontList)
+                       ^
+  符号:   类 CByteBuilder
+  位置: 类 CX2TFontsMaterializer
+DocSys-websocket/OfficeBase.java:6709: 错误: 找不到符号
+                                return CommonBase.SUCCEEDED_X2T(FileConverter.convert(oInputParams));
+                                       ^
+  符号:   变量 CommonBase
+  位置: 类 OfficeBase
+DocSys-Office/FileConverter/FileConverter.java:46: 错误: 找不到符号
+                NSFile.gProcessPath = "D:/EclipseProject/EclipseWorkspaceForDocSys/.metadata/.plugins/org.eclipse.wst.server.core/tmp0/wtpwebapps/DocSystem/web/static/office-editor/server/FileConverter/bin/";
+                ^
+  符号:   变量 NSFile
+  位置: 类 FileConverter
+DocSys-Office/FileConverter/FileConverter.java:83: 错误: 找不到符号
+                nativeParams.m_nFormatFrom = CommonBase.AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSX;   // 257
+                                             ^
+  符号:   变量 CommonBase
+  位置: 类 FileConverter
+DocSys-Office/FileConverter/FileConverter.java:84: 错误: 找不到符号
+                nativeParams.m_nFormatTo   = CommonBase.AVS_OFFICESTUDIO_FILE_CANVAS_SPREADSHEET; // 8194
+                                             ^
+  符号:   变量 CommonBase
+  位置: 类 FileConverter
+DocSys-Office/FontGenerator/FontGenerator.java:55: 错误: 找不到符号
+            CApplicationFontsWorker oWorker = new CApplicationFontsWorker();
+            ^
+  符号:   类 CApplicationFontsWorker
+  位置: 类 FontGenerator
+DocSys-Office/FontGenerator/FontGenerator.java:55: 错误: 找不到符号
+            CApplicationFontsWorker oWorker = new CApplicationFontsWorker();
+                                                  ^
+  符号:   类 CApplicationFontsWorker
+  位置: 类 FontGenerator
+DocSys-Office/FontGenerator/FontGenerator.java:68: 错误: 找不到符号
+            CApplicationFonts applicationFonts = null;
+            ^
+  符号:   类 CApplicationFonts
+  位置: 类 FontGenerator
+DocSys-Office/FontGenerator/FontGenerator.java:72: 错误: 找不到符号
+                applicationFonts = (CApplicationFonts) oWorker.CheckAndGenerateFonts(true);
+                                    ^
+  符号:   类 CApplicationFonts
+  位置: 类 FontGenerator
+DocSys-Office/FontGenerator/FontGenerator.java:76: 错误: 找不到符号
+                applicationFonts = (CApplicationFonts) oWorker.Check();
+                                    ^
+  符号:   类 CApplicationFonts
+  位置: 类 FontGenerator
+DocSys-Office/FontGenerator/FontGenerator.java:317: 错误: 找不到符号
+        CApplicationFonts pApplicationF = (CApplicationFonts) NSApplication.Create();
+        ^
+  符号:   类 CApplicationFonts
+  位置: 类 FontGenerator
+DocSys-Office/FontGenerator/FontGenerator.java:317: 错误: 找不到符号
+        CApplicationFonts pApplicationF = (CApplicationFonts) NSApplication.Create();
+                                           ^
+  符号:   类 CApplicationFonts
+  位置: 类 FontGenerator
+DocSys-Office/FontGenerator/FontGenerator.java:326: 错误: 找不到符号
+        CApplicationFontsWorker oWorker = new CApplicationFontsWorker();
+        ^
+  符号:   类 CApplicationFontsWorker
+  位置: 类 FontGenerator
+DocSys-Office/FontGenerator/FontGenerator.java:326: 错误: 找不到符号
+        CApplicationFontsWorker oWorker = new CApplicationFontsWorker();
+                                              ^
+  符号:   类 CApplicationFontsWorker
+  位置: 类 FontGenerator
+DocSys-Office/FontGenerator/FontGenerator.java:337: 错误: 找不到符号
+            oWorker.m_pInternal.SaveAllFontsJS(pApplicationF, CommonBase.ONLYOFFICE_ALL_FONTS_VERSION, false);
+                                                              ^
+  符号:   变量 CommonBase
+  位置: 类 FontGenerator
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:55: 错误: 找不到符号
+                        CApplicationFonts fonts = (CApplicationFonts) NSApplication.Create();
+                        ^
+  符号:   类 CApplicationFonts
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:55: 错误: 找不到符号
+                        CApplicationFonts fonts = (CApplicationFonts) NSApplication.Create();
+                                                   ^
+  符号:   类 CApplicationFonts
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:63: 错误: 找不到符号
+                        CFontList fontList = (CFontList) fonts.GetList();
+                        ^
+  符号:   类 CFontList
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:63: 错误: 找不到符号
+                        CFontList fontList = (CFontList) fonts.GetList();
+                                              ^
+  符号:   类 CFontList
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:77: 错误: 找不到符号
+                                String fontName = NSFile.GetFileName(srcPath);
+                                                  ^
+  符号:   变量 NSFile
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:89: 错误: 找不到符号
+                                byte[] fontData = CommonBase.readFontFileBytes(srcPath);
+                                                  ^
+  符号:   变量 CommonBase
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:96: 错误: 找不到符号
+                        nullable<byte[]> pData = new nullable<byte[]>(null);
+                        ^
+  符号:   类 nullable
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:96: 错误: 找不到符号
+                        nullable<byte[]> pData = new nullable<byte[]>(null);
+                                                     ^
+  符号:   类 nullable
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:97: 错误: 找不到符号
+                        nullable<Integer> lLen = new nullable<Integer>(0);
+                        ^
+  符号:   类 nullable
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:97: 错误: 找不到符号
+                        nullable<Integer> lLen = new nullable<Integer>(0);
+                                                     ^
+  符号:   类 nullable
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:98: 错误: 找不到符号
+                        CFontListToBufferSerializer oSerializer = new CFontListToBufferSerializer("", false, CommonBase.ONLYOFFICE_ALL_FONTS_VERSION);
+                                                                                                             ^
+  符号:   变量 CommonBase
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:101: 错误: 找不到符号
+                        CByteBuilder rangeBuilder = buildRanges(fontList);
+                        ^
+  符号:   类 CByteBuilder
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:125: 错误: 找不到符号
+                CByteBuilder builder = new CByteBuilder();
+                ^
+  符号:   类 CByteBuilder
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:125: 错误: 找不到符号
+                CByteBuilder builder = new CByteBuilder();
+                                           ^
+  符号:   类 CByteBuilder
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:126: 错误: 找不到符号
+                List<CFontRange> ranges = fontList.m_pRanges;
+                     ^
+  符号:   类 CFontRange
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:130: 错误: 找不到符号
+                        for(CFontRange range : ranges)
+                            ^
+  符号:   类 CFontRange
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:161: 错误: 找不到符号
+                        String sDataBase64 = CBase64Converter.EncodeToString(x2tSelectionData, x2tSelectionData.length, NSBase64.B64_BASE64_FLAG_NOCRLF);
+                                                                                                                        ^
+  符号:   变量 NSBase64
+  位置: 类 CX2TFontsMaterializer
+DocSys-Office/fontengine/CX2TFontsMaterializer.java:161: 错误: 找不到符号
+                        String sDataBase64 = CBase64Converter.EncodeToString(x2tSelectionData, x2tSelectionData.length, NSBase64.B64_BASE64_FLAG_NOCRLF);
+                                             ^
+  符号:   变量 CBase64Converter
+  位置: 类 CX2TFontsMaterializer
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+46 个错误

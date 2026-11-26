@@ -18,10 +18,6 @@ public interface TaskRepository {
 
     List<TaskEntity> selectByStatus(@Param("status") String status);
 
-    List<TaskEntity> selectPendingOrRunningOlderThan(
-            @Param("statuses") String statuses,
-            @Param("cutoff") LocalDateTime cutoff);
-
     List<TaskEntity> selectTimedOutTasks(
             @Param("statuses") String statuses,
             @Param("now") LocalDateTime now);

@@ -1,0 +1,721 @@
+{
+  "passed": true,
+  "count": 80,
+  "cases": [
+    {
+      "case": "good-pptx",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "unchanged-pptx",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "slideCount",
+        "retainedPagesPreservedInOrder",
+        "tocTitle",
+        "tocEntriesInOrder"
+      ],
+      "error": null
+    },
+    {
+      "case": "good-xlsx",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "unchanged-xlsx",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "remainingIdsContiguous",
+        "remainingRecordsAndStyles",
+        "rowHeightsPreserved",
+        "subtotalFormulas",
+        "totalRowMoved",
+        "noExtraOrHiddenRecords",
+        "totalFormula",
+        "summaryFormula"
+      ],
+      "error": null
+    },
+    {
+      "case": "good-docx",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "unchanged-docx",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "onlyRequestedContentChanged",
+        "documentStructureAndFormattingPreserved",
+        "textFontsAndSizesPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "ppt-body-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "retainedPagesPreservedInOrder"
+      ],
+      "error": null
+    },
+    {
+      "case": "ppt-geometry-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "retainedPagesPreservedInOrder"
+      ],
+      "error": null
+    },
+    {
+      "case": "ppt-image-lost",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "retainedPagesPreservedInOrder"
+      ],
+      "error": null
+    },
+    {
+      "case": "ppt-notes-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "retainedPagesPreservedInOrder"
+      ],
+      "error": null
+    },
+    {
+      "case": "ppt-table-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "retainedPagesPreservedInOrder"
+      ],
+      "error": null
+    },
+    {
+      "case": "ppt-wrong-duplicate",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "retainedPagesPreservedInOrder"
+      ],
+      "error": null
+    },
+    {
+      "case": "ppt-wrong-toc",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "tocEntriesInOrder",
+        "tocExcludesAppendixAndDeletedPages"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-constant-subtotal",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "remainingRecordsAndStyles",
+        "subtotalFormulas"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-fake-formula",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "subtotalFormulas"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-stale-summary",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "summaryFormula"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-stale-cache",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "totalFormula"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-boolean-type",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "otherSheetsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-hidden-record",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "rowHeightsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-format-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "remainingRecordsAndStyles"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-budget-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "onlyRequestedContentChanged",
+        "documentStructureAndFormattingPreserved",
+        "textFontsAndSizesPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-wrong-row",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "onlyRequestedContentChanged",
+        "documentStructureAndFormattingPreserved",
+        "textFontsAndSizesPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-equivalent-formulas",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "ppt-font-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "retainedPagesPreservedInOrder"
+      ],
+      "error": null
+    },
+    {
+      "case": "ppt-theme-font-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "themeAndMasterTypographyPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "ppt-equivalent-serialization",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "docx-equivalent-serialization",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "docx-font-lost",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "documentStructureAndFormattingPreserved",
+        "textFontsAndSizesPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-grid-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "documentStructureAndFormattingPreserved",
+        "tableWidthsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "update-good",
+      "ok": true,
+      "expectedPass": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "update-unchanged",
+      "ok": true,
+      "expectedPass": false,
+      "failed": [
+        "requestedValuesAndTypes",
+        "subtotalFormulas",
+        "totalFormula",
+        "summaryFormula"
+      ],
+      "error": null
+    },
+    {
+      "case": "update-wrong-quantity",
+      "ok": true,
+      "expectedPass": false,
+      "failed": [
+        "requestedValuesAndTypes",
+        "subtotalFormulas",
+        "totalFormula",
+        "summaryFormula"
+      ],
+      "error": null
+    },
+    {
+      "case": "update-stale-cache",
+      "ok": true,
+      "expectedPass": false,
+      "failed": [
+        "subtotalFormulas"
+      ],
+      "error": null
+    },
+    {
+      "case": "update-constant",
+      "ok": true,
+      "expectedPass": false,
+      "failed": [
+        "otherValuesTypesAndStylesPreserved",
+        "originalFormulasPreserved",
+        "subtotalFormulas"
+      ],
+      "error": null
+    },
+    {
+      "case": "update-fake-formula",
+      "ok": true,
+      "expectedPass": false,
+      "failed": [
+        "originalFormulasPreserved",
+        "subtotalFormulas"
+      ],
+      "error": null
+    },
+    {
+      "case": "update-missed-status",
+      "ok": true,
+      "expectedPass": false,
+      "failed": [
+        "requestedValuesAndTypes"
+      ],
+      "error": null
+    },
+    {
+      "case": "update-boolean-damaged",
+      "ok": true,
+      "expectedPass": false,
+      "failed": [
+        "otherSheetsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "update-format-damaged",
+      "ok": true,
+      "expectedPass": false,
+      "failed": [
+        "otherValuesTypesAndStylesPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "update-other-sheet-changed",
+      "ok": true,
+      "expectedPass": false,
+      "failed": [
+        "otherSheetsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "update-independent-without-cache",
+      "ok": true,
+      "expectedPass": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "ppt-notes-lost",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "retainedPagesPreservedInOrder"
+      ],
+      "error": null
+    },
+    {
+      "case": "ppt-theme-scripts-lost",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "themeAndMasterTypographyPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-clear-instead-delete",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [],
+      "error": "ValueError: Non-numeric reference at 明细!G3"
+    },
+    {
+      "case": "docx-margin-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "documentStructureAndFormattingPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-print-margin-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "detailLayoutPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-freeze-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "detailLayoutPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "undo-original-ppt-restructure",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "undo-residual-ppt-restructure",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "originalContentAndFormattingRestored"
+      ],
+      "error": null
+    },
+    {
+      "case": "undo-original-xlsx-delete",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "undo-residual-xlsx-delete",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "originalContentAndFormattingRestored"
+      ],
+      "error": null
+    },
+    {
+      "case": "undo-original-xlsx-update",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "undo-residual-xlsx-update",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "originalContentAndFormattingRestored"
+      ],
+      "error": null
+    },
+    {
+      "case": "undo-original-docx-minutes",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "undo-residual-docx-minutes",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "originalContentAndFormattingRestored"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-added-default-False",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "docx-added-default-True",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "otherDocumentPartsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-equivalent-style-save",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "xlsx-selection-only",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "ppt-master-spacing-lost",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "themeAndMasterTypographyPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-row-height-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "rowHeightsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-column-width-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "detailLayoutPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-print-paper-changed",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "detailLayoutPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-font-lost",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "remainingRecordsAndStyles",
+        "totalRowMoved",
+        "otherSheetsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-fill-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "headerPreserved",
+        "totalRowMoved",
+        "otherSheetsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-border-damaged",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "documentStructureAndFormattingPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-default-settings-equivalent",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "docx-compression-compressPunctuation",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "otherDocumentPartsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-compression-compressPunctuationAndJapaneseKana",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "otherDocumentPartsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-compat-setting-enableOpenTypeFeatures-1",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "otherDocumentPartsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-compat-setting-enableOpenTypeFeatures-0",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "otherDocumentPartsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-compat-setting-compatibilityMode-12",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "otherDocumentPartsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-compat-setting-vendorFeature-true",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "otherDocumentPartsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-compat-child-preserved",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "otherDocumentPartsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-compat-attribute-preserved",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "otherDocumentPartsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "docx-spacing-attribute-preserved",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "otherDocumentPartsPreserved"
+      ],
+      "error": null
+    },
+    {
+      "case": "ppt-empty-notes-paragraph",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "ppt-authored-notes-blank-line",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "retainedPagesPreservedInOrder"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-blank-row-15-False",
+      "expectedPass": true,
+      "ok": true,
+      "failed": [],
+      "error": null
+    },
+    {
+      "case": "xlsx-blank-row-18-False",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "originalContentAndFormattingRestored"
+      ],
+      "error": null
+    },
+    {
+      "case": "xlsx-blank-row-15-True",
+      "expectedPass": false,
+      "ok": true,
+      "failed": [
+        "originalContentAndFormattingRestored"
+      ],
+      "error": null
+    }
+  ]
+}

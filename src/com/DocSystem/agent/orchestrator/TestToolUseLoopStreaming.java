@@ -76,6 +76,8 @@ public class TestToolUseLoopStreaming {
 
     /** 记录流式事件 sink */
     private static class RecordingSink implements ToolUseLoop.StreamSink {
+        final List<String> notices = new ArrayList<>();
+        @Override public void onNotice(String message) { notices.add(message); }
         final StringBuilder reasoning = new StringBuilder();
         final StringBuilder text = new StringBuilder();
         final List<String> toolCalls = new ArrayList<>();
@@ -195,7 +197,7 @@ public class TestToolUseLoopStreaming {
 
     /**
      * 2026-10-08（生产故障复现形态）：推理模型思考吃光 max_tokens → 正文为空 + 截断标记。
-     * 第 1 轮空正文 → 注入提示重试；第 2 轮拿到正文 → 正常交付（不再无声停下）。
+     * A truncated turn stops with a resumable partial result, including when text is empty.
      */
     private static void testStreamingBlankAnswerThenRetry() {
         List<List<StreamChunk>> script = new ArrayList<>();
@@ -214,10 +216,9 @@ public class TestToolUseLoopStreaming {
         ToolUseResult r = loop.runStreaming("整理桌面", null, sink);
 
         check("stream blank: success", r.success);
-        check("stream blank: not truncated (retry recovered)", !r.truncated);
-        check("stream blank: turns=2", r.turns == 2);
-        check("stream blank: answer delivered",
-                r.message != null && r.message.contains("结论：桌面共 83 项"));
+        check("stream blank: output truncated", r.truncated && ToolUseResult.REASON_OUTPUT_TRUNCATED.equals(r.truncatedReason));
+        check("stream blank: stops before any retry can execute tools", r.turns == 1 && r.toolCalls == 0);
+        check("stream blank: partial result explains the interruption", r.message != null && r.message.contains("输出达到上限"));
         check("stream blank: reasoning reached sink",
                 sink.reasoning.toString().contains("正文一个字都没出"));
     }
@@ -284,9 +285,8 @@ public class TestToolUseLoopStreaming {
         ToolUseResult r = loop.runStreaming("重复调用测试", null, sink);
 
         check("retry-hint: success", r.success);
-        // 第 3 次相同调用起注入提示（回调 tool_call + 失败 tool_result）
-        check("retry-hint: tool_result has failure hint", sink.toolResults.stream()
-                .anyMatch(s -> s.contains(":false")));
+        check("retry-hint: progress warning is visible", sink.notices.size() == 1);
+        check("retry-hint: reads retain truthful receipts", sink.toolResults.stream().noneMatch(s -> s.contains(":false")));
         check("retry-hint: eventually answered", r.message.contains("最终回答"));
     }
 }

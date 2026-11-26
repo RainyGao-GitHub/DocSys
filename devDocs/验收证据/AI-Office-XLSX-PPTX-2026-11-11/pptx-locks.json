@@ -1,0 +1,253 @@
+{
+  "sourceHash": "e81bab2feb9e8c260e0695476161767dd39db9eefdbfffb7f642e1875678ac73",
+  "cases": [
+    {
+      "name": "delayed-real-server-confirmation",
+      "receipt": {
+        "result": {
+          "applied": 1,
+          "results": [
+            {
+              "index": 0,
+              "op": "set_shape_text",
+              "status": "applied"
+            }
+          ]
+        },
+        "receiptAt": 1794336301485
+      },
+      "trace": {
+        "events": [
+          {
+            "event": "request",
+            "at": 1794336300958,
+            "blocks": [
+              {
+                "type": 1,
+                "slideId": "1369",
+                "objId": "1375",
+                "guid": "1375"
+              }
+            ]
+          },
+          {
+            "event": "callback",
+            "at": 1794336301464,
+            "granted": true,
+            "error": false
+          },
+          {
+            "event": "history",
+            "at": 1794336301469
+          }
+        ],
+        "mode": {
+          "t9": -1,
+          "fast": true
+        },
+        "locks": [
+          1,
+          1
+        ]
+      },
+      "text": "AI lock confirmation"
+    },
+    {
+      "name": "same-shape-race",
+      "ai": {
+        "applied": 0,
+        "results": [
+          {
+            "index": 0,
+            "op": "set_shape_text",
+            "status": "failed",
+            "code": "CONFLICT"
+          }
+        ],
+        "receiptAt": 1794336302831
+      },
+      "human": {
+        "applied": 1
+      },
+      "trace": {
+        "events": [
+          {
+            "event": "request",
+            "at": 1794336302317,
+            "blocks": [
+              {
+                "type": 1,
+                "slideId": "1369",
+                "objId": "1394",
+                "guid": "1394"
+              }
+            ]
+          },
+          {
+            "event": "callback",
+            "at": 1794336302822,
+            "granted": true,
+            "error": false
+          }
+        ],
+        "mode": {
+          "t9": -1,
+          "fast": true
+        },
+        "locks": [
+          1,
+          1
+        ]
+      },
+      "humanTrace": {
+        "events": [
+          {
+            "event": "request",
+            "at": 1794336302326,
+            "blocks": [
+              {
+                "type": 1,
+                "slideId": "1369",
+                "objId": "1394",
+                "guid": "1394"
+              }
+            ]
+          },
+          {
+            "event": "callback",
+            "at": 1794336302327,
+            "granted": true,
+            "error": false
+          },
+          {
+            "event": "history",
+            "at": 1794336302330
+          }
+        ],
+        "mode": {
+          "t9": -1,
+          "fast": true
+        },
+        "locks": [
+          1,
+          1
+        ]
+      },
+      "aiText": "Human competing",
+      "humanText": "Human competing"
+    },
+    {
+      "name": "natural-keyboard-during-lock-wait",
+      "receipt": {
+        "applied": 0,
+        "results": [
+          {
+            "index": 0,
+            "op": "set_shape_text",
+            "status": "failed",
+            "code": "CONFLICT"
+          }
+        ]
+      },
+      "staleAfterSync": {
+        "applied": 0,
+        "results": [
+          {
+            "index": 0,
+            "op": "set_shape_text",
+            "status": "failed",
+            "code": "CONFLICT"
+          }
+        ]
+      },
+      "trace": {
+        "events": [
+          {
+            "event": "request",
+            "at": 1794336304917,
+            "blocks": [
+              {
+                "type": 1,
+                "slideId": "1369",
+                "objId": "1375",
+                "guid": "1375"
+              }
+            ]
+          },
+          {
+            "event": "callback",
+            "at": 1794336305422,
+            "granted": true,
+            "error": false
+          }
+        ],
+        "mode": {
+          "t9": -1,
+          "fast": true
+        },
+        "locks": [
+          1,
+          1
+        ]
+      },
+      "humanText": "AI lock confirmation HUMAN_LOCK",
+      "aiText": "AI lock confirmation HUMAN_LOCK"
+    },
+    {
+      "name": "human-keyboard-selection-lock",
+      "humanHeld": {
+        "serverState": 2,
+        "shapeId": "1375",
+        "editing": true
+      },
+      "humanTrace": {
+        "events": [
+          {
+            "event": "request",
+            "at": 1794336305462,
+            "blocks": [
+              {
+                "type": 1,
+                "slideId": "1369",
+                "objId": "1375",
+                "guid": "1375"
+              }
+            ]
+          },
+          {
+            "event": "callback",
+            "at": 1794336305463,
+            "granted": true,
+            "error": false
+          }
+        ],
+        "mode": {
+          "t9": -1,
+          "fast": true
+        },
+        "locks": [
+          1,
+          1
+        ]
+      },
+      "aiTrace": {
+        "events": [],
+        "mode": {
+          "t9": -1,
+          "fast": true
+        },
+        "locks": [
+          3,
+          1
+        ]
+      },
+      "receipt": {
+        "error": "CONFLICT_OR_BUSY"
+      },
+      "humanText": "AI lock confirmation HUMAN_LOCK",
+      "aiText": "AI lock confirmation HUMAN_LOCK"
+    }
+  ],
+  "scope": "REAL_SERVER_LOCK_WITH_TEST_CONTROLLED_REQUEST_DELAY",
+  "passed": true
+}

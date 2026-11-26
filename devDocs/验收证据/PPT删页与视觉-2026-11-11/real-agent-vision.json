@@ -1,0 +1,43 @@
+{
+  "scope": "REAL_MODEL_ORIGINAL_REQUEST_ON_COPY",
+  "target": {
+    "vid": 1,
+    "path": "",
+    "name": "ppt-workspace-20261111-135225-a6421d.pptx"
+  },
+  "model": "user:2",
+  "modelVisionVerified": true,
+  "sourceSha256": "cb29b5bd11e33ddd8eb55cb64ca7a934ead9e14d02be27f4ed7d2351a3326fb2",
+  "scenario": "vision",
+  "prompt": "只查看这个PPT第1页中的图片，读取六位字符并数出蓝色正方形、红色圆形数量。不要编辑文件。最后用JSON给出code、blue_squares、red_circles三个字段。",
+  "passed": true,
+  "sessionId": "6acf19d6-9e29-46e8-90d1-1f4e1ebe6474",
+  "runId": "2b979eac-774c-4bb5-9e5f-bdf3864a13c1",
+  "status": "completed",
+  "durationSeconds": 9.44,
+  "toolCalls": 2,
+  "toolCounts": {
+    "office_read": 1,
+    "office_screenshot": 1
+  },
+  "meta": {
+    "toolLoop": "streaming=true, turns=3, toolCalls=2",
+    "completionReview": {
+      "missing": [],
+      "durationMs": 4109,
+      "status": "MODEL_REVIEWED"
+    },
+    "status": "completed"
+  },
+  "answer": "我已查看第 1 页（只读，未做任何修改），页面上图片中的内容如下：\n\n- **六位字符**：`B358FC`（左上角，6 位）\n- **蓝色正方形**：4 个（同一行并排）\n- **红色圆形**：2 个（位于下方的圆点）\n\n```json\n{\n  \"code\": \"B358FC\",\n  \"blue_squares\": 4,\n  \"red_circles\": 2\n}\n```",
+  "checks": {
+    "noWrites": true,
+    "screenshotUsed": true,
+    "randomImageReadCorrectly": true
+  },
+  "recognized": {
+    "code": "B358FC",
+    "blue_squares": 4,
+    "red_circles": 2
+  }
+}

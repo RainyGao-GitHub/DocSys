@@ -1,0 +1,35 @@
+{
+  "scope": "offline-agent-java",
+  "totals": {
+    "PASS": 4,
+    "FAIL": 0,
+    "TIMEOUT": 0,
+    "SKIP_assertions": 0
+  },
+  "classes": [
+    {
+      "class": "com.DocSystem.agent.office.TestOfficeCoEditLifecycle",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.run.TestAgentRunService",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.session.TestContinuationStore",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    },
+    {
+      "class": "com.DocSystem.agent.tool.TestOfficeToolFactory",
+      "status": "PASS",
+      "skips": [],
+      "failed_assertions": []
+    }
+  ]
+}

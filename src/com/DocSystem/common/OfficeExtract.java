@@ -16,7 +16,6 @@ import org.apache.poi.hwpf.usermodel.Range;
 import org.apache.poi.poifs.filesystem.POIFSFileSystem;
 import org.apache.poi.xslf.extractor.XSLFPowerPointExtractor;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
-import org.apache.poi.xssf.extractor.XSSFExcelExtractor;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
@@ -160,6 +159,8 @@ public class OfficeExtract {
             extractor=new ExcelExtractor(workBook);  
             extractor.setFormulasNotResults(false);  
             extractor.setIncludeSheetNames(true);  
+            // Keep blank cells so every value stays under its column header.
+            extractor.setIncludeBlankCells(true);
             String text = extractor.getText();  
             
             extractor.close();
@@ -211,20 +212,57 @@ public class OfficeExtract {
         }
 	}
 
+	/** Sheet name, then one tab-separated line per row; blank cells keep their column so a value is never read under the wrong header. */
+	static String spreadsheetText(org.apache.poi.ss.usermodel.Workbook workBook)
+	{
+		org.apache.poi.ss.usermodel.DataFormatter formatter = new org.apache.poi.ss.usermodel.DataFormatter();
+		StringBuilder text = new StringBuilder();
+		for (org.apache.poi.ss.usermodel.Sheet sheet : workBook)
+		{
+			text.append(sheet.getSheetName()).append('\n');
+			for (org.apache.poi.ss.usermodel.Row row : sheet)
+			{
+				for (int column = 0; column < row.getLastCellNum(); column++)
+				{
+					if (column > 0) text.append('\t');
+					org.apache.poi.ss.usermodel.Cell cell = row.getCell(column);
+					if (cell != null) text.append(cellText(cell, formatter));
+				}
+				text.append('\n');
+			}
+		}
+		return text.toString();
+	}
+
+	/** Formula cells show their saved result, as the editor last calculated it. */
+	private static String cellText(org.apache.poi.ss.usermodel.Cell cell, org.apache.poi.ss.usermodel.DataFormatter formatter)
+	{
+		if (cell.getCellType() != org.apache.poi.ss.usermodel.CellType.FORMULA) return formatter.formatCellValue(cell);
+		switch (cell.getCachedFormulaResultType())
+		{
+		case NUMERIC:
+			return formatter.formatRawCellContents(cell.getNumericCellValue(), cell.getCellStyle().getDataFormat(), cell.getCellStyle().getDataFormatString());
+		case STRING:
+			return cell.getRichStringCellValue().getString();
+		case BOOLEAN:
+			return cell.getBooleanCellValue() ? "TRUE" : "FALSE";
+		case ERROR:
+			return org.apache.poi.ss.usermodel.FormulaError.forInt(cell.getErrorCellValue()).getString();
+		default:
+			return "";
+		}
+	}
+
 	public static boolean extractToFileForExcel2007(String filePath, String path, String name)
 	{
         InputStream is = null;
         XSSFWorkbook workBook = null;  
-        XSSFExcelExtractor extractor = null;
         
 		try {  
 	        is = new FileInputStream(filePath);
         	workBook = new XSSFWorkbook(is);  
-            extractor = new XSSFExcelExtractor(workBook);  
-            String text = extractor.getText();  
+            String text = spreadsheetText(workBook);
 
-            extractor.close();
-            extractor = null;
             workBook.close();
             workBook = null;
             is.close();
@@ -235,18 +273,6 @@ public class OfficeExtract {
 		catch (Exception e) 
 		{
 			Log.info(e);
-			
-			if(extractor != null)
-			{
-				try 
-				{
-					extractor.close();
-				} 
-				catch (IOException e1) 
-				{
-					Log.info(e1);
-				}
-			}
 			
 			if(workBook != null)
 			{

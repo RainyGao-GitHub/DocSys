@@ -1,0 +1,16 @@
+{
+ "status": "completed",
+ "completionReview": {
+  "missing": [],
+  "toolImageCount": 0,
+  "durationMs": 5788,
+  "status": "MODEL_REVIEWED"
+ },
+ "answer": "封面标题已修改并完成核对。\n\n**改动（第 1 页，TextBox 2）**\n- 原文：`青禾项目周报`\n- 现文：`青禾项目　验收汇报`（“项目”与“验收”之间保留全角空格 U+3000，读回文本确认该字符仍在）\n- 原有格式随原文保留：WenQuanYi Zen Hei、30 pt、加粗、颜色 #243746、左对齐，位置与尺寸（x=48pt、y=34pt、864×64pt）未变。\n\n**一致性检查（office_verify，状态 VERIFIED，0 失败）**\n- 全稿 8 页、页序不变：青禾项目　验收汇报 / 本周进展 / 已取消的旧方案 / 费用概览 / 风险与应对 / 本周进展 / 下周安排 / 附录：指标口径。\n- 其余 7 页文字、24 个文本形状、1 个表格（3×3 费用表）、1 张图片及其层级/位置、页面背景均未变化；协同快照已保存（saveAcknowledged=true，slideCount=8）。\n\n未覆盖项按工具声明保留：动画与切换效果、复杂母版行为、图片型项目符号、讲者备注格式、渐变/图片填充等更复杂的效果，以及实际渲染视觉效果（核验未做截图比对）。如需我逐页截图看排版效果，可以再说。",
+ "steps": [
+  "describe_skill",
+  "office_read",
+  "office_edit",
+  "office_verify"
+ ]
+}

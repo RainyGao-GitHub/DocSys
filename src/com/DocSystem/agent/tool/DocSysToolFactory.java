@@ -2,6 +2,7 @@ package com.DocSystem.agent.tool;
 
 import com.DocSystem.agent.client.DocSysClient;
 import com.DocSystem.agent.memory.UserMemoryStore;
+import com.DocSystem.agent.office.OfficeCoEditService;
 import com.DocSystem.agent.search.WebSearchResult;
 import com.DocSystem.agent.search.WebSearchService;
 import com.DocSystem.common.ErrorCode;
@@ -37,6 +38,7 @@ public class DocSysToolFactory {
      */
     public static ToolRegistry createReadOnlyRegistry(DocSysClient client) {
         ToolRegistry reg = new ToolRegistry();
+        reg.register(DecimalCalculator.tool());
         reg.register(getLoginUser(client));
         reg.register(listRepos(client));
         reg.register(getRepos(client));
@@ -75,6 +77,11 @@ public class DocSysToolFactory {
      */
     public static ToolRegistry createFullRegistry(DocSysClient client, UserMemoryStore memoryStore,
                                                   String username, WebSearchService webSearch) {
+        return createFullRegistry(client, memoryStore, username, webSearch, null, null);
+    }
+
+    public static ToolRegistry createFullRegistry(DocSysClient client, UserMemoryStore memoryStore,
+            String username, WebSearchService webSearch, OfficeCoEditService office, String chatSessionId) {
         ToolRegistry reg = createReadOnlyRegistry(client);
         // 写操作工具组（T3.2）
         reg.register(createRepos(client));
@@ -82,8 +89,8 @@ public class DocSysToolFactory {
         reg.register(updateRepos(client));
         reg.register(createFolder(client));
         reg.register(writeFile(client));
+        reg.register(restoreDocVersion(client, office, username, chatSessionId));
         reg.register(writeOffice(client));
-        reg.register(editOffice(client));
         reg.register(writeNote(client));
         reg.register(deleteDoc(client));
         reg.register(renameDoc(client));
@@ -113,7 +120,13 @@ public class DocSysToolFactory {
         return ToolDefinition.builder("get_login_user",
                 "查看当前登录用户（名称/userId/角色）与可用性。"
                         + "用于回答“我是谁/我有什么权限”，或确认会话是否有效；不返回邮箱/手机号等个人信息。",
-                args -> ToolResult.ok(formatLoginUser(client.getLoginUser())))
+                args -> {
+                    Map<String, Object> resp = client.getLoginUser();
+                    if (!isOk(resp)) {
+                        return ToolResult.error(fmt(resp));
+                    }
+                    return ToolResult.ok(formatLoginUser(resp));
+                })
                 .build();
     }
 
@@ -167,8 +180,14 @@ public class DocSysToolFactory {
                 "列出当前用户可见的仓库（紧凑清单：vid/名称/类型/版本控制/本地路径）。"
                 + "拿到 vid 后用它调用 list_docs / search_files / get_repos 等工具。"
                 + "仓库多时结果会自动分页（表头给出总数与当前区间），用 offset/limit 翻页。",
-                args -> ToolResult.ok(formatReposPage(client.getReposList(),
-                        args.getInteger("offset"), args.getInteger("limit"))))
+                args -> {
+                    Map<String, Object> resp = client.getReposList();
+                    if (!isOk(resp)) {
+                        return ToolResult.error(fmt(resp));
+                    }
+                    return ToolResult.ok(formatReposPage(resp,
+                            args.getInteger("offset"), args.getInteger("limit")));
+                })
                 .parameters(objSchema(props, null))
                 .build();
     }
@@ -178,7 +197,13 @@ public class DocSysToolFactory {
         JSONObject props = props(intProp("vid", "仓库ID"));
         JSONObject schema = objSchema(props, new String[]{"vid"});
         return ToolDefinition.builder("get_repos", "获取指定仓库的详细信息（vid/名称/类型/版本控制/本地路径/归属）",
-                args -> ToolResult.ok(formatOneRepos(client.getRepos(args.getInteger("vid")))))
+                args -> {
+                    Map<String, Object> resp = client.getRepos(args.getInteger("vid"));
+                    if (!isOk(resp)) {
+                        return ToolResult.error(fmt(resp));
+                    }
+                    return ToolResult.ok(formatOneRepos(resp));
+                })
                 .parameters(schema)
                 .build();
     }
@@ -200,8 +225,11 @@ public class DocSysToolFactory {
                     Integer vid = args.getInteger("vid");
                     String normPath = normalizeDocPath(args.getString("path"));
                     String argPath = normPath.isEmpty() ? null : normPath;
-                    return ToolResult.ok(formatDocListPage(
-                            client.getDocList(vid, null, null, argPath),
+                    Map<String, Object> resp = client.getDocList(vid, null, null, argPath);
+                    if (!isOk(resp)) {
+                        return ToolResult.error(fmt(resp));
+                    }
+                    return ToolResult.ok(formatDocListPage(resp,
                             vid, argPath, null,
                             args.getInteger("offset"), args.getInteger("limit")));
                 })
@@ -215,22 +243,63 @@ public class DocSysToolFactory {
                 intProp("vid", "仓库ID"),
                 strProp("path", "文档所在目录的相对路径（必填，来自 list_docs 的 path 列；根目录传空串 \"\"）"),
                 strProp("name", "文档名（必填，来自 list_docs 结果的 name 列）"),
+                strProp("commitId", "读取指定历史版本（可选，使用 get_doc_history 返回的完整 commitId；省略时读取当前文件）"),
+                strProp("view", "text（默认）或 structure；读取持久化 Office 结构的 0 起坐标。Office 实时编辑必须先用 office_read"),
+                intProp("limit", "structure 每页结构项数，默认200，上限500；用 nextOffset 继续读取"),
                 intProp("offset", "正文起始位置（可选，默认 0；分次读长文件时用页脚给的 offset 续读）"),
                 intProp("maxChars", "本次最多返回的字符数（可选，默认 " + DOC_TEXT_DEFAULT_MAX
                         + "，上限 " + DOC_TEXT_MAX + "）"));
         JSONObject schema = objSchema(props, new String[]{"vid", "path", "name"});
         return ToolDefinition.builder("get_doc",
-                "读取文档的**文本内容**。定位用 path+name：path 是它所在目录的相对路径（以 / 结尾，根目录空串），"
+                "读取持久化文档文本或 Office 结构。Office 返回仓库导出文件，不含仍在协同编辑中的新增量，可能早于已保存的协同快照；不能用它代替 office_read/office_verify 核对当前编辑结果。定位用 path+name：path 是它所在目录的相对路径（以 / 结尾，根目录空串），"
                 + "name 是文件名，两者都从 list_docs 结果里取。不要传 docId。"
+                + "读取历史版本时先用 get_doc_history 找到完整 commitId，再将它传给本工具；"
+                + "历史正文支持文件管理型仓库，仓库须保存版本快照，只有操作日志无法读取。"
+                + "历史版本续读必须保留同一个 commitId。"
                 + "Office/PDF（" + com.DocSystem.agent.attachment.AgentAttachmentSupport.SUPPORTED_EXTRACT_HINT
                 + "）返回转换后的文本；odt/ods/odp/rtf 等暂不支持提取，会明确报出原因。"
                 + "长文本分次读：表头会给总字符数与本次区间，未读完时页脚会给出下一次的 offset。"
                 + "非文本文件（图片/压缩包/可执行文件等）没有文本表示，只返回元信息。",
-                args -> ToolResult.ok(formatDocContent(
-                        client.getDoc(args.getInteger("vid"), null,
-                                normalizeDocPath(args.getString("path")), args.getString("name")),
-                        args.getInteger("vid"), normalizeDocPath(args.getString("path")), args.getString("name"),
-                        args.getInteger("offset"), args.getInteger("maxChars"))))
+                args -> {
+                    Integer vid = args.getInteger("vid");
+                    String path = normalizeDocPath(args.getString("path"));
+                    String name = args.getString("name");
+                    String commitId = args.getString("commitId");
+                    String view = args.getString("view");
+                    JSONObject provenance = new JSONObject(true);
+                    boolean office = name != null && name.toLowerCase(java.util.Locale.ROOT).matches(".*\\.(docx|xlsx|pptx)");
+                    if (office) {
+                        provenance.put("source", commitId == null ? "REPOSITORY_FILE" : "REPOSITORY_REVISION");
+                        provenance.put("liveEditorObserved", false);
+                        if (commitId != null) provenance.put("commitId", commitId);
+                    }
+                    String sourceNote = !office ? "" : commitId != null
+                            ? "数据来源：指定历史版本，不代表当前仓库或活动编辑器。\n"
+                            : "数据来源：仓库导出文件，不含仍在协同编辑中的新增量；此读取不核对活动编辑器或协同保存状态。当前编辑结果以 office_read/office_verify 为准。\n";
+                    if ("structure".equals(view)) {
+                        Map<String, Object> structure = client.getDocStructure(vid, path, name, commitId,
+                                args.getInteger("offset"), args.getInteger("limit"));
+                        if (!isOk(structure)) return ToolResult.error(failReceipt(structure));
+                        if (!office) return ToolResult.ok(JSON.toJSONString(structure.get("data")), structure.get("data"));
+                        JSONObject data = new JSONObject(true); data.putAll((Map<String, Object>) structure.get("data"));
+                        data.putAll(provenance);
+                        return ToolResult.ok(sourceNote + JSON.toJSONString(data), data);
+                    }
+                    if (view != null && !"text".equals(view)) return ToolResult.error("view 只支持 text 或 structure");
+                    Map<String, Object> resp = commitId == null
+                            ? client.getDoc(vid, null, path, name)
+                            : client.getDoc(vid, null, path, name, commitId);
+                    String content = formatDocContent(resp, vid, path, name,
+                            args.getInteger("offset"), args.getInteger("maxChars"), commitId);
+                    if (resp == null || !"ok".equals(resp.get("status"))) return ToolResult.error(content);
+                    ToolResult result = ToolResult.ok(sourceNote + content, office ? provenance : null);
+                    String text = extractDocTextOrNull(resp);
+                    int offset = Math.max(0, args.getIntValue("offset"));
+                    if (text != null && offset < text.length()) {
+                        result.repositoryExcerpt = text.substring(offset, docTextPageEnd(text, offset, args.getInteger("maxChars")));
+                    }
+                    return result;
+                })
                 .parameters(schema)
                 .build();
     }
@@ -248,13 +317,71 @@ public class DocSysToolFactory {
                 "获取文档（或目录）的版本历史。定位用 path+name：path 是它所在目录的相对路径"
                 + "（以 / 结尾，根目录用空串），name 是它自己的名字，两者都从 list_docs 结果里取。"
                 + "不要传 docId：docId 会随移动/重命名失效，而且只传 docId 时服务端会把它当成仓库根目录、"
-                + "静默返回整个仓库的历史（不是该文件的历史）。",
-                args -> ToolResult.ok(fmt(client.getDocHistory(
-                        args.getInteger("vid"), null,
-                        normalizeDocPath(args.getString("path")), args.getString("name"),
-                        levelOfDocPath(args.getString("path")), null,
-                        args.getInteger("maxLogNum"), args.getString("commitId")))))
+                + "静默返回整个仓库的历史（不是该文件的历史）。"
+                + "要读取某次提交的正文，用 get_doc 传同一 vid/path/name 和该记录的完整 commitId。",
+                args -> {
+                    Map<String, Object> resp = client.getDocHistory(
+                            args.getInteger("vid"), null,
+                            normalizeDocPath(args.getString("path")), args.getString("name"),
+                            levelOfDocPath(args.getString("path")), null,
+                            args.getInteger("maxLogNum"), args.getString("commitId"));
+                    if (!isOk(resp)) {
+                        return ToolResult.error(fmt(resp));
+                    }
+                    return ToolResult.ok(fmt(resp));
+                })
                 .parameters(schema)
+                .build();
+    }
+
+    public static ToolDefinition restoreDocVersion(DocSysClient client, OfficeCoEditService office,
+            String username, String chatSessionId) {
+        JSONObject schema = objSchema(props(
+                intProp("vid", "仓库 ID"), strProp("path", "所在目录的相对路径，根目录传空串"),
+                strProp("name", "单个文件名"), strProp("commitId", "get_doc_history 中要恢复的完整版本号"),
+                strProp("expectedCurrentCommitId", "同一文件历史列表中最新一条的完整版本号")),
+                new String[]{"vid", "path", "name", "commitId", "expectedCurrentCommitId"});
+        return ToolDefinition.builder("restore_doc_version",
+                "将仓库中的单个文件恢复到历史版本，支持 DOCX、XLSX、PPTX 和普通文件。先用 get_doc_history 找到目标版本和最新版本，再请求写入确认。"
+                + "请在所有协作者保存并关闭编辑器后恢复，完成后重新打开。查看旧版本用 get_doc。恢复会新增历史记录，可再次恢复到回执中的恢复前版本。"
+                + "成功后说明恢复目标、新版本和撤销方式。仓库的历史文本是摘要，不用于断言单元格位置或公式状态。",
+                args -> {
+                    Integer vid = args.getInteger("vid");
+                    String path = normalizeDocPath(args.getString("path")), name = args.getString("name");
+                    boolean closedWorker = false;
+                    if (office != null && chatSessionId != null && name.toLowerCase(java.util.Locale.ROOT).matches(".+\\.(docx|xlsx|pptx)")) {
+                        JSONObject location = new JSONObject();
+                        location.put("vid", vid); location.put("path", path); location.put("name", name);
+                        JSONObject closed = office.execute(username, chatSessionId, client, "close", location);
+                        if (!closed.getBooleanValue("success")) {
+                            return ToolResult.error("[" + closed.getString("code") + "] " + closed.getString("message"), closed.getString("code"));
+                        }
+                        closedWorker = "save-on-leave".equals(closed.getJSONObject("data").getString("persistence"));
+                    }
+                    long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(25);
+                    Map<String, Object> reply;
+                    while (true) {
+                        reply = client.restoreDocVersion(vid, path, name,
+                                args.getString("commitId"), args.getString("expectedCurrentCommitId"));
+                        if (!closedWorker || !ErrorCode.DOC_LOCKED.equals(errorCodeOf(reply))
+                                || !"COEDIT".equals(lockTypeOf(reply)) || System.nanoTime() >= deadline) break;
+                        // The repository lock can linger while the closed worker's editor finishes leaving.
+                        Thread.sleep(1000);
+                    }
+                    if (ErrorCode.DOC_LOCKED.equals(errorCodeOf(reply))) {
+                        return ToolResult.error("[DOC_LOCKED] 文件仍被占用。请保存并关闭所有编辑器，等文件保存后再恢复。", ErrorCode.DOC_LOCKED);
+                    }
+                    if (!isOk(reply)) return ToolResult.error(failReceipt(reply), errorCodeOf(reply));
+                    JSONObject receipt = (JSONObject) reply.get("data");
+                    if (receipt == null || !args.getString("commitId").equals(receipt.getString("restoredCommitId"))) {
+                        return ToolResult.error("[RESTORE_NOT_VERIFIED] 恢复回执未知，请先只读核对文件与历史。", "RESTORE_NOT_VERIFIED");
+                    }
+                    return ToolResult.ok(writeReceipt(reply, "恢复文件", docTargetText(vid, path, name),
+                            "已恢复到版本 " + receipt.getString("restoredCommitId") + "，新版本 " + receipt.getString("newCommitId")
+                            + "。如需撤销本次恢复，可恢复到版本 " + receipt.getString("previousCommitId") + "。"), receipt);
+                }).parameters(schema).isWrite(true).needsConfirm(true)
+                .confirmDetail(args -> "恢复「" + args.getString("path") + args.getString("name") + "」到版本 "
+                        + args.getString("commitId") + "，当前版本 " + args.getString("expectedCurrentCommitId") + " 会保留在历史中。")
                 .build();
     }
 
@@ -286,9 +413,15 @@ public class DocSysToolFactory {
                     java.util.Map<String, Object> respB;
                     try {
                         respA = client.getDoc(vidA, null, pathA.isEmpty() ? null : pathA, nameA);
+                        if (!isOk(respA)) {
+                            return ToolResult.error(fmt(respA));
+                        }
                         respB = client.getDoc(vidB, null, pathB.isEmpty() ? null : pathB, nameB);
+                        if (!isOk(respB)) {
+                            return ToolResult.error(fmt(respB));
+                        }
                     } catch (Exception e) {
-                        return ToolResult.ok("compare_docs 执行失败：" + e.getMessage());
+                        return ToolResult.error("compare_docs 执行失败：" + e.getMessage());
                     }
                     // M5 分流：getDoc 的 data.type（1=文件 2=目录）——文件/目录自动判定
                     Integer typeA = docTypeOf(respA);
@@ -312,7 +445,7 @@ public class DocSysToolFactory {
                         try {
                             dirSummary = compareDirsSummary(client, vidA, pathA, nameA, vidB, pathB, nameB);
                         } catch (Exception e) {
-                            return ToolResult.ok("目录对比执行失败：" + e.getMessage());
+                            return ToolResult.error("目录对比执行失败：" + e.getMessage());
                         }
                         return ToolResult.ok(dirSummary,
                                 AgentProductLink.compareOfDir(vidA, pathA, nameA, vidB, pathB, nameB));
@@ -364,7 +497,7 @@ public class DocSysToolFactory {
 
     /** 递归收集目录树（BFS，逐层 getSubDocList）：relPath（相对根，含目录前缀）→ 条目 */
     private static java.util.Map<String, DirEntry> collectDirTree(DocSysClient client, int vid, String rootPath,
-                                                                  boolean[] truncated) {
+                                                                  boolean[] truncated) throws Exception {
         java.util.Map<String, DirEntry> map = new java.util.LinkedHashMap<>();
         java.util.ArrayDeque<String> queue = new java.util.ArrayDeque<>();
         queue.add(rootPath == null ? "" : rootPath);
@@ -373,14 +506,10 @@ public class DocSysToolFactory {
             int levelSize = queue.size();
             for (int n = 0; n < levelSize; n++) {
                 String dir = queue.poll();
-                java.util.Map<String, Object> resp;
-                try {
-                    resp = client.getDocList(vid, null, null, dir == null || dir.isEmpty() ? null : dir);
-                } catch (Exception e) {
-                    continue;
-                }
-                if (resp == null || !"ok".equals(String.valueOf(resp.get("status")))) {
-                    continue;
+                java.util.Map<String, Object> resp =
+                        client.getDocList(vid, null, null, dir == null || dir.isEmpty() ? null : dir);
+                if (!isOk(resp)) {
+                    throw new IllegalStateException(fmt(resp));
                 }
                 Object data = resp.get("data");
                 if (!(data instanceof List)) {
@@ -494,8 +623,16 @@ public class DocSysToolFactory {
                         || com.DocSystem.common.FileUtil.isOffice(suffix) || com.DocSystem.common.FileUtil.isPdf(suffix);
                 if (textLike && contentPairs < DIR_CONTENT_PAIR_LIMIT) {
                     contentPairs++;
-                    String ta = extractDocTextOrNull(client.getDoc(vidA, null, parentPathOf(rootA, rel), nameOf(rel)));
-                    String tb = extractDocTextOrNull(client.getDoc(vidB, null, parentPathOf(rootB, rel), nameOf(rel)));
+                    Map<String, Object> respA = client.getDoc(vidA, null, parentPathOf(rootA, rel), nameOf(rel));
+                    if (!isOk(respA)) {
+                        throw new IllegalStateException(fmt(respA));
+                    }
+                    Map<String, Object> respB = client.getDoc(vidB, null, parentPathOf(rootB, rel), nameOf(rel));
+                    if (!isOk(respB)) {
+                        throw new IllegalStateException(fmt(respB));
+                    }
+                    String ta = extractDocTextOrNull(respA);
+                    String tb = extractDocTextOrNull(respB);
                     if (ta == null || tb == null) {
                         if (ea.size == eb.size) {
                             same.add(rel + "（大小相同，未比对内容）");
@@ -713,9 +850,13 @@ public class DocSysToolFactory {
                     }
                     String argPath = normalizeDocPath(args.getString("path"));
                     try {
-                        return ToolResult.ok(formatSearchPage(client.agentSearchDocs(
+                        Map<String, Object> resp = client.agentSearchDocs(
                                 vid, query, argPath.isEmpty() ? null : argPath,
-                                args.getInteger("maxResults"), args.getBoolean("withSnippet")),
+                                args.getInteger("maxResults"), args.getBoolean("withSnippet"));
+                        if (!isOk(resp)) {
+                            return ToolResult.error(fmt(resp));
+                        }
+                        return ToolResult.ok(formatSearchPage(resp,
                                 vid, argPath.isEmpty() ? null : argPath, query,
                                 args.getInteger("offset"), args.getInteger("limit"),
                                 effectiveMaxResults(args.getInteger("maxResults"))));
@@ -755,9 +896,13 @@ public class DocSysToolFactory {
                     }
                     String argPath = normalizeDocPath(args.getString("path"));
                     try {
-                        return ToolResult.ok(formatGrepPage(client.grepFiles(
+                        Map<String, Object> resp = client.grepFiles(
                                 vid, pattern, argPath.isEmpty() ? null : argPath,
-                                args.getInteger("maxResults")),
+                                args.getInteger("maxResults"));
+                        if (!isOk(resp)) {
+                            return ToolResult.error(fmt(resp));
+                        }
+                        return ToolResult.ok(formatGrepPage(resp,
                                 pattern, argPath.isEmpty() ? null : argPath,
                                 args.getInteger("offset"), args.getInteger("limit"),
                                 effectiveMaxResults(args.getInteger("maxResults"))));
@@ -782,9 +927,15 @@ public class DocSysToolFactory {
                 + "注意：服务端 /Doc/getDocShareList.do 不接受任何参数，返回的就是这份全量列表——"
                 + "想只看某个文件的分享，请传 path（可再加 name）在结果里过滤。"
                 + "列表过长时会自动分页（表头给总数与区间），用 offset/limit 翻页。",
-                args -> ToolResult.ok(formatSharePage(client.getDocShareList(),
-                        args.getString("path"), args.getString("name"),
-                        args.getInteger("offset"), args.getInteger("limit"))))
+                args -> {
+                    Map<String, Object> resp = client.getDocShareList();
+                    if (!isOk(resp)) {
+                        return ToolResult.error(fmt(resp));
+                    }
+                    return ToolResult.ok(formatSharePage(resp,
+                            args.getString("path"), args.getString("name"),
+                            args.getInteger("offset"), args.getInteger("limit")));
+                })
                 .parameters(objSchema(props, null))
                 .build();
     }
@@ -801,7 +952,11 @@ public class DocSysToolFactory {
                 args -> {
                     String taskId = args.getString("taskId");
                     try {
-                        return ToolResult.ok(formatBackupTask(client.queryBackupStatus(taskId), taskId));
+                        Map<String, Object> resp = client.queryBackupStatus(taskId);
+                        if (!isOk(resp)) {
+                            return ToolResult.error(fmt(resp));
+                        }
+                        return ToolResult.ok(formatBackupTask(resp, taskId));
                     } catch (Exception e) {
                         return ToolResult.error("query_backup_status failed: " + e.getMessage());
                     }
@@ -905,6 +1060,9 @@ public class DocSysToolFactory {
                                 args.getInteger("type"), path,
                                 null, args.getInteger("verCtrl"), null, null, null, null, null,
                                 null, null, null, null, null, null);
+                        if (!isOk(resp)) {
+                            return ToolResult.error(fmt(resp));
+                        }
                         return ToolResult.ok(formatReposCreated(resp, name, path, findReposIdByName(client, name)));
                     } catch (Exception e) {
                         return ToolResult.error("create_repos failed: " + e.getMessage());
@@ -919,7 +1077,10 @@ public class DocSysToolFactory {
     @SuppressWarnings("unchecked")
     private static String findExistingRepos(DocSysClient client, String name, String path) throws Exception {
         Map<String, Object> resp = client.getReposList();
-        Object data = resp == null ? null : resp.get("data");
+        if (!isOk(resp)) {
+            throw new IllegalStateException(fmt(resp));
+        }
+        Object data = resp.get("data");
         if (!(data instanceof List)) {
             return null;
         }
@@ -946,20 +1107,19 @@ public class DocSysToolFactory {
 
     /** 创建后回查 vid（addRepos 的响应不带 id，但模型下一步要用） */
     @SuppressWarnings("unchecked")
-    private static Integer findReposIdByName(DocSysClient client, String name) {
-        try {
-            Map<String, Object> resp = client.getReposList();
-            Object data = resp == null ? null : resp.get("data");
-            if (data instanceof List) {
-                for (Object o : (List<Object>) data) {
-                    Map<String, Object> m = (Map<String, Object>) o;
-                    if (name != null && name.equals(str(m.get("name")))) {
-                        return intOf(m.get("id"));
-                    }
+    private static Integer findReposIdByName(DocSysClient client, String name) throws Exception {
+        Map<String, Object> resp = client.getReposList();
+        if (!isOk(resp)) {
+            throw new IllegalStateException("Repository was created, but its ID lookup failed: " + fmt(resp));
+        }
+        Object data = resp.get("data");
+        if (data instanceof List) {
+            for (Object o : (List<Object>) data) {
+                Map<String, Object> m = (Map<String, Object>) o;
+                if (name != null && name.equals(str(m.get("name")))) {
+                    return intOf(m.get("id"));
                 }
             }
-        } catch (Exception ignored) {
-            // 查不到 vid 不影响创建结果，回执里会提示用 list_repos 查
         }
         return null;
     }
@@ -988,11 +1148,13 @@ public class DocSysToolFactory {
                 args -> {
                     Integer vid = args.getInteger("vid");
                     try {
-                        // 先取一份名称/路径用于回执（删除后查不到了）。
-                        // ⚠️ 实测：备份任务进行中对同一仓库调 getRepos 会失败（仓库忙）——
-                        // 所以这里还要回退到 getReposList()（列表读不受忙状态影响），否则回执会丢名称与目录。
+                        // Read the receipt labels before deleting the repository.
                         String[] label = lookupReposLabel(client, vid);
-                        return ToolResult.ok(formatReposDeleted(client.deleteRepos(vid), vid, label[0], label[1]));
+                        Map<String, Object> resp = client.deleteRepos(vid);
+                        if (!isOk(resp)) {
+                            return ToolResult.error(fmt(resp));
+                        }
+                        return ToolResult.ok(formatReposDeleted(resp, vid, label[0], label[1]));
                     } catch (Exception e) {
                         return ToolResult.error("delete_repos failed: " + e.getMessage());
                     }
@@ -1002,36 +1164,34 @@ public class DocSysToolFactory {
                 .build();
     }
 
-    /** 取仓库的 [名称, 存储路径]：先试 getRepos（详情），失败则回退 getReposList（列表） */
+    /** Read repository labels, using the list only when successful detail lacks labels. */
     @SuppressWarnings("unchecked")
-    private static String[] lookupReposLabel(DocSysClient client, Integer vid) {
-        try {
-            Map<String, Object> detail = client.getRepos(vid);
-            Object data = detail == null ? null : detail.get("data");
-            if (data instanceof Map) {
-                Map<?, ?> m = (Map<?, ?>) data;
-                String name = str(m.get("name"));
-                String path = str(m.get("path"));
-                if (!name.isEmpty() || !path.isEmpty()) {
-                    return new String[]{name, path};
-                }
-            }
-        } catch (Exception ignored) {
-            // 仓库忙/无权限 → 走列表兜底
+    private static String[] lookupReposLabel(DocSysClient client, Integer vid) throws Exception {
+        Map<String, Object> detail = client.getRepos(vid);
+        if (!isOk(detail)) {
+            throw new IllegalStateException(fmt(detail));
         }
-        try {
-            Map<String, Object> resp = client.getReposList();
-            Object data = resp == null ? null : resp.get("data");
-            if (data instanceof List) {
-                for (Object o : (List<Object>) data) {
-                    Map<String, Object> m = (Map<String, Object>) o;
-                    if (vid != null && vid.equals(intOf(m.get("id")))) {
-                        return new String[]{str(m.get("name")), str(m.get("path"))};
-                    }
+        Object data = detail.get("data");
+        if (data instanceof Map) {
+            Map<?, ?> m = (Map<?, ?>) data;
+            String name = str(m.get("name"));
+            String path = str(m.get("path"));
+            if (!name.isEmpty() || !path.isEmpty()) {
+                return new String[]{name, path};
+            }
+        }
+        Map<String, Object> resp = client.getReposList();
+        if (!isOk(resp)) {
+            throw new IllegalStateException(fmt(resp));
+        }
+        data = resp.get("data");
+        if (data instanceof List) {
+            for (Object o : (List<Object>) data) {
+                Map<String, Object> m = (Map<String, Object>) o;
+                if (vid != null && vid.equals(intOf(m.get("id")))) {
+                    return new String[]{str(m.get("name")), str(m.get("path"))};
                 }
             }
-        } catch (Exception ignored) {
-            // 取不到就只回状态
         }
         return new String[]{"", ""};
     }
@@ -1072,14 +1232,21 @@ public class DocSysToolFactory {
                         String before = null;
                         if (path != null) {
                             Map<String, Object> detail = client.getRepos(vid);
-                            Object data = detail == null ? null : detail.get("data");
+                            if (!isOk(detail)) {
+                                return ToolResult.error(fmt(detail));
+                            }
+                            Object data = detail.get("data");
                             if (data instanceof Map) {
                                 before = str(((Map<?, ?>) data).get("path"));
                             }
                         }
-                        return ToolResult.ok(formatReposUpdated(client.updateReposInfo(
+                        Map<String, Object> resp = client.updateReposInfo(
                                 vid, name, info, null, path, null, null, null, null, null, null, null,
-                                null, null, null, null, null), vid, name, info, path, before));
+                                null, null, null, null, null);
+                        if (!isOk(resp)) {
+                            return ToolResult.error(fmt(resp));
+                        }
+                        return ToolResult.ok(formatReposUpdated(resp, vid, name, info, path, before));
                     } catch (Exception e) {
                         return ToolResult.error("update_repos failed: " + e.getMessage());
                     }
@@ -1133,6 +1300,9 @@ public class DocSysToolFactory {
                     try {
                         Map<String, Object> resp = callWithLockRetry("create_folder", () -> client.addDoc(
                                 vid, null, path, name, 2, null, null, args.getString("commitMsg")));
+                        if (!isOk(resp)) {
+                            return ToolResult.error(failReceipt(resp));
+                        }
                         return ToolResult.ok(writeReceipt(resp, "创建目录",
                                 docTargetText(vid, path, name + "/"),
                                 "下一步：用 list_docs(vid=" + vid + ", path=\"" + path + name + "/\") 看它里面的内容。"));
@@ -1173,18 +1343,23 @@ public class DocSysToolFactory {
                     try {
                         Map<String, Object> resp = callWithLockRetry("write_file", () -> client.writeTextDoc(
                                 vid, path, name, content, args.getString("commitMsg")));
+                        if (!isOk(resp)) {
+                            return ToolResult.error(failReceipt(resp));
+                        }
                         Object size = sizeOfData(resp, "size");
                         return ToolResult.ok(writeReceipt(resp, "写入文件",
                                 docTargetText(vid, path, name) + (size == null ? "" : "（" + sizeText(size) + "）"),
                                 "回执不包含正文；要核对内容请用 get_doc 读回。"),
                                 // 方案 B：带上产物（回答末尾会渲染成可点击链接）
-                                AgentProductLink.of(vid, path, name, AgentProductLink.docIdOf(resp.get("data")), "new"));
+                                AgentProductLink.of(vid, path, name, AgentProductLink.docIdOf(resp.get("data")), "new"))
+                                .withVerification(ToolWriteVerifier.verifyWriteFile(client, vid, path, name, content, resp).toJson());
                     } catch (Exception e) {
                         return ToolResult.error("write_file failed: " + e.getMessage());
                     }
                 })
                 .parameters(schema)
                 .isWrite(true).needsConfirm(true)
+                .confirmDetail(DocSysToolFactory::textPreview)
                 .build();
     }
 
@@ -1202,16 +1377,23 @@ public class DocSysToolFactory {
                 intProp("vid", "仓库ID（必填）"),
                 strProp("path", "目标目录的相对路径（必填，如 \"66666/\"；根目录传空串 \"\"）"),
                 strProp("name", "文件名（必填，含后缀）：只支持 .docx / .xlsx / .pptx（老格式 .doc/.xls/.ppt 不写）"),
-                strProp("spec", "内容描述（必填，JSON 字符串）：docx → {\"paragraphs\":[{\"text\":\"标题\",\"style\":\"Title\"},\"正文…\"]}；"
+                strProp("spec", "内容描述（必填，JSON 字符串）：docx → {\"paragraphs\":[{\"text\":\"标题\",\"style\":\"Title\"},\"正文…\","
+                        + "{\"table\":[[\"表头1\",\"表头2\"],[\"值1\",\"值2\"]],\"columnWidths\":[2,5]}]}（表格按数组顺序插入）。"
+                        + "DOCX 默认 A4 和完整正文/标题样式；style 取 Normal/Title/Subtitle/Heading1/Heading2/Heading3/Caption。"
+                        + "段落可用 runs:[{text,bold,italic,underline,color}] 代替 text（互斥，color=#RRGGBB），"
+                        + "可选 alignment:left/center/right/both、list:bullet/numbered、level:0..2、pageBreakBefore/keepNext 布尔。"
+                        + "表格可选 headerRow 布尔（默认true）、columnWidths 正数比例数组；顶层可选 pageNumbers 布尔、header/footer 文本。"
+                        + "更多文种和排版指导先读 describe_skill(skillId=docx)。"
                         + "xlsx → {\"sheet\":\"Sheet1\",\"rows\":[[\"名称\",\"数量\"],[\"苹果\",3]]}；"
-                        + "pptx → {\"slides\":[{\"title\":\"标题\",\"bullets\":[\"要点1\",\"要点2\"]}]}"),
+                        + "pptx（默认宽屏16:9和统一版式，标题最多44字，每页最多5条、每条最多70字；可选 theme 对象设置 font、accent、background、foreground，三个颜色为#RRGGBB） → {\"slides\":[{\"title\":\"标题\",\"bullets\":[\"要点1\",\"要点2\"]}]}"),
                 strProp("commitMsg", "提交信息（可选）"));
         JSONObject schema = objSchema(props, new String[]{"vid", "path", "name", "spec"});
         return ToolDefinition.builder("write_office",
                 "新建 Office 文件（docx/xlsx/pptx）——用于「把内容生成一份 Word/Excel/PPT」这类需求。"
                         + "path = 目标目录的相对路径（根目录传空串），name = 文件名（**必须带 .docx/.xlsx/.pptx**），"
                         + "spec = 内容描述 JSON（见参数说明）。定位用 path+name，不要传 docId/pid。"
-                        + "⚠️ 只能**新建**：目标已存在会被拒绝（不会覆盖）；修改已有 Office 文件尚未开放。"
+                        + "⚠️ 只能**新建**：目标已存在会被拒绝（不会覆盖）；修改已有 DOCX/XLSX/PPTX 请先 office_read 再 office_edit，与打开文档的人实时协作。"
+                        + "spec 只认参数说明里列出的字段，写错字段会直接报错。"
                         + "⚠️ 老格式 .doc/.xls/.ppt 不支持写入（各厂家写入一律用新格式）。"
                         + "要写纯文本/代码/CSV 用 write_file；要写文档备注用 write_note。",
                 args -> {
@@ -1231,128 +1413,25 @@ public class DocSysToolFactory {
                     try {
                         Map<String, Object> resp = callWithLockRetry("write_office", () -> client.writeOfficeDoc(
                                 vid, path, name.trim(), spec, args.getString("commitMsg")));
+                        if (!isOk(resp)) {
+                            return ToolResult.error(failReceipt(resp));
+                        }
                         Object size = sizeOfData(resp, "size");
                         return ToolResult.ok(writeReceipt(resp, "新建 Office 文件",
                                 docTargetText(vid, path, name.trim()) + (size == null ? "" : "（" + sizeText(size) + "）"),
-                                "回执不含正文；要核对内容请用 get_doc 读回（Office 会返回抽取的文本）。"),
+                                "回执不含正文；用 get_doc 核对文本。DOCX 排版需 office_read 和 office_screenshot 按页检查，文本核对不代表视觉通过。"),
                                 // 方案 B：带上产物（回答末尾会渲染成可点击链接）
                                 AgentProductLink.of(vid, path, name.trim(),
-                                        AgentProductLink.docIdOf(resp.get("data")), "new"));
+                                        AgentProductLink.docIdOf(resp.get("data")), "new"))
+                                .withVerification(ToolWriteVerifier.verifyOfficeWrite(vid, path, name.trim(), resp).toJson());
                     } catch (Exception e) {
                         return ToolResult.error("write_office failed: " + e.getMessage());
                     }
                 })
                 .parameters(schema)
                 .isWrite(true).needsConfirm(true)
+                .confirmDetail(DocSysToolFactory::officeSpecPreview)
                 .build();
-    }
-
-    /**
-     * P2 阶段二：修改已有 Office 文件（服务端 {@code /Doc/agentEditOffice.do}）。
-     *
-     * <p><b>接口面只暴露白名单操作</b>（这是"简单修改"能成立的根本原因）：模型在参数层面就
-     * <b>表达不了</b>"删图表 / 加图片 / 改样式表"这类动作。服务端还叠加两层——
-     * 写前预检（图表/OLE/内容控件/域/修订/公式/批注 → 直接拒绝）与写后部件级不变量 + 文本保真校验
-     * （不通过就放弃写入，原文件不动）。</p>
-     */
-    public static ToolDefinition editOffice(DocSysClient client) {
-        JSONObject props = props(
-                intProp("vid", "仓库ID（必填）"),
-                strProp("path", "文件所在目录的相对路径（必填，来自 list_docs 的 path 列；根目录传空串 \"\"）"),
-                strProp("name", "文件名（必填，含后缀）：只支持 .docx / .xlsx / .pptx"),
-                strProp("ops", "操作数组（必填，JSON 字符串，如 [{\"op\":\"append_paragraph\",\"text\":\"新增一段\"}]）。"
-                        + "白名单：docx → replace_text（{\"paragraph\":序号,\"text\":\"整段新文本\"} 或 "
-                        + "{\"paragraph\":序号,\"find\":\"旧串\",\"replace\":\"新串\"}）、"
-                        + "append_paragraph（{\"text\":\"...\",\"style\":\"可选样式名\"}，追加到正文末尾）；"
-                        + "xlsx → set_cell_text（{\"sheet\":0,\"row\":行,\"col\":列,\"value\":\"值\"}）、"
-                        + "append_table_row（{\"values\":[...]}，追加到工作表末尾）；"
-                        + "pptx → append_slide（{\"title\":\"标题\",\"bullets\":[\"要点\"]}，追加一页）。"
-                        + "序号/行/列**都从 0 开始**，一次可给多个操作按顺序执行"),
-                strProp("commitMsg", "提交信息（可选）"));
-        JSONObject schema = objSchema(props, new String[]{"vid", "path", "name", "ops"});
-        return ToolDefinition.builder("edit_office",
-                "修改已有 Office 文件的**文字内容**（docx/xlsx/pptx）——用于「把文档里的某段话改掉 / 追加一段 / 改某个单元格 / 加一页」。"
-                        + "定位用 path+name（不要传 docId/pid）。ops 见参数说明（白名单动作 + 0 起的序号/行列）。"
-                        + "⚠️ 只改文字：不支持新增/删除图片、图表、表格、公式、批注，也不改样式表；"
-                        + "文档里本来就有图表/OLE/内容控件/域/修订/公式/批注时会被**明确拒绝**（不会改坏）。"
-                        + "⚠️ 老格式 .doc/.xls/.ppt 只读，请先另存为新格式。"
-                        + "⚠️ 新建文件请用 write_office；纯文本用 write_file；备注用 write_note。"
-                        + "建议先用 get_doc 读一遍内容与段落顺序，再按序号定位。",
-                args -> {
-                    Integer vid = args.getInteger("vid");
-                    if (vid == null) {
-                        return ToolResult.error("vid 必填（仓库ID）");
-                    }
-                    String name = args.getString("name");
-                    if (name == null || name.trim().isEmpty()) {
-                        return ToolResult.error("name 必填（文件名，含 .docx/.xlsx/.pptx 后缀）");
-                    }
-                    String ops = args.getString("ops");
-                    if (ops == null || ops.trim().isEmpty()) {
-                        return ToolResult.error("ops 必填（操作数组 JSON 字符串，见参数说明）");
-                    }
-                    String spec;
-                    try {
-                        JSONArray arr = JSON.parseArray(ops);
-                        if (arr == null || arr.isEmpty()) {
-                            return ToolResult.error("ops 不能为空数组（至少一个操作）");
-                        }
-                        JSONObject specObj = new JSONObject();
-                        specObj.put("ops", arr);
-                        spec = specObj.toJSONString();
-                    } catch (Exception e) {
-                        return ToolResult.error("ops 必须是合法 JSON 数组，例如 [{\"op\":\"append_paragraph\",\"text\":\"x\"}]；解析失败：" + e.getMessage());
-                    }
-                    String path = normalizeDocPath(args.getString("path"));
-                    try {
-                        Map<String, Object> resp = callWithLockRetry("edit_office", () -> client.editOfficeDoc(
-                                vid, path, name.trim(), spec, args.getString("commitMsg")));
-                        // 方案 B：带上产物（回答末尾会渲染成可点击链接）
-                        return ToolResult.ok(editOfficeReceipt(resp, vid, path, name.trim()),
-                                AgentProductLink.of(vid, path, name.trim(),
-                                        AgentProductLink.docIdOf(resp.get("data")), "modified"));
-                    } catch (Exception e) {
-                        return ToolResult.error("edit_office failed: " + e.getMessage());
-                    }
-                })
-                .parameters(schema)
-                .isWrite(true).needsConfirm(true)
-                .build();
-    }
-
-    /** `edit_office` 回执：目标 + 执行的操作 + 实际改动的部件（让"改了什么"可核对，且不含整篇正文） */
-    static String editOfficeReceipt(Map<String, Object> resp, Integer vid, String path, String name) {
-        if (!isOk(resp)) {
-            return failReceipt(resp);
-        }
-        Object size = sizeOfData(resp, "size");
-        Object origSize = sizeOfData(resp, "origSize");
-        Object ops = sizeOfData(resp, "ops");
-        Object text = sizeOfData(resp, "textAfter");
-        StringBuilder sb = new StringBuilder("✅ 已修改 Office 文件：")
-                .append(docTargetText(vid, path, name))
-                .append(size == null ? "" : "（" + sizeText(size) + "）");
-        if (ops instanceof List && !((List<?>) ops).isEmpty()) {
-            StringBuilder line = new StringBuilder();
-            for (Object o : (List<?>) ops) {
-                if (line.length() > 0) {
-                    line.append("、");
-                }
-                line.append(String.valueOf(o));
-            }
-            sb.append("\n已执行：").append(line).append("（共 ").append(((List<?>) ops).size()).append(" 个操作）");
-        }
-        if (origSize != null && size != null) {
-            sb.append("\n体积：").append(origSize).append(" → ").append(size).append(" 字节");
-        }
-        if (text != null) {
-            String t = String.valueOf(text);
-            if (!t.isEmpty()) {
-                sb.append("\n改后文本（截断）：").append(shortText(t.replace("\n", " ⏎ "), 600));
-            }
-        }
-        sb.append("\n已通过写后校验（未命中的内容逐条保持原样）。要复核可再调 get_doc 读回。");
-        return sb.toString();
     }
 
     /** W4c 创建/更新文档备注（虚拟内容，不产生实体文件） */
@@ -1381,26 +1460,28 @@ public class DocSysToolFactory {
                         String commitMsg = args.getString("commitMsg");
                         Map<String, Object> res = callWithLockRetry("write_note", () -> client.updateDocContent(
                                 vid, null, path, name, content, null, commitMsg));
-                        String status = res != null ? String.valueOf(res.get("status")) : "fail";
-                        String msg = res != null ? String.valueOf(res.get("msgInfo")) : "";
-                        if ("ok".equals(status)) {
+                        if (isOk(res)) {
                             return ToolResult.ok(writeReceipt(res, "更新备注",
                                     docTargetText(vid, path, name) + "（备注 " + content.length() + " 字符）"));
                         }
-                        if (msg != null && msg.contains("不存在")) {
+                        if (ErrorCode.DOC_NOT_FOUND.equals(errorCodeOf(res))) {
                             // 文档不存在 → 创建条目并写入备注（addDoc+content 即备注语义）
                             Map<String, Object> createdNote = callWithLockRetry("write_note", () -> client.addDoc(
                                     vid, null, path, name, 1, null, content, commitMsg));
+                            if (!isOk(createdNote)) {
+                                return ToolResult.error(failReceipt(createdNote));
+                            }
                             return ToolResult.ok(writeReceipt(createdNote, "新建文档并写入备注",
                                     docTargetText(vid, path, name) + "（备注 " + content.length() + " 字符）"));
                         }
-                        return ToolResult.ok(failReceipt(res));
+                        return ToolResult.error(failReceipt(res));
                     } catch (Exception e) {
                         return ToolResult.error("write_note failed: " + e.getMessage());
                     }
                 })
                 .parameters(schema)
                 .isWrite(true).needsConfirm(true)
+                .confirmDetail(DocSysToolFactory::textPreview)
                 .build();
     }
 
@@ -1421,6 +1502,9 @@ public class DocSysToolFactory {
                     try {
                         Map<String, Object> resp = callWithLockRetry("delete_doc", () -> client.deleteDoc(
                                 vid, null, null, path, name, null, args.getString("commitMsg")));
+                        if (!isOk(resp)) {
+                            return ToolResult.error(failReceipt(resp));
+                        }
                         return ToolResult.ok(writeReceipt(resp, "删除", docTargetText(vid, path, name),
                                 "该对象的 docId 已失效，不要再引用；如需确认请用 list_docs 看当前目录。"));
                     } catch (Exception e) {
@@ -1429,6 +1513,7 @@ public class DocSysToolFactory {
                 })
                 .parameters(schema)
                 .isWrite(true).needsConfirm(true)
+                .confirmDetail(args -> deleteTargetPreview(client, args))
                 .build();
     }
 
@@ -1451,6 +1536,9 @@ public class DocSysToolFactory {
                     try {
                         Map<String, Object> resp = callWithLockRetry("rename_doc", () -> client.renameDoc(
                                 vid, null, null, path, name, null, dstName, args.getString("commitMsg")));
+                        if (!isOk(resp)) {
+                            return ToolResult.error(failReceipt(resp));
+                        }
                         return ToolResult.ok(writeReceipt(resp, "重命名",
                                 name + " → " + dstName + "（在 " + displayPath(path) + " 下）"));
                     } catch (Exception e) {
@@ -1488,6 +1576,9 @@ public class DocSysToolFactory {
                                 null, srcPath, srcName, levelOfDocPath(srcPath),
                                 null, dstPath, dstName, levelOfDocPath(dstPath),
                                 null, args.getString("commitMsg")));
+                        if (!isOk(resp)) {
+                            return ToolResult.error(failReceipt(resp));
+                        }
                         return ToolResult.ok(writeReceipt(resp, "移动",
                                 srcPath + srcName + " → " + displayPath(dstPath)
                                         + (dstName == null || dstName.isEmpty() ? "（原名）" : dstName)));
@@ -1525,6 +1616,9 @@ public class DocSysToolFactory {
                                 null, srcPath, srcName, levelOfDocPath(srcPath),
                                 null, dstPath, dstName, levelOfDocPath(dstPath),
                                 null, args.getString("commitMsg")));
+                        if (!isOk(resp)) {
+                            return ToolResult.error(failReceipt(resp));
+                        }
                         String finalName = dstName == null || dstName.isEmpty() ? srcName : dstName;
                         return ToolResult.ok(writeReceipt(resp, "复制",
                                 srcPath + srcName + " → " + docTargetText(vid, dstPath, finalName)
@@ -1553,11 +1647,17 @@ public class DocSysToolFactory {
                 + "两者都从 list_docs 结果里取。不要传 docId。"
                 + "返回 shareId 与可直接发给别人的 shareLink；要限制访问时传 sharePwd。"
                 + "分享一旦创建就是一个对外的链接（会绕过登录鉴权，仅靠密码/有效期保护），请先跟用户确认再调用。",
-                args -> ToolResult.ok(formatShareCreated(client.addDocShare(
-                        args.getInteger("vid"), normalizeDocPath(args.getString("path")), args.getString("name"),
-                        args.getString("sharePwd"),
-                        args.getLong("shareHours") == null ? Long.valueOf(SHARE_DEFAULT_HOURS)
-                                : args.getLong("shareHours")))))
+                args -> {
+                    Map<String, Object> resp = client.addDocShare(
+                            args.getInteger("vid"), normalizeDocPath(args.getString("path")), args.getString("name"),
+                            args.getString("sharePwd"),
+                            args.getLong("shareHours") == null ? Long.valueOf(SHARE_DEFAULT_HOURS)
+                                    : args.getLong("shareHours"));
+                    if (!isOk(resp)) {
+                        return ToolResult.error(fmt(resp));
+                    }
+                    return ToolResult.ok(formatShareCreated(resp));
+                })
                 .parameters(schema)
                 .isWrite(true).needsConfirm(true)
                 .build();
@@ -1576,8 +1676,12 @@ public class DocSysToolFactory {
                 args -> {
                     Integer vid = args.getInteger("vid");
                     try {
-                        return ToolResult.ok(formatBackupTask(client.backupRepos(
-                                vid, args.getString("backupStorePath")), null));
+                        Map<String, Object> resp = client.backupRepos(
+                                vid, args.getString("backupStorePath"));
+                        if (!isOk(resp)) {
+                            return ToolResult.error(fmt(resp));
+                        }
+                        return ToolResult.ok(formatBackupTask(resp, null));
                     } catch (Exception e) {
                         return ToolResult.error("backup_repos failed: " + e.getMessage());
                     }
@@ -1610,11 +1714,15 @@ public class DocSysToolFactory {
     public static ToolDefinition attachment(java.io.File sessionDir) {
         JSONObject props = props(
                 strProp("action", "操作：list（列出本轮全部附件）或 read（读取指定附件内容）。必填，示例 \"list\""),
-                strProp("name", "附件名（action=read 时必填，名字来自【本轮附件】段，示例 \"需求.docx\"）"));
+                strProp("name", "附件名（action=read 时必填，名字来自【本轮附件】段，示例 \"需求.docx\"）"),
+                strProp("view", "text（默认）或 structure；structure返回docx/xlsx/pptx段落、表格、单元格、幻灯片的准确坐标"),
+                intProp("offset", "structure 起始项，默认0"),
+                intProp("limit", "structure 每页项数，默认200，上限500"));
         JSONObject schema = objSchema(props, new String[]{"action"});
         return ToolDefinition.builder("attachment",
                 "读取本轮用户上传的临时附件（用户随消息上传、不在仓库里的文件）。"
                 + "action=list 列出附件；action=read + name 读取指定附件——"
+                + "docx/xlsx/pptx 可加 view=structure 分页读取结构化内容与0起坐标。"
                 + "文本类直接返回内容；Office/PDF（" + com.DocSystem.agent.attachment.AgentAttachmentSupport.SUPPORTED_EXTRACT_HINT
                 + "）会抽取成纯文本返回（只有文字，无版式/表格结构/图片），文本较大时可能截断；"
                 + "图片与不支持的格式只返回元信息（不得臆造内容）。"
@@ -1633,11 +1741,27 @@ public class DocSysToolFactory {
                     }
                     if ("read".equals(action)) {
                         String name = args.getString("name");
+                        if (name == null || !name.equals(com.DocSystem.agent.attachment.AgentAttachmentSupport.sanitizeName(name))) {
+                            return ToolResult.error("附件名必须使用列表返回的完整名称，不能包含目录路径");
+                        }
                         java.io.File f = com.DocSystem.agent.attachment.AgentAttachmentSupport.resolve(sessionDir, name);
                         if (f == null) {
                             return ToolResult.error("附件不存在：" + name + "（先用 action=list 查看本轮附件）");
                         }
                         try {
+                            String view = args.getString("view");
+                            if ("structure".equals(view)) {
+                                if (f.length() > com.DocSystem.agent.attachment.AgentAttachmentSupport.MAX_FILE_BYTES) {
+                                    return ToolResult.error("结构化读取文件上限为20MB");
+                                }
+                                JSONObject structure = com.DocSystem.common.OfficeStructure.inspect(
+                                        com.DocSystem.common.FileUtil.getFileSuffix(f.getName()),
+                                        java.nio.file.Files.readAllBytes(f.toPath()),
+                                        args.getInteger("offset") == null ? 0 : args.getIntValue("offset"),
+                                        args.getInteger("limit") == null ? 200 : args.getIntValue("limit"));
+                                return ToolResult.ok(structure.toJSONString(), structure);
+                            }
+                            if (view != null && !"text".equals(view)) return ToolResult.error("view只支持text或structure");
                             com.DocSystem.agent.attachment.AgentAttachmentSupport.ReadResult r =
                                     com.DocSystem.agent.attachment.AgentAttachmentSupport.readForTool(f, f.getName());
                             if (r == null) {
@@ -1648,7 +1772,7 @@ public class DocSysToolFactory {
                                 return ToolResult.ok(head + "\n---\n" + r.content);
                             }
                             return ToolResult.ok(r.meta);
-                        } catch (java.io.IOException e) {
+                        } catch (Exception e) {
                             return ToolResult.error("附件读取失败：" + e.getMessage());
                         }
                     }
@@ -1807,9 +1931,8 @@ public class DocSysToolFactory {
                 strProp("skillId", "技能 ID（必填）"),
                 strProp("params", "技能参数（JSON 对象字符串，可选）"));
         JSONObject schema = objSchema(props, new String[]{"skillId"});
-        String skillList = buildSkillListForPrompt();
-        String description = "执行指定技能（skill）。技能是系统预置或外部安装的能力模块（Python/CLI 自动化）。"
-                + (skillList.isEmpty() ? "" : " 可用技能: " + skillList);
+        String description = "执行已启用技能。先用 search_skills 查找，再用 describe_skill 读取完整说明与参数。"
+                + "技能参数必须来自本次任务，外部脚本操作仍须按权限确认。";
         return ToolDefinition.builder("run_skill", description,
                 args -> {
                     String skillId = args.getString("skillId");
@@ -1843,37 +1966,6 @@ public class DocSysToolFactory {
     }
 
     // ==================== 辅助 ====================
-
-    /**
-     * 构建可用技能清单文本（供 run_skill 描述注入提示词）。
-     * 从 EnhancedSkillManager 读取（含目录加载的外部技能），截断防上下文膨胀。
-     */
-    private static String buildSkillListForPrompt() {
-        try {
-            java.util.Collection<com.DocSystem.agent.skill.EnhancedSkill> skills =
-                    com.DocSystem.agent.skill.EnhancedSkillManager.getInstance().getAllSkills();
-            if (skills == null || skills.isEmpty()) {
-                return "";
-            }
-            StringBuilder sb = new StringBuilder();
-            int budget = 1500;
-            for (com.DocSystem.agent.skill.EnhancedSkill s : skills) {
-                if (s == null || s.getId() == null) continue;
-                String name = s.getName() != null ? s.getName() : s.getId();
-                String desc = s.getDescription() != null ? s.getDescription() : "";
-                String item = s.getId() + "(" + name + (desc.isEmpty() ? "" : ": " + desc) + "); ";
-                if (budget - item.length() < 0) {
-                    sb.append("...");
-                    break;
-                }
-                sb.append(item);
-                budget -= item.length();
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return "";
-        }
-    }
 
     /** 格式化 DocSysClient 返回的 Map 为紧凑文本（截断防上下文膨胀；失败时附错误码与处置提示） */
     static String fmt(Map<String, Object> result) {
@@ -1938,7 +2030,7 @@ public class DocSysToolFactory {
         }
         StringBuilder sb = new StringBuilder("❌ ").append(shortText(msg, 200));
         if (code != null) {
-            sb.append("\n[错误码: ").append(code).append("]").append(guidanceFor(code));
+            sb.append("\n[错误码: ").append(code).append("]").append(ErrorCode.DOC_LOCKED.equals(code) ? lockGuidance(resp) : guidanceFor(code));
         }
         return sb.toString();
     }
@@ -1967,8 +2059,11 @@ public class DocSysToolFactory {
 
     /** 错误码 -> 给模型的处置提示（避免模型对"权限不足"盲目重试、对"docId 失效"反复试同一个 id） */
     static String guidanceFor(String errorCode) {
+        if (ErrorCode.HISTORY_SNAPSHOT_UNAVAILABLE.equals(errorCode)) {
+            return "（该历史记录没有正文快照；重新定位或重复读取不能恢复。请明确说明无法核验历史正文，不要用当前文件代替）";
+        }
         if (ErrorCode.DOC_LOCKED.equals(errorCode)) {
-            return "（文档正被后台动作占用，稍后重试即可；工具已自动重试过）";
+            return "（文档被锁定；锁类型未知，请先核对占用状态，不要盲目重试）";
         }
         if (ErrorCode.NO_PERMISSION.equals(errorCode)) {
             return "（当前用户权限不足，重试无效：请换目标对象或联系管理员授权）";
@@ -2527,6 +2622,11 @@ public class DocSysToolFactory {
      */
     static String formatDocContent(Map<String, Object> resp, Integer vid, String path, String name,
                                    Integer offsetArg, Integer maxCharsArg) {
+        return formatDocContent(resp, vid, path, name, offsetArg, maxCharsArg, null);
+    }
+
+    static String formatDocContent(Map<String, Object> resp, Integer vid, String path, String name,
+                                   Integer offsetArg, Integer maxCharsArg, String commitId) {
         if (resp == null) {
             return "(empty response)";
         }
@@ -2539,6 +2639,9 @@ public class DocSysToolFactory {
         }
         Map<?, ?> d = (Map<?, ?>) data;
         String target = docTargetText(vid, path, name);
+        if (commitId != null) {
+            target += "（历史版本 commitId=" + commitId + "）";
+        }
         Long size = longOf(d.get("size"));
         Object textObj = d.get("docText");
         if (textObj == null) {
@@ -2565,9 +2668,7 @@ public class DocSysToolFactory {
             return target + " 的正文共 " + total + " 字符；offset=" + offset
                     + " 已超出范围（有效范围 0~" + (total - 1) + "）。";
         }
-        int max = maxCharsArg == null ? DOC_TEXT_DEFAULT_MAX
-                : Math.min(DOC_TEXT_MAX, Math.max(1, maxCharsArg.intValue()));
-        int end = Math.min(total, offset + max);
+        int end = docTextPageEnd(text, offset, maxCharsArg);
 
         StringBuilder sb = new StringBuilder();
         sb.append("文件内容：").append(target)
@@ -2578,10 +2679,18 @@ public class DocSysToolFactory {
         sb.append("────────\n").append(text, offset, end).append("\n────────\n");
         if (end < total) {
             sb.append("⚠️ 还有 ").append(total - end).append(" 字符未显示：继续调用 get_doc(vid=").append(vid)
-                    .append(", path=").append(quoted(pathLabel(path))).append(", name=").append(quoted(name))
-                    .append(", offset=").append(end).append(")。");
+                    .append(", path=").append(quoted(pathLabel(path))).append(", name=").append(quoted(name));
+            if (commitId != null) {
+                sb.append(", commitId=").append(quoted(commitId));
+            }
+            sb.append(", offset=").append(end).append(")。");
         }
         return sb.toString();
+    }
+
+    private static int docTextPageEnd(String text, int offset, Integer maxChars) {
+        int page = maxChars == null ? DOC_TEXT_DEFAULT_MAX : Math.min(DOC_TEXT_MAX, Math.max(1, maxChars));
+        return offset + Math.min(page, text.length() - offset);
     }
 
     /** 文档定位文案（仓库 / path / name），三个工具共用 */
@@ -2990,6 +3099,137 @@ public class DocSysToolFactory {
         return null;
     }
 
+    // ==================== 确认弹窗内容预览（ToolDefinition.confirmDetail） ====================
+
+    /** 预览最多展示的字符数（弹窗可滚动，但不宜过长） */
+    static final int CONFIRM_PREVIEW_MAX = 1200;
+
+    static String clipPreview(String title, String body) {
+        if (body == null || body.trim().isEmpty()) {
+            return null;
+        }
+        String b = body.trim();
+        if (b.length() > CONFIRM_PREVIEW_MAX) {
+            b = b.substring(0, CONFIRM_PREVIEW_MAX) + "\n…（以下省略，共 " + body.trim().length() + " 字）";
+        }
+        return title + "\n" + b;
+    }
+
+    /** write_file / write_note：正文开头 */
+    static String textPreview(JSONObject args) {
+        return clipPreview("内容预览：", args.getString("content"));
+    }
+
+    /** write_office：把 spec 还原成段落 / 表格 / 页面大纲 */
+    static String officeSpecPreview(JSONObject args) {
+        JSONObject spec = JSON.parseObject(args.getString("spec"));
+        if (spec == null) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        JSONArray paragraphs = spec.getJSONArray("paragraphs");
+        if (paragraphs != null) {
+            if (spec.getBooleanValue("pageNumbers")) sb.append("[页码]\n");
+            for (String field : new String[]{"header", "footer"}) {
+                if (spec.containsKey(field)) sb.append('[').append(field).append("] ").append(spec.getString(field)).append('\n');
+            }
+            for (Object item : paragraphs) {
+                if (item instanceof JSONObject && ((JSONObject) item).containsKey("table")) {
+                    appendPreviewRows(sb, ((JSONObject) item).get("table"));
+                } else if (item instanceof JSONObject) {
+                    JSONObject paragraph = (JSONObject) item;
+                    String text = paragraph.getString("text");
+                    if (paragraph.containsKey("runs")) {
+                        StringBuilder runs = new StringBuilder();
+                        for (Object run : paragraph.getJSONArray("runs")) {
+                            if (run instanceof JSONObject) runs.append(((JSONObject) run).getString("text"));
+                        }
+                        text = runs.toString();
+                    }
+                    if (paragraph.containsKey("style")) sb.append('[').append(paragraph.getString("style")).append("] ");
+                    if (paragraph.containsKey("list")) sb.append('[').append(paragraph.getString("list")).append("] ");
+                    sb.append(text == null ? "" : text).append('\n');
+                } else {
+                    sb.append(item == null ? "" : item).append('\n');
+                }
+            }
+        }
+        appendPreviewRows(sb, spec.get("rows"));
+        JSONArray slides = spec.getJSONArray("slides");
+        if (slides != null) {
+            for (int i = 0; i < slides.size(); i++) {
+                JSONObject s = slides.getJSONObject(i);
+                if (s == null) {
+                    continue;
+                }
+                sb.append("第 ").append(i + 1).append(" 页：")
+                        .append(s.getString("title") == null ? "" : s.getString("title")).append('\n');
+                JSONArray bullets = s.getJSONArray("bullets");
+                if (bullets != null) {
+                    for (Object b : bullets) {
+                        sb.append("  • ").append(b == null ? "" : b).append('\n');
+                    }
+                }
+            }
+        }
+        return clipPreview("内容预览：", sb.toString());
+    }
+
+    private static void appendPreviewRows(StringBuilder sb, Object rows) {
+        if (!(rows instanceof JSONArray)) {
+            return;
+        }
+        for (Object row : (JSONArray) rows) {
+            if (!(row instanceof JSONArray)) {
+                continue;
+            }
+            sb.append('|');
+            for (Object cell : (JSONArray) row) {
+                sb.append(' ').append(cell == null ? "" : cell).append(" |");
+            }
+            sb.append('\n');
+        }
+    }
+
+    /** delete_doc：目标是目录时说明里面有什么（文件不加预览，参数行已写明删哪个） */
+    static String deleteTargetPreview(DocSysClient client, JSONObject args) throws Exception {
+        Integer vid = args.getInteger("vid");
+        String path = normalizeDocPath(args.getString("path"));
+        String name = args.getString("name");
+        Integer type = docTypeOf(client.getDoc(vid, null, path.isEmpty() ? null : path, name));
+        if (type == null || type.intValue() != 2) {
+            return null;
+        }
+        return describeDirForDelete(client.getDocList(vid, null, null, childDocPath(path, name)));
+    }
+
+    static String describeDirForDelete(Map<String, Object> resp) {
+        Object data = resp == null ? null : resp.get("data");
+        if (resp == null || !"ok".equals(String.valueOf(resp.get("status"))) || !(data instanceof List)) {
+            return "⚠️ 这是一个目录，其中的内容会一并删除（未能列出明细）。";
+        }
+        List<?> items = (List<?>) data;
+        if (items.isEmpty()) {
+            return "这是一个空目录。";
+        }
+        StringBuilder names = new StringBuilder();
+        int dirs = 0;
+        for (int i = 0; i < items.size(); i++) {
+            Map<?, ?> m = items.get(i) instanceof Map ? (Map<?, ?>) items.get(i) : null;
+            if (m == null) {
+                continue;
+            }
+            if (Integer.valueOf(2).equals(intOf(m.get("type")))) {
+                dirs++;
+            }
+            if (i < 5) {
+                names.append(names.length() > 0 ? "、" : "").append(m.get("name"));
+            }
+        }
+        return "⚠️ 这是一个目录，里面有 " + items.size() + " 项（" + names + (items.size() > 5 ? " 等" : "")
+                + "），将一并删除" + (dirs > 0 ? "；其中 " + dirs + " 个子目录里的内容也会删除" : "") + "。";
+    }
+
     private static Long longOf(Object o) {
         if (o instanceof Number) {
             return Long.valueOf(((Number) o).longValue());
@@ -3001,19 +3241,7 @@ public class DocSysToolFactory {
         return o == null ? "" : String.valueOf(o);
     }
 
-    // ==================== FORCE 锁占用重试（2026-09-20） ====================
-
-    /**
-     * DocSys 文档级写操作在执行期间会对文档加 FORCE 锁，并在**后台异步动作**（版本库提交、
-     * 远程/本地备份推送、索引更新）完成后才释放；实测该窗口约 0.6~1.0 秒（依仓库配置与网络可更长）。
-     * 窗口内对同一文档（或其父子目录）的任何写操作都会被拒绝，服务端提示
-     * {@code 用户[xxx]正在新增/移动文件[yyy],请稍后重试!}。
-     *
-     * <p>对智能体而言这是"整理资料"链路的必然撞点：先建目标目录 → 立刻把文件移进去，
-     * 目标目录（作为父目录参与锁检查）在创建后一秒内仍是锁住的。服务端并未提供错误码，
-     * 故此处按提示语识别该可重试场景，自动退避重试；真正失败（权限/不存在）不会命中该标记，不受影响。
-     */
-    private static final String LOCK_BUSY_MARK = "请稍后重试";
+    // Retry only confirmed short-lived FORCE locks.
 
     /** 锁占用时的最大尝试次数 */
     private static final int LOCK_RETRY_MAX_ATTEMPTS = 6;
@@ -3050,27 +3278,50 @@ public class DocSysToolFactory {
         return last;
     }
 
-    /** 响应是否表示"文档被 FORCE 锁占用，可稍后重试"（优先按错误码判定，文案仅作过渡期兜底） */
+    /** Only a known FORCE lock may be retried; COEDIT and unknown locks are terminal. */
     static boolean isLockBusy(Map<String, Object> resp) {
-        if (resp == null) {
-            return false;
+        if (resp == null || "ok".equals(resp.get("status"))) return false;
+        String code = errorCodeOf(resp);
+        if (code != null && !ErrorCode.DOC_LOCKED.equals(code)) return false;
+        String type = lockTypeOf(resp);
+        if (!"FORCE".equals(type) && !"VFORCE".equals(type)) return false;
+        Object remaining = resp.get("lockRemainingMs");
+        if (remaining == null) remaining = sizeOfData(resp, "lockRemainingMs");
+        if (remaining instanceof Number) return ((Number) remaining).longValue() > 0
+                && ((Number) remaining).longValue() <= 3000;
+        String debug = str(resp.get("debugLog"));
+        java.util.regex.Matcher duration = java.util.regex.Pattern.compile("强制锁定了 ([0-9]+) ms").matcher(debug);
+        return duration.find() && Long.parseLong(duration.group(1)) <= 3000;
+    }
+
+    static String lockTypeOf(Map<String, Object> resp) {
+        Object type = resp.get("lockType");
+        if (type == null) type = sizeOfData(resp, "lockType");
+        if (type != null) {
+            switch (String.valueOf(type)) {
+                case "2": case "FORCE": return "FORCE";
+                case "6": case "VFORCE": return "VFORCE";
+                case "4": case "COEDIT": return "COEDIT";
+                case "5": case "VCOEDIT": return "VCOEDIT";
+                default: return "UNKNOWN";
+            }
         }
-        Object status = resp.get("status");
-        if (status != null && "ok".equals(String.valueOf(status))) {
-            return false;
+        // The legacy server identifies the exact lock checker in debugLog.
+        String debug = str(resp.get("debugLog"));
+        if (debug.contains("isDocForceLocked()") && debug.contains("强制锁定了")) return "FORCE";
+        if (str(resp.get("msgInfo")).contains("CoEditUser")) return "COEDIT";
+        return "UNKNOWN";
+    }
+
+    private static String lockGuidance(Map<String, Object> resp) {
+        String type = lockTypeOf(resp);
+        if ("COEDIT".equals(type) || "VCOEDIT".equals(type)) {
+            return "（有人正在在线编辑；Office 内容修改请用 office_read/office_edit 加入协作，移动或删除前请先关闭编辑器。此锁不自动重试）";
         }
-        if (ErrorCode.DOC_LOCKED.equals(errorCodeOf(resp))) {
-            return true;
+        if ("FORCE".equals(type) || "VFORCE".equals(type)) {
+            return "（文件正被后台写入或提交占用；仅已确认的短时 FORCE 锁会自动重试，请先核对后台任务状态）";
         }
-        if (errorCodeOf(resp) != null) {
-            //带码但不是锁占用（如 SYSTEM_BUSY / NO_PERMISSION）→ 明确不可重试。
-            //不能退回文案判定：reposCheck 的"系统维护中，请稍后重试！"同样含"请稍后重试"，
-            //按文案会把"系统维护"误判成"文档锁占用"（R1-1 修正的真问题之一）
-            return false;
-        }
-        //无码（旧服务端）时才按文案兜底判定
-        String text = describe(resp);
-        return text.contains(LOCK_BUSY_MARK) || text.contains("强制锁定");
+        return guidanceFor(ErrorCode.DOC_LOCKED);
     }
 
     private static String describe(Map<String, Object> resp) {

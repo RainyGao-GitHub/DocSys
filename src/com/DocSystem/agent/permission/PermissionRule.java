@@ -29,7 +29,7 @@ import java.util.List;
 public final class PermissionRule {
 
     public enum Kind {
-        TOOL("tool"), DIR("dir"), DIR_ALL("dirAll"), REPO("repo");
+        TOOL("tool"), DIR("dir"), DIR_ALL("dirAll"), REPO("repo"), FILE("file");
 
         public final String id;
 
@@ -106,6 +106,13 @@ public final class PermissionRule {
             return false;
         }
         Integer argVid = args.getInteger("vid");
+        if (kind == Kind.FILE) {
+            // One document: same tool, repository, folder and name (path holds folder/name).
+            String name = args.getString("name");
+            if (vid == null || !vid.equals(argVid) || name == null || name.isEmpty() || !toolMatches(toolName)) return false;
+            String folder = normalizePath(args.getString("path"));
+            return path.equals(folder.isEmpty() ? normalizePath(name) : folder + "/" + normalizePath(name));
+        }
         if (kind == Kind.REPO) {
             if (vid == null || !vid.equals(argVid)) {
                 return false;
@@ -156,6 +163,9 @@ public final class PermissionRule {
         }
         if (kind == Kind.REPO) {
             return "仓库 vid=" + vid + " / 工具 " + tool;
+        }
+        if (kind == Kind.FILE) {
+            return "文件 " + path + " / 工具 " + tool;
         }
         String scope = (kind == Kind.DIR_ALL) ? "目录(所有写操作)" : ("目录 / 工具 " + tool);
         return scope + " vid=" + vid + "/" + (path.isEmpty() ? "(根)" : path);

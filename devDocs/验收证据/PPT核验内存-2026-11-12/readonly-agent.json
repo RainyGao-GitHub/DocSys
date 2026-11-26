@@ -1,0 +1,172 @@
+[
+  {
+    "format": "pptx",
+    "file": "PHP伪协议总结.pptx",
+    "chat": "c88cb2a0-ea56-4691-a766-6fd6d72ebf5e",
+    "runId": "9cb2ebab-eeef-4b87-98b5-65399929a713",
+    "status": "completed",
+    "seconds": 14.36,
+    "steps": [
+      {
+        "tool": "office_read",
+        "status": "success",
+        "code": null
+      },
+      {
+        "tool": "office_verify",
+        "status": "success",
+        "code": null
+      }
+    ],
+    "stream": {
+      "ended": true,
+      "error": null,
+      "terminalEvents": [
+        "done"
+      ]
+    },
+    "verification": {
+      "checkedEmptyShapes": 0,
+      "formatScope": "OBSERVED_RUN_PROPERTIES",
+      "visualReview": "NOT_PERFORMED",
+      "failures": [],
+      "geometryScope": "OBSERVED_SHAPE_BOUNDS_PT_TOLERANCE_0.001",
+      "checkedImages": 0,
+      "listScope": "OBSERVED_NONE_OR_BULLET",
+      "parser": {
+        "process": "ISOLATED_JVM",
+        "poiVersion": "5.5.1",
+        "sumHeapPoolPeaksBytes": 134742016,
+        "durationMs": 432,
+        "heapLimitBytes": 514850816
+      },
+      "scope": "PPTX_SNAPSHOT_TEXT_AND_FORMAT",
+      "checkedTables": 0,
+      "unverified": [],
+      "shapeStyleScope": "OBSERVED_SOLID_FILL_STROKE_AND_SLIDE_BACKGROUND",
+      "slideCount": 12,
+      "objectScope": "OBSERVED_STACKING_ORDER_ROTATION_IMAGE_SHA256_AND_TABLE_CELLS",
+      "checkedTextShapes": 48,
+      "status": "VERIFIED"
+    },
+    "saveAcknowledged": true,
+    "source": "COLLABORATIVE_SNAPSHOT",
+    "repositoryUpdated": false,
+    "snapshotSha256": "1799795cbddf9ae678ea8f330da395a359b32af508d9f5402ce23198c84ceb98",
+    "snapshotBytes": 48030,
+    "passed": true
+  },
+  {
+    "format": "docx",
+    "file": "office-complete-docx-20261111-224356-061f0c.docx",
+    "chat": "9e495519-fccc-4866-b0e5-647d4534ca23",
+    "runId": "71028382-089c-4ba5-b9f6-9421f141b888",
+    "status": "completed",
+    "seconds": 9.9,
+    "steps": [
+      {
+        "tool": "office_read",
+        "status": "success",
+        "code": null
+      },
+      {
+        "tool": "office_verify",
+        "status": "success",
+        "code": null
+      }
+    ],
+    "stream": {
+      "ended": true,
+      "error": null,
+      "terminalEvents": [
+        "done"
+      ]
+    },
+    "verification": {
+      "checkedElements": 4,
+      "formatScope": "OBSERVED_RUN_AND_PARAGRAPH_PROPERTIES",
+      "visualReview": "NOT_PERFORMED",
+      "failures": [],
+      "parser": {
+        "process": "ISOLATED_JVM",
+        "poiVersion": "5.5.1",
+        "sumHeapPoolPeaksBytes": 130782952,
+        "durationMs": 360,
+        "heapLimitBytes": 514850816
+      },
+      "tableScope": "TEXT_AND_OBSERVED_STYLE_LOOK_GRID_NOT_CELL_FORMATTING",
+      "scope": "DOCX_SNAPSHOT_OBSERVED_BODY_FORMAT_PAGE_AND_IMAGES",
+      "unverified": [],
+      "imageScope": "BODY_IMAGE_CONTENT_SHA256_AND_EXTENT_MM_NOT_WRAP_CROP_OR_POSITION",
+      "pageScope": "SINGLE_SECTION_SIZE_MARGINS_DEFAULT_HEADER_FOOTER_TEXT",
+      "status": "VERIFIED"
+    },
+    "saveAcknowledged": true,
+    "source": "REPOSITORY_FILE",
+    "repositoryUpdated": true,
+    "snapshotSha256": "cae7d6fba237696f41e549d240192df1699441c9ad9fc507ee44303089146311",
+    "snapshotBytes": 22650,
+    "passed": true
+  },
+  {
+    "format": "xlsx",
+    "file": "office-complete-xlsx-20261111-230342-7f2689.xlsx",
+    "chat": "8130679b-a0f1-497e-b7db-b5ef2818528c",
+    "runId": "c1a1a121-e15d-4aa1-97a4-547ee1875776",
+    "status": "completed",
+    "seconds": 9.0,
+    "steps": [
+      {
+        "tool": "office_read",
+        "status": "success",
+        "code": null
+      },
+      {
+        "tool": "office_verify",
+        "status": "success",
+        "code": null
+      }
+    ],
+    "stream": {
+      "ended": true,
+      "error": null,
+      "terminalEvents": [
+        "done"
+      ]
+    },
+    "verification": {
+      "dimensionScope": "OBSERVED_ROW_HEIGHT_PT_NATIVE_COLUMN_WIDTH_AND_ROW_COLUMN_FLAGS",
+      "formatScope": "OBSERVED_CELL_PROPERTIES_NO_CONDITIONAL_FORMATTING_OR_RENDERED_TEXT",
+      "automaticRowHeightScope": "LAYOUT_CACHE_MAY_BE_OMITTED_ON_EXPORT_EXPLICIT_SAVED_HT_MUST_MATCH",
+      "visualReview": "NOT_PERFORMED",
+      "failures": [],
+      "range": "A1:B2",
+      "checkedCells": 4,
+      "workbookContentVerified": false,
+      "sheetIdentityScope": "NAMES_AND_ORDER_NOT_RUNTIME_IDS",
+      "columnWidthScope": "OOXML_COL_WIDTH_NOT_UI_CHARACTER_WIDTH",
+      "rowHeightScope": "NATIVE_ROW_HT_AND_SHEET_DEFAULT_NOT_AUTOMATIC_LAYOUT_HEIGHT",
+      "sourceDefaultRowHeightObserved": false,
+      "defaultRowHeightScope": "EXPLICIT_CUSTOM_DEFAULT_EXACT_AUTOMATIC_LAYOUT_AND_SOURCE_DEFAULT_NOT_OBSERVED",
+      "parser": {
+        "process": "ISOLATED_JVM",
+        "poiVersion": "5.5.1",
+        "sumHeapPoolPeaksBytes": 107845080,
+        "durationMs": 320,
+        "heapLimitBytes": 514850816
+      },
+      "savedDefaultRowHeight": 15.0,
+      "scope": "XLSX_SNAPSHOT_OBSERVED_RANGE_AND_SHEET_INVENTORY",
+      "formulaScope": "EXPRESSION_AND_SAVED_CACHED_VALUE_NO_RECALCULATION",
+      "unverified": [],
+      "sheet": "Data",
+      "status": "VERIFIED"
+    },
+    "saveAcknowledged": true,
+    "source": "REPOSITORY_FILE",
+    "repositoryUpdated": true,
+    "snapshotSha256": "67a273f4c44f4deb8fa510a78acccdd7457376e21f5b5e2c2c9145cdfe9087c8",
+    "snapshotBytes": 6000,
+    "passed": true
+  }
+]

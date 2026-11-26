@@ -1,0 +1,19 @@
+{
+  "scope": "SOURCE_COEDIT_SERVICE_WITH_RUN_PROPERTY_SOURCE_OVERLAY",
+  "conversion_engine_scope": "Only Binary_rPrReader and Binary_rPrWriter rebuilt; remaining engine is the pinned release",
+  "base_engine_sha256": "23dd35923d8a4ef822bf225f694247688be9194387a08511595e8517fe64303f",
+  "built_jar_sha256": "036e8f1602d84a81310d3a9c8acd0cf26cad955560c3e05e8992eb3b5c8b95fc",
+  "main_source_count": 426,
+  "service_source_count": 37,
+  "run_property_test": {
+    "status": "PASS",
+    "log": "run-properties-test.log"
+  },
+  "mediaPathTests": {
+    "passed": true,
+    "checks": 10
+  },
+  "websocketSourceRepository": "/Users/freopen/Code/DocSys-websocket",
+  "websocketCommit": "9eaa3b9a",
+  "mainImplementationCommit": "72de30a05"
+}

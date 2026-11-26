@@ -1,0 +1,60 @@
+{
+  "modelKind": "SCRIPTED_FAKE_OPENAI",
+  "samples": [
+    {
+      "format": "docx",
+      "name": "roundtrip-mw9of0hl.docx",
+      "pageErrors": [
+        "Cannot read properties of undefined (reading 'fn')",
+        "Object",
+        "Cannot read properties of undefined (reading 'fn')",
+        "Object"
+      ],
+      "checks": [
+        "Created through Agent confirmation and real business endpoint",
+        "UI edit saved and exact marker read through business endpoint",
+        "Agent approval, edit and exact readback passed; unrelated text preserved",
+        "Reopened in Office editor; screenshot requires visual inspection"
+      ],
+      "finalText": "AGENT_DOCX_mw9of0hl Title\nItem\tCount\nApples\t7",
+      "passed": true
+    },
+    {
+      "format": "xlsx",
+      "name": "roundtrip-mw9of0hl.xlsx",
+      "pageErrors": [
+        "Cannot read properties of undefined (reading 'fn')",
+        "Object",
+        "Cannot read properties of undefined (reading 'fn')",
+        "Object"
+      ],
+      "checks": [
+        "Created through Agent confirmation and real business endpoint",
+        "UI edit saved and exact marker read through business endpoint",
+        "Agent approval, edit and exact readback passed; unrelated text preserved",
+        "Reopened in Office editor; screenshot requires visual inspection"
+      ],
+      "finalText": "Data\nItem\tCount\nApples\tAGENT_XLSX_mw9of0hl",
+      "passed": true
+    },
+    {
+      "format": "pptx",
+      "name": "roundtrip-mw9of0hl.pptx",
+      "pageErrors": [
+        "Cannot read properties of undefined (reading 'fn')",
+        "Object",
+        "Cannot read properties of undefined (reading 'fn')",
+        "Object"
+      ],
+      "checks": [
+        "Created through Agent confirmation and real business endpoint",
+        "UI edit saved and exact marker read through business endpoint",
+        "Agent approval, edit and exact readback passed; unrelated text preserved",
+        "Reopened in Office editor; screenshot requires visual inspection"
+      ],
+      "finalText": "AGENT_PPTX_mw9of0hl\n\nPreserved body",
+      "passed": true
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,69 @@
+{
+  "checks": {
+    "plugin.js": {
+      "match": true,
+      "sha256": "eb07a6f4c6005a18205e74dfc45147cc72be4ad829636e0f09868230a9c1dec4"
+    },
+    "presentation.js": {
+      "match": true,
+      "sha256": "11836bab017758571afc3daa3cdc1b2e202f1de2676d30cd923784a12cfa7db2"
+    },
+    "spreadsheet.js": {
+      "match": true,
+      "sha256": "f2fb6644319908a3fae9aba1b59740745956d85050f5a6841e4bb2e11ad0a1ae"
+    },
+    "index.html": {
+      "match": true,
+      "sha256": "ec4817c542db7b8d5fe5a48e6dc316a4852cdfbb780ffa0039a6455a6d37c246"
+    },
+    "com/DocSystem/agent/tool/OfficeToolFactory.class": {
+      "match": true,
+      "sha256": "15e85eaf81ec146a65afaf9543c92b647e5472f67d45eee00047049863608d0b"
+    },
+    "com/DocSystem/agent/run/AgentRunService.class": {
+      "match": true,
+      "sha256": "87f83081511f254bf13adb049a3168b1012cf0127837c52767aee83bf8405b25"
+    },
+    "com/DocSystem/agent/office/OfficeCoEditService.class": {
+      "match": true,
+      "sha256": "c0259e2875576152676de43823e4fe013025f65265ce3f7aa1724efeba01e03d"
+    },
+    "com/DocSystem/agent/office/DocumentSnapshotVerifier.class": {
+      "match": true,
+      "sha256": "e29603bfd5029e411ae2c7187026f01cb94d7c1a97bb955daf7b014cfb52768c"
+    },
+    "com/DocSystem/agent/office/SpreadsheetSnapshotVerifier.class": {
+      "match": true,
+      "sha256": "edee72b900ebd6ccf36779d8f0f3e2af1819344f23b093a46cd2bb5409aa65eb"
+    },
+    "com/DocSystem/agent/office/PresentationSnapshotVerifier.class": {
+      "match": true,
+      "sha256": "c1e5b089a1a08296281949032ab567451b8639727dd1012452ef0b95f1cc91f9"
+    },
+    "com/DocSystem/agent/orchestrator/TranscriptCompactor$OfficeWorkingSet.class": {
+      "match": true,
+      "sha256": "119357d8a0b7912f3fd364c85deebeee95e4c3eb7092bf8f49b2c07535cef6f3"
+    },
+    "com/DocSystem/agent/focus/AgentFocusSupport.class": {
+      "match": true,
+      "sha256": "992edff80aebda5fabd343a3c4ed81e87ff17b3eda12f0c50b8d4015b4ac04bd"
+    },
+    "com/DocSystem/agent/skill/xlsx/SKILL.md": {
+      "match": true,
+      "sha256": "ef997cea434653fa78abca6db3463d0b721913843e4aa88bec2f0bd9a6ea8ba4"
+    },
+    "worker": {
+      "match": true,
+      "sha256": "4a1828d297162b0ed4159f900d0f1243e490034176d6143e98944b02f2c45e61"
+    },
+    "sdkPatch": {
+      "match": true,
+      "sha256": "97745a8f3cdd3f625e57f5281bacd95faac58d590e2c4d5afa463afe104ec816"
+    },
+    "backend": {
+      "match": true,
+      "sha256": "036e8f1602d84a81310d3a9c8acd0cf26cad955560c3e05e8992eb3b5c8b95fc"
+    }
+  },
+  "passed": true
+}

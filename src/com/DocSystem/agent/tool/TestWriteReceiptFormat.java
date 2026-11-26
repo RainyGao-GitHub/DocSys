@@ -208,7 +208,7 @@ public class TestWriteReceiptFormat {
             check("写工具不再裸 fmt： " + lint, !src.contains(lint));
         }
         check("写回执走统一入口 writeReceipt", src.contains("writeReceipt(resp,") && src.contains("writeReceipt(createdNote,"));
-        check("失败回执走统一入口 failReceipt", src.contains("return ToolResult.ok(failReceipt(res))"));
+        check("Failure receipts return failed tool results", src.contains("return ToolResult.error(failReceipt(res))"));
     }
 
     /** 服务端 docType 拆箱修复的源码 lint（护栏跑在裸 JVM，不能真调 HTTP，只能扫源码） */

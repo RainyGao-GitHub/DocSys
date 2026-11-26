@@ -1,0 +1,439 @@
+{
+  "passed": true,
+  "scope": "REAL_CONVERTER_NATIVE_SDK_NO_SERVER_MODEL_OR_VISUAL_ACCEPTANCE",
+  "engineSha256": "1c4da5f35e2257bb21dc2061f70776facede2d59bde65639e8fd61580c3c810e",
+  "sdkSha256": "6d16dbe737e9bd6bb4d0352556384f787e9d45bac4cca58e17b416c87d591fb8",
+  "checks": {
+    "empty-directSettings": true,
+    "empty-savedSettings": true,
+    "empty-reopenedSettings": true,
+    "empty-editedSettings": true,
+    "empty-editedReopenedSettings": true,
+    "empty-releasedFailureDetected": true,
+    "empty-patchedSaveKeepsOldBody": true,
+    "empty-bodyStableOnReopen": true,
+    "empty-editedText": true,
+    "empty-editedReopenedText": true,
+    "empty-editedBodyStableOnReopen": true,
+    "empty-editChangesTextOnly": true,
+    "disabled-directSettings": true,
+    "disabled-savedSettings": true,
+    "disabled-reopenedSettings": true,
+    "disabled-editedSettings": true,
+    "disabled-editedReopenedSettings": true,
+    "disabled-releasedFailureDetected": true,
+    "disabled-patchedSaveKeepsOldBody": true,
+    "disabled-bodyStableOnReopen": true,
+    "disabled-editedText": true,
+    "disabled-editedReopenedText": true,
+    "disabled-editedBodyStableOnReopen": true,
+    "disabled-editChangesTextOnly": true,
+    "enabled-directSettings": true,
+    "enabled-savedSettings": true,
+    "enabled-reopenedSettings": true,
+    "enabled-editedSettings": true,
+    "enabled-editedReopenedSettings": true,
+    "enabled-releasedFailureDetected": true,
+    "enabled-patchedSaveKeepsOldBody": true,
+    "enabled-bodyStableOnReopen": true,
+    "enabled-editedText": true,
+    "enabled-editedReopenedText": true,
+    "enabled-editedBodyStableOnReopen": true,
+    "enabled-editChangesTextOnly": true,
+    "custom-directSettings": true,
+    "custom-savedSettings": true,
+    "custom-reopenedSettings": true,
+    "custom-editedSettings": true,
+    "custom-editedReopenedSettings": true,
+    "custom-releasedFailureDetected": true,
+    "custom-patchedSaveKeepsOldBody": true,
+    "custom-bodyStableOnReopen": true,
+    "custom-editedText": true,
+    "custom-editedReopenedText": true,
+    "custom-editedBodyStableOnReopen": true,
+    "custom-editChangesTextOnly": true,
+    "boolean-directSettings": true,
+    "boolean-savedSettings": true,
+    "boolean-reopenedSettings": true,
+    "boolean-editedSettings": true,
+    "boolean-editedReopenedSettings": true,
+    "boolean-releasedFailureDetected": true,
+    "boolean-patchedSaveKeepsOldBody": true,
+    "boolean-bodyStableOnReopen": true,
+    "boolean-editedText": true,
+    "boolean-editedReopenedText": true,
+    "boolean-editedBodyStableOnReopen": true,
+    "boolean-editChangesTextOnly": true,
+    "freshDocumentKeepsReleasedSettings": true,
+    "freshDocumentHasCompatibilityDefaults": true,
+    "freshDocumentKeepsReleasedBody": true,
+    "idempotentPatch": true,
+    "unknownSdkRejected": true,
+    "sourceUnchanged": true
+  },
+  "cases": {
+    "empty": {
+      "checks": {
+        "directSettings": true,
+        "savedSettings": true,
+        "reopenedSettings": true,
+        "editedSettings": true,
+        "editedReopenedSettings": true,
+        "releasedFailureDetected": true,
+        "patchedSaveKeepsOldBody": true,
+        "bodyStableOnReopen": true,
+        "editedText": true,
+        "editedReopenedText": true,
+        "editedBodyStableOnReopen": true,
+        "editChangesTextOnly": true
+      },
+      "expected": [],
+      "old": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "compatibilityMode",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "12"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "overrideTableStyleFontSizeAndJustification",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "doNotFlipMirrorIndents",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        }
+      ],
+      "saved": []
+    },
+    "disabled": {
+      "checks": {
+        "directSettings": true,
+        "savedSettings": true,
+        "reopenedSettings": true,
+        "editedSettings": true,
+        "editedReopenedSettings": true,
+        "releasedFailureDetected": true,
+        "patchedSaveKeepsOldBody": true,
+        "bodyStableOnReopen": true,
+        "editedText": true,
+        "editedReopenedText": true,
+        "editedBodyStableOnReopen": true,
+        "editChangesTextOnly": true
+      },
+      "expected": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "compatibilityMode",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "14"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "0"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "overrideTableStyleFontSizeAndJustification",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "0"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "doNotFlipMirrorIndents",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "0"
+        }
+      ],
+      "old": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "compatibilityMode",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "14"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "overrideTableStyleFontSizeAndJustification",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "doNotFlipMirrorIndents",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        }
+      ],
+      "saved": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "compatibilityMode",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "14"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "0"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "overrideTableStyleFontSizeAndJustification",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "0"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "doNotFlipMirrorIndents",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "0"
+        }
+      ]
+    },
+    "enabled": {
+      "checks": {
+        "directSettings": true,
+        "savedSettings": true,
+        "reopenedSettings": true,
+        "editedSettings": true,
+        "editedReopenedSettings": true,
+        "releasedFailureDetected": true,
+        "patchedSaveKeepsOldBody": true,
+        "bodyStableOnReopen": true,
+        "editedText": true,
+        "editedReopenedText": true,
+        "editedBodyStableOnReopen": true,
+        "editChangesTextOnly": true
+      },
+      "expected": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "compatibilityMode",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "15"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "overrideTableStyleFontSizeAndJustification",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "doNotFlipMirrorIndents",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        }
+      ],
+      "old": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "compatibilityMode",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "15"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "overrideTableStyleFontSizeAndJustification",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "doNotFlipMirrorIndents",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        }
+      ],
+      "saved": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "compatibilityMode",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "15"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "overrideTableStyleFontSizeAndJustification",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "doNotFlipMirrorIndents",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        }
+      ]
+    },
+    "custom": {
+      "checks": {
+        "directSettings": true,
+        "savedSettings": true,
+        "reopenedSettings": true,
+        "editedSettings": true,
+        "editedReopenedSettings": true,
+        "releasedFailureDetected": true,
+        "patchedSaveKeepsOldBody": true,
+        "bodyStableOnReopen": true,
+        "editedText": true,
+        "editedReopenedText": true,
+        "editedBodyStableOnReopen": true,
+        "editChangesTextOnly": true
+      },
+      "expected": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "0"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "customCompatibilitySetting",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "9"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "vendorFeature",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "https://example.org/word/compat",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "false"
+        }
+      ],
+      "old": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "compatibilityMode",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "12"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "overrideTableStyleFontSizeAndJustification",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "doNotFlipMirrorIndents",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        }
+      ],
+      "saved": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "0"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "customCompatibilitySetting",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "9"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "vendorFeature",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "https://example.org/word/compat",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "false"
+        }
+      ]
+    },
+    "boolean": {
+      "checks": {
+        "directSettings": true,
+        "savedSettings": true,
+        "reopenedSettings": true,
+        "editedSettings": true,
+        "editedReopenedSettings": true,
+        "releasedFailureDetected": true,
+        "patchedSaveKeepsOldBody": true,
+        "bodyStableOnReopen": true,
+        "editedText": true,
+        "editedReopenedText": true,
+        "editedBodyStableOnReopen": true,
+        "editChangesTextOnly": true
+      },
+      "expected": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "false"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "overrideTableStyleFontSizeAndJustification",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "true"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "doNotFlipMirrorIndents",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "false"
+        }
+      ],
+      "old": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "compatibilityMode",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "12"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "overrideTableStyleFontSizeAndJustification",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "doNotFlipMirrorIndents",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "1"
+        }
+      ],
+      "saved": [
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "enableOpenTypeFeatures",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "false"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "overrideTableStyleFontSizeAndJustification",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "true"
+        },
+        {
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}name": "doNotFlipMirrorIndents",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}uri": "http://schemas.microsoft.com/office/word",
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val": "false"
+        }
+      ]
+    }
+  },
+  "originalOracleDiagnostic": [
+    {
+      "originalContentAndFormattingRestored": false
+    },
+    {
+      "differences": [
+        {
+          "path": "original/support/word/settings.xml/3",
+          "beforeCount": 0,
+          "afterCount": 2
+        }
+      ]
+    }
+  ],
+  "remainingSettingsSerialization": "Java emits doNotCompress and an empty compat element; not changed or waived here."
+}

@@ -1267,37 +1267,6 @@ public class SubAgent {
     }
     
     /**
-     * 格式化文件大小
-     */
-    private String formatFileSize(Object size) {
-        try {
-            if (size == null) return "未知";
-            long bytes = ((Number) size).longValue();
-            if (bytes < 1024) return bytes + " B";
-            if (bytes < 1024 * 1024) return String.format("%.1f KB", bytes / 1024.0);
-            if (bytes < 1024 * 1024 * 1024) return String.format("%.1f MB", bytes / (1024.0 * 1024));
-            return String.format("%.1f GB", bytes / (1024.0 * 1024 * 1024));
-        } catch (Exception e) {
-            return "未知";
-        }
-    }
-    
-    /**
-     * 格式化时间戳
-     */
-    private String formatTimestamp(Object timestamp) {
-        try {
-            if (timestamp == null) return "未知";
-            long ts = ((Number) timestamp).longValue();
-            java.time.Instant instant = java.time.Instant.ofEpochMilli(ts);
-            java.time.LocalDateTime ldt = java.time.LocalDateTime.ofInstant(instant, java.time.ZoneId.systemDefault());
-            return ldt.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
-        } catch (Exception e) {
-            return "未知";
-        }
-    }
-    
-    /**
      * 从搜索结果中提取文本内容用于 RAG - 最佳实践：只取Top 3
      */
     private String extractSearchContext(Map<String, Object> searchResult) {
@@ -1437,27 +1406,4 @@ public class SubAgent {
         return AgentResponse.error("浏览器自动化功能未启用。请使用 CLI/API 方式操作。");
     }
 
-    /**
-     * Extract URL from natural language intent
-     */
-    private String extractUrlFromIntent(String intent) {
-        if (intent == null) return null;
-        // Simple URL detection — only allow http/https schemes (mitigates T-FEAT01-01)
-        if (intent.contains("http://") || intent.contains("https://")) {
-            int start = Math.max(
-                intent.indexOf("http://") >= 0 ? intent.indexOf("http://") : Integer.MAX_VALUE,
-                intent.indexOf("https://") >= 0 ? intent.indexOf("https://") : Integer.MAX_VALUE
-            );
-            if (start == Integer.MAX_VALUE) return null;
-            int end = intent.indexOf(" ", start);
-            if (end < 0) end = intent.length();
-            String url = intent.substring(start, end);
-            // Reject javascript: and data: URIs
-            if (url.toLowerCase().startsWith("javascript:") || url.toLowerCase().startsWith("data:")) {
-                return null;
-            }
-            return url;
-        }
-        return null;
-    }
 }

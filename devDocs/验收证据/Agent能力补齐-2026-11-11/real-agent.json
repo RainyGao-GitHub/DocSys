@@ -1,0 +1,39 @@
+{
+  "scope": "DEPLOYED_8100_REAL_MODEL_CAPABILITIES_ON_COPY",
+  "passed": true,
+  "sessionId": "7d5cf953-8ba0-43c7-b305-8864ae423bb4",
+  "runId": "2506d6e5-dfb9-499d-9de2-e025f4482b24",
+  "model": "user:2 / deepseek-flash",
+  "status": "completed",
+  "toolCalls": 9,
+  "toolCounts": {
+    "office_read": 1,
+    "office_edit": 6,
+    "office_verify": 1,
+    "office_screenshot": 1
+  },
+  "wallSecondsIncludingApprovalPause": 160.32,
+  "approvalPause": "Initial probe allowed only creation/structural operations; resumed same run after verifying text-format write targeted newly created object. Not a latency benchmark.",
+  "target": {
+    "vid": 1,
+    "path": "",
+    "name": "ppt-workspace-20261111-201125-2c60f7.pptx"
+  },
+  "pageCount": 15,
+  "checks": {
+    "completed": true,
+    "pageCount": true,
+    "originalOrder": true,
+    "originalCoverText": true,
+    "newTextBox": true,
+    "newShape": true,
+    "copyLast": true,
+    "allToolsSucceeded": true,
+    "snapshotVerified": true,
+    "background_0": true,
+    "blueRectangle_0": true,
+    "background_14": true,
+    "blueRectangle_14": true
+  },
+  "answer": "已完成，核验与截图均通过。\n\n**第 1 页（原封面，索引 0）新增内容**\n| 元素 | 内容 | 位置/尺寸（磅） | 样式 |\n|---|---|---|---|\n| 独立文本框 | CAPABILITY-ACCEPTANCE | x=40, y=350, w=400, h=50 | 18pt，无填充/无边框 |\n| 矩形形状 | NEW-SHAPE | x=470, y=350, w=200, h=60 | 填充 #0070C0，蓝色，无描边 |\n| 幻灯片背景 | #F0F4F8 | — | 纯色填充（已确认写入 `background.fill=#f0f4f8`） |\n\n**一处主动调整（请知悉）**：新建文本框默认继承白色文字，在 #F0F4F8 浅色背景上几乎不可见（白色文字配浅色背景）。我在复制之前把它的文字颜色改成了深藏青 #1F3864，与全稿标题配色一致；截图确认清晰可读。如果你要严格保留纯白文字，我可以改回去。\n\n**复制与顺序**\n- 第 1 页已复制为一张新页，并移动到整稿最后（索引 14）。\n- 现有 15 页；原 14 页文字与顺序全部保持不变，依次为：封面 → 目录 → 01 file:// → 02 php://input → 03 php://filter → 04 data:// → 05 dict:// → 06 gopher（概述）→ 07 gopher GET → 08 gopher POST → 09 zip:// → 10 compress.* → 11 phar:// → 12 配置依赖速查 → **复制页**。\n- 复制页的 4 个形状、背景、字体与尺寸都与第 1 页一致；仅形状 ID 不同，这是复制机制产生的。\n\n**核验结果**\n- `office_verify`：状态 **VERIFIED**，slideCount=15，校验了 34 个文字形状，`failures: []`，已确认保存（saveAcknowledged=true）。\n- 截图（第 15 页）实际查看：浅色背景、标题与副标题居中、左侧 CAPABILITY-ACCEPTANCE 文字、右侧蓝色 NEW-SHAPE 矩形，位置关系与指定坐标一致，无重叠、无溢出。\n\n说明：快照核验只覆盖文字/格式/几何/填充，其 `visualReview` 字段为 NOT_PERFORMED；视觉确认来自我查看的最后一页截图本身。第 1 页与中间页未逐页截图，其排版沿用原稿未改动。"
+}

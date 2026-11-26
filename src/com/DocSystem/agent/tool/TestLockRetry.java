@@ -44,6 +44,7 @@ public class TestLockRetry {
     public static void main(String[] args) throws Exception {
         testMarker();
         testErrorCodeFirst();
+        testCoEditNoRetry();
         testRetryThenSuccess();
         testRealErrorNoRetry();
         testExhaustAttempts();
@@ -56,19 +57,24 @@ public class TestLockRetry {
 
     private static void testMarker() {
         check("锁占用响应被识别", DocSysToolFactory.isLockBusy(lockBusy("x")));
-        check("仅 debugLog 含'强制锁定'也算", DocSysToolFactory.isLockBusy(
+        check("duration alone does not identify a FORCE lock", !DocSysToolFactory.isLockBusy(
                 resp("fail", "操作失败", "已被 [1 Admin] 强制锁定了 100 ms")));
         check("ok 响应不算", DocSysToolFactory.isLockBusy(resp("ok", "", "")) == false);
         check("权限错误不算", DocSysToolFactory.isLockBusy(resp("fail", "您没有该目录的权限", "")) == false);
         check("null 不算", DocSysToolFactory.isLockBusy(null) == false);
     }
 
-    /** R1-1：有错误码时以码为准，不再嗅探文案 */
+    /** A lock code alone does not prove a transient FORCE lock. */
     private static void testErrorCodeFirst() {
-        // 1) 带 DOC_LOCKED 码、但文案里没有任何可嗅探字样 → 仍应识别为锁占用
+        // Retry requires both a lock type and a bounded duration.
         Map<String, Object> coded = resp("fail", "操作被拒", "");
         coded.put("errorCode", "DOC_LOCKED");
-        check("按 errorCode=DOC_LOCKED 识别（无文案线索）", DocSysToolFactory.isLockBusy(coded));
+        check("unknown DOC_LOCKED is not retried", !DocSysToolFactory.isLockBusy(coded));
+        coded.put("lockType", "FORCE");
+        coded.put("lockRemainingMs", 1000L);
+        check("coded short FORCE lock is retried", DocSysToolFactory.isLockBusy(coded));
+        coded.put("lockRemainingMs", 86400000L);
+        check("long FORCE lock is not retried", !DocSysToolFactory.isLockBusy(coded));
 
         // 2) 带其它码、但文案含"请稍后重试" → 不得误判为锁占用（reposCheck 的"系统维护中，请稍后重试！"）
         Map<String, Object> systemBusy = resp("fail", "系统维护中，请稍后重试！", "");
@@ -95,6 +101,23 @@ public class TestLockRetry {
             check("SYSTEM_BUSY 调用不应抛异常", false);
         }
         check("SYSTEM_BUSY 不重试（仅 1 次调用）", calls[0] == 1 && "fail".equals(r.get("status")));
+    }
+
+    private static void testCoEditNoRetry() throws Exception {
+        for (String type : new String[]{"COEDIT", "VCOEDIT", "4", "5"}) {
+            final int[] calls = new int[1];
+            final Map<String, Object> coedit = lockBusy("online.docx");
+            coedit.put("errorCode", "DOC_LOCKED");
+            coedit.put("lockType", type);
+            coedit.put("lockRemainingMs", 1000L);
+            Map<String, Object> result = DocSysToolFactory.callWithLockRetry("move_doc", () -> {
+                calls[0]++;
+                return coedit;
+            });
+            check(type + " is terminal even with short FORCE text", calls[0] == 1 && result == coedit);
+        }
+        check("legacy CoEditUser is not retried", !DocSysToolFactory.isLockBusy(
+                resp("fail", "用户[CoEditUser]正在编辑文件", "")));
     }
 
     /** 前两次锁占用、第三次成功 → 总共调用 3 次并返回成功 */

@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "expectedPhase": "original",
+  "checks": {
+    "sourceFixture": true,
+    "onlyCurrentTitleChanged": true,
+    "archiveSlideUnchanged": true,
+    "allOtherContentAndFormattingPreserved": true
+  },
+  "differences": [],
+  "generatedEmptyNotesParts": [
+    "ppt/notesMasters/notesMaster1.xml",
+    "ppt/notesSlides/notesSlide1.xml",
+    "ppt/notesSlides/notesSlide2.xml",
+    "ppt/theme/theme2.xml"
+  ]
+}

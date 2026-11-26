@@ -32,6 +32,7 @@ public class TestToolUseLoopNative {
         testToolsRejectedThenTextFallback();
         testStreamingNativeToolCallChunks();
         testMixedNativeAndTextChannels();
+        testNativeRejectionStops();
         System.out.println("\n======== TestToolUseLoopNative: " + pass + " passed, " + fail + " failed ========");
         if (fail > 0) {
             System.exit(1);
@@ -53,6 +54,58 @@ public class TestToolUseLoopNative {
         reg.register(ToolDefinition.builder("list_repos", "列出仓库", args -> ToolResult.ok("[仓库1, 仓库2]")).build());
         reg.register(ToolDefinition.builder("get_repos", "获取仓库", args -> ToolResult.ok("仓库详情")).build());
         return reg;
+    }
+
+    /** 原生通道：同批第 1 个调用被用户拒绝 → 第 2 个不执行但仍有对应 tool 结果；收尾轮不再下发调用 */
+    private static void testNativeRejectionStops() {
+        final AtomicInteger executed = new AtomicInteger();
+        final List<List<Map<String, Object>>> seen = new ArrayList<>();
+        ToolRegistry reg = new ToolRegistry();
+        reg.register(ToolDefinition.builder("write_file", "写文件", args -> {
+            executed.incrementAndGet();
+            return ToolResult.ok("✅ 已写入");
+        }).isWrite(true).needsConfirm(true).build());
+        reg.register(ToolDefinition.builder("list_repos", "列出仓库", args -> {
+            executed.incrementAndGet();
+            return ToolResult.ok("[仓库1]");
+        }).build());
+        reg.setConfirmGate((name, args) -> false);
+        ToolUseLoop loop = new ToolUseLoop(null, null,
+                new ToolUseLoop.LlmTurnCaller() {
+                    @Override
+                    public LlmTurnResult chat(List<Map<String, Object>> messages) throws Exception {
+                        seen.add(new ArrayList<>(messages));
+                        if (seen.size() == 1) {
+                            List<ToolCall> calls = new ArrayList<>();
+                            calls.add(new ToolCall("call_w", "write_file", new com.alibaba.fastjson.JSONObject(), null));
+                            calls.add(new ToolCall("call_l", "list_repos", new com.alibaba.fastjson.JSONObject(), null));
+                            return LlmTurnResult.toolCalls("", calls);
+                        }
+                        if (seen.size() == 2) {
+                            return LlmTurnResult.text("已停止，未写入。");
+                        }
+                        List<ToolCall> retry = new ArrayList<>();
+                        retry.add(new ToolCall("call_w2", "write_file", new com.alibaba.fastjson.JSONObject(), null));
+                        return LlmTurnResult.toolCalls("", retry);
+                    }
+                },
+                null, reg, false, null);
+
+        ToolUseResult result = loop.run("写文件");
+
+        check("native rejection: success with wrap-up text", result.success && "已停止，未写入。".equals(result.message));
+        check("native rejection: task outcome is explicitly rejected", result.rejectedByUser);
+        check("native rejection: 2 LLM calls", seen.size() == 2);
+        check("native rejection: nothing executed", executed.get() == 0);
+        int toolMsgs = 0;
+        if (seen.size() == 2) {
+            for (Map<String, Object> m : seen.get(1)) {
+                if ("tool".equals(m.get("role"))) {
+                    toolMsgs++;
+                }
+            }
+        }
+        check("native rejection: every call id answered", toolMsgs == 2);
     }
 
     /** 1. 原生 tool_calls 执行 + role=tool 回灌 */

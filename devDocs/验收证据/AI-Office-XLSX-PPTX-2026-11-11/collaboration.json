@@ -1,0 +1,251 @@
+{
+  "scope": "PRODUCT_WORKER_AND_INDEPENDENT_HUMAN_KEYBOARD_NO_MODEL",
+  "repositoryId": 3,
+  "timingDefinition": "From before worker call (including SDK lock/operation) until independent human read and two animation frames; hard limit 2000 ms",
+  "samples": [
+    {
+      "format": "xlsx",
+      "name": "coedit-1794335051043.xlsx",
+      "checks": {
+        "normalUpload": true,
+        "ticketAIIdentity": true,
+        "independentReadOnlyHumanPlugin": true,
+        "fixtureAndReadCoordinates": true,
+        "aiChangesVisibleWithin2s": true,
+        "humanKeyboardElsewhereReadableByAI": true,
+        "staleWriteRejectedAndHumanPreserved": true,
+        "poiSavedValuesTypesFormulaAndFormats": true,
+        "undoAfterReopenPreservesHuman": true,
+        "onlineUndoPreservesHuman": true,
+        "undoTargetConflictRejectedWithoutOverwrite": true,
+        "poiUndoSavedAndHumanPreserved": true
+      },
+      "timings": [
+        {
+          "label": "AI text",
+          "elapsedMs": 102,
+          "limitMs": 2000
+        },
+        {
+          "label": "AI number and boolean",
+          "elapsedMs": 139,
+          "limitMs": 2000
+        },
+        {
+          "label": "AI formula",
+          "elapsedMs": 155,
+          "limitMs": 2000
+        },
+        {
+          "label": "AI cell formatting",
+          "elapsedMs": 157,
+          "limitMs": 2000
+        },
+        {
+          "label": "Undo after reopen",
+          "elapsedMs": 193,
+          "limitMs": 2000
+        }
+      ],
+      "receipts": [
+        {
+          "operations": [
+            "set_cell_value"
+          ],
+          "applied": 1,
+          "complete": true,
+          "results": [
+            {
+              "index": 0,
+              "op": "set_cell_value",
+              "status": "applied"
+            }
+          ]
+        },
+        {
+          "operations": [
+            "set_cell_value",
+            "set_cell_value"
+          ],
+          "applied": 2,
+          "complete": true,
+          "results": [
+            {
+              "index": 0,
+              "op": "set_cell_value",
+              "status": "applied"
+            },
+            {
+              "index": 1,
+              "op": "set_cell_value",
+              "status": "applied"
+            }
+          ]
+        },
+        {
+          "operations": [
+            "set_cell_formula"
+          ],
+          "applied": 1,
+          "complete": true,
+          "results": [
+            {
+              "index": 0,
+              "op": "set_cell_formula",
+              "status": "applied"
+            }
+          ]
+        },
+        {
+          "operations": [
+            "set_cell_format"
+          ],
+          "applied": 1,
+          "complete": true,
+          "results": [
+            {
+              "index": 0,
+              "op": "set_cell_format",
+              "status": "applied"
+            }
+          ]
+        },
+        {
+          "operations": [
+            "set_cell_value"
+          ],
+          "applied": 1,
+          "complete": true,
+          "results": [
+            {
+              "index": 0,
+              "op": "set_cell_value",
+              "status": "applied"
+            }
+          ]
+        },
+        {
+          "operations": [
+            "set_cell_value"
+          ],
+          "applied": 1,
+          "complete": true,
+          "results": [
+            {
+              "index": 0,
+              "op": "set_cell_value",
+              "status": "applied"
+            }
+          ]
+        }
+      ],
+      "passed": true
+    },
+    {
+      "format": "pptx",
+      "name": "coedit-1794335051043.pptx",
+      "checks": {
+        "normalUpload": true,
+        "ticketAIIdentity": true,
+        "independentReadOnlyHumanPlugin": true,
+        "fixtureAndReadCoordinates": true,
+        "aiChangesVisibleWithin2s": true,
+        "humanKeyboardElsewhereReadableByAI": true,
+        "staleWriteRejectedAndHumanPreserved": true,
+        "poiSavedValuesTypesFormulaAndFormats": true,
+        "undoAfterReopenPreservesHuman": true,
+        "onlineUndoPreservesHuman": true,
+        "undoTargetConflictRejectedWithoutOverwrite": true,
+        "poiUndoSavedAndHumanPreserved": true
+      },
+      "timings": [
+        {
+          "label": "AI text",
+          "elapsedMs": 100,
+          "limitMs": 2000
+        },
+        {
+          "label": "AI full shape formatting",
+          "elapsedMs": 93,
+          "limitMs": 2000
+        },
+        {
+          "label": "Undo after reopen",
+          "elapsedMs": 99,
+          "limitMs": 2000
+        }
+      ],
+      "receipts": [
+        {
+          "operations": [
+            "set_shape_text"
+          ],
+          "applied": 1,
+          "complete": true,
+          "results": [
+            {
+              "index": 0,
+              "op": "set_shape_text",
+              "status": "applied"
+            }
+          ]
+        },
+        {
+          "operations": [
+            "set_shape_text_format"
+          ],
+          "applied": 1,
+          "complete": true,
+          "results": [
+            {
+              "index": 0,
+              "op": "set_shape_text_format",
+              "status": "applied"
+            }
+          ]
+        },
+        {
+          "operations": [
+            "set_shape_text"
+          ],
+          "applied": 1,
+          "complete": true,
+          "results": [
+            {
+              "index": 0,
+              "op": "set_shape_text",
+              "status": "applied"
+            }
+          ]
+        },
+        {
+          "operations": [
+            "set_shape_text"
+          ],
+          "applied": 1,
+          "complete": true,
+          "results": [
+            {
+              "index": 0,
+              "op": "set_shape_text",
+              "status": "applied"
+            }
+          ]
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "evidenceDirectory": "office-sheets-slides-1794335051043",
+  "startedAt": "2026-11-10T18:24:11.044Z",
+  "passed": true,
+  "finishedAt": "2026-11-10T18:25:01.186Z",
+  "coverage": {
+    "mode": "full",
+    "requestedFormats": [
+      "xlsx",
+      "pptx"
+    ],
+    "passedAppliesTo": "both formats"
+  }
+}

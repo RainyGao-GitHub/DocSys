@@ -1,0 +1,31 @@
+{
+  "results": [
+    {
+      "order": "list-after-create",
+      "expected": "new-chat",
+      "streamSessionId": "new-chat",
+      "realChatWrites": 0,
+      "blockedWrites": [],
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "order": "list-during-create",
+      "expected": "new-chat",
+      "streamSessionId": "new-chat",
+      "realChatWrites": 0,
+      "blockedWrites": [],
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "order": "create-after-switch",
+      "expected": "old-chat",
+      "streamSessionId": "old-chat",
+      "realChatWrites": 0,
+      "blockedWrites": [],
+      "pageErrors": [],
+      "passed": true
+    }
+  ]
+}

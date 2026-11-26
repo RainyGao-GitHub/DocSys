@@ -22,8 +22,15 @@ public class ToolCall {
     /** 原始输出（LLM 那段包含 tool_call 标记的文本，用于回灌上下文） */
     public final String rawOutput;
 
+    /** Protocol that produced this invocation, including native calls without an id. */
+    public final String channel;
+
     public ToolCall(String name, JSONObject arguments, String rawOutput) {
-        this(null, name, arguments, rawOutput);
+        this.id = null;
+        this.name = name;
+        this.arguments = arguments != null ? arguments : new JSONObject();
+        this.rawOutput = rawOutput;
+        this.channel = "text";
     }
 
     public ToolCall(String id, String name, JSONObject arguments, String rawOutput) {
@@ -31,6 +38,7 @@ public class ToolCall {
         this.name = name;
         this.arguments = arguments != null ? arguments : new JSONObject();
         this.rawOutput = rawOutput;
+        this.channel = "native";
     }
 
     @Override

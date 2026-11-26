@@ -1,0 +1,73 @@
+{
+  "scope": "REAL_MODEL_DISPOSABLE_FIXTURE_RECEIPTS_AND_INDEPENDENT_SNAPSHOT",
+  "format": "pptx",
+  "modelSelector": "user:2",
+  "model": "deepseek-flash",
+  "passed": true,
+  "checks": {
+    "completed": true,
+    "allToolsSuccessful": true,
+    "allEditReceiptsComplete": true,
+    "requiredOperationsUsed": true,
+    "independentToolVerificationAfterLastEdit": true,
+    "snapshotUsesVerifiedSaveWatermark": true,
+    "targetedScreenshotAfterLastEdit": true,
+    "originalPagesPreserved": true,
+    "originalShapePreserved": true,
+    "copyRotatedAndOnTop": true,
+    "nativeTableEdited": true,
+    "tableCellFormatted": true,
+    "modelConfigurationUnchanged": true,
+    "sourceUnchanged": true
+  },
+  "visualReview": "PNG_SAVED_NOT_HUMAN_REVIEWED",
+  "repositoryVersionVerified": false,
+  "allowedOperations": [
+    "duplicate_shape",
+    "insert_slide_table",
+    "reorder_shape",
+    "set_shape_geometry",
+    "set_shape_rotation",
+    "set_shape_style",
+    "set_shape_text_format",
+    "set_slide_table_cell"
+  ],
+  "deployedSourceHashes": {
+    "plugin.js": "eb07a6f4c6005a18205e74dfc45147cc72be4ad829636e0f09868230a9c1dec4",
+    "presentation.js": "11836bab017758571afc3daa3cdc1b2e202f1de2676d30cd923784a12cfa7db2",
+    "worker": "4a1828d297162b0ed4159f900d0f1243e490034176d6143e98944b02f2c45e61"
+  },
+  "target": {
+    "vid": 1,
+    "path": "",
+    "name": "office-complete-pptx-20261111-230308-90d350.pptx"
+  },
+  "sourceSha256": "9c7f090f2db5f54f525ecb18d2ef71546ac6f57eb410f082efcf10a438e894ba",
+  "sessionId": "d8b628a0-49fc-4988-95fe-af1ce1c53efd",
+  "prompt": "只编辑本聊天聚焦的测试副本，先读取当前能力、对象和expected，合理合批，后续直接用最新回执。在第1页将文字为SOURCE-SHAPE的矩形复制一份，复制件放在x=350,y=60（磅），复制件顺时针旋转25度，原矩形保持不变。在第1页x=40,y=250,width=600,height=140磅处插入2行2列原生可编辑表格，初始文字为[[\"Metric\",\"Value\"],[\"Score\",\"0\"]]；用表格单元格编辑将第2行第2列改为42、加粗、20磅、文字颜色#123456。所有对象添加完后，将复制的矩形调到本页最顶层（对象最终层级从0起）。保留原有两页、原矩形以及第2页全部内容。最后office_verify核验并office_screenshot查看第1页。只进行此任务所需的局部编辑；如有失败或未知写回执，停止写入并报告，不重试。",
+  "screenshots": [
+    {
+      "file": "screenshot-1.png",
+      "sha256": "b393ece83f7b0e25473790e9e30e2922a155a20eb37c6c95c9a2772ad7d23111",
+      "width": 1440,
+      "height": 1000
+    }
+  ],
+  "executedOperations": [
+    "duplicate_shape",
+    "insert_slide_table",
+    "reorder_shape",
+    "set_shape_rotation",
+    "set_slide_table_cell"
+  ],
+  "runId": "da76ee21-9f5e-4d99-806b-dd75f920fea9",
+  "status": "completed",
+  "durationSeconds": 41.94,
+  "toolCounts": {
+    "office_read": 1,
+    "office_edit": 4,
+    "office_verify": 1,
+    "office_screenshot": 1
+  },
+  "sourceSha256After": "9c7f090f2db5f54f525ecb18d2ef71546ac6f57eb410f082efcf10a438e894ba"
+}

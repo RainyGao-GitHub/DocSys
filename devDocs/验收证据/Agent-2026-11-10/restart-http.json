@@ -1,0 +1,88 @@
+{
+  "modelKind": "SCRIPTED_FAKE_OPENAI",
+  "checks": [
+    {
+      "name": "Isolated admin login",
+      "passed": true
+    },
+    {
+      "name": "Created isolated chat",
+      "passed": true
+    },
+    {
+      "name": "Approved the current test operation",
+      "passed": true
+    },
+    {
+      "name": "First file persisted before crash",
+      "passed": true
+    },
+    {
+      "name": "Second write has not executed",
+      "passed": true
+    },
+    {
+      "name": "Isolated admin login",
+      "passed": true
+    },
+    {
+      "name": "Restart marks unfinished run interrupted",
+      "passed": true
+    },
+    {
+      "name": "Waiting confirmation is marked not executed",
+      "passed": true
+    },
+    {
+      "name": "Restart did not write pending file",
+      "passed": true
+    },
+    {
+      "name": "Interrupted task has no live confirmation",
+      "passed": true
+    },
+    {
+      "name": "Stale approval is rejected after restart",
+      "passed": true
+    },
+    {
+      "name": "Continuation reuses successful write receipt",
+      "passed": true
+    },
+    {
+      "name": "Approved the current test operation",
+      "passed": true
+    },
+    {
+      "name": "Continuation completes",
+      "passed": true
+    },
+    {
+      "name": "Both contents exact",
+      "passed": true
+    },
+    {
+      "name": "No duplicate business write on continuation",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "beforeStatus": "waiting_confirmation",
+  "beforeSteps": [
+    {
+      "name": "write_file",
+      "status": "success",
+      "isWrite": true
+    },
+    {
+      "name": "write_file",
+      "status": "running",
+      "isWrite": true
+    }
+  ],
+  "orphanConfirmationCount": 0,
+  "staleConfirmationAccepted": false,
+  "writesBefore": 2,
+  "writesAfter": 2,
+  "finalStatus": "completed"
+}

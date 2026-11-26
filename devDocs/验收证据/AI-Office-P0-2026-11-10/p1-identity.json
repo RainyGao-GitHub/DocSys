@@ -1,0 +1,30 @@
+{
+  "scope": "REAL_SOURCE_BACKEND_IDENTITY_NO_MODEL",
+  "checks": {
+    "noEditPermissionDenied": true,
+    "unauthenticatedDenied": true,
+    "crossDocumentTicketDenied": true,
+    "reusedTicketDenied": true,
+    "distinctAIIdentity": true,
+    "capabilityCannotCallGenericAPI": true,
+    "crossDocumentDownloadDenied": true,
+    "joinedWithoutHumanCookie": true,
+    "serverNameOverridesClient": true,
+    "capabilityRevokedOnLeave": true,
+    "persisted": true,
+    "officeHistoryAuthor": true,
+    "repositoryCommitAuthor": true,
+    "expiredTicketDenied": true
+  },
+  "passed": true,
+  "repositoryId": 3,
+  "file": "identity-1794303367405.docx",
+  "officeHistoryAuthors": [
+    "Human P1",
+    "AI 助手 via accept_admin_a8661df1"
+  ],
+  "commitAuthors": [
+    "AI 助手 via accept_admin_a8661df1",
+    "accept_admin_a8661df1"
+  ]
+}

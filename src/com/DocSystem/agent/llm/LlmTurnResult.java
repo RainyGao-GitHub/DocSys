@@ -35,8 +35,12 @@ public final class LlmTurnResult {
      */
     public final boolean outputTruncated;
 
+    /** A native invocation was malformed; no call from that turn is executable. */
+    public final boolean malformedToolCall;
+
     private LlmTurnResult(String text, List<ToolCall> nativeToolCalls, boolean toolsRejected,
-                          boolean outputTruncated) {
+                          boolean outputTruncated, boolean malformedToolCall) {
+        this.malformedToolCall = malformedToolCall;
         this.text = text != null ? text : "";
         this.nativeToolCalls = nativeToolCalls != null ? nativeToolCalls : new ArrayList<ToolCall>();
         this.toolsRejected = toolsRejected;
@@ -44,20 +48,32 @@ public final class LlmTurnResult {
     }
 
     public static LlmTurnResult text(String text) {
-        return new LlmTurnResult(text, null, false, false);
+        return new LlmTurnResult(text, null, false, false, false);
     }
 
     /** 正文 + 是否被输出上限截断（流式通道用） */
     public static LlmTurnResult text(String text, boolean outputTruncated) {
-        return new LlmTurnResult(text, null, false, outputTruncated);
+        return new LlmTurnResult(text, null, false, outputTruncated, false);
     }
 
     public static LlmTurnResult toolCalls(String text, List<ToolCall> calls) {
-        return new LlmTurnResult(text, calls, false, false);
+        return new LlmTurnResult(text, calls, false, false, false);
     }
 
     public static LlmTurnResult rejected(String text) {
-        return new LlmTurnResult(text, null, true, false);
+        return new LlmTurnResult(text, null, true, false, false);
+    }
+
+    public static LlmTurnResult toolCalls(String text, List<ToolCall> calls, boolean outputTruncated) {
+        return new LlmTurnResult(text, calls, false, outputTruncated, false);
+    }
+
+    public static LlmTurnResult malformed(String text) {
+        return new LlmTurnResult(text, null, false, false, true);
+    }
+
+    public LlmTurnResult withToolsRejected() {
+        return new LlmTurnResult(text, nativeToolCalls, true, outputTruncated, malformedToolCall);
     }
 
     public boolean hasNativeCalls() {

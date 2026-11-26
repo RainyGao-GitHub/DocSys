@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DocSys AI Agent</title>
     <link rel="stylesheet" href="/DocSystem/web/agent/css/styles.css">
+    <link rel="stylesheet" href="/DocSystem/web/agent/css/office-collaboration.css">
     <!-- Markdown + Mermaid (local copies for offline/intranet use) -->
     <script src="/DocSystem/web/static/agent/marked/marked.min.js"></script>
     <script src="/DocSystem/web/static/agent/mermaid/mermaid.min.js"></script>
@@ -33,9 +34,17 @@
         .ai-json-null { color: #569cd6; }
         .ai-json-bracket { color: #ffd700; }
         /* Rendered Markdown styling */
-        .ai-markdown-render { line-height: 1.7; }
-        .ai-markdown-render h1,.ai-markdown-render h2,.ai-markdown-render h3 { margin: 12px 0 6px; color: #333; }
-        .ai-markdown-render p { margin: 6px 0; }
+        /* Rendered Markdown is HTML: the newlines marked leaves between tags must not become blank lines. */
+        .ai-markdown-render { line-height: 1.65; white-space: normal; }
+        .ai-markdown-render > :first-child { margin-top: 0; }
+        .ai-markdown-render > :last-child { margin-bottom: 0; }
+        .ai-markdown-render h1,.ai-markdown-render h2,.ai-markdown-render h3,.ai-markdown-render h4 { margin: 12px 0 4px; color: #333; line-height: 1.4; }
+        .ai-markdown-render h1 { font-size: 17px; } .ai-markdown-render h2 { font-size: 16px; } .ai-markdown-render h3,.ai-markdown-render h4 { font-size: 15px; }
+        .ai-markdown-render p { margin: 4px 0; }
+        .ai-markdown-render li { margin: 2px 0; }
+        .ai-markdown-render li > p { margin: 0; }
+        .ai-markdown-render pre { white-space: pre-wrap; }
+        .ai-markdown-render hr { border: none; border-top: 1px solid #eee; margin: 10px 0; }
         .ai-markdown-render code { background: #f0f0f0; padding: 2px 5px; border-radius: 3px; font-size: 13px; }
         .ai-markdown-render pre code { background: #1e1e1e; color: #d4d4d4; padding: 12px; display: block; border-radius: 6px; }
         .ai-markdown-render ul,.ai-markdown-render ol { padding-left: 24px; margin: 6px 0; }
@@ -115,6 +124,15 @@
             border-color: #009a61;
         }
         
+        .login-error {
+            margin: -4px 0 14px;
+            padding: 8px 12px;
+            border-radius: 3px;
+            background: #fdecea;
+            color: #b42318;
+            font-size: 13px;
+        }
+
         .login-btn {
             width: 100%;
             padding: 12px;
@@ -435,7 +453,7 @@
         .message {
             display: flex;
             gap: 12px;
-            margin-bottom: 20px;
+            margin-bottom: 14px;
             align-items: flex-start;
             animation: messageSlideIn 0.3s ease;
         }
@@ -674,6 +692,19 @@
             padding-left: 10px;
         }
 
+        details.reasoning-block > summary {
+            cursor: pointer;
+            list-style: none;
+            color: #999;
+            font-size: 12px;
+            user-select: none;
+        }
+        details.reasoning-block > summary::-webkit-details-marker { display: none; }
+        details.reasoning-block > summary::before { content: '▸ '; }
+        details.reasoning-block[open] > summary::before { content: '▾ '; }
+        .reasoning-size { margin-left: 6px; color: #bbb; }
+        details.reasoning-block .reasoning-text { margin-top: 6px; max-height: 240px; overflow: auto; }
+
         /* 工具调用前的中间文本 */
         .intermediate-text {
             color: #888;
@@ -694,6 +725,7 @@
         .tool-card.running { border-color: #1976d2; background: #f5f9ff; }
         .tool-card.success { border-color: #b9e6cf; }
         .tool-card.failed { border-color: #f3b4b4; background: #fff7f7; }
+        .tool-card.not_executed .tool-card-status { color: #666; }
 
         .tool-card-header {
             cursor: pointer;
@@ -768,23 +800,47 @@
         .tool-card.failed .tool-card-result { color: #d32f2f; }
 
         /* ===== T7.2 确认弹窗（写操作 SSE confirm） ===== */
+        /* Approval is a docked card, not a page-blocking modal: the user can still read the
+           conversation and the document while deciding. */
         .confirm-overlay {
             display: none;
+            flex: 0 0 auto;
+            align-self: stretch;
+            margin: 4px 20px 8px;
+        }
+        .confirm-overlay.show { display: block; }
+        .confirm-overlay .confirm-dialog { width: 100%; max-height: 45vh; padding: 10px 14px; }
+        .confirm-overlay .confirm-msg { margin: 6px 0 8px; max-height: 16vh; }
+        .confirm-overlay .confirm-wait { margin-bottom: 6px; }
+        .confirm-overlay .confirm-scope { margin: 6px 0; padding: 6px 8px; }
+        .confirm-overlay .confirm-actions { flex-wrap: wrap; }
+        .confirm-overlay .confirm-actions button { white-space: nowrap; }
+        @media (max-width: 480px) {
+            .confirm-overlay { margin: 4px 8px 6px; }
+            .confirm-overlay .confirm-dialog { padding: 8px; }
+            .confirm-overlay .confirm-actions { gap: 5px; }
+            .confirm-overlay .confirm-actions button { padding: 7px 9px; }
+        }
+        .ui-dialog-overlay {
             position: fixed;
             inset: 0;
             background: rgba(0,0,0,0.45);
-            z-index: 11000;
+            z-index: 11001;
+            display: flex;
             align-items: center;
             justify-content: center;
         }
-        .confirm-overlay.show { display: flex; }
+        .ui-dialog-overlay .confirm-dialog { width: 420px; max-width: 90vw; }
         .confirm-dialog {
             background: #fff;
+            border: 1px solid #d6dbe4;
             border-radius: 14px;
-            width: 420px;
-            max-width: 90vw;
-            padding: 20px 22px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+            width: 440px;
+            max-width: 100%;
+            max-height: calc(100vh - 140px);
+            overflow: auto;
+            padding: 16px 18px;
+            box-shadow: 0 10px 32px rgba(0,0,0,0.18);
         }
         .confirm-title {
             font-size: 15px;
@@ -811,7 +867,7 @@
             margin: 10px 0 16px;
             white-space: pre-wrap;
             word-break: break-word;
-            max-height: 160px;
+            max-height: 280px;
             overflow: auto;
         }
         /* D5/D10：让"Agent 正在等你"可见（不做倒计时自动决定） */
@@ -896,6 +952,11 @@
             gap: 8px; padding-top: 4px;
         }
         .composer-tools { display: flex; align-items: center; gap: 6px; }
+        #runInputMode { width: auto; font-size: 12px; }
+        .run-inputs { margin-top: 12px; padding: 8px 12px; border-left: 3px solid #009a61;
+            background: rgba(0,154,97,0.05); overflow-wrap: anywhere; }
+        .run-inputs small { color: #666; }
+        .run-inputs > div + div { margin-top: 8px; }
         .composer-chips {
             padding: 2px 2px 0;
             margin-bottom: 2px;
@@ -1882,6 +1943,9 @@
             font-size: 12px;
             color: #9e8b3f;
         }
+        .truncated-footer.awaiting-user { background: #eef6ff; border-color: #b6d4fb; }
+        .truncated-footer.awaiting-user .truncated-badge { color: #1565c0; }
+        .truncated-footer.awaiting-user .truncated-hint { color: #4a6f9c; }
 
         /* P1：权限模式 chip + 菜单（放在输入框下方工具条、帮助图标前面） */
         .perm-slot { position: relative; display: inline-flex; align-items: center; }
@@ -2013,13 +2077,14 @@
             <form id="loginForm">
                 <div class="form-group">
                     <label>用户名</label>
-                    <input type="text" id="username" placeholder="请输入用户名" value="admin">
+                    <input type="text" id="username" placeholder="请输入用户名" autocomplete="username">
                 </div>
                 <div class="form-group">
                     <label>密码</label>
-                    <input type="password" id="password" placeholder="请输入密码" value="admin2026">
+                    <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password">
                 </div>
-                <button type="submit" class="login-btn" id="loginBtn">OK</button>
+                <div class="login-error" id="loginError" role="alert" hidden></div>
+                <button type="submit" class="login-btn" id="loginBtn">登录</button>
             </form>
         </div>
     </div>
@@ -2049,7 +2114,7 @@
                             <span class="health-dot healthy" id="healthDot"></span>
                             <span class="health-text" id="healthText">系统健康</span>
                             <span class="soul-chip-sep soul-chip-sep-health">·</span>
-                            <span class="soul-chip-level" id="soulLevelBadge">Lv.1</span>
+                            <span class="soul-chip-level" id="soulLevelBadge">未采集</span>
                             <span class="soul-chip-sep">·</span>
                             <span class="soul-chip-progress" id="sidebarProgress">0%</span>
                             <span style="display: none;">
@@ -2070,6 +2135,30 @@
                     <div id="messagesList"></div>
                 </div>
                 
+                <!-- T7.2 写操作确认弹窗（SSE {type:confirm}） -->
+                <div class="confirm-overlay" id="confirmModal">
+                    <div class="confirm-dialog">
+                        <div class="confirm-title">⚠️ 需要确认操作 <span class="confirm-op" id="confirmOp"></span></div>
+                        <div class="confirm-msg" id="confirmMsg"></div>
+                        <!-- D5/D10：让"Agent 卡在等你"这件事可见；刻意不做倒计时自动决定 -->
+                        <div class="confirm-wait" id="confirmWaitHint">⏳ Agent 正在等待你的确认（可以稍后回来再处理；不答复就不会继续）</div>
+                        <!-- D2/D9：作用域授权（标准档也显示）——"批准并记住"后同作用域不再询问 -->
+                        <div class="confirm-scope" id="confirmScope" style="display:none;">
+                            <div class="confirm-scope-title">以后这类操作：</div>
+                            <select id="confirmScopeSelect"></select>
+                            <div class="confirm-scope-hint" id="confirmScopeHint"></div>
+                        </div>
+                        <div class="confirm-actions">
+                            <button class="confirm-remember" id="confirmSteerBtn">修改要求</button>
+                            <button class="confirm-reject" id="confirmRejectBtn">拒绝</button>
+                            <button class="confirm-remember" id="confirmRememberBtn" style="display:none;">批准并记住</button>
+                            <button class="confirm-remember" id="confirmFileBtn" style="display:none;">批准，本会话对此文件不再询问</button>
+                            <button class="confirm-auto" id="confirmAutoModeBtn" style="display:none;">切到自动模式并继续</button>
+                            <button class="confirm-approve" id="confirmApproveBtn">批准执行</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="input-area">
                     <!-- composer：整个输入框是一个带边框的容器（布局参考学术伴 WritingComposer）
                          框内自上而下：已选 chips（附件 / 关注对象）→ 文本行 → 框内底部工具栏（@ / … 发送） -->
@@ -2082,6 +2171,7 @@
                         <div class="focus-bar composer-chips" id="focusBar" style="display:none;">
                             <div class="focus-chips" id="focusChips"></div>
                         </div>
+                        <div id="officeSelectionChips" aria-label="待发送的 Office 选区" hidden></div>
                         <div class="composer-input">
                             <textarea id="messageInput" placeholder="输入消息、问题或命令；输入 @ 选择关注对象，输入 / 选择操作" rows="1"></textarea>
                         </div>
@@ -2094,6 +2184,11 @@
                             </div>
                             <div class="composer-tools">
                                 <button class="upload-btn" id="uploadFileBtn" title="上传文件（可多选）">📎</button>
+                                <select id="runInputMode" aria-label="运行中发送方式" style="display:none" class="toolbar-btn">
+                                    <option value="steer">立即纠偏</option>
+                                    <option value="queue">完成后再做</option>
+                                </select>
+                                <button class="toolbar-btn" id="resumeConfirmBtn" style="display:none; width:auto">返回审批</button>
                                 <button class="send-btn" id="sendBtn" title="发送 (Enter)">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                                 </button>
@@ -2122,6 +2217,7 @@
                             <span class="toolbar-sep"></span>
                             <span class="model-picker">
                                 <select id="modelSelect" title="选择大模型"></select>
+                                <span id="modelVisionStatus" style="font-size:12px;color:#666;" title="当前接入是否发送图片附件、浏览器截图和 Office 截图" aria-live="polite"></span>
                                 <button class="model-manage-btn" id="manageModelsBtn" title="管理我的自定义模型">⚙ 模型</button>
                             </span>
                         </div>
@@ -2171,6 +2267,7 @@
                     <div class="form-row"><label>模型标识</label><input type="text" id="mfModelName" placeholder="例如 gpt-4o / qwen2.5:7b"></div>
                     <div class="form-row"><label>接口地址</label><input type="text" id="mfEndpoint" placeholder="例如 https://api.openai.com 或 http://localhost:11434"></div>
                     <div class="form-row"><label>API Key</label><input type="password" id="mfApiKey" placeholder="sk-..."></div>
+                    <div class="form-row"><label><input type="checkbox" id="mfSupportsVision"> 启用图片输入（发送图片附件、浏览器截图和 Office 截图；需接口支持）</label></div>
                     <div class="form-row" style="flex-direction:row; gap:10px; justify-content:flex-end;">
                         <button class="btn btn-secondary" id="mfCancelBtn">取消</button>
                         <button class="btn btn-primary" id="mfSaveBtn">保存</button>
@@ -2187,41 +2284,19 @@
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
 
-    <!-- T7.2 写操作确认弹窗（SSE {type:confirm}） -->
-    <div class="confirm-overlay" id="confirmModal">
-        <div class="confirm-dialog">
-            <div class="confirm-title">⚠️ 需要确认操作 <span class="confirm-op" id="confirmOp"></span></div>
-            <div class="confirm-msg" id="confirmMsg"></div>
-            <!-- D5/D10：让"Agent 卡在等你"这件事可见；刻意不做倒计时自动决定 -->
-            <div class="confirm-wait" id="confirmWaitHint">⏳ Agent 正在等待你的确认（可以稍后回来再处理；不答复就不会继续）</div>
-            <!-- D2/D9：作用域授权（标准档也显示）——"批准并记住"后同作用域不再询问 -->
-            <div class="confirm-scope" id="confirmScope" style="display:none;">
-                <div class="confirm-scope-title">以后这类操作：</div>
-                <select id="confirmScopeSelect"></select>
-                <div class="confirm-scope-hint" id="confirmScopeHint"></div>
-            </div>
-            <div class="confirm-actions">
-                <button class="confirm-reject" id="confirmRejectBtn">拒绝</button>
-                <button class="confirm-remember" id="confirmRememberBtn" style="display:none;">批准并记住</button>
-                <button class="confirm-auto" id="confirmAutoModeBtn" style="display:none;">切到自动模式并继续</button>
-                <button class="confirm-approve" id="confirmApproveBtn">批准执行</button>
-            </div>
-        </div>
-    </div>
-    
     <!-- Skills Dialog -->
     <div class="dialog-overlay" id="skillsDialog">
         <div class="dialog" style="max-width: 600px;">
             <div class="dialog-header">
-                <span class="dialog-title">技能市场 & 进化状态</span>
+                <span class="dialog-title">技能与任务经验</span>
                 <button class="dialog-close" data-close>&times;</button>
             </div>
             <div class="dialog-body">
                 <!-- Soul Evolution Panel -->
                 <div class="soul-panel" style="margin-bottom: 16px;">
                     <div class="soul-panel-header">
-                        <span class="soul-title">Soul 自主进化系统</span>
-                        <span class="soul-level" id="soulLevelDialog">Lv.1</span>
+                        <span class="soul-title">我的任务与可复用流程</span>
+                        <span class="soul-level" id="soulLevelDialog">未采集</span>
                     </div>
                     <div class="soul-status">
                         <div class="health-dot healthy" id="healthDotDialog"></div>
@@ -2229,7 +2304,7 @@
                     </div>
                     <div class="soul-stats">
                         <div class="soul-stat">
-                            <div class="soul-stat-label">意图模式</div>
+                            <div class="soul-stat-label">可用流程</div>
                             <div class="soul-stat-value" id="dialogPatterns">0</div>
                         </div>
                         <div class="soul-stat">
@@ -2237,7 +2312,7 @@
                             <div class="soul-stat-value" id="dialogSuccessRate">--</div>
                         </div>
                         <div class="soul-stat">
-                            <div class="soul-stat-label">健康评分</div>
+                            <div class="soul-stat-label">复用次数</div>
                             <div class="soul-stat-value" id="dialogHealthScore">--</div>
                         </div>
                         <div class="soul-stat">
@@ -2247,7 +2322,7 @@
                     </div>
                     <div class="soul-progress">
                         <div class="soul-progress-label">
-                            <span>进化进度</span>
+                            <span>步骤成功率</span>
                             <span id="dialogEvolutionPercent">0%</span>
                         </div>
                         <div class="soul-progress-bar">
@@ -2256,6 +2331,7 @@
                     </div>
                 </div>
                 <h4 style="margin-bottom: 12px; color: #555; font-size: 14px;">技能列表</h4>
+                <div id="workflowList" style="margin-bottom:16px;"></div>
                 <div class="skills-grid" id="skillsGrid">
                 </div>
 
@@ -2277,7 +2353,7 @@
                     <div id="skillUploadStatus" style="margin-top: 10px; font-size: 13px; display: none;"></div>
                     <div id="skillValidateResult" style="margin-top: 10px; font-size: 12px;"></div>
                     <div style="margin-top: 8px; display: flex; gap: 8px;">
-                        <button id="skillValidateBtn" class="btn-small" style="display:none" onclick="validateSkillFile()">验证规范</button>
+                        <button id="skillValidateBtn" class="btn-small" style="display:none" onclick="validateSkillFile()">格式初检</button>
                         <button id="skillUploadBtn" class="btn-small btn-primary" style="display:none" onclick="installSkillFile()">安装技能</button>
                     </div>
                 </div>
@@ -2294,6 +2370,9 @@
             </div>
             <div class="dialog-body">
                 <div class="settings-form">
+                    <h4>我的记忆</h4>
+                    <p style="font-size:12px;color:#777;">查看、修改或删除 Agent 保存的个人偏好。</p>
+                    <div id="memoryList"></div>
                     <h4 style="margin-bottom: 12px; color: #555; font-size: 13px;">Soul 进化控制</h4>
                     <div class="form-row">
                         <label>自动学习</label>
@@ -2319,8 +2398,11 @@
                     <div id="adminPermSection" style="display:none; margin-top:16px; border-top:1px solid #eee; padding-top:12px;">
                         <h4 style="margin-bottom: 12px; color: #555; font-size: 13px;">管理员：权限与全局配置</h4>
                         <div class="form-row">
-                            <label>轮数预算 (5~50)</label>
-                            <input type="number" id="adminMaxTurns" min="5" max="50" style="width:90px;">
+                            <label>执行轮数上限（0 为不限）</label>
+                            <input type="number" id="adminMaxTurns" min="0" max="1000" style="width:90px;">
+                        </div>
+                        <div class="form-row">
+                            <div style="font-size:12px;color:#888;">默认持续执行；连续失败或重复结果会暂停并保留进度。非零上限可设置为 5~1000 轮。</div>
                         </div>
                         <div class="form-row">
                             <label>追加绝对保护</label>
@@ -2379,7 +2461,10 @@
         username: '',
         sessions: [],
         currentSession: null,
+        sessionSelectionVersion: 0,
         messages: [],
+        officeUndo: {},
+        undoingRunId: null,
         skills: [
             { name: '文档管理', icon: 'D', description: '创建、编辑、删除文档', active: true },
             { name: '版本控制', icon: 'V', description: 'Git/SVN 版本管理', active: true },
@@ -2397,7 +2482,9 @@
         },
         isLoading: false,
         isGenerating: false,      // AI is generating response
-        pendingMessages: [],      // Queued messages during generation
+        runMaterials: null,
+        followupRequest: null,
+        inputSubmitting: false,
         abortController: null,    // AbortController for cancellation
         autocompleteIndex: -1,
         selectedModelId: null,    // 用户选中的大模型(空=系统默认第一个)
@@ -2492,7 +2579,7 @@
                 const res = await fetch(API_BASE + '/sessions', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ title: title || null })
+                    body: JSON.stringify({ title: title || null, document: pageDocumentKey() })
                 });
                 if (res.ok) return await res.json();
             } catch (e) { console.warn('createSession failed:', e); }
@@ -2510,7 +2597,12 @@
         async deleteSession(sessionId) {
             try {
                 const res = await fetch(API_BASE + '/sessions/' + encodeURIComponent(sessionId), { method: 'DELETE' });
-                return res.ok;
+                const result = await res.json();
+                if (!res.ok || !result.success) {
+                    showMessage(result.message || '删除会话失败', 'error');
+                    return false;
+                }
+                return true;
             } catch (e) { console.warn('deleteSession failed:', e); }
             return false;
         },
@@ -2594,107 +2686,36 @@
     }
 
     function updateSidebarSoul(data) {
-        // Patterns count
-        var patterns = data.experience?.intentPatterns || 0;
-        var el = document.getElementById('sidebarPatterns');
-        if (el) el.textContent = patterns;
-
-        // Success rate
-        var successRate = data.experience?.recentSuccessRate;
-        var el2 = document.getElementById('sidebarSuccessRate');
-        if (el2) el2.textContent = successRate ? (successRate * 100).toFixed(0) + '%' : '--';
-
-        // Health status
-        var health = data.diagnostics?.health || 'healthy';
-        var dot = document.getElementById('healthDot');
-        var text = document.getElementById('healthText');
-        if (dot) {
-            dot.className = 'health-dot ' + health;
-        }
-        if (text) {
-            var statusText = { healthy: '系统健康', degraded: '性能下降', unhealthy: '需要关注' };
-            text.textContent = statusText[health] || '系统健康';
-        }
-
-        // Evolution level (based on patterns count)
-        var level = Math.min(10, Math.floor(patterns / 3) + 1);
-        var levelEl = document.getElementById('soulLevelBadge');
-        if (levelEl) levelEl.textContent = 'Lv.' + level;
-
-        // Progress bar
-        var progress = Math.min(100, patterns * 5);
-        var fill = document.getElementById('sidebarProgressFill');
-        var percent = document.getElementById('sidebarProgress');
-        if (fill) fill.style.width = progress + '%';
-        if (percent) percent.textContent = progress + '%';
-
-        // 顶栏芯片 tooltip（详情：模式数/成功率）
-        var chip = document.getElementById('soulChipBtn');
-        if (chip) {
-            var chipStatusText = { healthy: '系统健康', degraded: '性能下降', unhealthy: '需要关注' };
-            chip.title = '进化 Lv.' + level
-                + ' · ' + (chipStatusText[health] || '系统健康')
-                + ' · 意图模式 ' + patterns
-                + ' · 成功率 ' + (successRate ? (successRate * 100).toFixed(0) + '%' : '--')
-                + '（点击查看技能市场与详情）';
-        }
+        var total = data.recordedRuns || 0;
+        var enabled = (data.workflowStates || {}).ENABLED || 0;
+        var rate = total ? data.cleanSuccessfulRuns / total : null;
+        document.getElementById('sidebarPatterns').textContent = enabled;
+        document.getElementById('sidebarSuccessRate').textContent = rate === null ? '--' : (rate * 100).toFixed(0) + '%';
+        document.getElementById('soulLevelBadge').textContent = enabled + ' 个流程';
+        document.getElementById('healthText').textContent = total + ' 次任务';
+        document.getElementById('sidebarProgress').textContent = rate === null ? '--' : (rate * 100).toFixed(0) + '%';
+        document.getElementById('soulChipBtn').title = '本人任务记录：' + total + ' 次；完整成功 ' + (data.cleanSuccessfulRuns || 0) + ' 次';
     }
 
     function updateDialogSoul(data) {
-        // Patterns
-        var patterns = data.experience?.intentPatterns || 0;
-        var el = document.getElementById('dialogPatterns');
-        if (el) el.textContent = patterns;
-
-        // Success rate
-        var successRate = data.experience?.recentSuccessRate;
-        var el2 = document.getElementById('dialogSuccessRate');
-        if (el2) el2.textContent = successRate ? (successRate * 100).toFixed(1) + '%' : '--';
-
-        // Health score
-        var healthScore = data.diagnostics?.healthScore;
-        var el3 = document.getElementById('dialogHealthScore');
-        if (el3) el3.textContent = healthScore ? (healthScore * 100).toFixed(0) + '%' : '--';
-
-        // Total executions
-        var total = data.experience?.totalExecutions || 0;
-        var el4 = document.getElementById('dialogTotalExec');
-        if (el4) el4.textContent = total;
-
-        // Health status
-        var health = data.diagnostics?.health || 'healthy';
-        var dot = document.getElementById('healthDotDialog');
-        var text = document.getElementById('healthTextDialog');
-        if (dot) {
-            dot.className = 'health-dot ' + health;
-        }
-        if (text) {
-            var statusText = { healthy: '系统健康', degraded: '性能下降', unhealthy: '需要关注' };
-            text.textContent = statusText[health] || '系统健康';
-        }
-
-        // Evolution level
-        var level = Math.min(10, Math.floor(patterns / 3) + 1);
-        var levelEl = document.getElementById('soulLevelDialog');
-        if (levelEl) levelEl.textContent = 'Lv.' + level;
-
-        // Progress
-        var progress = Math.min(100, patterns * 5);
-        var fill = document.getElementById('dialogEvolutionFill');
-        var percent = document.getElementById('dialogEvolutionPercent');
-        if (fill) fill.style.width = progress + '%';
-        if (percent) percent.textContent = progress + '%';
+        var total = data.recordedRuns || 0;
+        var states = data.workflowStates || {};
+        document.getElementById('dialogPatterns').textContent = states.ENABLED || 0;
+        document.getElementById('dialogSuccessRate').textContent = total ? (100 * data.cleanSuccessfulRuns / total).toFixed(1) + '%' : '--';
+        document.getElementById('dialogHealthScore').textContent = data.workflowRuns || 0;
+        document.getElementById('dialogTotalExec').textContent = total;
+        document.getElementById('soulLevelDialog').textContent = (states.DRAFT || 0) + ' 个待审阅';
+        document.getElementById('healthTextDialog').textContent = data.coverageStart ? '仅统计本版本采集的本人任务' : '尚无已完成任务记录';
+        var progress = data.stepCount ? 100 * data.successfulSteps / data.stepCount : 0;
+        document.getElementById('dialogEvolutionFill').style.width = progress + '%';
+        document.getElementById('dialogEvolutionPercent').textContent = data.stepCount ? progress.toFixed(1) + '%' : '--';
     }
 
     async function refreshSoulData() {
         try {
-            var stats = await API.getEvolutionStats();
-            if (stats) {
-                updateSoulPanel(stats);
-            }
-        } catch (e) {
-            console.warn('Failed to refresh soul data:', e);
-        }
+            var response = await fetch(API_BASE + '/api/workflows/stats', { credentials: 'same-origin' });
+            if (response.ok) updateSoulPanel(await response.json());
+        } catch (error) { console.warn('Task statistics unavailable'); }
     }
 
     // ==================== Skill Marketplace ====================
@@ -2739,8 +2760,8 @@
         if (!pendingSkillFile) return;
         var btn = document.getElementById('skillValidateBtn');
         btn.disabled = true;
-        btn.textContent = '验证中...';
-        showSkillUploadStatus('正在验证...', 'info');
+        btn.textContent = '初检中...';
+        showSkillUploadStatus('格式初检，安装时还会校验权限与风险', 'info');
 
         var formData = new FormData();
         formData.append('file', pendingSkillFile);
@@ -2760,7 +2781,7 @@
                     (valid ? '#e8f5e9' : '#ffebee') + ';border:1px solid ' +
                     (valid ? '#c8e6c9' : '#ffcdd2') + ';">' +
                     '<div style="font-weight:600;color:' + (valid ? '#2e7d32' : '#c62828') + ';">' +
-                    (valid ? '✓ 验证通过' : '✗ 验证失败') + '</div>';
+                    (valid ? '✓ 格式初检通过，安装时还会校验权限与风险' : '✗ 格式初检未通过') + '</div>';
 
                 if (info.fileName) html += '<div style="font-size:11px;color:#666;margin-top:4px;">文件名: ' + info.fileName + '</div>';
                 if (warnings.length) {
@@ -2770,14 +2791,14 @@
                 resultEl.innerHTML = html;
                 uploadBtn.style.display = valid ? 'inline-block' : 'none';
             } else {
-                resultEl.innerHTML = '<div style="padding:8px;color:#c62828;font-size:12px;">验证出错: ' + json.message + '</div>';
+                resultEl.innerHTML = '<div style="padding:8px;color:#c62828;font-size:12px;">格式初检出错: ' + json.message + '</div>';
                 uploadBtn.style.display = 'none';
             }
         } catch (e) {
-            showSkillUploadStatus('验证失败: ' + e.message, 'error');
+            showSkillUploadStatus('格式初检失败: ' + e.message, 'error');
         }
         btn.disabled = false;
-        btn.textContent = '验证规范';
+        btn.textContent = '格式初检';
     }
 
     async function installSkillFile() {
@@ -2818,14 +2839,19 @@
     }
 
     async function loadSkillsIntoDialog() {
+        loadWorkflows();
         var grid = document.getElementById('skillsGrid');
         if (!grid) return;
         try {
-            var res = await fetch(API_BASE + '/skills');
-            var json = await res.json();
-            if (!json.success) return;
-
-            var skills = json.data.skills || [];
+            var skills = [];
+            var offset = 0;
+            do {
+                var res = await fetch(API_BASE + '/skills?offset=' + offset + '&limit=100');
+                var json = await res.json();
+                if (!res.ok || !json.success) throw new Error(json.message || '技能加载失败');
+                skills = skills.concat(json.data.skills || []);
+                offset = json.data.nextOffset;
+            } while (offset !== null && offset !== undefined);
             state.allSkills = skills;   // 技能市场对话框用（/ 菜单不再列技能，2026-09-18）
             var categories = {};
 
@@ -2838,37 +2864,150 @@
             var html = '';
             Object.keys(categories).sort().forEach(function(cat) {
                 html += '<div style="margin-bottom:14px;">';
-                html += '<div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">' + cat + '</div>';
+                html += '<div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">' + escapeHtml(cat) + '</div>';
                 categories[cat].forEach(function(s) {
-                    html += '<div class="skill-card" data-skill="' + s.id + '">';
-                    html += '<div class="skill-icon">' + (s.name.charAt(0).toUpperCase()) + '</div>';
+                    html += '<div class="skill-card" data-skill="' + escapeHtml(s.id) + '">';
+                    html += '<div class="skill-icon">' + escapeHtml((s.name || s.id).charAt(0).toUpperCase()) + '</div>';
                     html += '<div class="skill-info">';
-                    html += '<h4>' + s.name + '</h4>';
-                    html += '<p>' + (s.description || s.id) + '</p>';
+                    html += '<h4>' + escapeHtml(s.name || s.id) + '</h4>';
+                    html += '<p>' + escapeHtml(s.description || s.id) + '</p>';
                     html += '</div>';
                     html += '<div style="display:flex;gap:6px;align-items:center;">';
                     html += '<label class="switch" title="启用/禁用">';
-                    html += '<input type="checkbox" checked onchange="toggleSkill(\'' + s.id + '\', this.checked)">';
+                    html += '<input type="checkbox" data-skill-toggle="' + escapeHtml(s.id) + '"' + (s.enabled ? ' checked' : '') + '>';
                     html += '<span class="slider"></span></label>';
                     html += '</div></div>';
                 });
                 html += '</div>';
             });
             grid.innerHTML = html || '<div style="color:#999;text-align:center;padding:20px;">暂无技能</div>';
+            grid.querySelectorAll('[data-skill-toggle]').forEach(function(box) {
+                box.onchange = function() { toggleSkill(box.getAttribute('data-skill-toggle'), box.checked); };
+            });
         } catch (e) {
             grid.innerHTML = '<div style="color:#e53935;font-size:12px;">加载失败: ' + e.message + '</div>';
         }
     }
 
+    async function loadUserMemory() {
+        var host = document.getElementById('memoryList');
+        try {
+            var response = await fetch(API_BASE + '/api/memory', { credentials: 'same-origin' });
+            var items = await response.json();
+            if (!response.ok) throw new Error(items.error || '记忆加载失败');
+            host.innerHTML = '';
+            if (!items.length) host.textContent = '尚无记忆';
+            items.forEach(function(item) {
+                var row = document.createElement('div'); row.style.marginBottom = '12px';
+                var label = document.createElement('label'); label.textContent = item.key;
+                var input = document.createElement('textarea'); input.value = item.value || ''; input.style.width = '100%';
+                row.appendChild(label); row.appendChild(input);
+                ['保存','删除'].forEach(function(action) {
+                    var button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-secondary'; button.textContent = action;
+                    button.onclick = async function() {
+                        try {
+                            var result = await fetch(API_BASE + '/api/memory/' + encodeURIComponent(item.key), {
+                                method: action === '删除' ? 'DELETE' : 'PUT', credentials: 'same-origin',
+                                headers: { 'Content-Type':'application/json' },
+                                body: action === '删除' ? undefined : JSON.stringify({ value:input.value })
+                            });
+                            var data = await result.json();
+                            if (!result.ok) throw new Error(data.error || '操作失败');
+                            if (action === '删除') row.remove();
+                            showMessage('记忆已' + (action === '删除' ? '删除' : '保存'), 'success');
+                        } catch(error) { showMessage(error.message, 'error'); }
+                    };
+                    row.appendChild(button);
+                });
+                host.appendChild(row);
+            });
+        } catch(error) { host.textContent = error.message; }
+    }
+
+    async function workflowRequest(id, suffix, method, body) {
+        var response = await fetch(API_BASE + '/api/workflows/' + encodeURIComponent(id) + suffix, {
+            method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+            body: body ? JSON.stringify(body) : undefined
+        });
+        var result = await response.json();
+        if (!response.ok) throw new Error(result.error || result.message || '流程操作失败');
+        return result;
+    }
+
+    async function loadWorkflows() {
+        var host = document.getElementById('workflowList');
+        if (!host) return;
+        try {
+            var response = await fetch(API_BASE + '/api/workflows', { credentials: 'same-origin' });
+            if (!response.ok) throw new Error('流程加载失败');
+            var workflows = await response.json();
+            host.innerHTML = '<h4>我的可复用流程</h4><p style="font-size:12px;color:#777;">成功任务会生成私人草稿；审阅并启用后，可在对话中调用。每次仍需提供本次任务的内容。</p>';
+            workflows.forEach(function(workflow) {
+                var row = document.createElement('div');
+                row.style.cssText = 'padding:10px;border:1px solid #e5e7eb;border-radius:8px;margin-top:8px;';
+                var heading = document.createElement('strong');
+                heading.textContent = workflow.name + ' · ' + ({ DRAFT:'待审阅', DISABLED:'已停用', ENABLED:'可使用' }[workflow.state] || workflow.state);
+                row.appendChild(heading);
+                var detail = document.createElement('details');
+                var summary = document.createElement('summary'); summary.textContent = '查看步骤与本次需要的输入';
+                detail.appendChild(summary);
+                var steps = document.createElement('pre');
+                steps.style.cssText = 'white-space:pre-wrap;font-size:12px;';
+                steps.textContent = JSON.stringify(workflow.definition, null, 2);
+                detail.appendChild(steps); row.appendChild(detail);
+                function button(label, action) {
+                    var b = document.createElement('button'); b.className = 'btn btn-secondary'; b.textContent = label;
+                    b.style.margin = '6px 6px 0 0';
+                    b.onclick = async function() {
+                        b.disabled = true;
+                        try { await action(); await loadWorkflows(); await refreshSoulData(); }
+                        catch(error) { showMessage(error.message, 'error'); b.disabled = false; }
+                    };
+                    row.appendChild(b);
+                }
+                if (workflow.state === 'DRAFT') {
+                    button('认可并启用', async function() {
+                        await workflowRequest(workflow.id, '/approve', 'POST');
+                        await workflowRequest(workflow.id, '/enabled', 'PUT', { enabled: true });
+                    });
+                } else {
+                    button(workflow.state === 'ENABLED' ? '停用' : '启用', function() {
+                        return workflowRequest(workflow.id, '/enabled', 'PUT', { enabled: workflow.state !== 'ENABLED' });
+                    });
+                }
+                if (workflow.state === 'ENABLED') {
+                    button('用于本次任务', function() {
+                        document.getElementById('skillsDialog').classList.remove('active');
+                        var input = document.getElementById('messageInput');
+                        input.value = '使用流程 ' + workflow.id + '，先查看它需要的参数并向我确认本次内容。';
+                        input.dispatchEvent(new Event('input', { bubbles:true })); input.focus();
+                    });
+                }
+                button('删除', async function() {
+                    if (await uiDialog({ title:'删除流程', message:'删除此私人流程？不会删除它曾生成的文件。' })) {
+                        await workflowRequest(workflow.id, '', 'DELETE');
+                    }
+                });
+                host.appendChild(row);
+            });
+        } catch(error) { host.textContent = error.message; }
+    }
+
     async function toggleSkill(skillId, enabled) {
         try {
-            await fetch(API_BASE + '/skills/toggle', {
+            var response = await fetch(API_BASE + '/skills/toggle', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ skillId: skillId, enabled: enabled })
             });
+            var result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || '技能设置失败');
+            showMessage(enabled ? '技能已启用' : '技能已停用', 'success');
         } catch (e) {
-            console.warn('Toggle skill failed:', e);
+            document.querySelectorAll('[data-skill-toggle]').forEach(function(box) {
+                if (box.getAttribute('data-skill-toggle') === skillId) box.checked = !enabled;
+            });
+            showMessage(e.message || '技能设置失败', 'error');
         }
     }
 
@@ -3022,6 +3161,24 @@
 
     /** 当前正在展示的那一条（null = 没在展示） */
     var currentConfirm = null;
+    var invalidConfirmTokens = {};
+    var confirmGeneration = 0;
+
+    function editConfirmRequirements() {
+        if (!currentConfirm) return;
+        document.getElementById('confirmModal').classList.remove('show');
+        document.getElementById('resumeConfirmBtn').style.display = 'inline-block';
+        document.getElementById('runInputMode').value = 'steer';
+        closeFocusNote();
+        updateSendButton();
+        document.getElementById('messageInput').focus();
+    }
+
+    function resumeConfirm() {
+        if (!currentConfirm) return;
+        document.getElementById('resumeConfirmBtn').style.display = 'none';
+        document.getElementById('confirmModal').classList.add('show');
+    }
 
     /** D11：恢复查询的最小间隔（避免 visibilitychange 抖动时反复发请求） */
     var lastPendingFetchAt = 0;
@@ -3039,25 +3196,37 @@
      * <p>目录可能有多个：移动/复制带 `srcPath`/`dstPath`，其余写工具只有 `path`
      * （后端 `sendConfirm` 的 `dirs` 字段给出）——每个目录各给一组选项。</p>
      */
+    var CONFIRM_TOOL_LABELS = {
+        office_edit: '实时编辑 Office 文档', write_office: '生成 Office 文件', write_file: '写入文件', write_note: '写入备注',
+        restore_doc_version: '恢复历史版本',
+        delete_doc: '删除文件', move_doc: '移动文件', copy_doc: '复制文件', rename_doc: '重命名文件'
+    };
+    function confirmToolLabel(tool) { return CONFIRM_TOOL_LABELS[tool] || tool || ''; }
+
     function buildConfirmScopes(extra) {
         extra = extra || {};
         var list = [];
         confirmScopeDirs = {};
         var tool = extra.operation || '';
+        var action = confirmToolLabel(tool);
         var dirs = collectConfirmDirs(extra);
-        if (tool) {
-            list.push({ id: 'tool', label: '都执行工具 ' + tool + ' 时不再询问（本会话）' });
+        // Narrowest useful grant first: the same action on this one document for the rest of the session.
+        if (tool && extra.name && extra.vid !== undefined && extra.vid !== null) {
+            list.push({ id: 'file', label: '本会话内对此文件不再询问' });
         }
         dirs.forEach(function(d, i) {
             var id = 'dir:' + i, idAll = 'dirAll:' + i;
-            var where = '仓库 ' + extra.vid + ' 的' + d.label + ' "' + (d.path || '(根目录)') + '" 及子目录内';
-            list.push({ id: id, label: where + '，执行工具 ' + tool + ' 时不再询问（本会话）' });
-            list.push({ id: idAll, label: where + '，所有写操作都不再询问（本会话，范围更大）' });
+            var where = d.label + '「' + (d.path || '根目录') + '」及子目录内';
+            list.push({ id: id, label: '本会话内在' + where + action + '都不再询问' });
+            list.push({ id: idAll, label: '本会话内' + where + '的所有写操作都不再询问（范围更大）' });
             confirmScopeDirs[id] = d.path;
             confirmScopeDirs[idAll] = d.path;
         });
         if (extra.vid !== undefined && extra.vid !== null && tool) {
-            list.push({ id: 'repo', label: '仓库 ' + extra.vid + ' 内执行工具 ' + tool + ' 时不再询问（本会话）' });
+            list.push({ id: 'repo', label: '本会话内在当前仓库' + action + '都不再询问' });
+        }
+        if (tool) {
+            list.push({ id: 'tool', label: '本会话内所有' + action + '都不再询问（范围最大）' });
         }
         return list;
     }
@@ -3086,7 +3255,7 @@
 
     /** 入队一条待确认；若当前没有在展示，则立刻展示 */
     function enqueueConfirm(item) {
-        if (!item || !item.token) return;
+        if (!item || !item.token || invalidConfirmTokens[item.token]) return;
         if (currentConfirm && currentConfirm.token === item.token) return;
         for (var i = 0; i < pendingConfirms.length; i++) {
             if (pendingConfirms[i].token === item.token) return;   // 去重
@@ -3095,7 +3264,7 @@
         if (!currentConfirm) showNextConfirm();
     }
 
-    /** 展示队首（队列空 → 关闭弹窗）。**全屏模态保留**（2026-10-10 裁定 D3） */
+    /** Show the next approval in the conversation column. */
     function showNextConfirm() {
         if (!currentConfirm && pendingConfirms.length === 0) {
             document.getElementById('confirmModal').classList.remove('show');
@@ -3104,7 +3273,7 @@
         if (currentConfirm) return;                 // 正在展示中
         currentConfirm = pendingConfirms.shift();
         var extra = currentConfirm.extra || {};
-        document.getElementById('confirmOp').textContent = currentConfirm.operation || '';
+        document.getElementById('confirmOp').textContent = confirmToolLabel(currentConfirm.operation);
         document.getElementById('confirmMsg').textContent = currentConfirm.message || '';
 
         var more = pendingConfirms.length;
@@ -3121,6 +3290,9 @@
         var rememberBtn = document.getElementById('confirmRememberBtn');
         var autoBtn = document.getElementById('confirmAutoModeBtn');
         var scopes = isAbsolute ? [] : buildConfirmScopes(extra);
+        var fileBtn = document.getElementById('confirmFileBtn');
+        if (fileBtn) fileBtn.style.display = currentConfirm.operation === 'office_edit'
+            && scopes.some(function(scope) { return scope.id === 'file'; }) ? 'inline-block' : 'none';
         if (scopeBox && scopeSel && rememberBtn) {
             if (scopes.length > 0) {
                 var html = '';
@@ -3144,13 +3316,21 @@
                     ? 'none' : 'inline-block';
         }
         document.getElementById('confirmModal').classList.add('show');
+        document.getElementById('resumeConfirmBtn').style.display = 'none';
     }
 
     /** 清空队列与弹窗（切换/新建会话时用：旧会话的待确认不该在新会话里弹出来） */
-    function resetPendingConfirms() {
+    function resetPendingConfirms(invalidate) {
+        confirmGeneration++;
+        if (invalidate) {
+            pendingConfirms.concat(currentConfirm ? [currentConfirm] : []).forEach(function(item) {
+                invalidConfirmTokens[item.token] = true;
+            });
+        } else invalidConfirmTokens = {};
         pendingConfirms = [];
         currentConfirm = null;
         document.getElementById('confirmModal').classList.remove('show');
+        document.getElementById('resumeConfirmBtn').style.display = 'none';
     }
 
     /** 兼容入口：SSE `{type:confirm}` 事件调用（现在是入队，不再覆盖） */
@@ -3199,6 +3379,7 @@
             if (!isNaN(n)) out.vid = n;
             return;
         }
+        if (key === 'name') { out.name = String(value); return; }
         if (key === 'path' || key === 'srcPath' || key === 'dstPath') {
             if (!out.dirs) out.dirs = [];
             out.dirs.push({ key: key, label: dirArgLabel(key), path: String(value) });
@@ -3243,6 +3424,7 @@
      */
     async function loadPendingConfirms(force) {
         var sid = state.sessionId || '';
+        var generation = confirmGeneration;
         if (!sid) return;
         var now = Date.now();
         if (!force && now - lastPendingFetchAt < 5000) return;
@@ -3251,6 +3433,7 @@
             var res = await fetch('/DocSystem/agent/confirm/pending?sessionId=' + encodeURIComponent(sid),
                     { credentials: 'same-origin' });
             var ret = await res.json();
+            if (state.sessionId !== sid || confirmGeneration !== generation) return;
             if (!ret || ret.success !== true || !ret.data || !ret.data.items) return;
             ret.data.items.forEach(function(it) {
                 if (!it || !it.confirmToken) return;
@@ -3276,6 +3459,7 @@
         var operation = currentConfirm.operation;
         var extra = currentConfirm.extra || {};
         currentConfirm = null;
+        document.getElementById('resumeConfirmBtn').style.display = 'none';
         document.getElementById('confirmModal').classList.remove('show');
         // ⚠️ 顺序很关键：**先**把"记住授权"规则落库，**再**批准。
         // 批准会让服务端立刻放行并继续本轮的下一个工具调用（D1 实时生效），规则晚到一步
@@ -3291,6 +3475,7 @@
     async function rememberConfirmScope(operation, extra, scope) {
         var scopeKind = scope;
         var scopePath = (extra.path === undefined || extra.path === null) ? '' : extra.path;
+        if (scope === 'file') scopePath = (scopePath && !/\/$/.test(scopePath) ? scopePath + '/' : scopePath) + extra.name;
         var ci = scope.indexOf(':');
         if (ci > 0) {
             scopeKind = scope.slice(0, ci);
@@ -3353,11 +3538,18 @@
         var rejectBtn = document.getElementById('confirmRejectBtn');
         var rememberBtn = document.getElementById('confirmRememberBtn');
         var autoBtn = document.getElementById('confirmAutoModeBtn');
+        document.getElementById('confirmSteerBtn').addEventListener('click', editConfirmRequirements);
+        document.getElementById('resumeConfirmBtn').addEventListener('click', resumeConfirm);
         if (approveBtn) approveBtn.addEventListener('click', function() { resolveConfirm('approve'); });
         if (rejectBtn) rejectBtn.addEventListener('click', function() { resolveConfirm('reject'); });
         if (rememberBtn) rememberBtn.addEventListener('click', function() {
             var sel = document.getElementById('confirmScopeSelect');
             resolveConfirm('approve', sel ? sel.value : 'tool');
+        });
+        document.getElementById('confirmFileBtn').addEventListener('click', function() {
+            if (!currentConfirm || currentConfirm.operation !== 'office_edit') return;
+            var extra = currentConfirm.extra || {};
+            if (extra.risk !== 'absolute' && extra.name && extra.vid != null) resolveConfirm('approve', 'file');
         });
         if (autoBtn) autoBtn.addEventListener('click', function() { confirmSwitchAutoAndApprove(); });
     });
@@ -3378,7 +3570,7 @@
         opts = opts || {};
         return new Promise(function (resolve) {
             var overlay = document.createElement('div');
-            overlay.className = 'confirm-overlay show';
+            overlay.className = 'ui-dialog-overlay';
             var dialog = document.createElement('div');
             dialog.className = 'confirm-dialog';
 
@@ -3536,7 +3728,7 @@
 
         // ---------- 3. Markdown detection (has markdown syntax) ----------
         var mdRe = /^(#{1,6}\s|```|\||\*\*|__|\*|- |\d+\. )/m;
-        if (mdRe.test(content)) {
+        if (mdRe.test(content) || /!?\[[^\]]+\]\([^\s)]+\)/.test(content)) {
             if (typeof marked !== 'undefined') {
                 try {
                     var html = marked.parse(content, { breaks: true, gfm: true });
@@ -3656,15 +3848,33 @@
     }
 
     /** 点击产物链接：同仓库且在 project 页内 → 当前页；否则新窗口 */
-    function openProduct(item) {
+    async function openProduct(item) {
         if (!item || !item.name) return;
-        if (openProductInParent(item)) return;
+        var samePage = false;
+        try { samePage = window.parent !== window && typeof window.parent.openDoc === 'function'
+                && window.parent.gReposInfo && String(window.parent.gReposInfo.id) === String(item.vid); } catch(ignored) {}
+        var popup = samePage ? null : window.open('about:blank');
+        try { item = await resolveProduct(item); }
+        catch (error) { if (popup) popup.close(); showMessage(error.message, 'error'); return; }
+        if (openProductInParent(item)) { if (popup) popup.close(); return; }
         var b64 = function(s) { return (typeof base64_encode === 'function') ? base64_encode(s || '') : ''; };
         var href = '/DocSystem/web/project.html?vid=' + encodeURIComponent(item.vid == null ? '' : item.vid)
                  + '&doc=' + encodeURIComponent(item.docId == null ? 0 : item.docId)
                  + '&path=' + encodeURIComponent(b64(item.path))
-                 + '&name=' + encodeURIComponent(b64(item.name));
-        window.open(href);
+                 + '&name=' + encodeURIComponent(b64(item.name))
+                 + '&openFile=1';
+        if (popup) popup.location.href = href;
+        else window.open(href);
+    }
+
+    async function resolveProduct(item) {
+        var response = await fetch(API_BASE + '/products/resolve', {
+            method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({vid:Number(item.vid),path:item.path || '',name:item.name})
+        });
+        var result = await response.json();
+        if (!response.ok || !result.success || !result.data) throw new Error(result.message || '产物校验失败');
+        return result.data;
     }
 
     /** 同页打开：同源父窗口必须有 DocSys.js 的 openDoc，且父页当前仓库就是文件所在仓库 */
@@ -3692,12 +3902,20 @@
     /** M3 对比产物：打开对比窗口。同源父窗口（project 页内嵌 agent）有 openCompareWindow 则复用；
      *  否则写 sessionStorage（键与 project.js 一致）后开新窗口——新窗口继承 sessionStorage 快照，
      *  compareForArt 无 dialogId 时自动读该键兜底（DocCompare.loadPair 双通道）。 */
-    function openComparePair(pair) {
+    async function openComparePair(pair) {
         if (!pair || !pair.left || !pair.right) return;
+        var samePage = false;
+        try { samePage = window.parent !== window && typeof window.parent.openCompareWindow === 'function'; } catch(ignored) {}
+        var popup = samePage ? null : window.open('about:blank');
+        try {
+            var verified = await Promise.all([resolveProduct(pair.left), resolveProduct(pair.right)]);
+            pair = Object.assign({}, pair, {left:Object.assign({}, pair.left, verified[0]),right:Object.assign({}, pair.right, verified[1])});
+        } catch(error) { if (popup) popup.close(); showMessage(error.message, 'error'); return; }
         try {
             var p = window.parent;
             if (p && p !== window && typeof p.openCompareWindow === 'function') {
                 p.openCompareWindow(pair.left, pair.right);
+                if (popup) popup.close();
                 return;
             }
         } catch (e) { /* 跨域保险 */ }
@@ -3706,15 +3924,19 @@
         } catch (e) {
             console.warn('openComparePair sessionStorage failed', e);
         }
-        window.open('/DocSystem/web/compareForArt.html?from=agent&_v=20261031f');
+        var target = '/DocSystem/web/compareForArt.html?from=agent&_v=20261031f';
+        if (popup) {
+            popup.sessionStorage.setItem('docsys_compare_pair', JSON.stringify(pair));
+            popup.location.href = target;
+        } else window.open(target);
     }
 
     /** T7.2.2 工具进度卡片渲染（2026-10-27 改 <details> 自折叠：running 展开、结束收起、点击展开） */
     function renderToolCard(tc, stepIndex) {
         if (!tc) return '';
-        var statusIcon = tc.status === 'running' ? '⏳' : (tc.status === 'failed' ? '❌' : '✅');
-        var statusClass = tc.status === 'running' ? 'running' : (tc.status === 'failed' ? 'failed' : 'success');
-        var statusLabel = tc.status === 'running' ? '调用中…' : (tc.status === 'failed' ? '失败' : '完成');
+        var statusIcon = tc.status === 'not_executed' ? '⏭' : tc.status === 'undone' ? '↶' : tc.status === 'running' ? '⏳' : (tc.status === 'failed' ? '❌' : '✅');
+        var statusClass = tc.status === 'not_executed' ? 'not_executed' : tc.status === 'undone' ? 'undone' : tc.status === 'running' ? 'running' : (tc.status === 'failed' ? 'failed' : 'success');
+        var statusLabel = tc.status === 'not_executed' ? '未执行' : tc.status === 'undone' ? '已撤销' : tc.status === 'running' ? '调用中…' : (tc.status === 'failed' ? '失败' : '完成');
         var argsHtml = '';
         if (tc.args) {
             try { argsHtml = escapeHtml(typeof tc.args === 'string' ? tc.args : JSON.stringify(tc.args)); }
@@ -3755,16 +3977,16 @@
     function preserveToolCardOpenState(oldEl, newEl) {
         if (!oldEl || !newEl) return;
         var openIdx = {};
-        oldEl.querySelectorAll('details.tool-card').forEach(function(c) {
+        oldEl.querySelectorAll('details.tool-card, details.reasoning-block').forEach(function(c) {
             if (c.hasAttribute('open') && c.className.indexOf('running') === -1) {
                 var idx = c.getAttribute('data-step-index');
-                if (idx != null && idx !== '') openIdx[idx] = true;
+                if (idx != null && idx !== '') openIdx[c.className.split(' ')[0] + idx] = true;
             }
         });
         var keys = Object.keys(openIdx);
         if (!keys.length) return;
-        newEl.querySelectorAll('details.tool-card').forEach(function(c) {
-            if (c.className.indexOf('running') === -1 && openIdx[c.getAttribute('data-step-index')]) {
+        newEl.querySelectorAll('details.tool-card, details.reasoning-block').forEach(function(c) {
+            if (c.className.indexOf('running') === -1 && openIdx[c.className.split(' ')[0] + c.getAttribute('data-step-index')]) {
                 c.setAttribute('open', '');
             }
         });
@@ -3776,17 +3998,114 @@
         return text.replace(/<tool_call>[\s\S]*?<\/tool_call>/g, '');
     }
 
+    function buildOfficeUndoFooterHtml(msg, index) {
+        var item = state.officeUndo && state.officeUndo[msg.runId];
+        if (msg.role !== 'assistant' || msg.isGenerating || !item) return '';
+        var disabled = state.isGenerating || state.undoingRunId || item.status !== 'ready';
+        var label = item.status === 'undone' ? '已撤销 AI 本轮修改'
+            : item.status === 'unknown' ? '撤销结果待核对'
+            : state.undoingRunId === msg.runId ? '正在撤销…' : '撤销 AI 本轮修改';
+        return '<div class="office-undo-footer" style="margin-top:12px;padding-top:10px;border-top:1px solid #eee">'
+            + '<button class="office-undo-btn" onclick="undoOfficeRound(' + index + ')"'
+            + (disabled ? ' disabled' : '') + ' style="padding:6px 12px;border:1px solid #ccc;border-radius:5px;background:#fff;color:#555;cursor:pointer">'
+            + label + '</button>' + (msg.officeUndoMessage ? '<div role="status" style="margin-top:6px;font-size:13px">'
+                + escapeHtml(msg.officeUndoMessage) + '</div>' : '') + '</div>';
+    }
+
+    async function refreshOfficeUndo(sessionId) {
+        if (!sessionId) return;
+        try {
+            var response = await fetch(API_BASE + '/sessions/' + encodeURIComponent(sessionId) + '/office/undo');
+            var result = await response.json();
+            if (state.sessionId !== sessionId || !result.success) return;
+            var next = {};
+            (result.data || []).forEach(function (item) { next[item.runId] = item; });
+            if (JSON.stringify(next) === JSON.stringify(state.officeUndo || {})) return;
+            state.officeUndo = next;
+            renderMessages();
+        } catch (error) { console.warn('Office undo status unavailable'); }
+    }
+
+    async function undoOfficeRound(index) {
+        var msg = state.messages[index], sessionId = state.sessionId;
+        if (!msg || !msg.runId || state.isGenerating || state.undoingRunId) return;
+        var item = state.officeUndo && state.officeUndo[msg.runId];
+        if (!item || item.status !== 'ready') return;
+        state.undoingRunId = msg.runId;
+        msg.officeUndoMessage = '';
+        renderMessages();
+        try {
+            var url = API_BASE + '/sessions/' + encodeURIComponent(sessionId) + '/office/undo/' + encodeURIComponent(msg.runId);
+            var result = await (await fetch(url, { method: 'POST' })).json();
+            if (state.sessionId !== sessionId) return;
+            if (result.errorCode === 'CONFLICT') {
+                var edits = result.data.conflicts.map(function (file) {
+                    return file.target.path + file.target.name + '\n' + file.laterEdits.map(function (edit) {
+                        return '  ' + (edit.user || '未知用户') + ' · ' + new Date(edit.time).toLocaleString();
+                    }).join('\n');
+                }).join('\n\n');
+                if (window.confirm(result.message + '\n\n' + edits + '\n\n点击「确定」强制恢复。')) {
+                    result = await (await fetch(url + '?force=true', { method: 'POST' })).json();
+                    if (state.sessionId !== sessionId) return;
+                }
+            }
+            msg.officeUndoMessage = result.success ? result.data.message : result.message || '恢复失败，请先核对文档';
+        } catch (error) {
+            if (state.sessionId === sessionId) msg.officeUndoMessage = '连接中断，请先核对文档和撤销状态，不要重复点击';
+        } finally {
+            state.undoingRunId = null;
+            if (state.sessionId === sessionId) { await restoreRun(sessionId); await refreshOfficeUndo(sessionId); renderMessages(); }
+        }
+    }
+
+    // Keep existing nodes so polling cannot restart message animations or reset user interaction.
+    function updateMessageNode(current, next) {
+        if (current.nodeType !== next.nodeType || current.nodeName !== next.nodeName) {
+            current.replaceWith(next); return;
+        }
+        if (current.nodeType === 3) {
+            if (current.nodeValue !== next.nodeValue) current.nodeValue = next.nodeValue;
+            return;
+        }
+        if (current.nodeType !== 1) return;
+        var preserveOpen = current.tagName === 'DETAILS'
+            && !(current.classList.contains('running') && !next.classList.contains('running'));
+        Array.from(current.attributes).forEach(function (attr) {
+            if (preserveOpen && attr.name === 'open') return;
+            if (!next.hasAttribute(attr.name)) current.removeAttribute(attr.name);
+        });
+        Array.from(next.attributes).forEach(function (attr) {
+            if (preserveOpen && attr.name === 'open') return;
+            if (current.getAttribute(attr.name) !== attr.value) current.setAttribute(attr.name, attr.value);
+        });
+        for (var i = 0; i < next.childNodes.length; i++) {
+            var child = next.childNodes[i].cloneNode(true);
+            if (i >= current.childNodes.length) current.appendChild(child);
+            else updateMessageNode(current.childNodes[i], child);
+        }
+        while (current.childNodes.length > next.childNodes.length) current.lastChild.remove();
+    }
+
     function renderMessages() {
         var list = document.getElementById('messagesList');
+        var area = document.getElementById('messagesArea');
+        var follow = area && area.scrollHeight - area.scrollTop - area.clientHeight < 60;
         // 提示区（#emptyState，含快捷操作）常驻：不再随消息增删隐藏（2026-09-18）
         if (state.messages.length === 0) {
             list.innerHTML = '';
             return;
         }
         
-        var html = '';
+        var html = '', renderStates = [];
         for (var i = 0; i < state.messages.length; i++) {
             var msg = state.messages[i];
+            var previous = list.children[i];
+            renderStates[i] = JSON.stringify([msg, state.officeUndo[msg.runId], state.isGenerating, state.undoingRunId,
+                OfficeCollaboration.decisionState().filter(function(card) { return card.runId === msg.runId; }), msg.runId === state.runId]);
+            if (previous && previous._message === msg && previous._renderState === renderStates[i]) {
+                html += '<div></div>';
+                continue;
+            }
             html += '<div class="message ' + msg.role + '" data-msg-index="' + i + '">';
             html += '<div class="message-avatar">' + (msg.role === 'user' ? 'U' : 'AI') + '</div>';
             html += '<div class="message-content">';
@@ -3798,6 +4117,7 @@
             html += buildProcessContainerHtml(msg);
             // P1：用户气泡显示 / 操作 + @ 对象 chips
             html += buildUserContextChipsHtml(msg);
+            html += OfficeCollaboration.chips(msg.officeSelections, false);
 
             if (msg.isUploadProgress) {
                 // System-generated upload progress: render HTML directly (no user input)
@@ -3827,15 +4147,26 @@
             html += buildTruncatedFooterHtml(msg);
             // P1：计划模式产出 → 「批准并执行」/「批准但逐步确认」
             html += buildPlanFooterHtml(msg);
+            html += buildOfficeUndoFooterHtml(msg, i);
+            html += OfficeCollaboration.changesHtml(msg, i);
+            html += OfficeCollaboration.decisionHtml(msg);
+            html += buildRunInputsHtml(msg);
             html += '</div></div>';
         }
-        list.innerHTML = html;
-
-        // Reliable auto-scroll to bottom (setTimeout ensures DOM has been painted)
-        var area = document.getElementById('messagesArea');
-        setTimeout(function() {
-            if (area) area.scrollTop = area.scrollHeight;
-        }, 0);
+        var next = document.createElement('div');
+        next.innerHTML = html;
+        for (var n = 0; n < state.messages.length; n++) {
+            var node = list.children[n];
+            if (node && node._message === state.messages[n] && node._renderState === renderStates[n]) continue;
+            var replacement = next.children[n].cloneNode(true);
+            if (!node) { list.appendChild(replacement); node = replacement; }
+            else if (node._message !== state.messages[n]) { node.replaceWith(replacement); node = replacement; }
+            else updateMessageNode(node, replacement);
+            node._message = state.messages[n];
+            node._renderState = renderStates[n];
+        }
+        while (list.children.length > state.messages.length) list.lastChild.remove();
+        if (follow && area) area.scrollTop = area.scrollHeight;
     }
 
     // ==================== P1：权限模式（计划/手动/自动/全部允许） ====================
@@ -3915,6 +4246,7 @@
                     { credentials: 'same-origin' });
             var ret = await res.json();
             // 竞态防护：本地在本次请求之后改过模式 → 丢弃过期响应（否则会把刚切的档位盖回去）
+            if (state.sessionId !== sid) return;
             if (state.permission.localChangedAt && state.permission.localChangedAt > startedAt) {
                 renderPermChip();
                 return;
@@ -3944,7 +4276,7 @@
             }
             if (section) section.style.display = 'block';
             var mt = document.getElementById('adminMaxTurns');
-            if (mt) mt.value = d.maxTurns || 25;
+            if (mt) mt.value = d.maxTurns == null ? 0 : d.maxTurns;
             var eg = document.getElementById('adminExtraGuarded');
             if (eg) eg.value = (d.absoluteGuardedExtra || []).join(',');
             // 提示词不在此处编辑：管理后台「提示词管理」页（T8.6）是唯一条目，此处只给跳转提示
@@ -3959,7 +4291,7 @@
     async function saveAdminPermissionConfig() {
         var mt = document.getElementById('adminMaxTurns');
         var eg = document.getElementById('adminExtraGuarded');
-        var body = 'maxTurns=' + encodeURIComponent(mt ? mt.value : '25')
+        var body = 'maxTurns=' + encodeURIComponent(mt ? mt.value : '0')
                  + '&absoluteGuardedExtra=' + encodeURIComponent(eg ? eg.value : '');
         try {
             var res = await fetch(API_BASE + '/config/admin-permission', {
@@ -4048,16 +4380,28 @@
             showMessage('正在生成中，请稍候', 'info');
             return;
         }
+        var plannedRunId = null;
+        var sessionId = state.sessionId;
         if (btn) {
             var host = btn.closest ? btn.closest('[data-msg-index]') : null;
             var idx = host ? parseInt(host.getAttribute('data-msg-index'), 10) : -1;
-            if (idx >= 0 && state.messages[idx]) state.messages[idx].planMode = false;
+            var message = state.messages[idx];
+            if (message && message.hasOfficeScope && message.runId !== state.runId) {
+                showMessage('该选区计划已不是当前任务。请重新选择目标。', 'info');
+                return;
+            }
+            if (message && (message.hasOfficeScope || message.runStatus === 'awaiting_decision')) plannedRunId = message.runId;
+            if (message) message.planMode = false;
             btn.disabled = true;
             btn.textContent = '执行中...';
         }
         setPermissionMode(targetMode).then(function () {
             var input = document.getElementById('messageInput');
-            if (!input) return;
+            if (!input || state.sessionId !== sessionId || currentPermMode() !== targetMode) return;
+            if (plannedRunId) {
+                void executeWithGeneration('继续', input, plannedRunId);
+                return;
+            }
             input.value = '我批准了上面的计划，请按上面的计划开始执行。';
             input.dispatchEvent(new Event('input', { bubbles: true }));
             var sendBtn = document.getElementById('sendBtn');
@@ -4067,10 +4411,22 @@
 
     /** P3：到顶续接页脚 —— 「预算到顶 N 轮」徽标 + 「继续」按钮（仅 truncated 的 assistant 气泡） */
     function buildTruncatedFooterHtml(msg) {
-        if (!msg || msg.role !== 'assistant' || !msg.truncated) return '';
+        if (msg && msg.role === 'assistant' && msg.runStatus === 'awaiting_user' && !msg.isGenerating) {
+            // The task is paused on the question above: the next step is the user's answer, not "继续".
+            return '<div class="truncated-footer awaiting-user">'
+                 + '<span class="truncated-badge">💬 等你答复</span>'
+                 + '<span class="truncated-hint">直接在下方输入框回答上面的问题，我会接着完成剩下的部分</span>'
+                 + '</div>';
+        }
+        if (!msg || msg.role !== 'assistant' || !msg.truncated || msg.runStatus === 'undone') return '';
         var turns = msg.truncatedTurns ? ('（' + msg.truncatedTurns + ' 轮）') : '';
         // 2026-10-08：两种截断原因徽标文案不同 —— 输出被截断（reasoning 吃光 max_tokens）别说成"预算到顶"
-        var badge = (msg.truncatedReason === 'outputTruncated') ? '⏸ 输出被截断' : ('⏸ 预算到顶' + turns);
+        var badge = msg.truncatedReason === 'interrupted' ? '⏸ 任务中断'
+                : msg.truncatedReason === 'cancelled' ? '⏹ 任务已停止'
+                : msg.truncatedReason === 'partial' ? '⏸ 部分完成，请核对进度'
+                : msg.truncatedReason === 'failed' ? '⚠ 任务失败'
+                : msg.truncatedReason === 'stalled' ? '⏸ 未取得新进展'
+                : (msg.truncatedReason === 'outputTruncated') ? '⏸ 输出被截断' : ('⏸ 已达执行上限' + turns);
         return '<div class="truncated-footer">'
              + '<span class="truncated-badge">' + badge + '</span>'
              + '<button type="button" class="continue-btn" title="接着做剩余部分">继续</button>'
@@ -4081,8 +4437,16 @@
     /** P3：解析 done.meta —— 记下到顶状态（truncated / turns / 原因）供渲染用 */
     function applyDoneMeta(msg, meta) {
         if (!msg || !meta) return;
+        if (meta.status) msg.runStatus = String(meta.status);
+        if (meta.officeChanges) msg.officeChanges = meta.officeChanges;
+        if (meta.pendingDecisionIds) msg.pendingDecisionIds = meta.pendingDecisionIds;
         msg.truncated = (meta.truncated === true || meta.truncated === 'true');
         msg.truncatedReason = meta.truncatedReason ? String(meta.truncatedReason) : '';
+        if (msg.runStatus === 'undone') { msg.truncated = false; msg.truncatedReason = ''; }
+        if (msg.runStatus === 'partial' || msg.runStatus === 'failed') {
+            msg.truncated = true;
+            if (!msg.truncatedReason) msg.truncatedReason = msg.runStatus;
+        }
         var m = /turns=(\d+)/.exec(String(meta.toolLoop || ''));
         msg.truncatedTurns = m ? parseInt(m[1], 10) : null;
     }
@@ -4133,6 +4497,8 @@
      *  旧消息（历史会话回放）无 steps → 降级为「reasoning 整块 + 中间文本 + 工具卡片堆尾」。 */
     function buildProcessContainerHtml(msg) {
         if (msg.role !== 'assistant') return '';
+        var statusLabel = msg.isGenerating ? '处理中…' : ({ completed: '已完成', partial: '部分完成', awaiting_decision: '待业务裁定', awaiting_user: '等你答复',
+            failed: '失败', cancelled: '已停止', interrupted: '已中断', rejected: '已拒绝', undone: '已撤销' }[msg.runStatus] || '已结束');
         var steps = (msg.processSteps && msg.processSteps.length) ? msg.processSteps : null;
         if (steps) {
             var toolCount = 0;
@@ -4140,7 +4506,7 @@
             for (var i = 0; i < steps.length; i++) {
                 var s = steps[i];
                 if (s.kind === 'reasoning') {
-                    if (s.text) bodyHtml += '<div class="reasoning-text">' + escapeHtml(s.text) + '</div>';
+                    if (s.text) bodyHtml += reasoningBlockHtml(s.text, i, msg.isGenerating && i === steps.length - 1);
                 } else if (s.kind === 'text') {
                     if (s.text && s.text.trim()) {
                         bodyHtml += '<div class="intermediate-text">' + escapeHtml(s.text) + '</div>';
@@ -4154,7 +4520,7 @@
             var html = '<details class="process-container"' + (msg.isGenerating ? ' open' : '') + '>';
             html += '<summary class="process-summary">⚙️ 处理过程' +
                     (toolCount ? ' · ' + toolCount + ' 步工具调用' : '') +
-                    '<span class="process-status">' + (msg.isGenerating ? '处理中…' : '已完成') + '</span></summary>';
+                    '<span class="process-status">' + statusLabel + '</span></summary>';
             html += '<div class="process-body">' + bodyHtml + '</div></details>';
             return html;
         }
@@ -4168,11 +4534,9 @@
         var html2 = '<details class="process-container"' + (msg.isGenerating ? ' open' : '') + '>';
         html2 += '<summary class="process-summary">⚙️ 处理过程' +
                 (toolCount2 ? ' · ' + toolCount2 + ' 步工具调用' : '') +
-                '<span class="process-status">' + (msg.isGenerating ? '处理中…' : '已完成') + '</span></summary>';
+                '<span class="process-status">' + statusLabel + '</span></summary>';
         html2 += '<div class="process-body">';
-        if (msg.reasoning) {
-            html2 += '<div class="reasoning-text">' + escapeHtml(msg.reasoning) + '</div>';
-        }
+        if (msg.reasoning) html2 += reasoningBlockHtml(msg.reasoning, 'r', false);
         (msg.intermediate || []).forEach(function(t) {
             if (t && t.trim()) html2 += '<div class="intermediate-text">' + escapeHtml(t) + '</div>';
         });
@@ -4181,6 +4545,14 @@
         });
         html2 += '</div></details>';
         return html2;
+    }
+
+    /** Model reasoning is raw working notes, often in English: fold it by default so the
+     *  process view shows tool progress and the user expands the notes only on demand. */
+    function reasoningBlockHtml(text, stepIndex, live) {
+        return '<details class="reasoning-block" data-step-index="' + stepIndex + '"><summary>'
+             + (live ? '正在思考…' : '思考过程') + '<span class="reasoning-size">' + text.length + ' 字</span></summary>'
+             + '<div class="reasoning-text">' + escapeHtml(text) + '</div></details>';
     }
 
     /** T7.2.1 生成中轻量渲染：纯文本转义 + 换行（不重跑 markdown/mermaid，流式不卡顿） */
@@ -4212,6 +4584,8 @@
         if (!msg) return;
         var contentEl = msgEl.querySelector('.message-content');
         if (!contentEl) return;
+        var area = document.getElementById('messagesArea');
+        var follow = area && area.scrollHeight - area.scrollTop - area.clientHeight < 60;
 
         // 1) 处理过程容器：有内容则存在/更新，无则移除
         var processHtml = buildProcessContainerHtml(msg);
@@ -4227,7 +4601,7 @@
                 }
                 // 2026-10-27 工具卡片自折叠：保留用户手动展开的「已结束」卡片展开态
                 preserveToolCardOpenState(processEl, newProcessEl);
-                processEl.parentNode.replaceChild(newProcessEl, processEl);
+                updateMessageNode(processEl, newProcessEl);
             } else {
                 // 插到 message-body 之前
                 contentEl.insertBefore(newProcessEl, msgEl.querySelector('.message-body'));
@@ -4250,7 +4624,10 @@
             bodyInnerHtml = renderContent(bodyText, msg.role);
         }
         if (bodyEl) {
-            bodyEl.innerHTML = bodyInnerHtml;
+            var nextBody = document.createElement('div');
+            nextBody.className = 'message-body';
+            nextBody.innerHTML = bodyInnerHtml;
+            updateMessageNode(bodyEl, nextBody);
         } else {
             var tmp2 = document.createElement('div');
             tmp2.innerHTML = '<div class="message-body">' + bodyInnerHtml + '</div>';
@@ -4258,8 +4635,7 @@
         }
 
         // 3) 生成中跟随底部
-        var area = document.getElementById('messagesArea');
-        if (area) area.scrollTop = area.scrollHeight;
+        if (follow && area) area.scrollTop = area.scrollHeight;
     }
 
     function updateSessionToggleTitle() {
@@ -4269,13 +4645,19 @@
         for (var i = 0; i < (state.sessions || []).length; i++) {
             if (state.sessions[i].sessionId === state.currentSession) { cur = state.sessions[i]; break; }
         }
-        titleEl.textContent = cur ? (cur.title || '新会话') : '未选择会话';
+        var documentKey = pageDocumentKey();
+        titleEl.textContent = cur ? (cur.title || '新会话') : documentKey ? '新会话 · ' + documentKey.split('/').pop().replace(/^[0-9]+:/, '') : '未选择会话';
         titleEl.title = titleEl.textContent;
     }
 
     function renderSessions() {
         var list = document.getElementById('sessionList');
         updateSessionToggleTitle();
+        if (state.sessionId && state.sessions.some(function(s) { return s.sessionId === state.sessionId; })) {
+            var address = new URL(window.location.href);
+            address.searchParams.set('chatSessionId', state.sessionId);
+            if (address.href !== window.location.href) history.replaceState(null, '', address.href);
+        }
         if (!state.sessions || state.sessions.length === 0) {
             list.innerHTML = '<div class="session-item">暂无会话</div>';
             return;
@@ -4309,6 +4691,7 @@
                 if (ok) {
                     state.sessions = state.sessions.filter(function(s) { return s.sessionId !== id; });
                     if (state.currentSession === id) {
+                        state.sessionSelectionVersion++;
                         state.currentSession = null;
                         state.sessionId = null;
                         state.messages = [];
@@ -4324,17 +4707,44 @@
         });
     }
 
+    /** The document this page was opened for ("vid:folder/name"), or null outside a single-file context. */
+    function pageDocumentKey() {
+        var sp = new URLSearchParams(window.location.search || '');
+        var vid = parseInt(sp.get('ctxVid'), 10), name = sp.get('ctxName') || '';
+        if (!vid || !name || (sp.get('ctxKind') && sp.get('ctxKind') !== 'file')) return null;
+        var folder = (sp.get('ctxPath') || '').replace(/^\/+|\/+$/g, '');
+        return vid + ':' + (folder ? folder + '/' : '') + name;
+    }
+
     /** 从服务端加载会话列表 */
     async function loadSessionsFromServer() {
+        if (state.isSessionChanging) return;
+        var selectionVersion = state.sessionSelectionVersion;
+        var requestVersion = (loadSessionsFromServer.requestVersion || 0) + 1;
+        loadSessionsFromServer.requestVersion = requestVersion;
         var data = await API.listSessions();
-        if (!data || !data.data) return;
-        state.sessions = data.data;
-        // 当前会话不在列表中（或没有当前会话）→ 选中最近一个
-        var currentExists = state.sessions.some(function(s) { return s.sessionId === state.currentSession; });
-        if (!currentExists && state.sessions.length > 0) {
-            state.currentSession = state.sessions[0].sessionId;
-            state.sessionId = state.currentSession;
-            await loadSessionMessages(state.currentSession);
+        if (selectionVersion !== state.sessionSelectionVersion || state.isSessionChanging
+                || requestVersion !== loadSessionsFromServer.requestVersion || !data || !data.data) return;
+        // The server snapshot may predate the selected session.
+        var selected = state.sessions.find(function(s) { return s.sessionId === state.sessionId; });
+        var documentKey = pageDocumentKey();
+        var embedded = new URLSearchParams(window.location.search).get('officePanel') === '1';
+        state.sessions = embedded && documentKey ? data.data.filter(function(session) {
+            return session.document === documentKey;
+        }) : data.data.slice();
+        if (selected && (!embedded || !documentKey || selected.document === documentKey) && !state.sessions.some(function(s) { return s.sessionId === selected.sessionId; })) {
+            state.sessions.unshift(selected);
+        }
+        if (!state.sessionId && !state.isGenerating && state.sessions.length > 0) {
+            var requested = new URLSearchParams(window.location.search).get('chatSessionId');
+            var restored = state.sessions.find(function(s) { return s.sessionId === requested; });
+            // Opened for one document: resume that document's latest conversation, never another file's.
+            if (!restored && documentKey) restored = state.sessions.find(function(s) { return s.document === documentKey; });
+            if (restored || !documentKey) {
+                state.currentSession = (restored || state.sessions[0]).sessionId;
+                state.sessionId = state.currentSession;
+                await loadSessionMessages(state.currentSession);
+            }
         }
         renderSessions();
     }
@@ -4364,7 +4774,8 @@
                         name: s.tc.name || '',
                         args: (s.tc.args != null) ? s.tc.args : null,
                         // 落库时正常都是终态；残留 running（异常中断）按 failed 展示更如实
-                        status: (s.tc.status === 'success' || s.tc.status === 'failed') ? s.tc.status : 'failed',
+                        status: s.tc.data && s.tc.data.steered ? 'not_executed'
+                                : (s.tc.status === 'success' || s.tc.status === 'failed' || s.tc.status === 'not_executed') ? s.tc.status : 'failed',
                         summary: s.tc.summary || '',
                         error: s.tc.error || '',
                         approval: s.tc.approval || ''
@@ -4380,12 +4791,25 @@
     async function loadSessionMessages(sessionId) {
         loadAttachmentsForSession();   // P2：切会话时恢复该会话的附件 chips
         // 已选 @ 对象 / 操作不随会话切换变化（2026-09-18 规则：保留到用户主动点 × 删除）
+        var selectionVersion = state.sessionSelectionVersion;
+        var requestVersion = (loadSessionMessages.requestVersion || 0) + 1;
+        loadSessionMessages.requestVersion = requestVersion;
         var data = await API.getSessionMessages(sessionId);
+        if (state.sessionId !== sessionId || selectionVersion !== state.sessionSelectionVersion
+                || requestVersion !== loadSessionMessages.requestVersion) return;
         if (!data || !data.data) return;
+        var msgs = sessionHistoryMessages(data.data);
+        state.messages = msgs;
+        renderMessages();
+        void OfficeCollaboration.loadDecisions(sessionId);
+        await restoreRun(sessionId);
+    }
+
+    function sessionHistoryMessages(rows) {
         var msgs = [];
         var pendingReasoning = '';
         var pendingSteps = null;
-        (data.data || []).forEach(function(m) {
+        (rows || []).forEach(function(m) {
             if (m.role === 'reasoning') {
                 // reasoning 只展示用（灰色小字），回放剥离不回灌模型（后端 loadSessionHistory 已排除）
                 // 有 process 行时它只作降级兜底，避免同一段思考显示两遍
@@ -4399,6 +4823,7 @@
             }
             var entry = {
                 role: m.role,
+                runId: m.runId || null,
                 content: m.content || '',
                 time: m.createdAt || '',
                 reasoning: '',
@@ -4408,9 +4833,13 @@
             // P1：服务端从注入块反解出的关注对象/操作（历史回显用，刷新后 chips 不丢）
             if (m.focus && m.focus.length) entry.focus = m.focus;
             if (m.operation) entry.operation = m.operation;
+            if (m.officeSelections) entry.officeSelections = m.officeSelections;
+            if (m.officeChanges) entry.officeChanges = m.officeChanges;
+            if (m.runStatus) entry.runStatus = m.runStatus;
             if (m.role === 'assistant') {
                 if (pendingSteps) {
                     entry.processSteps = pendingSteps;
+                    entry.hasPersistedProcess = true;
                 } else if (pendingReasoning) {
                     // 降级：旧会话无 process 行 → reasoning 整块（无工具卡片，与 S1 前一致）
                     entry.reasoning = pendingReasoning;
@@ -4420,8 +4849,347 @@
             }
             msgs.push(entry);
         });
-        state.messages = msgs;
-        renderMessages();
+        return msgs;
+    }
+
+    function runMaterialSnapshot() {
+        return JSON.stringify({ model: state.selectedModelId || null, operation: state.operation && state.operation.id,
+            focus: snapshotFocus(), attachments: snapshotAttachments() });
+    }
+
+    function syncRunInputs(msg, inputs) {
+        var previous = msg.inputs || [];
+        (inputs || []).forEach(function(input) {
+            var old = previous.find(function(item) { return item.id === input.id; });
+            if (!old) previous.push(Object.assign({}, input));
+            else if (old.status === 'pending' || input.status !== 'pending') Object.assign(old, input);
+        });
+        msg.inputs = previous;
+    }
+
+    function buildRunInputsHtml(msg) {
+        if (msg.role !== 'assistant' || !msg.inputs || !msg.inputs.length) return '';
+        var labels = { pending: '等待处理', applied: '已应用', started: '已开始', cancelled: '已取消' };
+        return '<div class="run-inputs" aria-live="polite">' + msg.inputs.map(function(input) {
+            return '<div><small>' + (input.mode === 'steer' ? '纠偏' : '排队') + ' · '
+                    + escapeHtml(labels[input.status] || input.status || '') + '</small><div>'
+                    + escapeHtml(input.text).replace(/\n/g, '<br>') + '</div></div>';
+        }).join('') + '</div>';
+    }
+
+    async function sendRunInput(content, input) {
+        if (state.inputSubmitting) return;
+        if (!state.runId || state.stopRequested) { showMessage('任务正在准备或停止，请稍候', 'info'); return; }
+        if (state.attachUploading || state.runMaterials !== runMaterialSnapshot()) {
+            showMessage('运行中只支持文本，沿用原模型和已选材料。请恢复本轮选择，或停止后发送新任务。', 'info');
+            return;
+        }
+        var mode = document.getElementById('runInputMode').value;
+        var msg = state.messages.find(function(item) { return item.role === 'assistant' && item.runId === state.runId; });
+        if (mode === 'steer' && (!msg || !msg.steerable)) {
+            showMessage('任务正在准备或收尾，请选择「完成后再做」', 'info'); return;
+        }
+        var sessionId = state.sessionId;
+        var request = state.followupRequest;
+        if (!request || request.runId !== state.runId || request.mode !== mode || request.text !== content) {
+            request = { runId: state.runId, inputId: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
+                mode: mode, text: content };
+            state.followupRequest = request;
+        }
+        state.inputSubmitting = true;
+        updateSendButton();
+        try {
+            var response = await fetch(API_BASE + '/sessions/' + encodeURIComponent(sessionId) + '/run/input', {
+                method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(request)
+            });
+            var result = await response.json();
+            if (state.sessionId !== sessionId) return;
+            if (!response.ok || !result.success || !result.data) throw new Error(result.message || '发送失败');
+            syncRunInputs(msg, (result.data.inputs || []).filter(function(item) {
+                return state.runId === request.runId || item.mode !== 'queue' || item.status !== 'pending';
+            }));
+            if (state.followupRequest === request) state.followupRequest = null;
+            if (messageSlotText().trim() === content) {
+                setFocusSlotText(FOCUS_MSG_SLOT, '');
+                if (!state.activeFocusKey) input.value = '';
+            }
+            showMessage(mode === 'steer' ? '已收到纠偏，等待在安全位置应用' : '已排队，完成后继续执行', 'info');
+            renderMessages();
+            if (!state.abortController) await restoreRun(sessionId);
+        } catch (error) {
+            if (state.sessionId === sessionId) showMessage('发送失败：' + error.message + '。正文已保留，可重试。', 'error');
+        } finally {
+            if (state.sessionId === sessionId) { state.inputSubmitting = false; updateSendButton(); }
+        }
+    }
+
+    function handleRunEvent(event, stream) {
+        if (state.sessionId !== stream.sessionId || state.abortController !== stream.controller
+                || (event.sessionId && event.sessionId !== stream.sessionId)) return;
+        var msg = state.messages.find(function(item) { return item.role === 'assistant' && item.runId === event.runId; });
+        if (event.type === 'start') {
+            if (!event.runId) return;
+            stream.startedRunIds = stream.startedRunIds || [];
+            if (stream.startedRunIds.indexOf(event.runId) !== -1) return;
+            stream.startedRunIds.push(event.runId);
+            restoreRun.requestVersion = (restoreRun.requestVersion || 0) + 1;
+            if (!msg) {
+                if (stream.message && !stream.message.runId) {
+                    msg = stream.message;
+                } else {
+                    state.messages.push({ role: 'user', content: event.originalQuery || event.query || '',
+                        runId: event.runId + ':request', time: formatTime() });
+                    msg = { role: 'assistant', content: '', liveText: '', processSteps: [], time: formatTime(),
+                        planMode: stream.message && stream.message.planMode };
+                    state.messages.push(msg);
+                }
+                msg.runId = event.runId;
+            }
+            if (stream.message && stream.message.runId !== event.runId) {
+                stream.message.isGenerating = false;
+                var started = (stream.message.inputs || []).find(function(input) {
+                    return input.mode === 'queue' && input.status === 'pending'
+                            && (event.sourceInputId ? input.id === event.sourceInputId : input.text === event.query);
+                });
+                if (started) { started.status = 'started'; started.startedRunId = event.runId; }
+                stream.message.inputs = (stream.message.inputs || []).filter(function(input) {
+                    return input.mode !== 'queue' || input.status !== 'pending';
+                });
+            }
+            stream.message = msg;
+            if (event.officeSelections && event.officeSelections.length) {
+                msg.hasOfficeScope = true;
+                var requestMessage = state.messages[state.messages.indexOf(msg) - 1];
+                if (requestMessage && requestMessage.role === 'user') requestMessage.officeSelections = event.officeSelections;
+            }
+            if (stream.officeSelections && stream.officeSelections.length) {
+                OfficeCollaboration.consume(stream.officeSelections);
+                stream.officeSelections = null;
+            }
+            state.runId = event.runId;
+            state.isGenerating = true;
+            msg.isGenerating = true;
+            msg.steerable = event.steerable === true;
+            syncRunInputs(msg, event.inputs || []);
+            if (state.stopRequested) stopGeneration();
+            updateSendButton();
+            renderMessages();
+            return;
+        }
+        if (!msg || msg !== stream.message || state.runId !== event.runId) return;
+        if (!msg.isGenerating) return;
+        restoreRun.requestVersion = (restoreRun.requestVersion || 0) + 1;
+        var index = state.messages.indexOf(msg);
+        if (event.type === 'text' || event.type === 'chunk') {
+            msg.streamText = (msg.streamText || '') + event.content;
+            msg.liveText = (msg.liveText || '') + event.content;
+        } else if (event.type === 'reasoning') {
+            appendProcessStep(msg, 'reasoning', event.content);
+        } else if (event.type === 'ready') {
+            msg.steerable = event.steerable === true;
+            updateSendButton();
+            return;
+        } else if (event.type === 'steering') {
+            msg.steeringInputIds = msg.steeringInputIds || [];
+            var freshInputs = (event.inputs || []).filter(function(input) {
+                return msg.steeringInputIds.indexOf(input.id) === -1;
+            });
+            if (!freshInputs.length) return;
+            freshInputs.forEach(function(input) { msg.steeringInputIds.push(input.id); });
+            resetPendingConfirms(true);
+            var partial = stripToolCallXml(msg.liveText || msg.content || '');
+            if (partial.trim()) appendProcessStep(msg, 'text', partial);
+            msg.liveText = ''; msg.content = ''; msg.streamText = '';
+            syncRunInputs(msg, event.inputs || []);
+            showMessage('纠偏已应用，正在按新要求继续', 'info');
+            updateSendButton(); renderMessages();
+            return;
+        } else if (event.type === 'notice') {
+            showMessage(event.message || '', 'info');
+            return;
+        } else if (event.type === 'tool_call') {
+            var text = stripToolCallXml(msg.liveText || '');
+            if (text.trim()) appendProcessStep(msg, 'text', text);
+            msg.liveText = '';
+            msg.processSteps = msg.processSteps || [];
+            msg.processSteps.push({ kind: 'tool', tc: { name: event.name || '', args: event.arguments || null,
+                status: 'running', summary: '', error: '' } });
+        } else if (event.type === 'tool_result') {
+            var decisionReceived = event.name === 'ask_business_decision' && event.success;
+            if (decisionReceived) OfficeCollaboration.observeDecision(stream.sessionId, event.data);
+            var steps = msg.processSteps || [];
+            for (var i = steps.length - 1; i >= 0; i--) {
+                var step = steps[i];
+                if (step.kind === 'tool' && step.tc.name === event.name && step.tc.status === 'running') {
+                    Object.assign(step.tc, { status: event.data && event.data.steered ? 'not_executed' : event.success ? 'success' : 'failed',
+                        summary: event.summary || '', error: event.error || '', approval: event.approval || '' });
+                    break;
+                }
+            }
+            msg.liveText = '';
+            if (decisionReceived) { renderMessages(); return; }
+        } else if (event.type === 'retry') {
+            // A model retry must retain completed tool receipts and applied steering.
+            if (msg.liveText) appendProcessStep(msg, 'text', stripToolCallXml(msg.liveText));
+            msg.liveText = ''; msg.streamText = '';
+        } else if (event.type === 'done' || event.type === 'cancelled') {
+            msg.content = event.fullContent != null ? event.fullContent : (msg.streamText || '');
+            msg.liveText = ''; msg.isGenerating = false; msg.steerable = false;
+            syncRunInputs(msg, event.inputs || []);
+            applyDoneMeta(msg, event.meta);
+            if (event.type === 'cancelled') {
+                msg.runStatus = 'cancelled'; msg.truncated = true; msg.truncatedReason = 'cancelled';
+            }
+            refreshOfficeUndo(stream.sessionId);
+            updateSendButton(); renderMessages();
+            return;
+        } else if (event.type === 'confirm') {
+            showConfirmModal(event.operation, event.confirmToken, event.message, event);
+            return;
+        } else if (event.type === 'error') {
+            if (!handleAuthError(event.message)) showMessage(event.message || '执行失败', 'error');
+            return;
+        } else return;
+        scheduleStreamingUpdate(index);
+    }
+
+    var runPollTimer = null;
+    function runIsActive(status) {
+        return status === 'running' || status === 'waiting_confirmation' || status === 'cancelling';
+    }
+
+    async function restoreRun(sessionId) {
+        if (!sessionId || state.sessionId !== sessionId) return;
+        var requestVersion = (restoreRun.requestVersion || 0) + 1;
+        restoreRun.requestVersion = requestVersion;
+        var expectedRunId = state.runId;
+        var selectionVersion = state.sessionSelectionVersion;
+        try {
+            var response = await fetch(API_BASE + '/sessions/' + encodeURIComponent(sessionId) + '/run',
+                    { credentials: 'same-origin' });
+            var result = await response.json();
+            if (state.sessionId !== sessionId || selectionVersion !== state.sessionSelectionVersion
+                    || requestVersion !== restoreRun.requestVersion || !result.success || !result.data) return;
+            var run = result.data;
+            if (state.runId !== expectedRunId && state.runId !== run.id) return;
+            var msg = state.messages.find(function(item) { return item.role === 'assistant' && item.runId === run.id; });
+            if (msg && msg.runVersion != null && run.version < msg.runVersion) return;
+            if (msg && msg.restoredVersion === run.version) {
+                clearTimeout(runPollTimer);
+                if (state.isGenerating) runPollTimer = setTimeout(function() { restoreRun(sessionId); }, 1200);
+                return;
+            }
+            if (!msg) {
+                // History carries identities from process JSON; never infer a run from the last answer.
+                var history = await API.getSessionMessages(sessionId);
+                if (state.sessionId !== sessionId || selectionVersion !== state.sessionSelectionVersion
+                        || requestVersion !== restoreRun.requestVersion || (state.runId !== expectedRunId && state.runId !== run.id)) return;
+                var rows = history && history.data ? history.data.filter(function(item) {
+                    return item.role !== 'reasoning' && item.role !== 'process';
+                }) : [];
+                var matchesHistory = rows.length === state.messages.length && rows.every(function(row, index) {
+                    var item = state.messages[index];
+                    return row.role === item.role && (row.content || '') === (item.content || '');
+                });
+                if ((state.runId && state.runId !== run.id && rows.some(function(row) {
+                    return row.role === 'assistant' && row.runId === state.runId;
+                })) || !state.messages.length) {
+                    state.messages = sessionHistoryMessages(history && history.data);
+                    msg = state.messages.find(function(item) { return item.role === 'assistant' && item.runId === run.id; });
+                }
+                if (matchesHistory) {
+                    rows.forEach(function(row, index) {
+                        if (row.role === 'assistant' && row.runId) state.messages[index].runId = row.runId;
+                    });
+                    msg = state.messages.find(function(item) { return item.runId === run.id; });
+                }
+                if (!msg) {
+                    var lastAssistant = -1;
+                    state.messages.forEach(function(item, index) { if (item.role === 'assistant') lastAssistant = index; });
+                    var hasRequest = state.messages.slice(lastAssistant + 1).some(function(item) {
+                        return item.role === 'user' && item.content === (run.originalQuery || run.query);
+                    });
+                    if ((run.originalQuery || run.query) && !hasRequest
+                            && !rows.some(function(row) { return row.role === 'assistant' && row.runId === run.id; })) {
+                        state.messages.push({role:'user', content:run.originalQuery || run.query, time:formatTime(),
+                            runId:run.id + ':request', officeSelections:run.officeSelections});
+                    }
+                    msg = { role: 'assistant', content: '', processSteps: [], runId: run.id, time: formatTime() };
+                    state.messages.push(msg);
+                }
+            }
+            state.runId = run.id;
+            syncRunInputs(msg, run.inputs || []);
+            state.isGenerating = runIsActive(run.status) || msg.inputs.some(function(item) {
+                return item.mode === 'queue' && item.status === 'pending';
+            });
+            if (!state.isGenerating) state.stopRequested = false;
+            msg.steerable = run.steerable === true && runIsActive(run.status);
+            if (!state.runMaterials) {
+                try { state.runMaterials = sessionStorage.getItem('docsys_run_materials_' + sessionId); } catch (ignored) {}
+                if (!state.runMaterials) state.runMaterials = runMaterialSnapshot();
+            }
+            msg.runVersion = run.version;
+            msg.restoredVersion = run.version;
+            msg.isGenerating = runIsActive(run.status);
+            msg.planMode = run.planMode === true;
+            msg.hasOfficeScope = !!run.officeSelections?.length;
+            (run.steps || []).forEach(function(step) {
+                if (step.name === 'ask_business_decision' && step.status === 'success') OfficeCollaboration.observeDecision(sessionId, step.data);
+            });
+            var liveStream = state.abortController && msg.isGenerating;
+            if (!liveStream) msg.content = run.answer || run.message || (msg.isGenerating ? '任务执行中…' : '任务已结束');
+            if (run.status === 'cancelled' || run.status === 'interrupted' || run.status === 'failed') {
+                var failureMessage = run.message || '任务未完成，可核对进度后继续。';
+                if (msg.content !== failureMessage) msg.content += '\n' + failureMessage;
+            }
+            if (run.completionWarning) msg.content += '\n\n收尾警告：' + run.completionWarning;
+            if (!liveStream) {
+                var toolSteps = (run.steps || []).map(function(step) {
+                    return { kind: 'tool', tc: { name: step.name, args: step.arguments,
+                        status: step.status === 'not_executed' || (step.data && step.data.steered) ? 'not_executed'
+                                : step.status === 'success' || step.status === 'undone' ? step.status : (step.status === 'running' ? 'running' : 'failed'),
+                        summary: step.summary || (step.status === 'unknown' ? '结果未知，请先核对' : ''), error: step.error || '' } };
+                });
+                var toolIndex = 0;
+                msg.processSteps = (msg.processSteps || []).map(function(step) {
+                    return step.kind === 'tool' ? (toolSteps[toolIndex++] || step) : step;
+                }).concat(toolSteps.slice(toolIndex));
+                if (!msg.hasPersistedProcess && !msg.streamText && !msg.steeringInputIds
+                        && (msg.restoredInterruptedOutputs || !msg.processSteps.some(function(step) { return step.kind !== 'tool'; }))) {
+                    var interrupted = [];
+                    (run.interruptedOutputs || []).forEach(function(output) {
+                        if (output.reasoning) interrupted.push({ kind: 'reasoning', text: output.reasoning });
+                        if (output.answer) interrupted.push({ kind: 'text', text: output.answer });
+                    });
+                    if (run.reasoning) interrupted.push({ kind: 'reasoning', text: run.reasoning });
+                    msg.processSteps = interrupted.concat(toolSteps);
+                    msg.restoredInterruptedOutputs = true;
+                }
+            }
+            applyDoneMeta(msg, run.meta || {});
+            if (run.officeChanges) msg.officeChanges = run.officeChanges;
+            if (!msg.isGenerating) refreshOfficeUndo(sessionId);
+            msg.runStatus = run.status;
+            if (run.status === 'partial' || run.status === 'interrupted' || run.status === 'cancelled') {
+                msg.truncated = true;
+                if (!msg.truncatedReason || run.status !== 'partial') msg.truncatedReason = run.status;
+            }
+            if (run.confirmation) {
+                var confirmation = run.confirmation;
+                showConfirmModal(confirmation.operation, confirmation.confirmToken, confirmation.message, confirmation);
+            }
+            updateSendButton();
+            renderMessages();
+            clearTimeout(runPollTimer);
+            if (state.isGenerating) runPollTimer = setTimeout(function() { restoreRun(sessionId); }, 1200);
+        } catch (error) {
+            if (state.sessionId === sessionId && requestVersion === restoreRun.requestVersion && state.isGenerating) {
+                clearTimeout(runPollTimer);
+                runPollTimer = setTimeout(function() { restoreRun(sessionId); }, 2500);
+            }
+        }
     }
 
     function renderSkills() {
@@ -4469,8 +5237,10 @@
 
     // Claude Code style: streaming + interruptable generation
     async function sendMessage() {
+        if (state.isSessionChanging) { showMessage('正在切换会话，请稍候再发送', 'info'); return; }
         var input = document.getElementById('messageInput');
         var content = messageSlotText().trim();   // P1.6：正文取【消息】槽（不是当前可见的对象说明）
+        if (!content && state.isGenerating) return;
         if (!content) {
             // 总结/对比/整理 + 已选 @ 对象/附件：操作即意图，自动补默认指令直接发送（后端空 command 会 400）
             var autoPrompt = autoPromptIfReady();
@@ -4488,13 +5258,8 @@
             }
         }
 
-        // If already generating, queue this message and return
         if (state.isGenerating) {
-            state.pendingMessages.push(content);
-            showMessage('消息已加入队列 (' + state.pendingMessages.length + ' 条待发送)', 'info');
-            setFocusSlotText(FOCUS_MSG_SLOT, '');
-            if (!state.activeFocusKey) input.value = '';
-            updateSendButton();
+            await sendRunInput(content, input);
             return;
         }
 
@@ -4516,7 +5281,19 @@
                 + '」可能只能基于通用知识回答', 'info');
     }
 
-    async function executeWithGeneration(content, input) {
+    async function executeWithGeneration(content, input, resumeRunId) {
+        var selectionVersion = ++state.sessionSelectionVersion;
+        clearTimeout(runPollTimer);
+        state.runId = null;
+        state.stopRequested = false;
+        state.followupRequest = null;
+        state.runMaterials = runMaterialSnapshot();
+        var focusSnapshot = snapshotFocus();
+        var attSnapshot = snapshotAttachments();
+        var officeSnapshot = resumeRunId ? [] : OfficeCollaboration.snapshot();
+        var modelSnapshot = state.selectedModelId;
+        var operationSnapshot = state.operation && state.operation.id;
+        var streamSessionId = state.sessionId;
         // Add to command history
         if (commandHistory.indexOf(content) === -1) {
             commandHistory.unshift(content);
@@ -4535,7 +5312,7 @@
         // Add user message（携带本轮 @ / 供气泡渲染；服务端落库的是渲染后的文本）
         state.messages.push({
             role: 'user', content: content, time: formatTime(),
-            focus: snapshotFocus(),
+            focus: snapshotFocus(), officeSelections: officeSnapshot,
             operation: state.operation ? { id: state.operation.id, label: state.operation.label } : null
         });
         // 2026-09-18：不再给已选对象/操作打「继承」标记 —— 保留就是默认行为，
@@ -4558,7 +5335,7 @@
             // P1：本轮是否是计划模式发起（是 → 回答下给「批准并执行」）
             planMode: currentPermMode() === 'plan'
         });
-        var assistantIndex = state.messages.length - 1;
+        var assistantMessage = state.messages[state.messages.length - 1];
         renderMessages();
 
         // Set up abort controller
@@ -4566,34 +5343,37 @@
         state.isGenerating = true;
         updateSendButton(); // Show stop button
 
-        var fullContent = '';
-        var streamError = null;
-        var isSessionExpired = false;
+        var stream = { sessionId: streamSessionId, message: assistantMessage, controller: state.abortController, officeSelections: officeSnapshot };
 
         try {
             // T5.2a：无会话时自动创建一个（续接入口的基础）
             if (!state.sessionId) {
                 var created = await API.createSession(null);
+                if (selectionVersion !== state.sessionSelectionVersion || state.abortController !== stream.controller) return;
+                if (!created || !created.data || !created.data.sessionId) throw new Error('创建会话失败');
                 if (created && created.data && created.data.sessionId) {
                     state.sessionId = created.data.sessionId;
                     state.currentSession = state.sessionId;
-                    state.sessions.unshift({ sessionId: state.sessionId, title: '新会话' });
+                    streamSessionId = state.sessionId;
+                    state.sessions.unshift({ sessionId: state.sessionId, title: '新会话', document: pageDocumentKey() });
                     renderSessions();
                 }
             }
 
+            stream.sessionId = streamSessionId;
+            try { sessionStorage.setItem('docsys_run_materials_' + streamSessionId, state.runMaterials); } catch (ignored) {}
             // 走 POST + JSON body：GET 把命令放 URL query 会撞 Tomcat 请求行 8KB 上限（中文约 870 字即 400）
             var url = API_BASE + '/stream';
-            var payload = { command: content };
-            if (state.sessionId) payload.sessionId = state.sessionId;
-            if (state.selectedModelId) payload.modelId = state.selectedModelId;
+            var payload = { command: content, autoLearn: state.settings.autoLearn !== false };
+            if (streamSessionId) payload.sessionId = streamSessionId;
+            if (modelSnapshot) payload.modelId = modelSnapshot;
             // P1：@ 关注对象 + / 操作（未选则不传，保持旧协议兼容）
-            if (state.operation) payload.operation = state.operation.id;
-            var focusSnapshot = snapshotFocus();
+            if (operationSnapshot) payload.operation = operationSnapshot;
             if (focusSnapshot.length) payload.focus = focusSnapshot;
             // P2：本轮附件（临时）→ 后端据此渲染附件清单，模型用 attachment 工具按需读取
-            var attSnapshot = snapshotAttachments();
             if (attSnapshot.length) payload.attachments = attSnapshot;
+            if (officeSnapshot.length) payload.officeSelections = officeSnapshot;
+            if (resumeRunId) payload.resumeRunId = resumeRunId;
 
             var response = await fetch(url, {
                 method: 'POST',
@@ -4634,88 +5414,7 @@
                     if (trimmed.startsWith('event:')) continue;
 
                     try {
-                        var event = JSON.parse(trimmed);
-                        var msg = state.messages[assistantIndex];
-                        // T7.2：真流式事件（text/reasoning/tool_call/tool_result/retry/done/confirm）
-                        if (event.type === 'text' || event.type === 'chunk') {
-                            // text = 新协议真流式分片；chunk = 兼容旧路径分片
-                            fullContent += event.content;
-                            msg.liveText = (msg.liveText || '') + event.content;
-                            // 增量更新当前消息节点（节流），不重建全列表
-                            scheduleStreamingUpdate(assistantIndex);
-                        } else if (event.type === 'reasoning') {
-                            appendProcessStep(msg, 'reasoning', event.content);
-                            scheduleStreamingUpdate(assistantIndex);
-                        } else if (event.type === 'notice') {
-                            // P1：服务端提示（如关注对象被剔除）
-                            showMessage(event.message || '', 'info');
-                        } else if (event.type === 'tool_call') {
-                            // 当前轮文本收进时间线（剥 <tool_call> XML），在「决定调用工具」的位置新建工具步骤
-                            var stripped = stripToolCallXml(msg.liveText || '');
-                            if (stripped && stripped.trim()) {
-                                appendProcessStep(msg, 'text', stripped);
-                            }
-                            msg.liveText = '';
-                            msg.processSteps.push({
-                                kind: 'tool',
-                                tc: {
-                                    name: event.name || '',
-                                    args: event.arguments || null,
-                                    status: 'running',
-                                    summary: '',
-                                    error: ''
-                                }
-                            });
-                            scheduleStreamingUpdate(assistantIndex);
-                        } else if (event.type === 'tool_result') {
-                            // 回填最后一张同名 running 工具步骤
-                            var steps = msg.processSteps || [];
-                            for (var ti = steps.length - 1; ti >= 0; ti--) {
-                                var st = steps[ti];
-                                if (st.kind === 'tool' && st.tc
-                                        && st.tc.name === event.name && st.tc.status === 'running') {
-                                    st.tc.status = event.success ? 'success' : 'failed';
-                                    st.tc.summary = event.summary || '';
-                                    st.tc.error = event.error || '';
-                                    st.tc.approval = event.approval || '';   // P2：批准来源
-                                    break;
-                                }
-                            }
-                            // 新一轮开始：后续 text 从新的 liveText 开始
-                            msg.liveText = '';
-                            scheduleStreamingUpdate(assistantIndex);
-                        } else if (event.type === 'retry') {
-                            // 失败重试：清空当前消息的流式过程内容，重新开始
-                            msg.liveText = '';
-                            msg.reasoning = '';
-                            msg.processSteps = [];
-                            msg.intermediate = [];
-                            msg.toolCalls = [];
-                            fullContent = '';
-                            scheduleStreamingUpdate(assistantIndex);
-                        } else if (event.type === 'done') {
-                            msg.content = event.fullContent || fullContent;
-                            msg.liveText = '';
-                            msg.isGenerating = false;
-                            // P3：到顶标记（truncated）→ 渲染「预算到顶 N 轮」+「继续」
-                            applyDoneMeta(msg, event.meta);
-                            // 结束：一次性全量渲染（智能 markdown/mermaid）
-                            renderMessages();
-                        } else if (event.type === 'confirm') {
-                            // P2：透传作用域授权所需信息（D2 改后**标准档也会展示**这些入口）
-                            // dirs：调用涉及的目录类参数（移动/复制 = srcPath/dstPath，其余 = path），
-                            // 2026-10-10 补：**必须一起透传**，否则移动/改名时给不出"本目录内不再询问"
-                            showConfirmModal(event.operation, event.confirmToken, event.message, {
-                                operation: event.operation,
-                                vid: event.vid,
-                                path: event.path,
-                                dirs: event.dirs,
-                                risk: event.risk
-                            });
-                        } else if (event.type === 'error') {
-                            streamError = event.message;
-                            if (handleAuthError(event.message)) { isSessionExpired = true; return; }
-                        }
+                        handleRunEvent(JSON.parse(trimmed), stream);
                     } catch (e) {
                         // Skip malformed JSON
                     }
@@ -4727,30 +5426,18 @@
                 var trimmed = buffer.trim();
                 if (trimmed.startsWith('data:')) trimmed = trimmed.substring(5).trimStart();
                 try {
-                    var lastEvent = JSON.parse(trimmed);
-                    var lastMsg = state.messages[assistantIndex];
-                    if (lastEvent.type === 'text' || lastEvent.type === 'chunk') {
-                        fullContent += lastEvent.content;
-                        lastMsg.liveText = (lastMsg.liveText || '') + lastEvent.content;
-                        scheduleStreamingUpdate(assistantIndex);
-                    } else if (lastEvent.type === 'done') {
-                        lastMsg.content = lastEvent.fullContent || fullContent;
-                        lastMsg.liveText = '';
-                        lastMsg.isGenerating = false;
-                        applyDoneMeta(lastMsg, lastEvent.meta);   // P3：到顶标记
-                        renderMessages();
-                    }
+                    handleRunEvent(JSON.parse(trimmed), stream);
                 } catch (e) {}
             }
         } catch (err) {
-            var curMsg = state.messages[assistantIndex];
+            if (state.sessionId !== streamSessionId || state.abortController !== stream.controller) return;
+            var curMsg = stream.message;
             if (curMsg) {
                 curMsg.isGenerating = false;
                 curMsg.liveText = '';
                 curMsg.time = formatTime();
                 if (err.name === 'AbortError') {
-                    curMsg.content = (curMsg.content || fullContent || '') + '\n(生成已中断)';
-                    showMessage('已停止生成', 'info');
+                    curMsg.content = (curMsg.content || curMsg.streamText || '') + '\n连接已断开，正在读取任务状态。';
                 } else {
                     curMsg.content = '请求失败: ' + err.message;
                 }
@@ -4758,10 +5445,12 @@
         }
 
         // Clear generation state
+        if (state.sessionId !== streamSessionId || state.abortController !== stream.controller) return;
         state.isGenerating = false;
         state.abortController = null;
         updateSendButton(); // Show send button
         renderMessages();
+        await restoreRun(streamSessionId);
 
         // T5.2a：刷新会话列表（更新标题/时间）
         if (state.sessionId) {
@@ -4773,46 +5462,56 @@
         // Refresh soul evolution data after interaction
         setTimeout(refreshSoulData, 1000);
 
-        // Process queued messages
-        if (state.pendingMessages.length > 0) {
-            var next = state.pendingMessages.shift();
-            try { localStorage.setItem('docsys_pending_queue', JSON.stringify(state.pendingMessages)); } catch(e) {}
-            await executeWithGeneration(next, document.getElementById('messageInput'));
-        } else {
-            try { localStorage.removeItem('docsys_pending_queue'); } catch(e) {}
-        }
     }
 
-    function stopGeneration() {
-        if (state.abortController) {
-            state.abortController.abort();
-            state.abortController = null;
-        }
-        state.isGenerating = false;
+    async function stopGeneration() {
+        state.stopRequested = true;
         updateSendButton();
+        var sessionId = state.sessionId;
+        if (!sessionId) return;
+        if (!state.runId) {
+            await restoreRun(sessionId);
+            if (!state.runId) return;
+        }
+        try {
+            var response = await fetch(API_BASE + '/sessions/' + encodeURIComponent(sessionId) + '/run/cancel', {
+                method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ runId: state.runId })
+            });
+            var result = await response.json();
+            if (state.sessionId !== sessionId) return;
+            if (!response.ok || !result.success) throw new Error(result.message || '停止失败');
+            showMessage('已请求停止，正在等待后台结束。已生效的操作不会撤销。', 'info');
+            await restoreRun(sessionId);
+        } catch (error) {
+            if (state.sessionId === sessionId) {
+                state.stopRequested = false;
+                updateSendButton();
+                showMessage('停止失败：' + error.message, 'error');
+            }
+        }
     }
 
     function updateSendButton() {
         var sendBtn = document.getElementById('sendBtn');
         var stopBtn = document.getElementById('stopBtn');
+        var mode = document.getElementById('runInputMode');
         if (!sendBtn || !stopBtn) return;
-
-        if (state.isGenerating) {
-            sendBtn.style.display = 'none';
-            stopBtn.style.display = 'block';
-            // Show pending count badge on input
-            var tip = document.querySelector('.input-tip');
-            if (tip && state.pendingMessages.length > 0) {
-                tip.innerHTML = '⏳ ' + state.pendingMessages.length + ' 条消息等待发送 · 按停止后可继续输入';
-            } else if (tip) {
-                tip.textContent = 'AI 正在思考... 按停止可中断';
-            }
-        } else {
-            sendBtn.style.display = 'block';
-            stopBtn.style.display = 'none';
-            var tip = document.querySelector('.input-tip');
-            if (tip) tip.textContent = '输入 help 查看可用命令 · 支持拖拽上传文件 · Tab 补全';
-        }
+        sendBtn.style.display = 'block';
+        stopBtn.style.display = state.isGenerating ? 'block' : 'none';
+        if (mode) mode.style.display = state.isGenerating ? 'block' : 'none';
+        var msg = state.messages.find(function(item) { return item.role === 'assistant' && item.runId === state.runId; });
+        var steerable = msg && msg.steerable;
+        sendBtn.disabled = state.isSessionChanging || state.inputSubmitting || (state.isGenerating && (!state.runId || state.stopRequested
+                || (mode && mode.value === 'steer' && !steerable)));
+        sendBtn.title = state.isGenerating ? (mode && mode.value === 'queue' ? '完成后再做 (Enter)' : '立即纠偏 (Enter)') : '发送 (Enter)';
+        var tip = document.querySelector('.input-tip');
+        if (tip) tip.textContent = !state.isGenerating ? '输入 help 查看可用命令 · 支持拖拽上传文件 · Tab 补全'
+                : state.stopRequested ? '正在停止，等待后台结束'
+                : steerable ? '运行中仅支持文本 · 纠偏会在安全位置生效 · Esc 停止'
+                : '正在准备或收尾，可选择「完成后再做」· Esc 停止';
+        var pending = (msg && msg.inputs || []).filter(function(item) { return item.status === 'pending'; });
+        if (tip && pending.length) tip.textContent += ' · ' + pending.length + ' 条等待处理';
     }
 
     // ==================== P1：关注对象（@）与操作（/） ====================
@@ -6055,6 +6754,7 @@
 
     // ==================== Events ====================
     document.getElementById('sendBtn').addEventListener('click', sendMessage);
+    document.getElementById('runInputMode').addEventListener('change', updateSendButton);
 
     // P1：@ / 工具栏按钮 + chips 交互 + 对象说明编辑
     document.getElementById('focusBtn').addEventListener('click', function() {
@@ -6251,7 +6951,7 @@
         }
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
-            // If generating, Escape also works or Enter queues
+            // Enter uses the selected followup mode while running.
             hideAutocomplete();
             sendMessage();
             return;
@@ -6417,7 +7117,7 @@
         document.getElementById('skillsDialog').classList.add('active');
     });
 
-    // Soul 状态芯片：点击打开「技能市场 & 进化状态」
+    // Soul 状态芯片：点击打开「技能与任务经验」
     document.getElementById('soulChipBtn').addEventListener('click', function() {
         document.getElementById('skillsBtn').click();
     });
@@ -6481,6 +7181,7 @@
     });
     
     document.getElementById('settingsBtn').addEventListener('click', function() {
+        loadUserMemory();
         document.getElementById('settingsDialog').classList.add('active');
         loadAdminPermissionConfig();   // P3：打开时拉管理员全局配置
     });
@@ -6566,27 +7267,30 @@
             return;
         }
         if (!file) return;
-        state.attachUploading = { name: file.name, percent: 0 };
+        var upload = { name: file.name, percent: 0 };
+        state.attachUploading = upload;
         renderAttachBar();
         ensureSessionForAttachment(function (sid) {
             if (!sid) {
-                state.attachUploading = null;
+                if (state.attachUploading === upload) state.attachUploading = null;
                 renderAttachBar();
                 return;
             }
+            upload.sessionId = sid;
             var xhr = new XMLHttpRequest();
             var fd = new FormData();
             fd.append('file', file);
             fd.append('sessionId', sid);
             xhr.open('POST', API_BASE + '/attachment', true);
             xhr.upload.onprogress = function (e) {
-                if (e.lengthComputable && state.attachUploading) {
-                    state.attachUploading.percent = Math.round((e.loaded / e.total) * 100);
+                if (e.lengthComputable && state.sessionId === sid && state.attachUploading === upload) {
+                    upload.percent = Math.round((e.loaded / e.total) * 100);
                     renderAttachBar();
                 }
             };
             xhr.onload = function () {
-                state.attachUploading = null;
+                if (state.attachUploading === upload) state.attachUploading = null;
+                if (state.sessionId !== sid) return;
                 var ret = null;
                 try { ret = JSON.parse(xhr.responseText); } catch (e) { /* ignore */ }
                 if (ret && ret.success && ret.data) {
@@ -6598,7 +7302,8 @@
                 }
             };
             xhr.onerror = function () {
-                state.attachUploading = null;
+                if (state.attachUploading === upload) state.attachUploading = null;
+                if (state.sessionId !== sid) return;
                 renderAttachBar();
                 showMessage('附件上传失败：网络错误', 'error');
             };
@@ -6608,15 +7313,22 @@
 
     /** 上传前确保有会话：附件按会话隔离，先建会话再上传（否则会落到 default 目录） */
     function ensureSessionForAttachment(cb) {
+        if (state.isSessionChanging) { cb(null); return; }
         if (state.sessionId) {
             cb(state.sessionId);
             return;
         }
+        var selectionVersion = ++state.sessionSelectionVersion;
+        state.isSessionChanging = true;
+        updateSendButton();
         API.createSession(null).then(function (created) {
+            if (selectionVersion !== state.sessionSelectionVersion) { cb(null); return; }
+            state.isSessionChanging = false;
+            updateSendButton();
             if (created && created.data && created.data.sessionId) {
                 state.sessionId = created.data.sessionId;
                 state.currentSession = state.sessionId;
-                state.sessions.unshift({ sessionId: state.sessionId, title: '新会话' });
+                state.sessions.unshift({ sessionId: state.sessionId, title: '新会话', document: pageDocumentKey() });
                 renderSessions();
                 cb(state.sessionId);
             } else {
@@ -6628,16 +7340,19 @@
 
     /** 拉取当前会话已上传的附件（刷新/切会话后恢复 chips） */
     async function loadAttachmentsForSession() {
-        if (!state.sessionId) {
+        var sid = state.sessionId;
+        if (!sid) {
             state.attachments = [];
             renderAttachBar();
             return;
         }
         try {
-            var resp = await fetch(API_BASE + '/attachments?sessionId=' + encodeURIComponent(state.sessionId));
+            var resp = await fetch(API_BASE + '/attachments?sessionId=' + encodeURIComponent(sid));
             var json = await resp.json();
+            if (state.sessionId !== sid) return;
             state.attachments = (json && json.success && json.data) ? json.data : [];
         } catch (e) {
+            if (state.sessionId !== sid) return;
             state.attachments = [];
         }
         renderAttachBar();
@@ -6718,13 +7433,29 @@
     
     // New session
     document.getElementById('newSessionBtn').addEventListener('click', async function() {
+        if (state.isSessionChanging) return;
+        var selectionVersion = ++state.sessionSelectionVersion;
+        state.isSessionChanging = true;
+        updateSendButton();
+        if (state.abortController) state.abortController.abort();
+        state.abortController = null;
+        clearTimeout(runPollTimer);
+        state.runMaterials = null;
+        state.followupRequest = null;
+        state.inputSubmitting = false;
+        state.stopRequested = false;
+        state.isGenerating = false;
+        state.runId = null;
+        state.officeUndo = {};
         var created = await API.createSession(null);
+        if (selectionVersion !== state.sessionSelectionVersion) return;
         if (created && created.data && created.data.sessionId) {
             var sid = created.data.sessionId;
-            state.sessions.unshift({ sessionId: sid, title: '新会话' });
+            state.sessions.unshift({ sessionId: sid, title: '新会话', document: pageDocumentKey() });
             state.currentSession = sid;
             state.sessionId = sid;
             state.messages = [];
+            state.attachUploading = null;
             resetPendingConfirms();   // D11：新会话没有待确认，清掉旧会话的队列
             // 新会话的模式/授权规则是**独立的**（服务端默认标准模式、规则为空）→ 必须重新读一次，
             // 否则 chip 会继续显示上一个会话的档位（会让"切模式/记住授权"看起来生效了其实没有）
@@ -6736,6 +7467,8 @@
         } else {
             showMessage('创建会话失败', 'error');
         }
+        state.isSessionChanging = false;
+        updateSendButton();
     });
     
     // Session click
@@ -6743,11 +7476,35 @@
         var item = e.target.closest('.session-item');
         if (!item) return;
         if (e.target.closest('.session-del')) return; // 删除按钮已单独处理
+        if (!item.dataset.id) return;
+        var selectionVersion = ++state.sessionSelectionVersion;
+        if (state.abortController) state.abortController.abort();
+        state.abortController = null;
+        clearTimeout(runPollTimer);
+        state.runMaterials = null;
+        state.followupRequest = null;
+        state.inputSubmitting = false;
+        state.stopRequested = false;
+        state.isGenerating = false;
+        state.runId = null;
+        state.officeUndo = {};
         state.currentSession = item.dataset.id;
         state.sessionId = item.dataset.id;
+        state.isSessionChanging = true;
+        state.messages = [];
+        state.attachments = [];
+        state.attachUploading = null;
+        updateSendButton();
+        renderMessages();
+        renderAttachBar();
         resetPendingConfirms();   // D11：旧会话的待确认不该在新会话里弹出来
         await loadSessionMessages(item.dataset.id);
+        if (selectionVersion !== state.sessionSelectionVersion || state.sessionId !== item.dataset.id) return;
+        refreshOfficeUndo(item.dataset.id);
+        state.isSessionChanging = false;
+        updateSendButton();
         renderSessions();
+        loadPermission();
         loadPendingConfirms(true);   // D11：把新会话里未答复的确认补回界面
         if (window.closeSessionDropdown) window.closeSessionDropdown();
     });
@@ -6806,11 +7563,14 @@
         var sys = (data.systemModels || []).slice();
         var usr = (data.userModels || []).slice();
         state.availableModels = sys.concat(usr);
-        // 恢复上次选择；否则用后端默认(系统第一个)
+        // Restore the saved choice, then the system default or first available model.
         var saved = null;
         try { saved = localStorage.getItem('docsys_model'); } catch (e) {}
         var valid = state.availableModels.some(function(m) { return m.selector === saved; });
         state.selectedModelId = valid ? saved : (data.defaultSelector || null);
+        if (!state.selectedModelId && state.availableModels.length) {
+            state.selectedModelId = state.availableModels[0].selector;
+        }
         renderModelSelect();
     }
 
@@ -6835,6 +7595,9 @@
         }
         addGroup('系统模型', sys);
         addGroup('我的模型', usr);
+        var selected = state.availableModels.filter(function(m) { return m.selector === state.selectedModelId; })[0];
+        document.getElementById('modelVisionStatus').textContent = selected
+            ? (selected.supportsVision ? '图片输入已启用' : '图片输入未启用') : '';
         if (!state.availableModels.length) {
             var o = document.createElement('option');
             o.textContent = '无可用模型';
@@ -6848,6 +7611,7 @@
         var sel = document.getElementById('modelSelect');
         if (sel) sel.addEventListener('change', function() {
             state.selectedModelId = sel.value;
+            renderModelSelect();
             try { localStorage.setItem('docsys_model', sel.value); } catch (e) {}
         });
         var mBtn = document.getElementById('manageModelsBtn');
@@ -6871,7 +7635,7 @@
         list.innerHTML = usr.map(function(m) {
             return '<div class="model-mgr-item" data-id="' + m.id + '">' +
                 '<div class="model-mgr-info"><strong>' + escapeHtml(m.name) + '</strong>' +
-                '<span>' + escapeHtml(m.modelName || '') + ' · ' + escapeHtml(m.endpoint || '') + '</span></div>' +
+                '<span>' + escapeHtml(m.modelName || '') + ' · ' + escapeHtml(m.endpoint || '') + ' · ' + (m.supportsVision ? '图片输入已启用' : '图片输入未启用') + '</span></div>' +
                 '<div class="model-mgr-actions">' +
                 '<button class="btn btn-secondary model-edit" data-id="' + m.id + '">编辑</button>' +
                 '<button class="btn btn-secondary model-del" data-id="' + m.id + '">删除</button>' +
@@ -6894,6 +7658,7 @@
         document.getElementById('mfModelName').value = m ? (m.modelName || '') : '';
         document.getElementById('mfEndpoint').value = m ? (m.endpoint || '') : '';
         document.getElementById('mfApiKey').value = '';
+        document.getElementById('mfSupportsVision').checked = !!(m && m.supportsVision);
         document.getElementById('mfApiKey').placeholder = m ? '留空则保留原 Key' : 'sk-...';
         document.getElementById('modelFormTitle').textContent = m ? '编辑模型' : '新增模型';
         form.style.display = 'block';
@@ -6905,7 +7670,8 @@
             name: document.getElementById('mfName').value.trim(),
             modelName: document.getElementById('mfModelName').value.trim(),
             endpoint: document.getElementById('mfEndpoint').value.trim(),
-            apiKey: document.getElementById('mfApiKey').value
+            apiKey: document.getElementById('mfApiKey').value,
+            supportsVision: String(document.getElementById('mfSupportsVision').checked)
         };
         if (!body.name || !body.modelName || !body.endpoint) {
             showMessage('名称、模型标识、接口地址均为必填', 'error');
@@ -6974,8 +7740,14 @@
         var btn = document.getElementById('loginBtn');
         var username = document.getElementById('username').value.trim();
         var password = document.getElementById('password').value;
+        var loginError = document.getElementById('loginError');
+        function showLoginError(text) {
+            loginError.textContent = text;
+            loginError.hidden = false;
+        }
+        loginError.hidden = true;
         if (!username || !password) {
-            showMessage('请输入用户名和密码', 'error');
+            showLoginError('请输入用户名和密码');
             return;
         }
         btn.disabled = true;
@@ -7008,18 +7780,19 @@
                     enterApp(null);
                 }
             } else {
-                showMessage((ret && ret.message) ? ret.message : '登录失败', 'error');
+                showLoginError('登录失败：' + ((ret && (ret.msgInfo || ret.message)) || '请检查用户名和密码'));
                 btn.disabled = false;
-                btn.textContent = 'OK';
+                btn.textContent = '登录';
             }
         } catch (err) {
-            showMessage('登录请求失败: ' + err.message, 'error');
+            showLoginError('登录请求失败，请检查网络或服务状态（' + err.message + '）');
             btn.disabled = false;
-            btn.textContent = 'OK';
+            btn.textContent = '登录';
         }
     });
 
-    checkDocSysLogin();
+    window.addEventListener('DOMContentLoaded', checkDocSysLogin);
     </script>
+    <script src="/DocSystem/web/agent/js/office-collaboration.js"></script>
 </body>
 </html>

@@ -76,9 +76,6 @@
   function toAssetBase(url) { return toContextRoot(url) + '/web/agent'; }
   function toApiBase(url)   { return toContextRoot(url) + '/agent'; }
 
-  // Will be updated after /widget-config response
-  var _finalAgentUrl = null;
-
   var _cachedApiKey = null;
   var _cachedAgentUrl = null;
   var _user = null;

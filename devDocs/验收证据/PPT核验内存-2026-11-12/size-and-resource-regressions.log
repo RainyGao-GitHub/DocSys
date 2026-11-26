@@ -1,0 +1,3 @@
+Sparse-id acceptance: {"process":"ISOLATED_JVM","poiVersion":"5.5.1","sumHeapPoolPeaksBytes":151374784,"durationMs":775,"heapLimitBytes":514850816}
+Image-heavy acceptance bytes=22202774 parser={"process":"ISOLATED_JVM","poiVersion":"5.5.1","sumHeapPoolPeaksBytes":209198064,"durationMs":511,"heapLimitBytes":514850816}
+TestOfficeVerificationProcess: sparse ids, bounded failures, cancellation and cleanup passed

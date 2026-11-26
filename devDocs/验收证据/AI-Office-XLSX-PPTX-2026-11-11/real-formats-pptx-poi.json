@@ -1,0 +1,103 @@
+{
+  "slides": [
+    [
+      {
+        "shapeId": 2,
+        "text": "真实模型协作验收",
+        "paragraphs": [
+          {
+            "alignment": "center",
+            "runs": [
+              {
+                "text": "真实模型协作验收",
+                "bold": true,
+                "italic": false,
+                "font": "Calibri",
+                "size": 28.0,
+                "color": "#123456"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "shapeId": 3,
+        "text": "Human elsewhere",
+        "paragraphs": [
+          {
+            "alignment": "left",
+            "runs": [
+              {
+                "text": "Human elsewhere",
+                "bold": false,
+                "italic": true,
+                "font": "Arial",
+                "size": 24.0,
+                "color": "#445566"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "shapeId": 4,
+        "text": "Conflict target",
+        "paragraphs": [
+          {
+            "alignment": "right",
+            "runs": [
+              {
+                "text": "Conflict target",
+                "bold": false,
+                "italic": false,
+                "font": "Arial",
+                "size": 20.0,
+                "color": "#000000"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "shapeId": 2,
+        "text": "Second slide preserved",
+        "paragraphs": [
+          {
+            "alignment": "center",
+            "runs": [
+              {
+                "text": "Second slide preserved",
+                "bold": true,
+                "italic": false,
+                "font": "Arial",
+                "size": 32.0,
+                "color": "#225522"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "shapeId": 3,
+        "text": "Reopen undo target",
+        "paragraphs": [
+          {
+            "alignment": "left",
+            "runs": [
+              {
+                "text": "Reopen undo target",
+                "bold": false,
+                "italic": true,
+                "font": "Arial",
+                "size": 22.0,
+                "color": "#663344"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  ]
+}

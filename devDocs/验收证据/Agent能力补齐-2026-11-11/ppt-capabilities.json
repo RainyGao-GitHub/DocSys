@@ -1,0 +1,21 @@
+{
+  "scope": "PINNED_SDK_REAL_COEDIT_AND_WORKER_NO_MODEL",
+  "checks": [
+    "mixed text, vector and image expose IDs, geometry, expected and style",
+    "move native history, peer broadcast and targeted undo",
+    "duplicate mixed slide, peer broadcast and undo",
+    "insert text box with native text/font/color and undo",
+    "insert ellipse with fill and stroke",
+    "remove fill/stroke, expected tracks style, exact native style undo",
+    "slide background native lock, broadcast and undo",
+    "delete vector and picture with full object undo",
+    "private dataUrl image insertion and undo",
+    "group undo of separate fill and stroke-width edits preserves every original field",
+    "group undo removes inserted shape after simulating its later style undo",
+    "group undo of duplicate, style, background and styled new object restores original pages",
+    "new objects, RGB styles, background, moved and duplicated pages survive repository save and reopen"
+  ],
+  "evidence": "/private/tmp/docsys-acceptance-8102-ppt-capabilities-20261111/evidence/ppt-capabilities-1794398374351",
+  "passed": true,
+  "fixture": "ppt-delete-1794398374351.pptx"
+}

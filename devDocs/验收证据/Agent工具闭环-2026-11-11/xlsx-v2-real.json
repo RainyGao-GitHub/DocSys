@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "mode": "pinned-sdk-two-independent-editors",
+  "checks": [
+    "wrap vertical border set clear exact undo",
+    "dimension and formatting independent peer broadcast and undo",
+    "dimension validation stale expected intervening edit conflict",
+    "peer whole-row collaboration lock refusal without writes",
+    "view distant range preserves data and history",
+    "range wrap vertical borders precise undo",
+    "native snapshot and saved row column format after close/reopen"
+  ],
+  "nativeReplayFix": "PRIVATE 8103 SDK skips browser filter view update in headless row history replay",
+  "sheetStableAfterReopen": false,
+  "notCovered": [
+    "shared Java schema and agent workflow integration"
+  ]
+}

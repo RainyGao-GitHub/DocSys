@@ -1,0 +1,6 @@
+{
+  "mode": "VM_WITH_PINNED_SDK_CONTRACT_CHECKS",
+  "passed": 13,
+  "liveSDK": false,
+  "portUsed": null
+}

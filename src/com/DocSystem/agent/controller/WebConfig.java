@@ -1,12 +1,10 @@
 package com.DocSystem.agent.controller;
 
 import com.alibaba.fastjson.support.spring.FastJsonHttpMessageConverter;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurerAdapter;
 
@@ -16,25 +14,11 @@ import java.util.List;
 
 /**
  * Web MVC configuration.
- * Registers API Key authentication interceptor (Spring bean) and CORS settings.
+ * Agent interceptors are registered in spring-mvc.xml, which owns MVC setup.
  * Uses WebMvcConfigurerAdapter for Spring 4.x compatibility.
  */
 @Configuration
 public class WebConfig extends WebMvcConfigurerAdapter {
-
-    @Autowired
-    private ApiAuthInterceptor apiAuthInterceptor;
-
-    @Override
-    public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(apiAuthInterceptor)
-            .addPathPatterns("/api/**")
-            .excludePathPatterns(
-                "/api/agent/login",
-                "/api/agent/health",
-                "/api/agent/skills/validate"
-            );
-    }
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {

@@ -1,0 +1,80 @@
+[
+  {
+    "case": "wrong-observed-default",
+    "verification": {
+      "status": "MISMATCH",
+      "scope": "XLSX_SNAPSHOT_OBSERVED_RANGE_AND_SHEET_INVENTORY",
+      "sheet": "Data",
+      "range": "A1:B2",
+      "checkedCells": 4,
+      "workbookContentVerified": false,
+      "formulaScope": "EXPRESSION_AND_SAVED_CACHED_VALUE_NO_RECALCULATION",
+      "formatScope": "OBSERVED_CELL_PROPERTIES_NO_CONDITIONAL_FORMATTING_OR_RENDERED_TEXT",
+      "sheetIdentityScope": "NAMES_AND_ORDER_NOT_RUNTIME_IDS",
+      "dimensionScope": "OBSERVED_ROW_HEIGHT_PT_NATIVE_COLUMN_WIDTH_AND_ROW_COLUMN_FLAGS",
+      "columnWidthScope": "OOXML_COL_WIDTH_NOT_UI_CHARACTER_WIDTH",
+      "rowHeightScope": "NATIVE_ROW_HT_AND_SHEET_DEFAULT_NOT_AUTOMATIC_LAYOUT_HEIGHT",
+      "automaticRowHeightScope": "LAYOUT_CACHE_MAY_BE_OMITTED_ON_EXPORT_EXPLICIT_SAVED_HT_MUST_MATCH",
+      "defaultRowHeightScope": "EXPLICIT_CUSTOM_DEFAULT_EXACT_AUTOMATIC_LAYOUT_AND_SOURCE_DEFAULT_NOT_OBSERVED",
+      "sourceDefaultRowHeightObserved": true,
+      "savedDefaultRowHeight": 18.125,
+      "failures": [
+        "工作表自定义默认行高不一致"
+      ],
+      "unverified": [],
+      "visualReview": "NOT_PERFORMED"
+    }
+  },
+  {
+    "case": "wrong-saved-default",
+    "verification": {
+      "status": "MISMATCH",
+      "scope": "XLSX_SNAPSHOT_OBSERVED_RANGE_AND_SHEET_INVENTORY",
+      "sheet": "Data",
+      "range": "A1:B2",
+      "checkedCells": 4,
+      "workbookContentVerified": false,
+      "formulaScope": "EXPRESSION_AND_SAVED_CACHED_VALUE_NO_RECALCULATION",
+      "formatScope": "OBSERVED_CELL_PROPERTIES_NO_CONDITIONAL_FORMATTING_OR_RENDERED_TEXT",
+      "sheetIdentityScope": "NAMES_AND_ORDER_NOT_RUNTIME_IDS",
+      "dimensionScope": "OBSERVED_ROW_HEIGHT_PT_NATIVE_COLUMN_WIDTH_AND_ROW_COLUMN_FLAGS",
+      "columnWidthScope": "OOXML_COL_WIDTH_NOT_UI_CHARACTER_WIDTH",
+      "rowHeightScope": "NATIVE_ROW_HT_AND_SHEET_DEFAULT_NOT_AUTOMATIC_LAYOUT_HEIGHT",
+      "automaticRowHeightScope": "LAYOUT_CACHE_MAY_BE_OMITTED_ON_EXPORT_EXPLICIT_SAVED_HT_MUST_MATCH",
+      "defaultRowHeightScope": "EXPLICIT_CUSTOM_DEFAULT_EXACT_AUTOMATIC_LAYOUT_AND_SOURCE_DEFAULT_NOT_OBSERVED",
+      "sourceDefaultRowHeightObserved": true,
+      "savedDefaultRowHeight": 19.125,
+      "failures": [
+        "工作表自定义默认行高不一致"
+      ],
+      "unverified": [],
+      "visualReview": "NOT_PERFORMED"
+    }
+  },
+  {
+    "case": "wrong-saved-custom-flag",
+    "verification": {
+      "status": "MISMATCH",
+      "scope": "XLSX_SNAPSHOT_OBSERVED_RANGE_AND_SHEET_INVENTORY",
+      "sheet": "Data",
+      "range": "A1:B2",
+      "checkedCells": 4,
+      "workbookContentVerified": false,
+      "formulaScope": "EXPRESSION_AND_SAVED_CACHED_VALUE_NO_RECALCULATION",
+      "formatScope": "OBSERVED_CELL_PROPERTIES_NO_CONDITIONAL_FORMATTING_OR_RENDERED_TEXT",
+      "sheetIdentityScope": "NAMES_AND_ORDER_NOT_RUNTIME_IDS",
+      "dimensionScope": "OBSERVED_ROW_HEIGHT_PT_NATIVE_COLUMN_WIDTH_AND_ROW_COLUMN_FLAGS",
+      "columnWidthScope": "OOXML_COL_WIDTH_NOT_UI_CHARACTER_WIDTH",
+      "rowHeightScope": "NATIVE_ROW_HT_AND_SHEET_DEFAULT_NOT_AUTOMATIC_LAYOUT_HEIGHT",
+      "automaticRowHeightScope": "LAYOUT_CACHE_MAY_BE_OMITTED_ON_EXPORT_EXPLICIT_SAVED_HT_MUST_MATCH",
+      "defaultRowHeightScope": "EXPLICIT_CUSTOM_DEFAULT_EXACT_AUTOMATIC_LAYOUT_AND_SOURCE_DEFAULT_NOT_OBSERVED",
+      "sourceDefaultRowHeightObserved": true,
+      "savedDefaultRowHeight": 18.125,
+      "failures": [
+        "工作表默认行 的 defaultRowCustomHeight 不一致"
+      ],
+      "unverified": [],
+      "visualReview": "NOT_PERFORMED"
+    }
+  }
+]

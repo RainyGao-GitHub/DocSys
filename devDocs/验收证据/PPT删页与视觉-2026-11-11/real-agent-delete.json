@@ -1,0 +1,43 @@
+{
+  "scope": "REAL_MODEL_ORIGINAL_REQUEST_ON_COPY",
+  "target": {
+    "vid": 1,
+    "path": "",
+    "name": "ppt-workspace-20261111-143150-50c534.pptx"
+  },
+  "model": "user:2",
+  "modelVisionVerified": false,
+  "sourceSha256": "ef365fe68265661aeb3df709350a6efad063fd6bba659f5a15b23c397a8d5e8f",
+  "scenario": "delete",
+  "prompt": "帮我把第一页删掉，直接保留目录页作为第一页就可以了。",
+  "passed": true,
+  "sessionId": "a819de85-6ee4-4303-bd2d-2298749aa6f8",
+  "runId": "d8b8c48f-62f6-4080-824a-3a9ee19b148c",
+  "status": "completed",
+  "durationSeconds": 18.48,
+  "toolCalls": 4,
+  "toolCounts": {
+    "office_read": 1,
+    "office_edit": 1,
+    "office_verify": 1,
+    "office_screenshot": 1
+  },
+  "meta": {
+    "toolLoop": "streaming=true, turns=4, toolCalls=4",
+    "completionReview": {
+      "missing": [],
+      "durationMs": 2237,
+      "status": "MODEL_REVIEWED"
+    },
+    "status": "completed"
+  },
+  "answer": "已按要求删除第一页。\n\n**结果**\n- 原第 1 页「PHP 伪协议总结 / 常见 PHP 伪协议 · 用法、利用方式与配置依赖」这一标题页已删除。\n- 现在的第 1 页是「目录」，里面列出 01 file:// 协议 至 12 配置依赖速查；后面的 12 个章节页依次顺位向前移动。\n- 页数从 14 页变为 13 页。\n\n**核验**\n- 结构核验通过：共 13 页、26 个文字形状，没有冲突或失败项；页序为「目录 → 01 file:// … → 12 配置依赖速查」。\n- 已截图查看第 1 页的版面：标题「目录」与 12 条目录项完整显示，没有残缺或错位；左侧缩略图也确认标题页已不存在。\n\n改动已在编辑器中生效并自动保存，无需你手动保存。如果你希望原来的标题页仍以某种形式保留（比如作为备注页，或者重新放到最后），告诉我就可以。",
+  "checks": {
+    "completed": true,
+    "onlyCoverRemoved": true,
+    "contentsFirst": true,
+    "snapshotVerified": true,
+    "sourceUnchanged": true
+  },
+  "pageCount": 13
+}

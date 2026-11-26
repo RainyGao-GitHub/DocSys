@@ -1,0 +1,89 @@
+{
+  "scope": "REAL_UI_REAL_MODEL_SAVED_FILE_USER_JOURNEY",
+  "startedAt": "2026-11-20T15:33:27.741Z",
+  "modelSelector": "user:2",
+  "persona": "准备项目周会的负责人",
+  "samples": [
+    {
+      "id": "docx-minutes",
+      "format": "docx",
+      "prompt": "请更新这份周会纪要。把会议结论改为“本周完成接口联调，下周进入验收。”，行动表里“验收回归”的负责人改为李乔，截止日期改为11月17日。其他内容和格式都保留。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-20T15-33-27-740Z-e5154d-docx-minutes.docx"
+      },
+      "sourceSha256": "abe968fd42e3fd8ebc73ff7fe42fb09985cf568da58cef5bcbd7e99b0dd36675",
+      "pageErrors": [],
+      "sessionId": "bad73b63-5695-4d54-9687-883cf2519d72",
+      "status": "completed",
+      "durationSeconds": 14.858,
+      "toolScreenshots": [],
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "onlyRequestedContentChanged": true,
+          "documentStructureAndFormattingPreserved": true,
+          "tableWidthsPreserved": true,
+          "textFontsAndSizesPreserved": true,
+          "otherDocumentPartsPreserved": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-inline-20261120/journey-2026-11-20T15-33-27-740Z-e5154d/docx-minutes/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "onlyRequestedContentChanged": true,
+          "documentStructureAndFormattingPreserved": true,
+          "tableWidthsPreserved": true,
+          "textFontsAndSizesPreserved": true,
+          "otherDocumentPartsPreserved": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-inline-20261120/journey-2026-11-20T15-33-27-740Z-e5154d/docx-minutes/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "onlyRequestedContentChanged": true,
+          "documentStructureAndFormattingPreserved": true,
+          "tableWidthsPreserved": true,
+          "textFontsAndSizesPreserved": true,
+          "otherDocumentPartsPreserved": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-inline-20261120/journey-2026-11-20T15-33-27-740Z-e5154d/docx-minutes/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png"
+      ]
+    }
+  ],
+  "functionalPassed": true,
+  "visualReview": "PENDING",
+  "passed": false,
+  "model": "deepseek-flash",
+  "checkoutCommit": "1ef61d85adb42d239e1c83d4146f7b42d6e6be45",
+  "deployedHashes": {
+    "plugin.js": "9b084678d6d23319add0deacf47c6dbb44899afc0463d0a93e55aa777a632256",
+    "presentation.js": "79f93e47ccf6eab9462cdc4200c6c286c7ce991415f9145106a900812582c648",
+    "spreadsheet.js": "7dd78110dad51fb530b9a704c72f7f3528dd582187bd7006ca96f79523ce7c3a",
+    "worker": "93877977013714123bf2f1dbd1f6810ae86b784a7ffa6bd32288536f7a540ed5"
+  },
+  "modelConfigurationUnchanged": true,
+  "finishedAt": "2026-11-20T15:33:57.464Z"
+}

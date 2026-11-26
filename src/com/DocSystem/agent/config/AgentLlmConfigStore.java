@@ -59,6 +59,9 @@ public class AgentLlmConfigStore {
     @Autowired(required = false)
     private AgentConfigService agentConfigService;
 
+    @Autowired(required = false)
+    private com.DocSystem.agent.repository.AgentConfigRepository initializationRepository;
+
     /** 供测试注入 */
     public void setAgentConfigService(AgentConfigService agentConfigService) {
         this.agentConfigService = agentConfigService;
@@ -188,11 +191,25 @@ public class AgentLlmConfigStore {
      * @return true = 已用 agent_config 覆盖
      */
     public boolean applyToRuntime() {
-        List<LlmModel> stored = readFromStore();
-        if (stored == null) {
+        // Startup must distinguish an absent override from a failed read; getGlobal swallows read errors.
+        if (initializationRepository == null) throw new IllegalStateException("Agent model configuration repository is unavailable");
+        AgentConfigEntity entry;
+        try {
+            entry = initializationRepository.selectByKey(AgentConfigService.SCOPE_GLOBAL, KEY_LLM_MODELS);
+        } catch (RuntimeException failure) {
+            throw new IllegalStateException("Agent model configuration could not be read", failure);
+        }
+        if (entry == null) {
             log.info("AgentLlmConfigStore: agent_config 未配置 {}，保持 docSys.ini 的引导值",
                     KEY_LLM_MODELS);
             return false;
+        }
+        List<LlmModel> stored;
+        try {
+            stored = JSON.parseArray(entry.getConfigValue(), LlmModel.class);
+            if (stored == null || stored.contains(null)) throw new IllegalArgumentException();
+        } catch (RuntimeException failure) {
+            throw new IllegalStateException("Stored Agent model configuration is invalid");
         }
         BaseFunction.applyLLMConfigMirror(toLegacyString(stored));
         log.info("AgentLlmConfigStore 已用 agent_config.{} 覆盖运行期配置（{} 个模型，启用 {} 个）",

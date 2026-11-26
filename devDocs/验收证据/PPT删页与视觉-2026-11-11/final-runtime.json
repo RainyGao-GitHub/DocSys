@@ -1,0 +1,42 @@
+{
+  "8100": {
+    "listenerPids": [
+      "36500"
+    ]
+  },
+  "8102": {
+    "listenerPids": []
+  },
+  "healthHttp": 200,
+  "health": {
+    "success": true,
+    "message": "Success",
+    "data": {
+      "components": {
+        "database": "UP",
+        "browser": "INSTALLED_NOT_PROBED",
+        "initialization": {
+          "ready": true,
+          "readyScope": "DATABASE_SKILLS_CONFIG",
+          "modelReadiness": "SEPARATE_CHECK_REQUIRED",
+          "state": "READY",
+          "database": "READY",
+          "skills": "READY",
+          "config": "UNCHANGED",
+          "llmSync": "INVOKED"
+        },
+        "model": "NOT_CONFIGURED",
+        "office": "INSTALLED_NOT_PROBED"
+      },
+      "ready": false,
+      "status": "DEGRADED",
+      "deployment": "single-server"
+    },
+    "toolCalls": null,
+    "processingTimeMs": null,
+    "errorCode": null,
+    "metadata": {}
+  },
+  "isolatedAcceptanceStopped": true,
+  "scope": "FINAL_LISTENER_AND_HEALTH_CHECK; actual Office/model checks recorded separately"
+}

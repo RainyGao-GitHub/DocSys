@@ -1,0 +1,49 @@
+{
+  "scope": "Java snapshot conversion only; no commit, deployment or engine change",
+  "java_heap": "512m",
+  "conversion_timeout_seconds": 45,
+  "local_verification_timeout_seconds": 60,
+  "cpp": "Original saveBinToOfficeFile path retained; not runtime tested",
+  "engine_sha256": "036e8f1602d84a81310d3a9c8acd0cf26cad955560c3e05e8992eb3b5c8b95fc",
+  "tests": {
+    "controller_checks": 319,
+    "targeted_classes_pass": 2
+  },
+  "real_copy_results": [
+    {
+      "format": "pptx",
+      "bytes": 46194,
+      "elapsed_ms": 4972,
+      "source_backup": "101015831304/-1584056777",
+      "source_files_unchanged": true
+    },
+    {
+      "format": "docx",
+      "bytes": 22440,
+      "elapsed_ms": 4485,
+      "source_backup": "100930775316/-1695638674",
+      "source_files_unchanged": true
+    },
+    {
+      "format": "xlsx",
+      "bytes": 6064,
+      "elapsed_ms": 3662,
+      "source_backup": "204103323341/15562344",
+      "source_files_unchanged": true
+    }
+  ],
+  "known_failure": {
+    "source_backup": "103341088417/622622090",
+    "error": "TypeError: null has no such function lF; engine CONVERT_CORRUPTED -2147216554",
+    "worker_exit": 74,
+    "http_error_code": "OFFICE_CONVERSION_PROCESS_FAILED",
+    "resolution": "The failed experiment used the unpatched source SDK. Rechecking the same immutable backup with the deployed SDK carrying the existing row-history patch passed: 6002 bytes, 4735 ms, 512 MiB heap. No new SDK change."
+  },
+  "input_boundary": "All real tests copied data from private/data-before backup to new temporary directories before invoking engine. No live user data writes. Successful tests verified source file SHA256 unchanged.",
+  "source_sha256": {
+    "src/com/DocSystem/agent/controller/OfficeDocumentController.java": "f2a0a1837723cedfae983d7ff5ada80dea4b22307a41f548f7513b1bcba70f81",
+    "src/com/DocSystem/agent/controller/TestOfficeDocumentController.java": "351a67a8418a8dcbfc9c5293d15236107de7974416b7e8b9856e4bbca5239f5e",
+    "src/com/DocSystem/agent/office/OfficeSnapshotConversion.java": "16458de6637521f1646f187a712b5ba23ccfddde4b8a199765644106fd3b76b7",
+    "src/com/DocSystem/agent/office/TestOfficeSnapshotConversion.java": "d095e1fd64d3217ed9d77ecd5a3ac8da314b6bf16c3d988384bae447f52ccbc5"
+  }
+}

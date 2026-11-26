@@ -13,6 +13,10 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.DocSystem.agent.tool.ToolCall;
+import com.DocSystem.agent.run.RunCancellation;
+import com.DocSystem.agent.attachment.AttachmentVision;
+import com.DocSystem.agent.audit.AuditLogSanitizer;
+import com.DocSystem.agent.monitoring.AgentMetrics;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,6 +26,7 @@ import java.net.ProxySelector;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -96,6 +101,41 @@ public class LLMService {
 
     private OkHttpClient httpClient;
 
+    @Autowired(required = false)
+    private AgentMetrics agentMetrics;
+
+    /** Measure only the HTTP attempt through response headers, not response-body consumption. */
+    private Response executeRequest(Request request) throws IOException {
+        RunCancellation.checkCurrent();
+        long started = System.nanoTime();
+        String outcome = "error";
+        try {
+            Response response = RunCancellation.execute(httpClient, request);
+            outcome = response.isSuccessful() ? "success" : "http_error";
+            return response;
+        } catch (CancellationException cancelled) {
+            outcome = "cancelled";
+            throw cancelled;
+        } catch (IOException failure) {
+            outcome = "io_error";
+            if (failure instanceof javax.net.ssl.SSLHandshakeException || failure instanceof java.net.SocketException)
+                throw new BeforeResponseException(failure);
+            throw failure;
+        } finally {
+            if (agentMetrics != null) agentMetrics.recordLlmRequest(System.nanoTime() - started, outcome);
+        }
+    }
+
+    private static final class BeforeResponseException extends IOException {
+        BeforeResponseException(IOException cause) { super(cause.getMessage(), cause); }
+    }
+
+    public static boolean beforeResponseTransportFailure(IOException failure) {
+        Throwable cause = failure instanceof BeforeResponseException ? failure.getCause() : failure;
+        return cause instanceof javax.net.ssl.SSLHandshakeException
+                || failure instanceof BeforeResponseException && cause instanceof java.net.SocketException;
+    }
+
     /** Whether endpoint uses OpenAI-compatible format (vs Ollama native) */
     private boolean openAiCompatible = false;
     private final Map<String, List<Map<String, String>>> conversationHistory = new ConcurrentHashMap<>();
@@ -124,10 +164,11 @@ public class LLMService {
             if (defaultSelector != null) {
                 builder.proxySelector(defaultSelector);
                 List<java.net.Proxy> proxies = defaultSelector.select(URI.create(endpoint));
-                log.info("Proxy for {}: {}", endpoint, proxies);
+                log.info("Proxy for {}: {}", AuditLogSanitizer.summary(endpoint),
+                        AuditLogSanitizer.summary(String.valueOf(proxies)));
             }
         } catch (Exception e) {
-            log.warn("Could not set system proxy: {}", e.getMessage());
+            log.warn("Could not set system proxy: {}", AuditLogSanitizer.failure(e));
         }
         this.httpClient = builder.build();
 
@@ -140,23 +181,27 @@ public class LLMService {
             endpoint.contains("/v4/"));
         this.hasBackup = backupEndpoint != null && !backupEndpoint.isEmpty();
         if (this.hasBackup) {
-            log.info("LLM backup configured: endpoint={}, model={}", backupEndpoint,
-                    backupModel.isEmpty() ? defaultModel : backupModel);
+            log.info("LLM backup configured: endpoint={}, model={}", AuditLogSanitizer.summary(backupEndpoint),
+                    AuditLogSanitizer.summary(backupModel.isEmpty() ? defaultModel : backupModel));
         }
         log.info("LLMService initialized: endpoint={}, model={}, connectTimeout={}s, chatTimeout={}s, openAiCompatible={}",
-                endpoint, defaultModel, connectTimeout, chatTimeout, openAiCompatible);
+                AuditLogSanitizer.summary(endpoint), AuditLogSanitizer.summary(defaultModel),
+                connectTimeout, chatTimeout, openAiCompatible);
     }
 
     /**
      * Check if primary LLM circuit breaker is open (per D-07).
      */
     private boolean isPrimaryCircuitOpen() {
+        RunCancellation.checkCurrent();
         if (circuitBreakerRegistry == null) return false;
         try {
             CircuitBreaker cb = circuitBreakerRegistry.circuitBreaker("llm");
             return cb.getState() == CircuitBreaker.State.OPEN;
         } catch (Exception e) {
-            log.debug("Could not check circuit breaker state: {}", e.getMessage());
+            if (e instanceof CancellationException) throw (CancellationException) e;
+            RunCancellation.checkCurrent();
+            log.debug("Could not check circuit breaker state: {}", AuditLogSanitizer.failure(e));
             return false;
         }
     }
@@ -171,7 +216,87 @@ public class LLMService {
             ep.contains("bigmodel.cn") ||
             ep.contains("deepseek.com") ||
             ep.contains("/v1/") ||
-            ep.contains("/v4/"));
+            ep.contains("/v4/") || ep.endsWith("/v1") || ep.endsWith("/v4"));
+    }
+
+    private static String chatUrl(String endpoint, boolean openAi) {
+        String base = endpoint.endsWith("/") ? endpoint.substring(0, endpoint.length() - 1) : endpoint;
+        if (!openAi) return base.endsWith("/api/chat") ? base : base + "/api/chat";
+        if (base.endsWith("/chat/completions")) return base;
+        if (base.endsWith("/v1") || base.endsWith("/v4")) return base + "/chat/completions";
+        return base + (base.contains("bigmodel.cn") ? "/v4/chat/completions" : "/v1/chat/completions");
+    }
+
+    /** Keep the marked current user image through internal user/tool messages. */
+    private static List<Map<String, Object>> requestMessages(List<? extends Map<String, ?>> messages,
+            boolean openAi, boolean supportsVision) {
+        int lastUser = -1;
+        int currentUser = -1;
+        for (int i = 0; i < messages.size(); i++) {
+            Map<String, ?> message = messages.get(i);
+            if ("user".equals(message.get("role"))) {
+                lastUser = i;
+                if (Boolean.TRUE.equals(message.get(AttachmentVision.CURRENT_TURN))) currentUser = i;
+            }
+        }
+        // Public callers without a builder marker retain last-user-only behavior.
+        if (currentUser < 0) currentUser = lastUser;
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (int i = 0; i < messages.size(); i++) {
+            RunCancellation.checkCurrent();
+            Map<String, Object> message = new LinkedHashMap<>(messages.get(i));
+            message.remove(AttachmentVision.CURRENT_TURN);
+            boolean toolImage = Boolean.TRUE.equals(message.remove(AttachmentVision.TOOL_IMAGE)) && i > currentUser;
+            Object content = message.get("content");
+            if (message.containsKey("images")) {
+                throw new IllegalArgumentException("Use validated attachment image_url parts, not raw images");
+            }
+            if (content instanceof List) {
+                String text = AttachmentVision.textOnlyContent(content);
+                if (!supportsVision || (i != currentUser && !toolImage) || !"user".equals(message.get("role"))) {
+                    message.put("content", text + (!supportsVision
+                            ? "\n[当前接入未启用图片输入，仅发送文字，未发送图片内容]" : ""));
+                } else {
+                    List<Map<String, Object>> parts = new ArrayList<>();
+                    List<String> images = new ArrayList<>();
+                    StringBuilder plainText = new StringBuilder();
+                    for (Object value : (List<?>) content) {
+                        Map<?, ?> part = (Map<?, ?>) value;
+                        if ("text".equals(part.get("type"))) {
+                            String partText = (String) part.get("text");
+                            Map<String, Object> copy = new LinkedHashMap<>();
+                            copy.put("type", "text");
+                            copy.put("text", partText);
+                            parts.add(copy);
+                            plainText.append(partText);
+                        } else if ("image_url".equals(part.get("type"))) {
+                            Object imageValue = part.get("image_url");
+                            Object urlValue = imageValue instanceof Map ? ((Map<?, ?>) imageValue).get("url") : null;
+                            if (!(urlValue instanceof String)) throw new IllegalArgumentException("Invalid image part");
+                            String url = (String) urlValue;
+                            if (!url.matches("data:image/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+={0,2}")) {
+                                throw new IllegalArgumentException("Only inline validated attachment images are supported");
+                            }
+                            Map<String, Object> image = new LinkedHashMap<>();
+                            image.put("url", url);
+                            Map<String, Object> copy = new LinkedHashMap<>();
+                            copy.put("type", "image_url");
+                            copy.put("image_url", image);
+                            parts.add(copy);
+                            images.add(url.substring(url.indexOf(',') + 1));
+                        }
+                    }
+                    if (openAi) {
+                        message.put("content", parts);
+                    } else {
+                        message.put("content", plainText.toString());
+                        if (!images.isEmpty()) message.put("images", images);
+                    }
+                }
+            }
+            result.add(message);
+        }
+        return result;
     }
 
     /**
@@ -179,22 +304,19 @@ public class LLMService {
      * Extracted from chat() to support primary/backup switching.
      */
     private String doChat(String targetEndpoint, String targetModel,
-                          String targetApiKey, List<Map<String, String>> messages,
-                          Integer maxTokensOverride) throws IOException {
+                          String targetApiKey, List<? extends Map<String, ?>> messages,
+                          Integer maxTokensOverride, boolean supportsVision) throws IOException {
         boolean targetOpenAi = detectOpenAiCompatible(targetEndpoint);
 
         Map<String, Object> requestBody = new HashMap<>();
         requestBody.put("model", targetModel);
-        requestBody.put("messages", messages);
+        requestBody.put("messages", requestMessages(messages, targetOpenAi, supportsVision));
         requestBody.put("temperature", temperature);
         requestBody.put("max_tokens", effectiveMaxTokens(maxTokensOverride));
         requestBody.put("stream", false);
 
         String json = JSON.toJSONString(requestBody);
-        // Zhipu BigModel uses /v4; OpenAI, DeepSeek and most compatible APIs use /v1.
-        String chatCompletionsPath = (targetEndpoint != null && targetEndpoint.contains("bigmodel.cn"))
-                ? "/v4/chat/completions" : "/v1/chat/completions";
-        String url = targetOpenAi ? targetEndpoint + chatCompletionsPath : targetEndpoint + "/api/chat";
+        String url = chatUrl(targetEndpoint, targetOpenAi);
 
         Request.Builder reqBuilder = new Request.Builder()
                 .url(url)
@@ -205,45 +327,56 @@ public class LLMService {
         }
         Request request = reqBuilder.build();
 
-        log.debug("LLM doChat: url={}, model={}, hasApiKey={}", url, targetModel, targetApiKey != null && !targetApiKey.isEmpty());
-        Response response = httpClient.newCall(request).execute();
+        log.debug("LLM doChat: url={}, model={}, hasApiKey={}", AuditLogSanitizer.summary(url),
+                AuditLogSanitizer.summary(targetModel), targetApiKey != null && !targetApiKey.isEmpty());
+        Response response = executeRequest(request);
         String body = null;
         try {
             int code = response.code();
             ResponseBody respBody = response.body();
             body = respBody != null ? respBody.string() : "";
+            RunCancellation.checkCurrent();
             log.info("LLM doChat response: status={}, bodyLen={}", code, body.length());
 
             if (code == 200) {
                 JSONObject result = JSON.parseObject(body);
+                LlmUsage.record(targetModel, result);
                 String assistantMessage;
 
                 if (targetOpenAi) {
                     JSONArray choices = result.getJSONArray("choices");
                     if (choices != null && !choices.isEmpty()) {
+                        if ("length".equals(choices.getJSONObject(0).getString("finish_reason")))
+                            throw new OutputTruncatedException();
                         JSONObject msg = choices.getJSONObject(0).getJSONObject("message");
                         assistantMessage = msg != null ? msg.getString("content") : "";
                     } else {
                         assistantMessage = "";
                     }
                 } else {
+                    if ("length".equals(result.getString("done_reason"))) throw new OutputTruncatedException();
                     JSONObject messageResult = result.getJSONObject("message");
                     assistantMessage = messageResult != null ? messageResult.getString("content") : "";
                 }
                 return assistantMessage;
             }
 
-            log.warn("LLM doChat returned status {}: {}", code, body);
+            log.warn("LLM doChat returned status {}: {}", code, AuditLogSanitizer.summary(body));
             throw new LlmHttpException(code, "LLM returned HTTP " + code + ": " + body);
         } finally {
             response.close();
         }
     }
 
+    public static final class OutputTruncatedException extends IOException {
+        public OutputTruncatedException() { super("Model output reached the configured token limit"); }
+    }
+
     /**
      * Chat with LLM
      */
     public String chat(String message, String sessionId) throws IOException {
+        RunCancellation.checkCurrent();
         // 每次对话前从 DocSystem 现取当前模型（默认第一个），再用刷新后的 defaultModel
         refreshFromSystemConfig(null);
         return chat(message, sessionId, defaultModel);
@@ -255,6 +388,7 @@ public class LLMService {
     // Note: @CircuitBreaker and @Retry annotations removed for Spring 4 compatibility
     // Circuit breaker functionality available via isPrimaryCircuitOpen() check
     public String chat(String message, String sessionId, String model) throws IOException {
+        RunCancellation.checkCurrent();
         // Get or create conversation history
         List<Map<String, String>> messages = conversationHistory.computeIfAbsent(
             sessionId, k -> new ArrayList<>()
@@ -282,7 +416,7 @@ public class LLMService {
             log.info("Primary LLM circuit breaker OPEN — switching to backup endpoint");
             String backupM = backupModel.isEmpty() ? defaultModel : backupModel;
             try {
-                String response = doChat(backupEndpoint, backupM, apiKey, messages, null);
+                String response = doChat(backupEndpoint, backupM, apiKey, messages, null, false);
                 // Per D-08: Add to conversation history (preserved for next call)
                 Map<String, String> asstMsg = new HashMap<>();
                 asstMsg.put("role", "assistant");
@@ -291,13 +425,15 @@ public class LLMService {
                 while (messages.size() > 20) messages.remove(1);
                 return response;
             } catch (Exception e) {
-                log.error("Backup LLM also failed: {}", e.getMessage());
+                if (e instanceof CancellationException) throw (CancellationException) e;
+                RunCancellation.checkCurrent();
+                log.error("Backup LLM also failed: {}", AuditLogSanitizer.failure(e));
                 throw e;  // Propagate to circuit breaker / fallback
             }
         }
 
         // Primary LLM call
-        String response = doChat(endpoint, model, apiKey, messages, null);
+        String response = doChat(endpoint, model, apiKey, messages, null, false);
         // Add to conversation history
         Map<String, String> asstMsg2 = new HashMap<>();
         asstMsg2.put("role", "assistant");
@@ -315,6 +451,7 @@ public class LLMService {
      * 全程使用 resolved 中的配置，线程安全。
      */
     public String chat(String message, String sessionId, ResolvedLlmConfig resolved) throws IOException {
+        RunCancellation.checkCurrent();
         List<Map<String, String>> messages = conversationHistory.computeIfAbsent(
             sessionId, k -> new ArrayList<>()
         );
@@ -340,6 +477,7 @@ public class LLMService {
         String chatEndpoint = resolved.endpoint;
         String chatModel = resolved.model;
         String chatApiKey = resolved.apiKey;
+        boolean supportsVision = resolved.supportsVision;
         boolean chatOpenAi = resolved.openAiCompatible;
 
         // Circuit breaker: primary/backup switching
@@ -348,10 +486,11 @@ public class LLMService {
             chatEndpoint = backupEndpoint;
             chatModel = backupModel.isEmpty() ? defaultModel : backupModel;
             chatApiKey = apiKey;
+            supportsVision = false;
             chatOpenAi = detectOpenAiCompatible(chatEndpoint);
         }
 
-        String response = doChat(chatEndpoint, chatModel, chatApiKey, messages, resolved.maxTokens);
+        String response = doChat(chatEndpoint, chatModel, chatApiKey, messages, resolved.maxTokens, supportsVision);
 
         // Add to conversation history
         Map<String, String> asstMsg = new HashMap<>();
@@ -373,7 +512,8 @@ public class LLMService {
      * @param resolved 请求级模型配置；null 时回退系统默认（只读解析，不写共享字段）
      * @return LLM 原始输出
      */
-    public String chat(List<Map<String, String>> messages, ResolvedLlmConfig resolved) throws IOException {
+    public String chat(List<? extends Map<String, ?>> messages, ResolvedLlmConfig resolved) throws IOException {
+        RunCancellation.checkCurrent();
         if (resolved == null) {
             resolved = resolveDefaultConfig();
         }
@@ -381,6 +521,7 @@ public class LLMService {
         String chatEndpoint = resolved.endpoint;
         String chatModel = resolved.model;
         String chatApiKey = resolved.apiKey;
+        boolean supportsVision = resolved.supportsVision;
 
         // Circuit breaker: primary/backup switching
         if (hasBackup && isPrimaryCircuitOpen()) {
@@ -388,9 +529,10 @@ public class LLMService {
             chatEndpoint = backupEndpoint;
             chatModel = backupModel.isEmpty() ? defaultModel : backupModel;
             chatApiKey = apiKey;
+            supportsVision = false;
         }
 
-        return doChat(chatEndpoint, chatModel, chatApiKey, messages, resolved.maxTokens);
+        return doChat(chatEndpoint, chatModel, chatApiKey, messages, resolved.maxTokens, supportsVision);
     }
 
     /**
@@ -407,12 +549,14 @@ public class LLMService {
      */
     public LlmTurnResult chatNative(List<Map<String, Object>> messages, ResolvedLlmConfig resolved,
                                     JSONArray tools, String toolChoice) throws IOException {
+        RunCancellation.checkCurrent();
         if (resolved == null) {
             resolved = resolveDefaultConfig();
         }
         String chatEndpoint = resolved.endpoint;
         String chatModel = resolved.model;
         String chatApiKey = resolved.apiKey;
+        boolean supportsVision = resolved.supportsVision;
 
         // Circuit breaker: primary/backup switching
         if (hasBackup && isPrimaryCircuitOpen()) {
@@ -420,17 +564,19 @@ public class LLMService {
             chatEndpoint = backupEndpoint;
             chatModel = backupModel.isEmpty() ? defaultModel : backupModel;
             chatApiKey = apiKey;
+            supportsVision = false;
         }
 
         boolean toolsRequested = tools != null && !tools.isEmpty();
         LlmTurnResult result = doChatNative(chatEndpoint, chatModel, chatApiKey, messages, tools, toolChoice,
-                resolved.maxTokens);
+                resolved.maxTokens, supportsVision);
+        RunCancellation.checkCurrent();
         if (result.toolsRejected && toolsRequested) {
             log.warn("LLM native tools rejected (HTTP 400) — retrying once without tools");
-            LlmTurnResult retried = doChatNative(chatEndpoint, chatModel, chatApiKey, messages, null, null,
-                    resolved.maxTokens);
+            LlmTurnResult retried = doChatNative(chatEndpoint, chatModel, chatApiKey, com.DocSystem.agent.tool.ToolPromptBuilder.withTextToolSchemas(messages, tools), null, null,
+                    resolved.maxTokens, supportsVision);
             // 保留 rejected 标记（调用方据此在后续轮次关闭原生通道），文本取重试结果
-            return retried.hasNativeCalls() ? retried : LlmTurnResult.rejected(retried.text);
+            return retried.withToolsRejected();
         }
         return result;
     }
@@ -438,13 +584,13 @@ public class LLMService {
     /** 单次原生请求：带 tools 时 400 → 返回 rejected 结果（不抛异常，交由上层去 tools 重试） */
     private LlmTurnResult doChatNative(String targetEndpoint, String targetModel, String targetApiKey,
             List<Map<String, Object>> messages, JSONArray tools, String toolChoice,
-            Integer maxTokensOverride) throws IOException {
+            Integer maxTokensOverride, boolean supportsVision) throws IOException {
         boolean targetOpenAi = detectOpenAiCompatible(targetEndpoint);
         boolean toolsRequested = tools != null && !tools.isEmpty();
 
         Map<String, Object> requestBody = new HashMap<>();
         requestBody.put("model", targetModel);
-        requestBody.put("messages", messages);
+        requestBody.put("messages", requestMessages(messages, targetOpenAi, supportsVision));
         requestBody.put("temperature", temperature);
         requestBody.put("max_tokens", effectiveMaxTokens(maxTokensOverride));
         requestBody.put("stream", false);
@@ -455,9 +601,7 @@ public class LLMService {
         }
 
         String json = JSON.toJSONString(requestBody);
-        String chatCompletionsPath = (targetEndpoint != null && targetEndpoint.contains("bigmodel.cn"))
-                ? "/v4/chat/completions" : "/v1/chat/completions";
-        String url = targetOpenAi ? targetEndpoint + chatCompletionsPath : targetEndpoint + "/api/chat";
+        String url = chatUrl(targetEndpoint, targetOpenAi);
 
         Request.Builder reqBuilder = new Request.Builder()
                 .url(url)
@@ -468,39 +612,46 @@ public class LLMService {
         }
         Request request = reqBuilder.build();
 
-        Response response = httpClient.newCall(request).execute();
+        Response response = executeRequest(request);
         String body = null;
         try {
             int code = response.code();
             ResponseBody respBody = response.body();
             body = respBody != null ? respBody.string() : "";
+            RunCancellation.checkCurrent();
             log.info("LLM chatNative response: status={}, bodyLen={}, toolsSent={}", code, body.length(), toolsRequested);
 
             if (code == 200) {
                 JSONObject result = JSON.parseObject(body);
+                LlmUsage.record(targetModel, result);
                 if (targetOpenAi) {
                     JSONArray choices = result.getJSONArray("choices");
                     if (choices != null && !choices.isEmpty()) {
                         JSONObject msg = choices.getJSONObject(0).getJSONObject("message");
                         String text = msg != null && msg.getString("content") != null
                                 ? msg.getString("content") : "";
-                        List<ToolCall> calls = parseNativeToolCalls(msg);
-                        return calls.isEmpty() ? LlmTurnResult.text(text)
-                                : LlmTurnResult.toolCalls(text, calls);
+                        boolean truncated = "length".equals(choices.getJSONObject(0).getString("finish_reason"));
+                        if (truncated) return LlmTurnResult.text(text, true);
+                        try {
+                            List<ToolCall> calls = parseNativeToolCalls(msg);
+                            return calls.isEmpty() ? LlmTurnResult.text(text) : LlmTurnResult.toolCalls(text, calls);
+                        } catch (InvalidToolCallException invalid) {
+                            return LlmTurnResult.malformed(text);
+                        }
                     }
                     return LlmTurnResult.text("");
                 }
                 JSONObject messageResult = result.getJSONObject("message");
                 String assistantMessage = messageResult != null && messageResult.getString("content") != null
                         ? messageResult.getString("content") : "";
-                return LlmTurnResult.text(assistantMessage);
+                return LlmTurnResult.text(assistantMessage, "length".equals(result.getString("done_reason")));
             }
             if (code == 400 && toolsRequested) {
                 log.warn("LLM chatNative tools rejected: status=400 body={}",
-                        body != null && body.length() > 300 ? body.substring(0, 300) : body);
+                        AuditLogSanitizer.summary(body));
                 return LlmTurnResult.rejected("");
             }
-            log.warn("LLM chatNative returned status {}: {}", code, body);
+            log.warn("LLM chatNative returned status {}: {}", code, AuditLogSanitizer.summary(body));
             throw new LlmHttpException(code, "LLM returned HTTP " + code + ": " + body);
         } finally {
             response.close();
@@ -509,7 +660,7 @@ public class LLMService {
 
     /**
      * T10：解析 OpenAI 兼容 message.tool_calls[] → ToolCall 列表。
-     * 单项形如 {id, type:"function", function:{name, arguments(JSON字符串)}}；arguments 非法 → 空对象。
+     * Arguments must be a complete JSON object; malformed batches are never executable.
      */
     public static List<ToolCall> parseNativeToolCalls(JSONObject message) {
         List<ToolCall> calls = new ArrayList<>();
@@ -522,33 +673,41 @@ public class LLMService {
         }
         for (int i = 0; i < tcs.size(); i++) {
             JSONObject tc = tcs.getJSONObject(i);
-            if (tc == null) {
-                continue;
-            }
+            if (tc == null) throw new InvalidToolCallException();
             String id = tc.getString("id");
             JSONObject fn = tc.getJSONObject("function");
-            if (fn == null) {
-                continue;
-            }
+            if (fn == null) throw new InvalidToolCallException();
             String name = fn.getString("name");
-            if (name == null || name.isEmpty()) {
-                continue;
-            }
+            if (name == null || name.trim().isEmpty()) throw new InvalidToolCallException();
             String argsStr = fn.getString("arguments");
-            JSONObject args = new JSONObject();
-            if (argsStr != null && !argsStr.trim().isEmpty()) {
-                try {
-                    JSONObject parsed = JSON.parseObject(argsStr);
-                    if (parsed != null) {
-                        args = parsed;
-                    }
-                } catch (Exception e) {
-                    log.warn("LLM native tool_call arguments not JSON: {}", argsStr);
-                }
-            }
+            JSONObject args = parseToolArguments(argsStr);
             calls.add(new ToolCall(id, name, args, argsStr));
         }
         return calls;
+    }
+
+    public static final class InvalidToolCallException extends IllegalArgumentException {
+        public final boolean toolsRejected;
+        public InvalidToolCallException() { this(false); }
+        public InvalidToolCallException(boolean toolsRejected) {
+            super("Native tool arguments must be a complete JSON object");
+            this.toolsRejected = toolsRejected;
+        }
+    }
+
+    /** Validate before parsing: Fastjson's permissive parser alone accepts non-JSON syntax. */
+    public static JSONObject parseToolArguments(String raw) {
+        try {
+            if (raw != null && raw.trim().startsWith("{")
+                    && com.alibaba.fastjson.JSONValidator.from(raw).setSupportMultiValue(false).validate()) {
+                return JSON.parseObject(raw);
+            }
+        } catch (Exception e) {
+            if (e instanceof CancellationException) throw (CancellationException) e;
+            RunCancellation.checkCurrent();
+        }
+        log.warn("LLM native tool_call arguments not JSON: {}", AuditLogSanitizer.summary(raw));
+        throw new InvalidToolCallException();
     }
 
     /**
@@ -562,6 +721,7 @@ public class LLMService {
      * Get available models
      */
     public List<String> getAvailableModels() {
+        RunCancellation.checkCurrent();
         try {
             String modelsPath = openAiCompatible ? "/v1/models" : "/api/tags";
             Request.Builder reqBuilder = new Request.Builder()
@@ -572,11 +732,12 @@ public class LLMService {
             }
             Request request = reqBuilder.build();
 
-            Response response = httpClient.newCall(request).execute();
+            Response response = executeRequest(request);
             try {
                 if (response.code() == 200) {
                     ResponseBody respBody = response.body();
                     String bodyStr = respBody != null ? respBody.string() : "";
+                    RunCancellation.checkCurrent();
                     if (openAiCompatible) {
                         // OpenAI/bigmodel format: {"data":[{"id":"model-name","object":"model"}]}
                         JSONObject result = JSON.parseObject(bodyStr);
@@ -611,7 +772,9 @@ public class LLMService {
                 response.close();
             }
         } catch (Exception e) {
-            log.error("Failed to get models", e);
+            if (e instanceof CancellationException) throw (CancellationException) e;
+            RunCancellation.checkCurrent();
+            log.error("Failed to get models: {}", AuditLogSanitizer.failure(e));
         }
 
         return Arrays.asList(defaultModel);
@@ -621,6 +784,7 @@ public class LLMService {
      * Check if LLM service is available
      */
     public boolean isAvailable() {
+        RunCancellation.checkCurrent();
         try {
             // 现取当前模型配置，确保可用性检查针对的是 DocSystem 实际配置的模型
             refreshFromSystemConfig(null);
@@ -649,8 +813,8 @@ public class LLMService {
             }
             Request request = reqBuilder.build();
 
-            log.debug("LLM availability check: url={}", endpoint + chatPath);
-            Response response = httpClient.newCall(request).execute();
+            log.debug("LLM availability check: url={}", AuditLogSanitizer.summary(endpoint + chatPath));
+            Response response = executeRequest(request);
             try {
                 int code = response.code();
                 log.info("LLM availability: status={}", code);
@@ -660,7 +824,9 @@ public class LLMService {
                 response.close();
             }
         } catch (Exception e) {
-            log.warn("LLM availability check failed: {} - {}", e.getClass().getSimpleName(), e.getMessage());
+            if (e instanceof CancellationException) throw (CancellationException) e;
+            RunCancellation.checkCurrent();
+            log.warn("LLM availability check failed: {}", AuditLogSanitizer.failure(e));
             return false;
         }
     }
@@ -712,7 +878,9 @@ public class LLMService {
             com.DocSystem.common.entity.LLMConfig m = cfg.llmConfigList.get(idx);
             applyConfig(m.url, m.modelName, m.apikey);
         } catch (Exception e) {
-            log.warn("refreshFromSystemConfig failed (ignored, will use existing config): {}", e.getMessage());
+            if (e instanceof CancellationException) throw (CancellationException) e;
+            RunCancellation.checkCurrent();
+            log.warn("refreshFromSystemConfig failed (ignored, will use existing config): {}", AuditLogSanitizer.failure(e));
         }
     }
 
@@ -732,12 +900,15 @@ public class LLMService {
                 com.DocSystem.common.entity.LLMConfig m = cfg.llmConfigList.get(0);
                 if (m != null && m.url != null && !m.url.isEmpty()) {
                     String modelName = m.modelName != null ? m.modelName : defaultModel;
-                    return new ResolvedLlmConfig(m.url, modelName, m.apikey, modelName, false,
+                    return new ResolvedLlmConfig(m.url, modelName, m.apikey, modelName,
+                            ResolvedLlmConfig.parseSupportsVision(m.settings),
                             ResolvedLlmConfig.parseMaxTokens(m.settings));
                 }
             }
         } catch (Exception e) {
-            log.warn("resolveDefaultConfig failed (using shared fields): {}", e.getMessage());
+            if (e instanceof CancellationException) throw (CancellationException) e;
+            RunCancellation.checkCurrent();
+            log.warn("resolveDefaultConfig failed (using shared fields): {}", AuditLogSanitizer.failure(e));
         }
         return new ResolvedLlmConfig(endpoint, defaultModel, apiKey, defaultModel);
     }
@@ -754,7 +925,9 @@ public class LLMService {
      * Returns a user-friendly message instead of a raw exception.
      */
     private String handleLLMError(String message, String sessionId, String model, Exception e) {
-        log.error("LLM call failed: {}", e.getMessage());
+        if (e instanceof CancellationException) throw (CancellationException) e;
+        RunCancellation.checkCurrent();
+        log.error("LLM call failed: {}", AuditLogSanitizer.failure(e));
         return "抱歉，AI 服务暂时不可用（" + e.getClass().getSimpleName() + "），请稍后重试。";
     }
 
@@ -763,7 +936,9 @@ public class LLMService {
      * Returns an iterator with a single error marker so the SSE handler emits a proper error.
      */
     private Iterator<String> handleStreamError(String message, String sessionId, String model, Exception e) {
-        log.error("LLM streaming failed: {}", e.getMessage());
+        if (e instanceof CancellationException) throw (CancellationException) e;
+        RunCancellation.checkCurrent();
+        log.error("LLM streaming failed: {}", AuditLogSanitizer.failure(e));
         return Arrays.asList("[ERROR] 抱歉，AI 服务暂时不可用（" + e.getClass().getSimpleName() + "），请稍后重试。").iterator();
     }
 
@@ -771,7 +946,9 @@ public class LLMService {
      * Error handler for streaming chat (3-param overload).
      */
     private Iterator<String> handleStreamError(String message, String sessionId, Exception e) {
-        log.error("LLM streaming failed: {}", e.getMessage());
+        if (e instanceof CancellationException) throw (CancellationException) e;
+        RunCancellation.checkCurrent();
+        log.error("LLM streaming failed: {}", AuditLogSanitizer.failure(e));
         return Arrays.asList("[ERROR] 抱歉，AI 服务暂时不可用（" + e.getClass().getSimpleName() + "），请稍后重试。").iterator();
     }
 
@@ -782,6 +959,7 @@ public class LLMService {
      */
     // Note: @CircuitBreaker and @Retry annotations removed for Spring 4 compatibility
     public Iterator<String> streamChat(String message, String sessionId) throws IOException {
+        RunCancellation.checkCurrent();
         // 每次流式对话前从 DocSystem 现取当前模型
         refreshFromSystemConfig(null);
         return streamChat(message, sessionId, defaultModel);
@@ -789,6 +967,7 @@ public class LLMService {
 
     // Note: @CircuitBreaker and @Retry annotations removed for Spring 4 compatibility
     public Iterator<String> streamChat(String message, String sessionId, String model) throws IOException {
+        RunCancellation.checkCurrent();
         // 向后兼容：用当前共享字段包装成 ResolvedLlmConfig
         return streamChat(message, sessionId,
                 new ResolvedLlmConfig(endpoint, model, apiKey, defaultModel));
@@ -799,6 +978,7 @@ public class LLMService {
      * 作为局部变量传递，绝不写入共享字段 —— 因此并发请求各选各的模型互不干扰。
      */
     public Iterator<String> streamChat(String message, String sessionId, ResolvedLlmConfig resolved) throws IOException {
+        RunCancellation.checkCurrent();
         List<String> chunks = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         try {
@@ -824,6 +1004,7 @@ public class LLMService {
             String streamEndpoint = resolved.endpoint;
             String streamModel = resolved.model;
             String streamApiKey = resolved.apiKey;
+            boolean supportsVision = resolved.supportsVision;
             boolean streamOpenAi = resolved.openAiCompatible;
             // Per D-07: Check circuit breaker state for primary/backup switching
             if (hasBackup && isPrimaryCircuitOpen()) {
@@ -831,21 +1012,19 @@ public class LLMService {
                 streamEndpoint = backupEndpoint;
                 streamModel = backupModel.isEmpty() ? defaultModel : backupModel;
                 streamApiKey = apiKey;
+                supportsVision = false;
                 streamOpenAi = detectOpenAiCompatible(streamEndpoint);
             }
 
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("model", streamModel);
-            requestBody.put("messages", messages);
+            requestBody.put("messages", requestMessages(messages, streamOpenAi, supportsVision));
             requestBody.put("temperature", temperature);
             requestBody.put("max_tokens", effectiveMaxTokens(resolved.maxTokens));
             requestBody.put("stream", true);
 
             String json = JSON.toJSONString(requestBody);
-            // Zhipu BigModel 用 /v4，OpenAI/DeepSeek 等兼容 API 用 /v1
-            String streamPath = (streamEndpoint != null && streamEndpoint.contains("bigmodel.cn"))
-                    ? "/v4/chat/completions" : "/v1/chat/completions";
-            String url = streamOpenAi ? streamEndpoint + streamPath : streamEndpoint + "/api/chat";
+            String url = chatUrl(streamEndpoint, streamOpenAi);
 
             Request.Builder reqBuilder = new Request.Builder()
                     .url(url)
@@ -856,7 +1035,7 @@ public class LLMService {
             }
             Request request = reqBuilder.build();
 
-            Response response = httpClient.newCall(request).execute();
+            Response response = executeRequest(request);
             try {
                 if (response.code() == 200) {
                     ResponseBody respBody = response.body();
@@ -867,6 +1046,7 @@ public class LLMService {
                             StringBuilder fullResponse = new StringBuilder();
                             String line;
                             while ((line = reader.readLine()) != null) {
+                                RunCancellation.checkCurrent();
                                 if (line.startsWith("data: ")) {
                                     line = line.substring(6);
                                 }
@@ -909,6 +1089,8 @@ public class LLMService {
                                         while (messages.size() > 20) messages.remove(1);
                                     }
                                 } catch (Exception e) {
+                                    if (e instanceof CancellationException) throw (CancellationException) e;
+                                    RunCancellation.checkCurrent();
                                     // Skip malformed JSON
                                 }
                             }
@@ -923,15 +1105,33 @@ public class LLMService {
                 response.close();
             }
         } catch (Exception e) {
-            log.error("LLM streaming failed, propagating to circuit breaker", e);
+            if (e instanceof CancellationException) throw (CancellationException) e;
+            RunCancellation.checkCurrent();
+            log.error("LLM streaming failed, propagating to circuit breaker: {}", AuditLogSanitizer.failure(e));
             throw new RuntimeException("LLM streaming failed: " + e.getMessage(), e);
         }
 
+        RunCancellation.checkCurrent();
         // Ensure [DONE] is always present
         if (!chunks.isEmpty() && !"[DONE]".equals(chunks.get(chunks.size() - 1))) {
             chunks.add("[DONE]");
         }
-        return chunks.iterator();
+        final RunCancellation cancellation = RunCancellation.current();
+        final Iterator<String> iterator = chunks.iterator();
+        return new Iterator<String>() {
+            @Override
+            public boolean hasNext() {
+                if (cancellation != null) cancellation.check();
+                RunCancellation.checkCurrent();
+                return iterator.hasNext();
+            }
+
+            @Override
+            public String next() {
+                if (!hasNext()) throw new NoSuchElementException();
+                return iterator.next();
+            }
+        };
     }
 
     /**
@@ -949,8 +1149,9 @@ public class LLMService {
      * @param resolved 请求级模型配置；null 时回退系统默认（只读解析，不写共享字段）
      * @return StreamChunk 迭代器（末尾必有 done 标记）
      */
-    public Iterator<StreamChunk> streamChatChunks(List<Map<String, String>> messages,
+    public Iterator<StreamChunk> streamChatChunks(List<? extends Map<String, ?>> messages,
                                                   ResolvedLlmConfig resolved) throws IOException {
+        RunCancellation.checkCurrent();
         try {
             if (resolved == null) {
                 resolved = resolveDefaultConfig();
@@ -958,6 +1159,7 @@ public class LLMService {
             String streamEndpoint = resolved.endpoint;
             String streamModel = resolved.model;
             String streamApiKey = resolved.apiKey;
+            boolean supportsVision = resolved.supportsVision;
             boolean streamOpenAi = resolved.openAiCompatible;
 
             // Circuit breaker: primary/backup switching
@@ -966,21 +1168,19 @@ public class LLMService {
                 streamEndpoint = backupEndpoint;
                 streamModel = backupModel.isEmpty() ? defaultModel : backupModel;
                 streamApiKey = apiKey;
+                supportsVision = false;
                 streamOpenAi = detectOpenAiCompatible(streamEndpoint);
             }
 
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("model", streamModel);
-            requestBody.put("messages", messages);
+            requestBody.put("messages", requestMessages(messages, streamOpenAi, supportsVision));
             requestBody.put("temperature", temperature);
             requestBody.put("max_tokens", effectiveMaxTokens(resolved.maxTokens));
             requestBody.put("stream", true);
 
             String json = JSON.toJSONString(requestBody);
-            // Zhipu BigModel 用 /v4，OpenAI/DeepSeek 等兼容 API 用 /v1
-            String streamPath = (streamEndpoint != null && streamEndpoint.contains("bigmodel.cn"))
-                    ? "/v4/chat/completions" : "/v1/chat/completions";
-            String url = streamOpenAi ? streamEndpoint + streamPath : streamEndpoint + "/api/chat";
+            String url = chatUrl(streamEndpoint, streamOpenAi);
 
             Request.Builder reqBuilder = new Request.Builder()
                     .url(url)
@@ -991,15 +1191,21 @@ public class LLMService {
             }
             Request request = reqBuilder.build();
 
-            Response response = httpClient.newCall(request).execute();
+            Response response = executeRequest(request);
             if (response.code() != 200) {
                 String errBody = "";
                 try {
                     ResponseBody rb = response.body();
                     errBody = rb != null ? rb.string() : "";
-                } catch (Exception ignored) {}
-                response.close();
-                log.warn("LLM streaming returned status {}: {}", response.code(), errBody);
+                } catch (CancellationException e) {
+                    throw e;
+                } catch (Exception e) {
+                    RunCancellation.checkCurrent();
+                } finally {
+                    response.close();
+                }
+                RunCancellation.checkCurrent();
+                log.warn("LLM streaming returned status {}: {}", response.code(), AuditLogSanitizer.summary(errBody));
                 throw new LlmHttpException(response.code(),
                         "LLM streaming returned HTTP " + response.code() + ": " + errBody);
             }
@@ -1015,9 +1221,12 @@ public class LLMService {
             // ★ 真流式：返回惰性迭代器，逐行读取 SSE 响应，分片到达即返回（绝不先缓冲全部）
             return new StreamChunkIterator(reader, response, streamOpenAi);
         } catch (IOException e) {
+            RunCancellation.checkCurrent();
             throw e;
         } catch (Exception e) {
-            log.error("LLM streaming (chunks) failed: {}", e.getMessage());
+            if (e instanceof CancellationException) throw (CancellationException) e;
+            RunCancellation.checkCurrent();
+            log.error("LLM streaming (chunks) failed: {}", AuditLogSanitizer.failure(e));
             throw new RuntimeException("LLM streaming failed: " + e.getMessage(), e);
         }
     }
@@ -1037,6 +1246,7 @@ public class LLMService {
     public Iterator<StreamChunk> streamChatChunksNative(List<Map<String, Object>> messages,
                                                         ResolvedLlmConfig resolved,
                                                         JSONArray tools, String toolChoice) throws IOException {
+        RunCancellation.checkCurrent();
         try {
             if (resolved == null) {
                 resolved = resolveDefaultConfig();
@@ -1044,6 +1254,7 @@ public class LLMService {
             String streamEndpoint = resolved.endpoint;
             String streamModel = resolved.model;
             String streamApiKey = resolved.apiKey;
+            boolean supportsVision = resolved.supportsVision;
             boolean streamOpenAi = resolved.openAiCompatible;
 
             // Circuit breaker: primary/backup switching
@@ -1052,6 +1263,7 @@ public class LLMService {
                 streamEndpoint = backupEndpoint;
                 streamModel = backupModel.isEmpty() ? defaultModel : backupModel;
                 streamApiKey = apiKey;
+                supportsVision = false;
                 streamOpenAi = detectOpenAiCompatible(streamEndpoint);
             }
 
@@ -1061,7 +1273,7 @@ public class LLMService {
                     : null;
             StreamOpenResult open = openStreamResponse(streamEndpoint, streamModel, streamApiKey,
                     streamOpenAi, messages, toolsRequested ? tools : null, effectiveToolChoice,
-                    resolved.maxTokens);
+                    resolved.maxTokens, supportsVision);
 
             ResponseBody respBody = open.response.body();
             if (respBody == null) {
@@ -1076,9 +1288,12 @@ public class LLMService {
             return new StreamChunkIterator(reader, open.response, streamOpenAi,
                     toolsRequested, open.toolsRejected);
         } catch (IOException e) {
+            RunCancellation.checkCurrent();
             throw e;
         } catch (Exception e) {
-            log.error("LLM native streaming failed: {}", e.getMessage());
+            if (e instanceof CancellationException) throw (CancellationException) e;
+            RunCancellation.checkCurrent();
+            log.error("LLM native streaming failed: {}", AuditLogSanitizer.failure(e));
             throw new RuntimeException("LLM native streaming failed: " + e.getMessage(), e);
         }
     }
@@ -1095,11 +1310,11 @@ public class LLMService {
 
     private StreamOpenResult openStreamResponse(String endpoint, String model, String apiKey,
             boolean openAi, List<Map<String, Object>> messages, JSONArray tools, String toolChoice,
-            Integer maxTokensOverride)
+            Integer maxTokensOverride, boolean supportsVision)
             throws IOException {
         Map<String, Object> requestBody = new HashMap<>();
         requestBody.put("model", model);
-        requestBody.put("messages", messages);
+        requestBody.put("messages", requestMessages(messages, openAi, supportsVision));
         requestBody.put("temperature", temperature);
         requestBody.put("max_tokens", effectiveMaxTokens(maxTokensOverride));
         requestBody.put("stream", true);
@@ -1109,9 +1324,7 @@ public class LLMService {
         }
 
         String json = JSON.toJSONString(requestBody);
-        String streamPath = (endpoint != null && endpoint.contains("bigmodel.cn"))
-                ? "/v4/chat/completions" : "/v1/chat/completions";
-        String url = openAi ? endpoint + streamPath : endpoint + "/api/chat";
+        String url = chatUrl(endpoint, openAi);
 
         Request.Builder reqBuilder = new Request.Builder()
                 .url(url)
@@ -1122,20 +1335,26 @@ public class LLMService {
         }
         Request request = reqBuilder.build();
 
-        Response response = httpClient.newCall(request).execute();
+        Response response = executeRequest(request);
         if (response.code() == 400 && tools != null && !tools.isEmpty()) {
             String errBody = "";
             try {
                 ResponseBody rb = response.body();
                 errBody = rb != null ? rb.string() : "";
-            } catch (Exception ignored) {}
-            response.close();
+            } catch (CancellationException e) {
+                throw e;
+            } catch (Exception e) {
+                RunCancellation.checkCurrent();
+            } finally {
+                response.close();
+            }
+            RunCancellation.checkCurrent();
             log.warn("LLM native streaming tools rejected (HTTP 400) — retrying once without tools: {}",
-                    errBody != null && errBody.length() > 300 ? errBody.substring(0, 300) : errBody);
+                    AuditLogSanitizer.summary(errBody));
             // 去 tools 重试（toolChoice 一并去掉）
             Map<String, Object> retryBody = new HashMap<>();
             retryBody.put("model", model);
-            retryBody.put("messages", messages);
+            retryBody.put("messages", requestMessages(com.DocSystem.agent.tool.ToolPromptBuilder.withTextToolSchemas(messages, tools), openAi, supportsVision));
             retryBody.put("temperature", temperature);
             retryBody.put("max_tokens", effectiveMaxTokens(maxTokensOverride));
             retryBody.put("stream", true);
@@ -1146,14 +1365,20 @@ public class LLMService {
             if (apiKey != null && !apiKey.isEmpty()) {
                 retryBuilder.header("Authorization", "Bearer " + apiKey);
             }
-            Response retryResponse = httpClient.newCall(retryBuilder.build()).execute();
+            Response retryResponse = executeRequest(retryBuilder.build());
             if (retryResponse.code() != 200) {
                 String err2 = "";
                 try {
                     ResponseBody rb2 = retryResponse.body();
                     err2 = rb2 != null ? rb2.string() : "";
-                } catch (Exception ignored) {}
-                retryResponse.close();
+                } catch (CancellationException e) {
+                    throw e;
+                } catch (Exception e) {
+                    RunCancellation.checkCurrent();
+                } finally {
+                    retryResponse.close();
+                }
+                RunCancellation.checkCurrent();
                 throw new LlmHttpException(retryResponse.code(),
                         "LLM streaming returned HTTP " + retryResponse.code() + ": " + err2);
             }
@@ -1164,9 +1389,15 @@ public class LLMService {
             try {
                 ResponseBody rb = response.body();
                 errBody = rb != null ? rb.string() : "";
-            } catch (Exception ignored) {}
-            response.close();
-            log.warn("LLM native streaming returned status {}: {}", response.code(), errBody);
+            } catch (CancellationException e) {
+                throw e;
+            } catch (Exception e) {
+                RunCancellation.checkCurrent();
+            } finally {
+                response.close();
+            }
+            RunCancellation.checkCurrent();
+            log.warn("LLM native streaming returned status {}: {}", response.code(), AuditLogSanitizer.summary(errBody));
             throw new LlmHttpException(response.code(),
                     "LLM streaming returned HTTP " + response.code() + ": " + errBody);
         }
@@ -1180,8 +1411,8 @@ public class LLMService {
      * 若收集到原生 tool_calls（collectToolCalls）则先逐个返回 tool_call 完成块，
      * 最后返回 done 并关闭响应。toolsRejected 时首个分片为 tools_rejected 标记块。
      *
-     * <p>不缓冲全部文本分片 → 调用方（ToolUseLoop/AgentController）逐分片回调，
-     * 前端才能逐 token 实时渲染。流式异常/自然结束一律兜底 done（不抛给调用方）。</p>
+     * <p>Chunks are delivered progressively. Cancellation is propagated to the
+     * caller instead of producing a done chunk.</p>
      */
     private static class StreamChunkIterator implements Iterator<StreamChunk> {
 
@@ -1194,6 +1425,7 @@ public class LLMService {
 
         private final BufferedReader reader;
         private final Response response;
+        private final RunCancellation cancellation = RunCancellation.current();
         private final boolean openAi;
         private final boolean collectToolCalls;
         private final boolean toolsRejected;
@@ -1202,9 +1434,11 @@ public class LLMService {
         private StreamChunk next;
         private boolean finished = false;
         private boolean toolCallsFlushed = false;
+        private boolean completionSeen = false;
         private boolean closed = false;
         /** 本轮是否撞上输出上限（finish_reason=length）——见 {@link StreamChunk#TYPE_OUTPUT_TRUNCATED} */
         private boolean outputTruncated = false;
+        private boolean usageRecorded = false;
 
         StreamChunkIterator(BufferedReader reader, Response response, boolean openAi) {
             this(reader, response, openAi, false, false);
@@ -1221,6 +1455,7 @@ public class LLMService {
 
         @Override
         public boolean hasNext() {
+            checkCancellation();
             if (next != null) return true;
             if (!pending.isEmpty()) {
                 next = pending.poll();
@@ -1228,6 +1463,7 @@ public class LLMService {
             }
             if (finished) return false;
             next = readNext();
+            checkCancellation();
             return next != null;
         }
 
@@ -1248,14 +1484,28 @@ public class LLMService {
             }
             try {
                 String line;
-                while ((line = reader.readLine()) != null) {
+                while (true) {
+                    checkCancellation();
+                    line = reader.readLine();
+                    checkCancellation();
+                    if (line == null) break;
                     if (line.startsWith("data: ")) {
                         line = line.substring(6);
                     }
-                    if (line.isEmpty() || line.equals("[DONE]")) continue;
+                    if (line.equals("[DONE]")) {
+                        completionSeen = true;
+                        finish();
+                        return nextFromPendingOrDone();
+                    }
+                    if (line.isEmpty()) continue;
 
                     try {
                         JSONObject obj = JSON.parseObject(line);
+                        if (!usageRecorded && obj != null && (obj.get("usage") instanceof JSONObject
+                                || obj.containsKey("prompt_eval_count") || obj.containsKey("eval_count"))) {
+                            usageRecorded = true;
+                            LlmUsage.record(obj.getString("model"), obj);
+                        }
                         String text = null;
                         String reasoning = null;
                         boolean done = false;
@@ -1278,6 +1528,7 @@ public class LLMService {
                                     }
                                 }
                                 String finishReason = choices.getJSONObject(0).getString("finish_reason");
+                                if (finishReason != null && !finishReason.isEmpty()) completionSeen = true;
                                 done = finishReason != null && !finishReason.isEmpty() && !"length".equals(finishReason);
                                 if ("length".equals(finishReason)) {
                                     // 撞上 max_tokens 上限：推理模型的正文可能整个没输出（reasoning 吃光预算）
@@ -1296,23 +1547,21 @@ public class LLMService {
                             }
                             Boolean d = obj.getBoolean("done");
                             done = d != null && d;
+                            if (done) completionSeen = true;
                             // Ollama 原生流：done_reason=length 同样表示撞上输出上限
                             if ("length".equals(obj.getString("done_reason"))) {
                                 markOutputTruncated();
                             }
                         }
 
-                        if (reasoning != null && !reasoning.isEmpty()) {
-                            return StreamChunk.reasoning(reasoning);
-                        }
-                        if (text != null && !text.isEmpty()) {
-                            return StreamChunk.text(text);
-                        }
-                        if (done) {
-                            finish();
-                            return nextFromPendingOrDone();
-                        }
+                        if (reasoning != null && !reasoning.isEmpty()) pending.add(StreamChunk.reasoning(reasoning));
+                        if (text != null && !text.isEmpty()) pending.add(StreamChunk.text(text));
+                        if (done) finish();
+                        if (!pending.isEmpty()) return pending.poll();
                     } catch (Exception e) {
+                        if (e instanceof InvalidToolCallException) throw (InvalidToolCallException) e;
+                        if (e instanceof CancellationException) throw (CancellationException) e;
+                        RunCancellation.checkCurrent();
                         // Skip malformed JSON line
                     }
                 }
@@ -1320,7 +1569,16 @@ public class LLMService {
                 finish();
                 return nextFromPendingOrDone();
             } catch (Exception e) {
-                log.warn("LLM SSE stream read error (falling back to done): {}", e.getMessage());
+                if (e instanceof InvalidToolCallException) {
+                    close();
+                    throw (InvalidToolCallException) e;
+                }
+                if (e instanceof CancellationException) {
+                    close();
+                    throw (CancellationException) e;
+                }
+                checkCancellation();
+                log.warn("LLM SSE stream read error (falling back to done): {}", AuditLogSanitizer.failure(e));
                 finish();
                 return nextFromPendingOrDone();
             }
@@ -1365,7 +1623,7 @@ public class LLMService {
         }
 
         private StreamChunk nextFromPendingOrDone() {
-            return pending.isEmpty() ? StreamChunk.done() : pending.poll();
+            return pending.isEmpty() ? StreamChunk.done(completionSeen) : pending.poll();
         }
 
         /** 标记本轮输出被截断（只记一次，避免同轮重复刷日志） */
@@ -1379,10 +1637,13 @@ public class LLMService {
         }
 
         private void finish() {
+            checkCancellation();
             if (finished) return;
             finished = true;
-            flushToolCalls();
-            close();
+            if (collectToolCalls && !toolCallAccs.isEmpty() && !completionSeen) markOutputTruncated();
+            try { flushToolCalls(); }
+            catch (InvalidToolCallException invalid) { throw new InvalidToolCallException(toolsRejected); }
+            finally { close(); }
         }
 
         /** 流末聚合输出：tools_rejected 标记 → 各 tool_call 完成块 → done（保持顺序） */
@@ -1392,28 +1653,31 @@ public class LLMService {
             if (toolsRejected) {
                 pending.add(StreamChunk.toolsRejected());
             }
-            if (collectToolCalls) {
+            if (collectToolCalls && !outputTruncated) {
+                List<ToolCall> completeCalls = new ArrayList<>();
                 for (ToolCallAcc acc : toolCallAccs.values()) {
-                    JSONObject args = new JSONObject();
                     String argsStr = acc.args.toString();
-                    if (!argsStr.trim().isEmpty()) {
-                        try {
-                            JSONObject parsed = JSON.parseObject(argsStr);
-                            if (parsed != null) {
-                                args = parsed;
-                            }
-                        } catch (Exception e) {
-                            log.warn("LLM native stream tool_call arguments not JSON: {}", argsStr);
-                        }
-                    }
+                    JSONObject args = parseToolArguments(argsStr);
                     String name = acc.name != null ? acc.name : "";
-                    pending.add(StreamChunk.toolCall(new ToolCall(acc.id, name, args, argsStr)));
+                    if (name.trim().isEmpty()) throw new InvalidToolCallException();
+                    completeCalls.add(new ToolCall(acc.id, name, args, argsStr));
                 }
+                for (ToolCall call : completeCalls) pending.add(StreamChunk.toolCall(call));
             }
             if (outputTruncated) {
                 pending.add(StreamChunk.outputTruncated());
             }
-            pending.add(StreamChunk.done());
+            pending.add(StreamChunk.done(completionSeen));
+        }
+
+        private void checkCancellation() {
+            try {
+                if (cancellation != null) cancellation.check();
+                RunCancellation.checkCurrent();
+            } catch (CancellationException e) {
+                close();
+                throw e;
+            }
         }
 
         private void close() {

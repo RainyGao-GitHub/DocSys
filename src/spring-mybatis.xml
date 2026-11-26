@@ -70,10 +70,10 @@
     </bean>  
       
     <!-- 配置事物的注解方式注入 -->  
-    <tx:annotation-driven transaction-manager="transactionManager"/>    
+    <tx:annotation-driven transaction-manager="transactionManager" proxy-target-class="true"/>
   
     <bean id="sqlSession"     class="org.mybatis.spring.SqlSessionTemplate">     
           <constructor-arg index="0" ref="sqlSessionFactory" />     
           <constructor-arg index="1" value="BATCH" />    
      </bean>    
-</beans>  
+</beans>

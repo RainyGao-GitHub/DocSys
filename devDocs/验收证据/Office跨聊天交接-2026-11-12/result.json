@@ -1,0 +1,337 @@
+{
+  "passed": true,
+  "base": "http://127.0.0.1:8100/DocSystem",
+  "selector": "user:2",
+  "runs": [
+    {
+      "label": "A",
+      "sessionId": "803b6d5d-de63-4163-97c9-aeb8c0ca1878",
+      "tools": [
+        {
+          "name": "describe_skill",
+          "status": "success",
+          "ops": []
+        },
+        {
+          "name": "office_read",
+          "status": "success",
+          "ops": []
+        },
+        {
+          "name": "office_edit",
+          "status": "success",
+          "ops": [
+            "set_range_values"
+          ]
+        },
+        {
+          "name": "office_verify",
+          "status": "success",
+          "ops": []
+        }
+      ],
+      "statuses": [
+        "running",
+        "waiting_confirmation",
+        "running",
+        "completed"
+      ],
+      "workersBefore": [],
+      "runId": "605ac987-bb60-413e-a424-750b6be0ebfc",
+      "status": "completed",
+      "firstReadSeconds": 4.458,
+      "workersAtFirstRead": [
+        90354
+      ],
+      "readValues": [
+        "Before 00",
+        "Before 01",
+        "Before 10",
+        "Before 11"
+      ],
+      "confirmation": "approved",
+      "approvedWrite": {
+        "op": "set_range_values",
+        "sheet": "Data",
+        "range": "A1:B2",
+        "values": [
+          [
+            "基本信息",
+            "保留"
+          ],
+          [
+            "报考动机",
+            "待删除"
+          ]
+        ]
+      },
+      "workersAfter": [
+        90354
+      ],
+      "durationSeconds": 22.379
+    },
+    {
+      "label": "B",
+      "sessionId": "2ccdec2e-7a60-4786-a631-255787c8e587",
+      "tools": [
+        {
+          "name": "describe_skill",
+          "status": "success",
+          "ops": []
+        },
+        {
+          "name": "office_read",
+          "status": "success",
+          "ops": []
+        },
+        {
+          "name": "office_read",
+          "status": "success",
+          "ops": []
+        },
+        {
+          "name": "office_edit",
+          "status": "success",
+          "ops": [
+            "clear_range"
+          ]
+        },
+        {
+          "name": "office_verify",
+          "status": "success",
+          "ops": []
+        }
+      ],
+      "statuses": [
+        "running",
+        "waiting_confirmation",
+        "running",
+        "completed"
+      ],
+      "workersBefore": [
+        90354
+      ],
+      "runId": "60c79614-7af3-41cb-8a7a-f00d1b30cc47",
+      "status": "completed",
+      "firstReadSeconds": 2.735,
+      "workersAtFirstRead": [
+        90354
+      ],
+      "readValues": [
+        "基本信息",
+        "保留",
+        "报考动机",
+        "待删除"
+      ],
+      "confirmation": "approved",
+      "approvedWrite": {
+        "op": "clear_range",
+        "sheet": "Data",
+        "range": "A2:B2"
+      },
+      "workersAfter": [
+        90354
+      ],
+      "durationSeconds": 20.793
+    },
+    {
+      "label": "undo-B",
+      "sessionId": "2ccdec2e-7a60-4786-a631-255787c8e587",
+      "tools": [
+        {
+          "name": "describe_skill",
+          "status": "success",
+          "ops": []
+        },
+        {
+          "name": "office_read",
+          "status": "success",
+          "ops": []
+        },
+        {
+          "name": "office_verify",
+          "status": "success",
+          "ops": []
+        }
+      ],
+      "statuses": [
+        "running",
+        "completed"
+      ],
+      "workersBefore": [
+        90354
+      ],
+      "runId": "1c981f0f-6d09-4741-b60b-c3f037518716",
+      "status": "completed",
+      "firstReadSeconds": 4.183,
+      "workersAtFirstRead": [
+        90354
+      ],
+      "readValues": [
+        "基本信息",
+        "保留",
+        "报考动机",
+        "待删除"
+      ],
+      "workersAfter": [
+        90354
+      ],
+      "durationSeconds": 18.363
+    },
+    {
+      "label": "undo-A-reclaim",
+      "sessionId": "803b6d5d-de63-4163-97c9-aeb8c0ca1878",
+      "tools": [
+        {
+          "name": "describe_skill",
+          "status": "success",
+          "ops": []
+        },
+        {
+          "name": "office_read",
+          "status": "success",
+          "ops": []
+        },
+        {
+          "name": "office_verify",
+          "status": "success",
+          "ops": []
+        }
+      ],
+      "statuses": [
+        "running",
+        "completed"
+      ],
+      "workersBefore": [
+        90354
+      ],
+      "runId": "0dd7b0d6-200d-471a-8461-de7086801517",
+      "status": "completed",
+      "firstReadSeconds": 2.624,
+      "workersAtFirstRead": [
+        90354
+      ],
+      "readValues": [
+        "Before 00",
+        "Before 01",
+        "Before 10",
+        "Before 11"
+      ],
+      "workersAfter": [
+        90354
+      ],
+      "durationSeconds": 18.464
+    }
+  ],
+  "snapshots": [
+    {
+      "label": "after-A",
+      "sha256": "5e368bbab6b79202fea52877b581e04a2c488612ba58c13f7fb6d26854ab1abe",
+      "bytes": 5898,
+      "verifiedSaveWatermark": true,
+      "values": {
+        "A1": "基本信息",
+        "B1": "保留",
+        "A2": "报考动机",
+        "B2": "待删除"
+      },
+      "rangeMatches": true,
+      "sheetInventoryPreserved": true,
+      "D5Preserved": true,
+      "OtherPreserved": true,
+      "outsideCellsPreserved": true
+    },
+    {
+      "label": "after-B",
+      "sha256": "df8c0774c393fa58cc70462f68374caebb4e37e1e02a0242c839aae4a2bfb538",
+      "bytes": 5858,
+      "verifiedSaveWatermark": true,
+      "values": {
+        "A1": "基本信息",
+        "B1": "保留",
+        "A2": "",
+        "B2": ""
+      },
+      "rangeMatches": true,
+      "sheetInventoryPreserved": true,
+      "D5Preserved": true,
+      "OtherPreserved": true,
+      "outsideCellsPreserved": true
+    },
+    {
+      "label": "undo-B",
+      "sha256": "09f13029f7c499a89c2b4fff9e2171a2b84f9536b649d625af519dddc63def10",
+      "bytes": 5900,
+      "verifiedSaveWatermark": true,
+      "values": {
+        "A1": "基本信息",
+        "B1": "保留",
+        "A2": "报考动机",
+        "B2": "待删除"
+      },
+      "rangeMatches": true,
+      "sheetInventoryPreserved": true,
+      "D5Preserved": true,
+      "OtherPreserved": true,
+      "outsideCellsPreserved": true
+    },
+    {
+      "label": "undo-A-reclaim",
+      "sha256": "b43685d95648c4e8a4cff508d5ba1b4b79e8897b04a821ba8cb95c1d58b82ee7",
+      "bytes": 5850,
+      "verifiedSaveWatermark": true,
+      "values": {
+        "A1": "Before 00",
+        "B1": "Before 01",
+        "A2": "Before 10",
+        "B2": "Before 11"
+      },
+      "rangeMatches": true,
+      "sheetInventoryPreserved": true,
+      "D5Preserved": true,
+      "OtherPreserved": true,
+      "outsideCellsPreserved": true
+    }
+  ],
+  "undos": [
+    {
+      "label": "undo-B",
+      "runId": "60c79614-7af3-41cb-8a7a-f00d1b30cc47",
+      "success": true,
+      "undoneBatches": 1,
+      "workerPids": [
+        90354
+      ]
+    },
+    {
+      "label": "undo-A-reclaim",
+      "runId": "605ac987-bb60-413e-a424-750b6be0ebfc",
+      "success": true,
+      "undoneBatches": 1,
+      "workerPids": [
+        90354
+      ]
+    }
+  ],
+  "remainingChats": [],
+  "target": {
+    "vid": 1,
+    "path": "",
+    "name": "chat-handoff-4e4b9bccef818b9963c2b255.xlsx"
+  },
+  "fixtureState": "deleted",
+  "model": {
+    "selector": "user:2",
+    "modelName": "deepseek-flash",
+    "name": "ds-new"
+  },
+  "tomcatPid": 90243,
+  "workersInitially": [],
+  "initialSha256": "8d4d12d7846f1c5e83f01dc21b3f2fc7fa5eb584db563ac16b1bcf13d00ce957",
+  "handoffReadGapSeconds": 6.521,
+  "instanceReused": true,
+  "modelConfigurationUnchanged": true,
+  "cancellations": [],
+  "cleanupInitialError": "Unconfirmed API receipt: /Doc/deleteDoc.do",
+  "cleanupResolved": "Waited for save-on-leave and confirmed REPOSITORY_CURRENT before deleting; absence verified by listing"
+}

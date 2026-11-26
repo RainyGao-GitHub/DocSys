@@ -1,7 +1,7 @@
 # Agent 技能与工具清理计划（定稿 2026-09-19）
 
 > 背景：Agent 代码已并入 DocSys 主仓库（同进程），早期为"进程外 Agent"设计的 DocSys-API 类技能，已可用工具（Java 直连 `DocSysClient` → REST）替代。本计划把"工具/技能"两套能力面收敛：**DocSys 自有能力走工具，技能体系保留给外部/可进化插件**。
-> 跟踪工作卡：`CURRENT_STATE_agent技能与工具清理.md`。
+> 本文保留清理决策与实施记录；后续工具链问题及未完成事项见[工具与接口可靠性计划](Agent工具与接口可靠性计划.md)。
 
 ## 0. 原则（用户 2026-09-19 确认）
 
@@ -54,9 +54,9 @@
 
 `user_login` `user_logout`（会话由页面管理）、`status`（会话状态，用 `get_login_user` 即可）—— 2026-09-19 已下线，见 P3a。
 
-### S3 保留（8）
+### S3 初始保留候选（8，最终裁定见阶段记录）
 
-`system_help`（帮助技能，保留）、`banner`（欢迎横幅，保留或并入 UI）、`test-skill`（E2E 测试件，**待定**：全仓库仅其自身 skill.md 引用）、`ant-expert` `java-expert`（外部插件）、`playwright` `browser_use` `web_search`（外部能力；`web_search` 另有 T8.4 工具版，两版并存待 P4 一并裁定）
+`system_help`（帮助技能，保留）、`banner`（欢迎横幅，保留或并入 UI）、`test-skill`（E2E 测试件，初始待定，**2026-09-19 最终裁定删除**，见 P1）、`ant-expert` `java-expert`（外部插件）、`playwright` `browser_use` `web_search`（外部能力；`web_search` 另有 T8.4 工具版，两版并存待 P4 一并裁定）
 
 ### S4 非技能待清理（1，P1）
 
@@ -104,9 +104,10 @@
 - [x] 删 `DocSysToolFactory.aiChat`（原 `:302-317`，未注册的死定义）
 - [x] 删 `get_banner_config`（原 `:44` 注册 + `:254-262` 定义）；`DocSysClient.getBannerConfig` 与后端端点保留（`DocSysCLI` / `Banner.js` 仍用）
 - [x] 删 `WebRoot/WEB-INF/skills/darwin-eval/` 与 `WebRoot/WEB-INF/skills/backup_repo/`（+ 运行期 store 同名目录）
-- [x] `test-skill/` 去留**待定**（未删；全仓库仅其自身 skill.md 引用）
+- [x] `test-skill/`：**2026-09-19 用户最终裁定删除**；仓库与运行期 store 同名目录当时均已删除（P1 提交 `a3b2da425`）。
 - **实测验收**：工具 28 → **27**（`ToolChk` 打印，`get_banner_config` 已不在）；`/skills` 37 → **36**（`backup_repo` 消失、`backup_repos` 保留）；护栏 `TestWriteTools 58/0`（断言 size 28→27 已同步）、`TestAgentSearchWriteTools 55/0`、`TestToolRegistry 29/0`、`TestUserMemoryTools 26/0`、`TestWebSearchTool 30/0`；重启 dev Tomcat 后 HTTP 200 复验通过
-- 目录计数：仓库技能目录 38 → 36；store `C:\DocSysReposes\skills` 37（36 技能 + `data`）
+- 目录计数：仓库技能目录 38 → 36；store `C:\DocSysReposes\skills` 37（36 技能 + `data`）（追加删除 `test-skill` 前的基线）。
+- 追加裁定验收（2026-09-19）：删除 `test-skill` 后，`/skills` 在原 37 → 36 基础上降至 **35**；当时护栏全绿，重启 dev Tomcat 后 HTTP 200 复验通过。
 
 ### P2 已定 3 技能下线 — ✅ 完成（2026-09-19）
 

@@ -1,0 +1,397 @@
+{
+  "backend": "SOURCE_SERVICE_RELEASED_ENGINE",
+  "checks": {
+    "openHuman": true,
+    "openAI": true,
+    "liveSyncWithin2s": true,
+    "visibleAICursorLabel": true,
+    "concurrentDifferentParagraphs": true,
+    "persistedAfterBothClose": true,
+    "versionHistoryAdded": true,
+    "poiReadbackExact": true
+  },
+  "errors": [],
+  "file": "p0-coedit-1794302011382.docx",
+  "fixtureCreatedVia": "uploadDoc",
+  "ready-1": {
+    "parentPath": "/DocSystem/web/static/office-editor/web-apps/apps/documenteditor/main/index.html",
+    "frameId": "iframe_asc.{CE7B2F38-9AB6-470F-9E60-E1C82F964AB0}",
+    "siblings": [
+      {
+        "id": "iframe_asc.{CE7B2F38-9AB6-470F-9E60-E1C82F964AB0}",
+        "path": "/DocSystem/web/static/office-editor/sdkjs-plugins/docsys-p0/index.html"
+      }
+    ]
+  },
+  "ready-2": {
+    "parentPath": "/DocSystem/web/static/office-editor/web-apps/apps/documenteditor/main/index.html",
+    "frameId": "iframe_asc.{CE7B2F38-9AB6-470F-9E60-E1C82F964AB0}",
+    "siblings": [
+      {
+        "id": "iframe_asc.{CE7B2F38-9AB6-470F-9E60-E1C82F964AB0}",
+        "path": "/DocSystem/web/static/office-editor/sdkjs-plugins/docsys-p0/index.html"
+      }
+    ]
+  },
+  "initial": [
+    {
+      "text": "Preserved introduction",
+      "alignment": "left"
+    },
+    {
+      "text": "Human concurrent paragraph",
+      "alignment": "left"
+    },
+    {
+      "text": "Preserved ending",
+      "alignment": "left"
+    }
+  ],
+  "aiResult": [
+    {
+      "text": "AI P0 Centered Bold Title 1794302013601",
+      "alignment": "center"
+    },
+    {
+      "text": "Preserved introduction",
+      "alignment": "left"
+    },
+    {
+      "text": "Human concurrent paragraph",
+      "alignment": "left"
+    },
+    {
+      "text": "Preserved ending",
+      "alignment": "left"
+    }
+  ],
+  "synchronizationMs": 116,
+  "humanResult": [
+    {
+      "text": "AI P0 Centered Bold Title 1794302013601",
+      "alignment": "center"
+    },
+    {
+      "text": "Preserved introduction",
+      "alignment": "left"
+    },
+    {
+      "text": "Human concurrent paragraph",
+      "alignment": "left"
+    },
+    {
+      "text": "Preserved ending",
+      "alignment": "left"
+    }
+  ],
+  "cursorLabels": [
+    {
+      "id": "",
+      "x": 865,
+      "y": 200,
+      "width": 60.453125,
+      "height": 20
+    }
+  ],
+  "concurrentHumanState": [
+    {
+      "text": "AI P0 Centered Bold Title 1794302013601",
+      "alignment": "center"
+    },
+    {
+      "text": "Preserved introduction AI_1794302013803",
+      "alignment": "left"
+    },
+    {
+      "text": " HUMAN_1794302013803Human concurrent paragraph",
+      "alignment": "left"
+    },
+    {
+      "text": "Preserved ending",
+      "alignment": "left"
+    }
+  ],
+  "concurrentAIState": [
+    {
+      "text": "AI P0 Centered Bold Title 1794302013601",
+      "alignment": "center"
+    },
+    {
+      "text": "Preserved introduction AI_1794302013803",
+      "alignment": "left"
+    },
+    {
+      "text": " HUMAN_1794302013803Human concurrent paragraph",
+      "alignment": "left"
+    },
+    {
+      "text": "Preserved ending",
+      "alignment": "left"
+    }
+  ],
+  "concurrentConvergenceMs": 650,
+  "saveStates": {
+    "human": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false
+    ],
+    "ai": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "persistedText": "AI P0 Centered Bold Title 1794302013601\nPreserved introduction AI_1794302013803\n HUMAN_1794302013803Human concurrent paragraph\nPreserved ending",
+  "persistedDataPath": "runtime/data/ui-fixture/1/data/rdata/p0-coedit-1794302011382.docx",
+  "history": [
+    {
+      "useridoriginal": "1",
+      "docId": "1999581751",
+      "time": 1794302012601,
+      "userName": "Human P0",
+      "user": "10"
+    },
+    {
+      "startIndex": 0,
+      "useridoriginal": "2",
+      "size": 62,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302013624,
+      "userName": "AI 助手",
+      "isEnd": true,
+      "user": "21",
+      "orgChangeIndex": 0
+    },
+    {
+      "startIndex": 62,
+      "useridoriginal": "2",
+      "size": 20,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302013863,
+      "userName": "AI 助手",
+      "isEnd": true,
+      "user": "21",
+      "orgChangeIndex": 1
+    },
+    {
+      "startIndex": 82,
+      "useridoriginal": "1",
+      "size": 5,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302013895,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 2
+    },
+    {
+      "startIndex": 87,
+      "useridoriginal": "1",
+      "size": 3,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302013947,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 3
+    },
+    {
+      "startIndex": 90,
+      "useridoriginal": "1",
+      "size": 2,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302013974,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 4
+    },
+    {
+      "startIndex": 92,
+      "useridoriginal": "1",
+      "size": 3,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302014015,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 5
+    },
+    {
+      "startIndex": 95,
+      "useridoriginal": "1",
+      "size": 2,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302014055,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 6
+    },
+    {
+      "startIndex": 97,
+      "useridoriginal": "1",
+      "size": 3,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302014096,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 7
+    },
+    {
+      "startIndex": 100,
+      "useridoriginal": "1",
+      "size": 2,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302014134,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 8
+    },
+    {
+      "startIndex": 102,
+      "useridoriginal": "1",
+      "size": 3,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302014179,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 9
+    },
+    {
+      "startIndex": 105,
+      "useridoriginal": "1",
+      "size": 2,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302014216,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 10
+    },
+    {
+      "startIndex": 107,
+      "useridoriginal": "1",
+      "size": 3,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302014265,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 11
+    },
+    {
+      "startIndex": 110,
+      "useridoriginal": "1",
+      "size": 2,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302014294,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 12
+    },
+    {
+      "startIndex": 112,
+      "useridoriginal": "1",
+      "size": 3,
+      "docId": "1999581751",
+      "isStart": true,
+      "time": 1794302014346,
+      "userName": "Human P0",
+      "isEnd": true,
+      "user": "10",
+      "orgChangeIndex": 13
+    }
+  ],
+  "poiReadback": {
+    "texts": [
+      "AI P0 Centered Bold Title 1794302013601",
+      "Preserved introduction AI_1794302013803",
+      " HUMAN_1794302013803Human concurrent paragraph",
+      "Preserved ending"
+    ],
+    "titleAlignment": "CENTER",
+    "titleBold": true,
+    "titleFontSize": 16
+  },
+  "passed": true
+}

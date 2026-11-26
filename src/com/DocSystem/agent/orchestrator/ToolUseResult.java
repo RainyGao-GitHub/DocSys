@@ -32,8 +32,12 @@ public class ToolUseResult {
     /** 被截断的原因（truncated=true 时非空）：{@link #REASON_MAX_TURNS} / {@link #REASON_OUTPUT_TRUNCATED} */
     public final String truncatedReason;
 
+    public boolean rejectedByUser;
+    public com.alibaba.fastjson.JSONArray pendingDecisionIds;
+
     /** 轮数预算到顶（P1 原有语义） */
     public static final String REASON_MAX_TURNS = "maxTurns";
+    public static final String REASON_STALLED = "stalled";
     /** 模型输出被输出上限截断（reasoning 吃光 max_tokens → 正文为空/不完整） */
     public static final String REASON_OUTPUT_TRUNCATED = "outputTruncated";
 
@@ -75,6 +79,11 @@ public class ToolUseResult {
                                                        int turns, int toolCalls) {
         return new ToolUseResult(true, answer, transcript, turns, toolCalls, false, true,
                 REASON_OUTPUT_TRUNCATED);
+    }
+
+    public static ToolUseResult partialStalled(String answer, List<Map<String, String>> transcript,
+                                                int turns, int toolCalls) {
+        return new ToolUseResult(true, answer, transcript, turns, toolCalls, false, true, REASON_STALLED);
     }
 
     public static ToolUseResult error(String message, List<Map<String, String>> transcript,

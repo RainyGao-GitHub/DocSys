@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "expectedPhase": "original",
+  "checks": {
+    "sourceFixture": true,
+    "onlyCurrentTitleChanged": true,
+    "archiveSlideUnchanged": true,
+    "allOtherContentAndFormattingPreserved": true
+  },
+  "differences": [],
+  "generatedEmptyNotesParts": []
+}

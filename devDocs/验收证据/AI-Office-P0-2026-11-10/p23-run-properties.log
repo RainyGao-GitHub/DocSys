@@ -1,0 +1,154 @@
+Reader location=file:/private/tmp/docsys-office-p23-final-20261110-03/mxsdoc.jar
+Writer location=file:/private/tmp/docsys-office-p23-final-20261110-03/mxsdoc.jar
+PASS SDK underline true
+SDK underline true XML=<w:rPr><w:u w:val="single" /></w:rPr>
+PASS SDK underline false
+SDK underline false XML=<w:rPr><w:u w:val="none" /></w:rPr>
+PASS underline true round trip
+PASS underline false round trip
+PASS OOXML enum unchanged 0
+OOXML enum unchanged 0 XML=<w:rPr><w:u w:val="dash" /></w:rPr>
+PASS OOXML underline to SDK boolean dash
+PASS OOXML enum unchanged 1
+OOXML enum unchanged 1 XML=<w:rPr><w:u w:val="dashDotDotHeavy" /></w:rPr>
+PASS OOXML underline to SDK boolean dashDotDotHeavy
+PASS OOXML enum unchanged 2
+OOXML enum unchanged 2 XML=<w:rPr><w:u w:val="dashDotHeavy" /></w:rPr>
+PASS OOXML underline to SDK boolean dashDotHeavy
+PASS OOXML enum unchanged 3
+OOXML enum unchanged 3 XML=<w:rPr><w:u w:val="dashedHeavy" /></w:rPr>
+PASS OOXML underline to SDK boolean dashedHeavy
+PASS OOXML enum unchanged 4
+OOXML enum unchanged 4 XML=<w:rPr><w:u w:val="dashLong" /></w:rPr>
+PASS OOXML underline to SDK boolean dashLong
+PASS OOXML enum unchanged 5
+OOXML enum unchanged 5 XML=<w:rPr><w:u w:val="dashLongHeavy" /></w:rPr>
+PASS OOXML underline to SDK boolean dashLongHeavy
+PASS OOXML enum unchanged 6
+OOXML enum unchanged 6 XML=<w:rPr><w:u w:val="dotDash" /></w:rPr>
+PASS OOXML underline to SDK boolean dotDash
+PASS OOXML enum unchanged 7
+OOXML enum unchanged 7 XML=<w:rPr><w:u w:val="dotDotDash" /></w:rPr>
+PASS OOXML underline to SDK boolean dotDotDash
+PASS OOXML enum unchanged 8
+OOXML enum unchanged 8 XML=<w:rPr><w:u w:val="dotted" /></w:rPr>
+PASS OOXML underline to SDK boolean dotted
+PASS OOXML enum unchanged 9
+OOXML enum unchanged 9 XML=<w:rPr><w:u w:val="dottedHeavy" /></w:rPr>
+PASS OOXML underline to SDK boolean dottedHeavy
+PASS OOXML enum unchanged 10
+OOXML enum unchanged 10 XML=<w:rPr><w:u w:val="double" /></w:rPr>
+PASS OOXML underline to SDK boolean double
+PASS OOXML enum unchanged 11
+OOXML enum unchanged 11 XML=<w:rPr><w:u w:val="none" /></w:rPr>
+PASS OOXML underline to SDK boolean none
+PASS OOXML enum unchanged 12
+OOXML enum unchanged 12 XML=<w:rPr><w:u w:val="single" /></w:rPr>
+PASS OOXML underline to SDK boolean single
+PASS OOXML enum unchanged 13
+OOXML enum unchanged 13 XML=<w:rPr><w:u w:val="thick" /></w:rPr>
+PASS OOXML underline to SDK boolean thick
+PASS OOXML enum unchanged 14
+OOXML enum unchanged 14 XML=<w:rPr><w:u w:val="wave" /></w:rPr>
+PASS OOXML underline to SDK boolean wave
+PASS OOXML enum unchanged 15
+OOXML enum unchanged 15 XML=<w:rPr><w:u w:val="wavyDouble" /></w:rPr>
+PASS OOXML underline to SDK boolean wavyDouble
+PASS OOXML enum unchanged 16
+OOXML enum unchanged 16 XML=<w:rPr><w:u w:val="wavyHeavy" /></w:rPr>
+PASS OOXML underline to SDK boolean wavyHeavy
+PASS OOXML enum unchanged 17
+OOXML enum unchanged 17 XML=<w:rPr><w:u w:val="words" /></w:rPr>
+PASS OOXML underline to SDK boolean words
+PASS SDK highlight black
+SDK highlight black XML=<w:rPr><w:highlight w:val="black" /></w:rPr>
+PASS highlight RGB round trip black
+PASS highlight XML round trip black
+highlight XML round trip black XML=<w:rPr><w:highlight w:val="black" /></w:rPr>
+PASS SDK highlight blue
+SDK highlight blue XML=<w:rPr><w:highlight w:val="blue" /></w:rPr>
+PASS highlight RGB round trip blue
+PASS highlight XML round trip blue
+highlight XML round trip blue XML=<w:rPr><w:highlight w:val="blue" /></w:rPr>
+PASS SDK highlight cyan
+SDK highlight cyan XML=<w:rPr><w:highlight w:val="cyan" /></w:rPr>
+PASS highlight RGB round trip cyan
+PASS highlight XML round trip cyan
+highlight XML round trip cyan XML=<w:rPr><w:highlight w:val="cyan" /></w:rPr>
+PASS SDK highlight darkBlue
+SDK highlight darkBlue XML=<w:rPr><w:highlight w:val="darkBlue" /></w:rPr>
+PASS highlight RGB round trip darkBlue
+PASS highlight XML round trip darkBlue
+highlight XML round trip darkBlue XML=<w:rPr><w:highlight w:val="darkBlue" /></w:rPr>
+PASS SDK highlight darkCyan
+SDK highlight darkCyan XML=<w:rPr><w:highlight w:val="darkCyan" /></w:rPr>
+PASS highlight RGB round trip darkCyan
+PASS highlight XML round trip darkCyan
+highlight XML round trip darkCyan XML=<w:rPr><w:highlight w:val="darkCyan" /></w:rPr>
+PASS SDK highlight darkGray
+SDK highlight darkGray XML=<w:rPr><w:highlight w:val="darkGray" /></w:rPr>
+PASS highlight RGB round trip darkGray
+PASS highlight XML round trip darkGray
+highlight XML round trip darkGray XML=<w:rPr><w:highlight w:val="darkGray" /></w:rPr>
+PASS SDK highlight darkGreen
+SDK highlight darkGreen XML=<w:rPr><w:highlight w:val="darkGreen" /></w:rPr>
+PASS highlight RGB round trip darkGreen
+PASS highlight XML round trip darkGreen
+highlight XML round trip darkGreen XML=<w:rPr><w:highlight w:val="darkGreen" /></w:rPr>
+PASS SDK highlight darkMagenta
+SDK highlight darkMagenta XML=<w:rPr><w:highlight w:val="darkMagenta" /></w:rPr>
+PASS highlight RGB round trip darkMagenta
+PASS highlight XML round trip darkMagenta
+highlight XML round trip darkMagenta XML=<w:rPr><w:highlight w:val="darkMagenta" /></w:rPr>
+PASS SDK highlight darkRed
+SDK highlight darkRed XML=<w:rPr><w:highlight w:val="darkRed" /></w:rPr>
+PASS highlight RGB round trip darkRed
+PASS highlight XML round trip darkRed
+highlight XML round trip darkRed XML=<w:rPr><w:highlight w:val="darkRed" /></w:rPr>
+PASS SDK highlight darkYellow
+SDK highlight darkYellow XML=<w:rPr><w:highlight w:val="darkYellow" /></w:rPr>
+PASS highlight RGB round trip darkYellow
+PASS highlight XML round trip darkYellow
+highlight XML round trip darkYellow XML=<w:rPr><w:highlight w:val="darkYellow" /></w:rPr>
+PASS SDK highlight green
+SDK highlight green XML=<w:rPr><w:highlight w:val="green" /></w:rPr>
+PASS highlight RGB round trip green
+PASS highlight XML round trip green
+highlight XML round trip green XML=<w:rPr><w:highlight w:val="green" /></w:rPr>
+PASS SDK highlight lightGray
+SDK highlight lightGray XML=<w:rPr><w:highlight w:val="lightGray" /></w:rPr>
+PASS highlight RGB round trip lightGray
+PASS highlight XML round trip lightGray
+highlight XML round trip lightGray XML=<w:rPr><w:highlight w:val="lightGray" /></w:rPr>
+PASS SDK highlight magenta
+SDK highlight magenta XML=<w:rPr><w:highlight w:val="magenta" /></w:rPr>
+PASS highlight RGB round trip magenta
+PASS highlight XML round trip magenta
+highlight XML round trip magenta XML=<w:rPr><w:highlight w:val="magenta" /></w:rPr>
+PASS SDK highlight red
+SDK highlight red XML=<w:rPr><w:highlight w:val="red" /></w:rPr>
+PASS highlight RGB round trip red
+PASS highlight XML round trip red
+highlight XML round trip red XML=<w:rPr><w:highlight w:val="red" /></w:rPr>
+PASS SDK highlight white
+SDK highlight white XML=<w:rPr><w:highlight w:val="white" /></w:rPr>
+PASS highlight RGB round trip white
+PASS highlight XML round trip white
+highlight XML round trip white XML=<w:rPr><w:highlight w:val="white" /></w:rPr>
+PASS SDK highlight yellow
+SDK highlight yellow XML=<w:rPr><w:highlight w:val="yellow" /></w:rPr>
+PASS highlight RGB round trip yellow
+PASS highlight XML round trip yellow
+highlight XML round trip yellow XML=<w:rPr><w:highlight w:val="yellow" /></w:rPr>
+PASS SDK highlight clear
+SDK highlight clear XML=<w:rPr><w:highlight w:val="none" /></w:rPr>
+PASS highlight clear round trip
+PASS combined underline
+combined underline XML=<w:rPr><w:b/><w:i/><w:highlight w:val="yellow" /><w:u w:val="single" /></w:rPr>
+PASS combined yellow
+combined yellow XML=<w:rPr><w:b/><w:i/><w:highlight w:val="yellow" /><w:u w:val="single" /></w:rPr>
+PASS combined bold retained
+PASS combined italic retained
+PASS combined properties round trip
+PASS absent properties stay absent
+Run-property serialization: 96 checks, 0 failures

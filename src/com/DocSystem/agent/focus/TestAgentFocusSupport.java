@@ -138,6 +138,9 @@ public class TestAgentFocusSupport {
         check("block lists file", msg.contains("文件「需求.docx」 /资料/需求.docx (vid=1)"));
         check("block has operation", msg.contains("【本轮操作】总结资料"));
         check("block has constraints", msg.contains("【约束】"));
+        check("approval is handled after a concrete tool request", msg.contains("工具调用后的权限层") && msg.contains("批准前不会执行"));
+        check("scope, plan and refusal remain explicit", msg.contains("范围不明") && msg.contains("计划模式") && msg.contains("用户拒绝后停止"));
+        check("ambiguous second approval instruction removed", !msg.contains("写操作仍需用户确认"));
         check("block ends with user text", msg.trim().endsWith("汇总一下"));
 
         String withNotice = AgentFocusSupport.buildUserMessage("汇总一下", r.items, "ask", "已忽略 1 个无权限对象");
@@ -162,6 +165,10 @@ public class TestAgentFocusSupport {
     }
 
     private static void testPathAndDescribe() {
+        String located = AgentFocusSupport.buildUserMessage("编辑", single(item("file", 1, "/", "a.txt", "a.txt", null)), null, null);
+        check("root file exposes exact tool locator", located.contains("工具定位参数：{\"vid\":1,\"path\":\"\",\"name\":\"a.txt\"}"));
+        located = AgentFocusSupport.buildUserMessage("编辑", single(item("file", 1, "/资料/", "a.txt", "a.txt", null)), null, null);
+        check("nested file locator uses relative directory", located.contains("\"path\":\"资料/\""));
         check("fullPath root", "/a.txt".equals(AgentFocusSupport.fullPath(item("file", 1, "", "a.txt", "a.txt", null))));
         check("fullPath slash root", "/a.txt".equals(AgentFocusSupport.fullPath(item("file", 1, "/", "a.txt", "a.txt", null))));
         check("fullPath nested", "/x/y/a.txt".equals(AgentFocusSupport.fullPath(item("file", 1, "/x/y", "a.txt", "a.txt", null))));

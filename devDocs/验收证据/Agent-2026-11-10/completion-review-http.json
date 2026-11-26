@@ -1,0 +1,33 @@
+{
+  "modelKind": "SCRIPTED_FAKE_OPENAI",
+  "cases": [
+    {
+      "name": "missing-action",
+      "status": "partial",
+      "reviewStatus": "INCOMPLETE",
+      "toolSteps": 0,
+      "passed": true
+    },
+    {
+      "name": "invalid-review",
+      "status": "partial",
+      "reviewStatus": "UNVERIFIED",
+      "toolSteps": 0,
+      "passed": true
+    },
+    {
+      "name": "pure-answer",
+      "status": "completed",
+      "reviewStatus": "MODEL_REVIEWED",
+      "toolSteps": 0,
+      "passed": true
+    },
+    {
+      "name": "cancel-during-review",
+      "status": "cancelled",
+      "toolSteps": 0,
+      "passed": true
+    }
+  ],
+  "passed": true
+}

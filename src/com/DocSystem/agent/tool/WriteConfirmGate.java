@@ -23,6 +23,14 @@ public interface WriteConfirmGate {
      */
     boolean confirm(String toolName, JSONObject args) throws Exception;
 
+    /**
+     * 带"内容预览"的确认（预览由工具生成，见 {@link ToolDefinition#confirmDetail}）。
+     * 默认忽略预览——不展示弹窗的实现（测试/非交互路径）无需改动。
+     */
+    default boolean confirm(String toolName, JSONObject args, String detail) throws Exception {
+        return confirm(toolName, args);
+    }
+
     /** 无确认（测试/无审计环境直接放行） */
     WriteConfirmGate NOOP = (name, args) -> true;
 }

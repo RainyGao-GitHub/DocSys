@@ -15,6 +15,14 @@ public class AuthCode  implements Serializable {
 	private Integer remainCount = 1; //默认只能使用一次
 	private ReposAccess reposAccess = null;	//用途
 	public User user;
+	public Integer officeReposId;
+	public String officePath;
+	public String officeName;
+	public String officeFile;
+	public String officeCacheRoot;
+	public String officeParticipantId;
+	public String officeDisplayName;
+	public String officeDocumentKey;
     
 	public String getCode()
 	{

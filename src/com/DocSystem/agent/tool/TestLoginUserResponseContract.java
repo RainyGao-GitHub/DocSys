@@ -271,6 +271,13 @@ public class TestLoginUserResponseContract {
             actual.addAll(throwStyleSiteKeys(e.getKey(), e.getValue()));
         }
         List<String> expected = new ArrayList<String>(Arrays.asList(DOWNLOAD_THROW_ALLOWLIST));
+        if (!new File(WEBSOCKET_DIR + "/OfficeController.java").isFile()) {
+            for (String site : new String[]{"OfficeController.java:downloadHistory",
+                    "OfficeController.java:downloadHistoryDiff", "OfficeController.java:downloadfile"}) {
+                expected.remove(site);
+                System.out.println("[SKIP] Download contract " + site + " requires private websocket source");
+            }
+        }
         List<String> missing = new ArrayList<String>(expected);
         missing.removeAll(actual);
         List<String> extra = new ArrayList<String>(actual);

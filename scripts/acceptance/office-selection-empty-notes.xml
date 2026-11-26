@@ -1,0 +1,403 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Empty notes template emitted by the bundled editor, captured on 2026-11-18; theme re-captured on 2026-11-25 after the presentation SDK patch kept the font scheme name and gradient rotWithShape. -->
+<generatedEmptyNotesTemplate xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+  <part path="ppt/notesSlides/notesSlide1.xml">
+    <p:notes>
+      <p:cSld name="">
+        <p:spTree>
+          <p:nvGrpSpPr>
+            <p:cNvPr id="1" name="" hidden="0" />
+            <p:cNvGrpSpPr />
+            <p:nvPr isPhoto="0" userDrawn="0" />
+          </p:nvGrpSpPr>
+          <p:grpSpPr bwMode="auto">
+            <a:xfrm>
+              <a:off x="0" y="0" />
+              <a:ext cx="0" cy="0" />
+              <a:chOff x="0" y="0" />
+              <a:chExt cx="0" cy="0" />
+            </a:xfrm>
+          </p:grpSpPr>
+          <p:sp>
+            <p:nvSpPr>
+              <p:cNvPr id="2" name="Slide Image Placeholder 1" hidden="0" />
+              <p:cNvSpPr>
+                <a:spLocks noChangeAspect="1" noGrp="1" noRot="1" />
+              </p:cNvSpPr>
+              <p:nvPr isPhoto="0" userDrawn="0">
+                <p:ph type="sldImg" hasCustomPrompt="0" />
+              </p:nvPr>
+            </p:nvSpPr>
+            <p:spPr bwMode="auto" />
+          </p:sp>
+          <p:sp>
+            <p:nvSpPr>
+              <p:cNvPr id="3" name="Notes Placeholder 2" hidden="0" />
+              <p:cNvSpPr>
+                <a:spLocks noGrp="1" />
+              </p:cNvSpPr>
+              <p:nvPr isPhoto="0" userDrawn="0">
+                <p:ph type="body" idx="1" hasCustomPrompt="0" />
+              </p:nvPr>
+            </p:nvSpPr>
+            <p:spPr bwMode="auto" />
+            <p:txBody>
+              <a:bodyPr />
+              <a:lstStyle />
+              <a:p>
+                <a:pPr>
+                  <a:defRPr />
+                </a:pPr>
+                <a:endParaRPr />
+              </a:p>
+            </p:txBody>
+          </p:sp>
+          <p:sp>
+            <p:nvSpPr>
+              <p:cNvPr id="4" name="Slide Number Placeholder 3" hidden="0" />
+              <p:cNvSpPr>
+                <a:spLocks noGrp="1" />
+              </p:cNvSpPr>
+              <p:nvPr isPhoto="0" userDrawn="0">
+                <p:ph type="sldNum" sz="quarter" idx="10" hasCustomPrompt="0" />
+              </p:nvPr>
+            </p:nvSpPr>
+            <p:spPr bwMode="auto" />
+            <p:txBody>
+              <a:bodyPr />
+              <a:lstStyle />
+              <a:p>
+                <a:pPr>
+                  <a:defRPr />
+                </a:pPr>
+                <a:endParaRPr />
+              </a:p>
+            </p:txBody>
+          </p:sp>
+        </p:spTree>
+      </p:cSld>
+    </p:notes>
+  </part>
+  <part path="ppt/notesMasters/notesMaster1.xml">
+    <p:notesMaster>
+      <p:cSld name="">
+        <p:bg>
+          <p:bgRef idx="1001">
+            <a:schemeClr val="bg1" />
+          </p:bgRef>
+        </p:bg>
+        <p:spTree>
+          <p:nvGrpSpPr>
+            <p:cNvPr id="1" name="" hidden="0" />
+            <p:cNvGrpSpPr />
+            <p:nvPr isPhoto="0" userDrawn="0" />
+          </p:nvGrpSpPr>
+          <p:grpSpPr bwMode="auto">
+            <a:xfrm>
+              <a:off x="0" y="0" />
+              <a:ext cx="0" cy="0" />
+              <a:chOff x="0" y="0" />
+              <a:chExt cx="0" cy="0" />
+            </a:xfrm>
+          </p:grpSpPr>
+          <p:sp>
+            <p:nvSpPr>
+              <p:cNvPr id="2" name="Header Placeholder 1" hidden="0" />
+              <p:cNvSpPr>
+                <a:spLocks noGrp="1" />
+              </p:cNvSpPr>
+              <p:nvPr isPhoto="0" userDrawn="0">
+                <p:ph type="hdr" sz="quarter" hasCustomPrompt="0" />
+              </p:nvPr>
+            </p:nvSpPr>
+            <p:spPr bwMode="auto">
+              <a:xfrm>
+                <a:off x="0" y="0" />
+                <a:ext cx="2971800" cy="458788" />
+              </a:xfrm>
+              <a:prstGeom prst="rect">
+                <a:avLst />
+              </a:prstGeom>
+            </p:spPr>
+            <p:txBody>
+              <a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0" anchor="ctr" />
+              <a:lstStyle>
+                <a:lvl1pPr algn="l">
+                  <a:defRPr sz="1200" />
+                </a:lvl1pPr>
+              </a:lstStyle>
+              <a:p>
+                <a:pPr>
+                  <a:defRPr />
+                </a:pPr>
+                <a:endParaRPr />
+              </a:p>
+            </p:txBody>
+          </p:sp>
+          <p:sp>
+            <p:nvSpPr>
+              <p:cNvPr id="3" name="Date Placeholder 2" hidden="0" />
+              <p:cNvSpPr>
+                <a:spLocks noGrp="1" />
+              </p:cNvSpPr>
+              <p:nvPr isPhoto="0" userDrawn="0">
+                <p:ph type="dt" idx="2" hasCustomPrompt="0" />
+              </p:nvPr>
+            </p:nvSpPr>
+            <p:spPr bwMode="auto">
+              <a:xfrm>
+                <a:off x="3884613" y="0" />
+                <a:ext cx="2971800" cy="458788" />
+              </a:xfrm>
+              <a:prstGeom prst="rect">
+                <a:avLst />
+              </a:prstGeom>
+            </p:spPr>
+            <p:txBody>
+              <a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0" anchor="ctr" />
+              <a:lstStyle>
+                <a:lvl1pPr algn="r">
+                  <a:defRPr sz="1200" />
+                </a:lvl1pPr>
+              </a:lstStyle>
+              <a:p>
+                <a:pPr>
+                  <a:defRPr />
+                </a:pPr>
+                <a:endParaRPr />
+              </a:p>
+            </p:txBody>
+          </p:sp>
+          <p:sp>
+            <p:nvSpPr>
+              <p:cNvPr id="3" name="Date Placeholder 2" hidden="0" />
+              <p:cNvSpPr>
+                <a:spLocks noGrp="1" />
+              </p:cNvSpPr>
+              <p:nvPr isPhoto="0" userDrawn="0">
+                <p:ph type="dt" idx="3" hasCustomPrompt="0" />
+              </p:nvPr>
+            </p:nvSpPr>
+            <p:spPr bwMode="auto">
+              <a:xfrm>
+                <a:off x="3884613" y="0" />
+                <a:ext cx="2971800" cy="458788" />
+              </a:xfrm>
+              <a:prstGeom prst="rect">
+                <a:avLst />
+              </a:prstGeom>
+            </p:spPr>
+            <p:txBody>
+              <a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0" anchor="ctr" />
+              <a:lstStyle>
+                <a:lvl1pPr algn="r">
+                  <a:defRPr sz="1200" />
+                </a:lvl1pPr>
+              </a:lstStyle>
+              <a:p>
+                <a:pPr>
+                  <a:defRPr />
+                </a:pPr>
+                <a:endParaRPr />
+              </a:p>
+            </p:txBody>
+          </p:sp>
+          <p:sp>
+            <p:nvSpPr>
+              <p:cNvPr id="5" name="Notes Placeholder 4" hidden="0" />
+              <p:cNvSpPr>
+                <a:spLocks noGrp="1" />
+              </p:cNvSpPr>
+              <p:nvPr isPhoto="0" userDrawn="0">
+                <p:ph type="body" sz="quarter" idx="1" hasCustomPrompt="0" />
+              </p:nvPr>
+            </p:nvSpPr>
+            <p:spPr bwMode="auto">
+              <a:xfrm>
+                <a:off x="685800" y="4400550" />
+                <a:ext cx="5486400" cy="3600450" />
+              </a:xfrm>
+              <a:prstGeom prst="rect">
+                <a:avLst />
+              </a:prstGeom>
+            </p:spPr>
+            <p:txBody>
+              <a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0" anchor="ctr" />
+              <a:lstStyle />
+              <a:p>
+                <a:pPr>
+                  <a:defRPr />
+                </a:pPr>
+                <a:endParaRPr />
+              </a:p>
+            </p:txBody>
+          </p:sp>
+          <p:sp>
+            <p:nvSpPr>
+              <p:cNvPr id="6" name="Footer Placeholder 5" hidden="0" />
+              <p:cNvSpPr>
+                <a:spLocks noGrp="1" />
+              </p:cNvSpPr>
+              <p:nvPr isPhoto="0" userDrawn="0">
+                <p:ph type="ftr" sz="quarter" idx="4" hasCustomPrompt="0" />
+              </p:nvPr>
+            </p:nvSpPr>
+            <p:spPr bwMode="auto">
+              <a:xfrm>
+                <a:off x="0" y="8685213" />
+                <a:ext cx="2971800" cy="458787" />
+              </a:xfrm>
+              <a:prstGeom prst="rect">
+                <a:avLst />
+              </a:prstGeom>
+            </p:spPr>
+            <p:txBody>
+              <a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0" anchor="b" />
+              <a:lstStyle>
+                <a:lvl1pPr algn="l">
+                  <a:defRPr sz="1200" />
+                </a:lvl1pPr>
+              </a:lstStyle>
+              <a:p>
+                <a:pPr>
+                  <a:defRPr />
+                </a:pPr>
+                <a:endParaRPr />
+              </a:p>
+            </p:txBody>
+          </p:sp>
+          <p:sp>
+            <p:nvSpPr>
+              <p:cNvPr id="7" name="Slide Number Placeholder 6" hidden="0" />
+              <p:cNvSpPr>
+                <a:spLocks noGrp="1" />
+              </p:cNvSpPr>
+              <p:nvPr isPhoto="0" userDrawn="0">
+                <p:ph type="sldNum" sz="quarter" idx="10" hasCustomPrompt="0" />
+              </p:nvPr>
+            </p:nvSpPr>
+            <p:spPr bwMode="auto">
+              <a:xfrm>
+                <a:off x="3884613" y="8685213" />
+                <a:ext cx="2971800" cy="458787" />
+              </a:xfrm>
+              <a:prstGeom prst="rect">
+                <a:avLst />
+              </a:prstGeom>
+            </p:spPr>
+            <p:txBody>
+              <a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0" anchor="b" />
+              <a:lstStyle>
+                <a:lvl1pPr algn="r">
+                  <a:defRPr sz="1200" />
+                </a:lvl1pPr>
+              </a:lstStyle>
+              <a:p>
+                <a:pPr>
+                  <a:defRPr />
+                </a:pPr>
+                <a:endParaRPr />
+              </a:p>
+            </p:txBody>
+          </p:sp>
+        </p:spTree>
+      </p:cSld>
+      <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink" />
+      <p:notesStyle>
+        <a:lvl1pPr marL="0" algn="l" defTabSz="914400">
+          <a:defRPr sz="1200">
+            <a:solidFill>
+              <a:schemeClr val="tx1" />
+            </a:solidFill>
+            <a:latin typeface="+mn-lt" />
+            <a:ea typeface="+mn-ea" />
+            <a:cs typeface="+mn-cs" />
+          </a:defRPr>
+        </a:lvl1pPr>
+        <a:lvl2pPr marL="457200" algn="l" defTabSz="914400">
+          <a:defRPr sz="1200">
+            <a:solidFill>
+              <a:schemeClr val="tx1" />
+            </a:solidFill>
+            <a:latin typeface="+mn-lt" />
+            <a:ea typeface="+mn-ea" />
+            <a:cs typeface="+mn-cs" />
+          </a:defRPr>
+        </a:lvl2pPr>
+        <a:lvl3pPr marL="914400" algn="l" defTabSz="914400">
+          <a:defRPr sz="1200">
+            <a:solidFill>
+              <a:schemeClr val="tx1" />
+            </a:solidFill>
+            <a:latin typeface="+mn-lt" />
+            <a:ea typeface="+mn-ea" />
+            <a:cs typeface="+mn-cs" />
+          </a:defRPr>
+        </a:lvl3pPr>
+        <a:lvl4pPr marL="1371600" algn="l" defTabSz="914400">
+          <a:defRPr sz="1200">
+            <a:solidFill>
+              <a:schemeClr val="tx1" />
+            </a:solidFill>
+            <a:latin typeface="+mn-lt" />
+            <a:ea typeface="+mn-ea" />
+            <a:cs typeface="+mn-cs" />
+          </a:defRPr>
+        </a:lvl4pPr>
+        <a:lvl5pPr marL="1828800" algn="l" defTabSz="914400">
+          <a:defRPr sz="1200">
+            <a:solidFill>
+              <a:schemeClr val="tx1" />
+            </a:solidFill>
+            <a:latin typeface="+mn-lt" />
+            <a:ea typeface="+mn-ea" />
+            <a:cs typeface="+mn-cs" />
+          </a:defRPr>
+        </a:lvl5pPr>
+        <a:lvl6pPr marL="2286000" algn="l" defTabSz="914400">
+          <a:defRPr sz="1200">
+            <a:solidFill>
+              <a:schemeClr val="tx1" />
+            </a:solidFill>
+            <a:latin typeface="+mn-lt" />
+            <a:ea typeface="+mn-ea" />
+            <a:cs typeface="+mn-cs" />
+          </a:defRPr>
+        </a:lvl6pPr>
+        <a:lvl7pPr marL="2743200" algn="l" defTabSz="914400">
+          <a:defRPr sz="1200">
+            <a:solidFill>
+              <a:schemeClr val="tx1" />
+            </a:solidFill>
+            <a:latin typeface="+mn-lt" />
+            <a:ea typeface="+mn-ea" />
+            <a:cs typeface="+mn-cs" />
+          </a:defRPr>
+        </a:lvl7pPr>
+        <a:lvl8pPr marL="3200400" algn="l" defTabSz="914400">
+          <a:defRPr sz="1200">
+            <a:solidFill>
+              <a:schemeClr val="tx1" />
+            </a:solidFill>
+            <a:latin typeface="+mn-lt" />
+            <a:ea typeface="+mn-ea" />
+            <a:cs typeface="+mn-cs" />
+          </a:defRPr>
+        </a:lvl8pPr>
+        <a:lvl9pPr marL="3657600" algn="l" defTabSz="914400">
+          <a:defRPr sz="1200">
+            <a:solidFill>
+              <a:schemeClr val="tx1" />
+            </a:solidFill>
+            <a:latin typeface="+mn-lt" />
+            <a:ea typeface="+mn-ea" />
+            <a:cs typeface="+mn-cs" />
+          </a:defRPr>
+        </a:lvl9pPr>
+      </p:notesStyle>
+    </p:notesMaster>
+  </part>
+  <part path="ppt/theme/theme2.xml">
+    <a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Office"><a:dk1><a:sysClr val="windowText" lastClr="000000"></a:sysClr></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"></a:sysClr></a:lt1><a:dk2><a:srgbClr val="1F497D"></a:srgbClr></a:dk2><a:lt2><a:srgbClr val="EEECE1"></a:srgbClr></a:lt2><a:accent1><a:srgbClr val="4F81BD"></a:srgbClr></a:accent1><a:accent2><a:srgbClr val="C0504D"></a:srgbClr></a:accent2><a:accent3><a:srgbClr val="9BBB59"></a:srgbClr></a:accent3><a:accent4><a:srgbClr val="8064A2"></a:srgbClr></a:accent4><a:accent5><a:srgbClr val="4BACC6"></a:srgbClr></a:accent5><a:accent6><a:srgbClr val="F79646"></a:srgbClr></a:accent6><a:hlink><a:srgbClr val="0000FF"></a:srgbClr></a:hlink><a:folHlink><a:srgbClr val="800080"></a:srgbClr></a:folHlink></a:clrScheme><a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri"></a:latin><a:ea typeface=""></a:ea><a:cs typeface=""></a:cs><a:font script="Jpan" typeface="ＭＳ Ｐゴシック"></a:font><a:font script="Hang" typeface="맑은 고딕"></a:font><a:font script="Hans" typeface="宋体"></a:font><a:font script="Hant" typeface="新細明體"></a:font><a:font script="Arab" typeface="Times New Roman"></a:font><a:font script="Hebr" typeface="Times New Roman"></a:font><a:font script="Thai" typeface="Angsana New"></a:font><a:font script="Ethi" typeface="Nyala"></a:font><a:font script="Beng" typeface="Vrinda"></a:font><a:font script="Gujr" typeface="Shruti"></a:font><a:font script="Khmr" typeface="MoolBoran"></a:font><a:font script="Knda" typeface="Tunga"></a:font><a:font script="Guru" typeface="Raavi"></a:font><a:font script="Cans" typeface="Euphemia"></a:font><a:font script="Cher" typeface="Plantagenet Cherokee"></a:font><a:font script="Yiii" typeface="Microsoft Yi Baiti"></a:font><a:font script="Tibt" typeface="Microsoft Himalaya"></a:font><a:font script="Thaa" typeface="MV Boli"></a:font><a:font script="Deva" typeface="Mangal"></a:font><a:font script="Telu" typeface="Gautami"></a:font><a:font script="Taml" typeface="Latha"></a:font><a:font script="Syrc" typeface="Estrangelo Edessa"></a:font><a:font script="Orya" typeface="Kalinga"></a:font><a:font script="Mlym" typeface="Kartika"></a:font><a:font script="Laoo" typeface="DokChampa"></a:font><a:font script="Sinh" typeface="Iskoola Pota"></a:font><a:font script="Mong" typeface="Mongolian Baiti"></a:font><a:font script="Viet" typeface="Times New Roman"></a:font><a:font script="Uigh" typeface="Microsoft Uighur"></a:font></a:majorFont><a:minorFont><a:latin typeface="Calibri"></a:latin><a:ea typeface=""></a:ea><a:cs typeface=""></a:cs><a:font script="Jpan" typeface="ＭＳ Ｐゴシック"></a:font><a:font script="Hang" typeface="맑은 고딕"></a:font><a:font script="Hans" typeface="宋体"></a:font><a:font script="Hant" typeface="新細明體"></a:font><a:font script="Arab" typeface="Arial"></a:font><a:font script="Hebr" typeface="Arial"></a:font><a:font script="Thai" typeface="Cordia New"></a:font><a:font script="Ethi" typeface="Nyala"></a:font><a:font script="Beng" typeface="Vrinda"></a:font><a:font script="Gujr" typeface="Shruti"></a:font><a:font script="Khmr" typeface="DaunPenh"></a:font><a:font script="Knda" typeface="Tunga"></a:font><a:font script="Guru" typeface="Raavi"></a:font><a:font script="Cans" typeface="Euphemia"></a:font><a:font script="Cher" typeface="Plantagenet Cherokee"></a:font><a:font script="Yiii" typeface="Microsoft Yi Baiti"></a:font><a:font script="Tibt" typeface="Microsoft Himalaya"></a:font><a:font script="Thaa" typeface="MV Boli"></a:font><a:font script="Deva" typeface="Mangal"></a:font><a:font script="Telu" typeface="Gautami"></a:font><a:font script="Taml" typeface="Latha"></a:font><a:font script="Syrc" typeface="Estrangelo Edessa"></a:font><a:font script="Orya" typeface="Kalinga"></a:font><a:font script="Mlym" typeface="Kartika"></a:font><a:font script="Laoo" typeface="DokChampa"></a:font><a:font script="Sinh" typeface="Iskoola Pota"></a:font><a:font script="Mong" typeface="Mongolian Baiti"></a:font><a:font script="Viet" typeface="Arial"></a:font><a:font script="Uigh" typeface="Microsoft Uighur"></a:font></a:minorFont></a:fontScheme><a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"></a:schemeClr></a:solidFill><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:schemeClr val="phClr"><a:tint val="50000"></a:tint><a:satMod val="300000"></a:satMod></a:schemeClr></a:gs><a:gs pos="35000"><a:schemeClr val="phClr"><a:tint val="37000"></a:tint><a:satMod val="300000"></a:satMod></a:schemeClr></a:gs><a:gs pos="100000"><a:schemeClr val="phClr"><a:tint val="15000"></a:tint><a:satMod val="350000"></a:satMod></a:schemeClr></a:gs></a:gsLst><a:lin ang="16200000" scaled="1"></a:lin></a:gradFill><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:schemeClr val="phClr"><a:shade val="51000"></a:shade><a:satMod val="130000"></a:satMod></a:schemeClr></a:gs><a:gs pos="80000"><a:schemeClr val="phClr"><a:shade val="93000"></a:shade><a:satMod val="130000"></a:satMod></a:schemeClr></a:gs><a:gs pos="100000"><a:schemeClr val="phClr"><a:shade val="94000"></a:shade><a:satMod val="135000"></a:satMod></a:schemeClr></a:gs></a:gsLst><a:lin ang="16200000" scaled="0"></a:lin></a:gradFill></a:fillStyleLst><a:lnStyleLst><a:ln w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"><a:shade val="95000"></a:shade><a:satMod val="105000"></a:satMod></a:schemeClr></a:solidFill><a:prstDash val="solid"></a:prstDash></a:ln><a:ln w="25400" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"></a:schemeClr></a:solidFill><a:prstDash val="solid"></a:prstDash></a:ln><a:ln w="38100" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"></a:schemeClr></a:solidFill><a:prstDash val="solid"></a:prstDash></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst><a:outerShdw blurRad="40000" dist="20000" dir="5400000" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="38000"/></a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle><a:effectStyle><a:effectLst><a:outerShdw blurRad="40000" dist="23000" dir="5400000" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="35000"/></a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle><a:effectStyle><a:effectLst><a:outerShdw blurRad="40000" dist="23000" dir="5400000" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="35000"/></a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"></a:schemeClr></a:solidFill><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:schemeClr val="phClr"><a:tint val="40000"></a:tint><a:satMod val="350000"></a:satMod></a:schemeClr></a:gs><a:gs pos="40000"><a:schemeClr val="phClr"><a:tint val="45000"></a:tint><a:shade val="99000"></a:shade><a:satMod val="350000"></a:satMod></a:schemeClr></a:gs><a:gs pos="100000"><a:schemeClr val="phClr"><a:shade val="20000"></a:shade><a:satMod val="255000"></a:satMod></a:schemeClr></a:gs></a:gsLst><a:path path="circle"></a:path></a:gradFill><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:schemeClr val="phClr"><a:tint val="80000"></a:tint><a:satMod val="300000"></a:satMod></a:schemeClr></a:gs><a:gs pos="100000"><a:schemeClr val="phClr"><a:shade val="30000"></a:shade><a:satMod val="200000"></a:satMod></a:schemeClr></a:gs></a:gsLst><a:path path="circle"></a:path></a:gradFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults></a:objectDefaults><a:extraClrSchemeLst/></a:theme>
+  </part>
+</generatedEmptyNotesTemplate>

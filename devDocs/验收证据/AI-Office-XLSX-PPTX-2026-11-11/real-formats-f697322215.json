@@ -1,0 +1,78 @@
+{
+  "scope": "REAL_MODEL_REAL_AGENT_TOOLS",
+  "model": "deepseek-flash",
+  "modelVisionVerified": false,
+  "samples": [
+    {
+      "format": "xlsx",
+      "name": "real-formats-f697322215.xlsx",
+      "checks": {
+        "realModelReadAndEdited": true,
+        "allEditsConfirmedApplied": true,
+        "liveValuesAndFormula": true,
+        "liveFormatting": true,
+        "persistedPOIVerified": true
+      },
+      "passed": true,
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_edit",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_edit",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "format": "pptx",
+      "name": "real-formats-f697322215.pptx",
+      "checks": {
+        "realModelReadAndEdited": true,
+        "allEditsConfirmedApplied": true,
+        "liveTitle": true,
+        "liveFormatting": true,
+        "persistedPOIVerified": true
+      },
+      "passed": true,
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_edit",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_edit",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    }
+  ],
+  "passed": true
+}

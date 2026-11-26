@@ -39,16 +39,25 @@ public final class StreamChunk {
     /** tool_call 分片携带的完整调用（其余类型为 null） */
     public final com.DocSystem.agent.tool.ToolCall toolCall;
 
+    /** True on a done chunk when the provider confirmed completion. */
+    public final boolean streamComplete;
+
     private StreamChunk(String type, String content) {
+        this(type, content, false);
+    }
+
+    private StreamChunk(String type, String content, boolean streamComplete) {
         this.type = type;
         this.content = content != null ? content : "";
         this.toolCall = null;
+        this.streamComplete = streamComplete;
     }
 
     private StreamChunk(com.DocSystem.agent.tool.ToolCall toolCall) {
         this.type = TYPE_TOOL_CALL;
         this.content = "";
         this.toolCall = toolCall;
+        this.streamComplete = false;
     }
 
     public static StreamChunk text(String content) {
@@ -60,7 +69,11 @@ public final class StreamChunk {
     }
 
     public static StreamChunk done() {
-        return new StreamChunk(TYPE_DONE, "");
+        return done(true);
+    }
+
+    static StreamChunk done(boolean complete) {
+        return new StreamChunk(TYPE_DONE, "", complete);
     }
 
     /** T10：原生 tool_call 完成块（name/arguments 已完整） */

@@ -1,0 +1,70 @@
+{
+  "scope": "offline-agent-java",
+  "source_root": "/Users/freopen/Code/DocSys",
+  "selected": [
+    "com.DocSystem.agent.controller.TestRunFinalizationController",
+    "com.DocSystem.agent.run.TestAgentRunService",
+    "com.DocSystem.agent.run.TestRunPersistenceSqlite",
+    "com.DocSystem.agent.run.TestTaskCompletionReview"
+  ],
+  "java_home": "/Users/freopen/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home",
+  "timeout": 180,
+  "dependency_classpath": "/Users/freopen/.local/share/docsys-dev/apache-tomcat-9.0.123/lib/*:/Users/freopen/Code/DocSys/WebRoot/WEB-INF/lib/*",
+  "vavr_sha256": "1b2ae46cf352627e05b39ac1f1d3bda7b285a8f643cdc7472aea4aa279492e54",
+  "results": [
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 0.5,
+      "skips": [],
+      "failed_assertions": [],
+      "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-1_l5b7ca/cases/com.DocSystem.agent.controller.TestRunFinalizationController/test.log",
+      "test": "com.DocSystem.agent.controller.TestRunFinalizationController",
+      "rerun": "python3 scripts/dev.py test --test com.DocSystem.agent.controller.TestRunFinalizationController --timeout 180"
+    },
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 0.44,
+      "skips": [],
+      "failed_assertions": [],
+      "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-1_l5b7ca/cases/com.DocSystem.agent.run.TestAgentRunService/test.log",
+      "test": "com.DocSystem.agent.run.TestAgentRunService",
+      "rerun": "python3 scripts/dev.py test --test com.DocSystem.agent.run.TestAgentRunService --timeout 180"
+    },
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 1.14,
+      "skips": [],
+      "failed_assertions": [],
+      "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-1_l5b7ca/cases/com.DocSystem.agent.run.TestRunPersistenceSqlite/test.log",
+      "test": "com.DocSystem.agent.run.TestRunPersistenceSqlite",
+      "rerun": "python3 scripts/dev.py test --test com.DocSystem.agent.run.TestRunPersistenceSqlite --timeout 180"
+    },
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 2.28,
+      "skips": [],
+      "failed_assertions": [],
+      "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-1_l5b7ca/cases/com.DocSystem.agent.run.TestTaskCompletionReview/test.log",
+      "test": "com.DocSystem.agent.run.TestTaskCompletionReview",
+      "rerun": "python3 scripts/dev.py test --test com.DocSystem.agent.run.TestTaskCompletionReview --timeout 180"
+    }
+  ],
+  "compile": {
+    "status": "PASS",
+    "exit_code": 0,
+    "seconds": 3.11,
+    "skips": [],
+    "failed_assertions": [],
+    "log": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-1_l5b7ca/compile.log"
+  },
+  "totals": {
+    "PASS": 4,
+    "FAIL": 0,
+    "TIMEOUT": 0,
+    "SKIP_assertions": 0
+  }
+}

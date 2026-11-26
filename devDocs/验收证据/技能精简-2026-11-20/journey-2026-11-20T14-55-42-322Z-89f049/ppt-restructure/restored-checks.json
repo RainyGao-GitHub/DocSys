@@ -1,0 +1,16 @@
+{
+  "scenario": "ppt-restructure",
+  "prompt": "请整理这份青禾项目周报：删除原第3页“已取消的旧方案”和原第6页重复的“本周进展”。在封面后新增一页目录，按正文顺序列出本周进展、费用概览、风险与应对、下周安排，目录不列附录。保留其余页面顺序、正文、版式、图片、表格和讲者备注，并保存。",
+  "expected": "Original content and formatting restored",
+  "before": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/ppt-restructure/source.pptx",
+  "after": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/ppt-restructure/restored.pptx",
+  "scope": "Independent saved OOXML content and structure; visual review is separate.",
+  "expectOriginal": true,
+  "checks": {
+    "originalContentAndFormattingRestored": true
+  },
+  "observed": {
+    "differences": []
+  },
+  "passed": true
+}

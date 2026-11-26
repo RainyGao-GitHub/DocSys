@@ -47,6 +47,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 
 import java.util.Collections;
@@ -106,9 +107,17 @@ public class AgentController {
     @Autowired(required = false)
     private SkillMetadataService skillMetadataService;
 
+    @Autowired
+    private com.DocSystem.agent.skill.SkillCatalogService skillCatalog;
+
+    @Autowired
+    private com.DocSystem.agent.skill.SkillInstallService skillInstaller;
+
     /** T8.6 管理员提示词配置服务 */
     @Autowired(required = false)
     private com.DocSystem.agent.config.AgentConfigService agentConfigService;
+    @Autowired(required = false)
+    private com.DocSystem.agent.config.AgentInitService agentInitService;
 
     /** AI接入设置：系统级 LLM 模型列表（agent_config.llm_models 为权威源，运行期镜像写 docSys.ini） */
     @Autowired(required = false)
@@ -117,6 +126,18 @@ public class AgentController {
     /** P1：会话级权限模式与规则（未装配 → 模式接口返回默认值/报错） */
     @Autowired(required = false)
     private com.DocSystem.agent.permission.PermissionStore permissionStore;
+
+    @Autowired
+    private com.DocSystem.agent.run.AgentRunService agentRunService;
+    @Autowired(required = false)
+    private com.DocSystem.agent.browser.BrowserService browserService;
+    @Autowired(required = false)
+    private com.DocSystem.agent.office.OfficeCoEditService officeCoEditService;
+
+    private final ThreadLocal<com.DocSystem.agent.run.AgentRunService.Run> currentRun = new ThreadLocal<>();
+    private final ThreadLocal<java.util.List<com.DocSystem.agent.attachment.AgentAttachmentSupport.Item>> currentAttachments = new ThreadLocal<>();
+    private final ThreadLocal<User> currentRunUser = new ThreadLocal<>();
+    private final ThreadLocal<String> currentContextPath = new ThreadLocal<>();
 
     // Streaming executor — exposed to DocSysAgentApplication for graceful shutdown
     private final ExecutorService streamingExecutor = Executors.newCachedThreadPool();
@@ -206,6 +227,18 @@ public class AgentController {
         Object u = session.getAttribute("login_user");
         return (u instanceof User) ? (User) u : null;
     }
+
+    private AgentResponse sessionAccessError(String sessionId, HttpServletRequest request) {
+        User user = currentUser(request);
+        if (user == null || user.getName() == null) {
+            return AgentResponse.error("NOT_LOGGED_IN", "NOT_LOGIN");
+        }
+        String sid = sessionId == null || sessionId.isEmpty() ? currentHttpSessionId(request) : sessionId;
+        if (!isOwnedSessionId(sid, user, request)) {
+            return AgentResponse.error("会话不存在或不属于当前用户", "NO_PERMISSION");
+        }
+        return null;
+    }
     /**
      * Execute request DTO - 使用 JSON body 传递参数
      *
@@ -227,6 +260,17 @@ public class AgentController {
         private List<AgentFocusSupport.FocusItem> focus;
         /** P2：本轮附件（上传的临时文件；只传 id/name，服务端按会话目录校验存在性） */
         private List<AttachmentRef> attachments;
+        private List<Map<String, Object>> officeSelections;
+        private String resumeRunId;
+        private Boolean autoLearn;
+
+        public List<Map<String, Object>> getOfficeSelections() { return officeSelections; }
+        public void setOfficeSelections(List<Map<String, Object>> officeSelections) { this.officeSelections = officeSelections; }
+        public String getResumeRunId() { return resumeRunId; }
+        public void setResumeRunId(String resumeRunId) { this.resumeRunId = resumeRunId; }
+
+        public Boolean getAutoLearn() { return autoLearn; }
+        public void setAutoLearn(Boolean autoLearn) { this.autoLearn = autoLearn; }
 
         public ExecuteRequest() {}
 
@@ -279,18 +323,28 @@ public class AgentController {
             if (user == null) {
                 return AgentResponse.error("NOT_LOGGED_IN");
             }
+            AgentResponse accessError = sessionAccessError(request.getSessionId(), servletRequest);
+            if (accessError != null) return accessError;
             String username = user.getName();
+            String historySessionId = request.getSessionId() == null || request.getSessionId().isEmpty()
+                    ? currentHttpSessionId(servletRequest) : request.getSessionId();
+            if (sessionService.findBySessionId(historySessionId) == null) {
+                sessionService.createSession(historySessionId, username, null);
+            }
             // 供 DocSysClient HTTP 直通使用的 JSESSIONID（即 DocSystem 会话 id）
             String jsessionid = servletRequest.getSession().getId();
             // 解析用户选定的模型（在请求线程内解析）；null=使用系统默认
-            com.DocSystem.agent.llm.ResolvedLlmConfig resolvedLlm =
-                    (userLlmModelService != null) ? userLlmModelService.resolve(request.getModelId(), username) : null;
+            com.DocSystem.agent.llm.ResolvedLlmConfig resolvedLlm;
+            try {
+                resolvedLlm = userLlmModelService == null ? null : userLlmModelService.resolve(request.getModelId(), username);
+            } catch (IllegalArgumentException invalid) {
+                return AgentResponse.error(invalid.getMessage(), "INVALID_MODEL");
+            }
             AgentResponse resp = runCommand(command, username, jsessionid, resolvedLlm);
             // T5.2a 会话历史持久化（/execute 路径）
             if (conversationHistoryService != null) {
                 conversationHistoryService.saveExchange(
-                        request.getSessionId() != null ? request.getSessionId() : jsessionid,
-                        command, resp.getMessage());
+                        historySessionId, command, resp.getMessage());
             }
             return resp;
         } finally {
@@ -365,6 +419,7 @@ public class AgentController {
             SessionInfo info = new SessionInfo(username, jsessionid, jsessionid);
             // P2：附件工具按「对话会话 id」找临时附件（与 /agent/attachment 上传路径一致）
             info.agentSessionId = sessionId;
+            info.attachments = currentAttachments.get();
 
             // SSE 确认推送器：写工具需要确认时推 confirm 事件给前端
             com.DocSystem.agent.tool.ConfirmEventSink sink = (toolName, token, msg) -> {
@@ -392,10 +447,12 @@ public class AgentController {
         final AgentResponse response;
         final String reasoning;
         final String processStepsJson;
-        StreamingLoopOutcome(AgentResponse response, String reasoning, String processStepsJson) {
+        final com.alibaba.fastjson.JSONArray reviewEvidence;
+        StreamingLoopOutcome(AgentResponse response, String reasoning, String processStepsJson, com.alibaba.fastjson.JSONArray reviewEvidence) {
             this.response = response;
             this.reasoning = reasoning != null ? reasoning : "";
             this.processStepsJson = processStepsJson;
+            this.reviewEvidence = reviewEvidence;
         }
     }
 
@@ -443,7 +500,7 @@ public class AgentController {
         }
 
         /** 回填最后一个同名 running 工具步（与前端 tool_result 回填规则一致） */
-        void onToolResult(String name, boolean success, String summary, String error, String approval) {
+        void onToolResult(String name, boolean success, String summary, String error, String approval, boolean steered) {
             for (int i = steps.size() - 1; i >= 0; i--) {
                 if (!"tool".equals(steps.get(i).getString("kind"))) {
                     continue;
@@ -451,7 +508,7 @@ public class AgentController {
                 com.alibaba.fastjson.JSONObject tc = steps.get(i).getJSONObject("tc");
                 if (tc != null && "running".equals(tc.getString("status"))
                         && java.util.Objects.equals(tc.getString("name"), name)) {
-                    tc.put("status", success ? "success" : "failed");
+                    tc.put("status", steered ? "not_executed" : (success ? "success" : "failed"));
                     tc.put("summary", summary != null ? summary : "");
                     tc.put("error", error != null ? error : "");
                     tc.put("approval", approval != null ? approval : "");
@@ -505,6 +562,16 @@ public class AgentController {
 
     /** SSE 安全推送（吞异常，避免流中断） */
     private void sendSse(SseEmitter emitter, String json) {
+        com.DocSystem.agent.run.AgentRunService.Run run = currentRun.get();
+        if (run != null) {
+            JSONObject event = JSON.parseObject(json);
+            event.put("runId", run.id);
+            if ("done".equals(event.getString("type")) || "cancelled".equals(event.getString("type"))) {
+                event.put("inputs", agentRunService.inputs(run));
+            }
+            agentRunService.event(run, event);
+            json = JSON.toJSONString(event, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue);
+        }
         try {
             emitter.send(SseEmitter.event().data(json, MediaType.TEXT_PLAIN));
         } catch (Exception e) {
@@ -532,13 +599,20 @@ public class AgentController {
                                                              SseEmitter emitter) {
         try {
             AgentContext context = getContext(username, jsessionid);
+            context.getAttributes().put("resolvedLlm", resolvedLlm);
             DocSysClient execClient = getSessionClient(jsessionid);
             SessionInfo info = new SessionInfo(username, jsessionid, jsessionid);
             // P2：附件工具按「对话会话 id」找临时附件（context.getSessionId() 是 jsessionid，会看不到刚上传的附件）
             info.agentSessionId = sessionId;
+            info.attachments = currentAttachments.get();
+            info.noticeSink = notice -> sendSse(emitter, "{\"type\":\"notice\",\"message\":" + escapeJson(notice) + "}");
+            info.eventSink = event -> sendSse(emitter, event.toJSONString());
+            info.user = currentRunUser.get();
+            info.contextPath = currentContextPath.get();
 
             final StringBuilder reasoningAccum = new StringBuilder();
             final ProcessTimeline processTimeline = new ProcessTimeline();
+            final com.alibaba.fastjson.JSONArray reviewEvidence = new com.alibaba.fastjson.JSONArray();
 
             // SSE 确认推送器：写工具需要确认时推 confirm 事件给前端
             // P2：带 args 的重载附带「作用域授权」所需的结构化信息（vid/path/风险），
@@ -559,16 +633,20 @@ public class AgentController {
                                          com.alibaba.fastjson.JSONObject args) {
                     String sid = null;
                     Integer vid = null;
-                    String path = null;
+                    String path = null, name = null;
                     if (args != null) {
                         sid = args.getString("sessionId");
                         vid = args.getInteger("vid");
                         path = args.getString("path");
+                        name = args.getString("name");
                     }
                     // P2：风险类别取自本次判定痕迹（PermissionTrace 在 ToolRegistry 判定时写入）。
                     // ⚠️ 不能用 ToolRegistry.getInstance().find() 反查——注册表是**每请求构建**的，
                     // 单例里没有这些工具，反查得到 null 会一律按 fail-safe 判成 absolute（E2E 暴露）。
                     String risk = riskFromTrace(com.DocSystem.agent.permission.PermissionTrace.last());
+                    boolean outsideSelection = args != null && args.getBooleanValue(
+                            com.DocSystem.agent.office.OfficeTaskScope.OUTSIDE_SELECTION_CONFIRMATION);
+                    if (outsideSelection) risk = "absolute";
                     // scopes 与前端 buildConfirmScopes 一致（2026-10-10 D9 起 dir/repo 都按工具授权，
                     // 另给"该目录内所有写操作"= dirAll）；前端目前自己算选项，这里只为契约完整。
                     // dirs：调用涉及的**目录类参数**——移动/复制用 srcPath/dstPath，其余写工具用 path。
@@ -578,10 +656,13 @@ public class AgentController {
                     sb.append("{\"type\":\"confirm\",\"confirmToken\":\"").append(token)
                       .append("\",\"operation\":\"").append(toolName)
                       .append("\",\"message\":").append(escapeJson(msg))
-                      .append(",\"scopes\":[\"tool\",\"dir\",\"dirAll\",\"repo\"]")
+                      .append(",\"sessionId\":").append(escapeJson(sessionId))
+                      .append(",\"scopes\":").append(outsideSelection ? "[]" : "[\"file\",\"tool\",\"dir\",\"dirAll\",\"repo\"]")
+                      .append(",\"absoluteConfirmation\":").append(outsideSelection ? "true" : "false")
                       .append(",\"risk\":").append(escapeJson(risk))
                       .append(",\"vid\":").append(vid == null ? "null" : String.valueOf(vid))
                       .append(",\"path\":").append(escapeJson(path))
+                      .append(",\"name\":").append(escapeJson(name))
                       .append(",\"dirs\":").append(dirArrayJson(args))
                       .append("}");
                     sendSse(emitter, sb.toString());
@@ -615,6 +696,9 @@ public class AgentController {
                         @Override
                         public void onToolResult(com.DocSystem.agent.tool.ToolCall call,
                                                  com.DocSystem.agent.tool.ToolResult result) {
+                            if (!(result.data instanceof JSONObject) || !((JSONObject) result.data).getBooleanValue("steered")) {
+                                reviewEvidence.add(com.DocSystem.agent.run.TaskCompletionReview.evidence(call, result));
+                            }
                             String summary = truncateForCard(
                                     result.success
                                             ? (result.summary != null ? result.summary : "")
@@ -624,11 +708,15 @@ public class AgentController {
                                     : (result.error != null ? truncateForCard(result.error, 200) : "执行失败");
                             String approval = com.DocSystem.agent.permission.PermissionTrace.approvalLabel(
                                     com.DocSystem.agent.permission.PermissionTrace.last());
-                            processTimeline.onToolResult(call.name, result.success, summary, err, approval);
+                            processTimeline.onToolResult(call.name, result.success, summary, err, approval,
+                                    result.data instanceof JSONObject && ((JSONObject) result.data).getBooleanValue("steered"));
                             sendSse(emitter, "{\"type\":\"tool_result\",\"name\":" + escapeJson(call.name) +
                                     ",\"success\":" + result.success +
+                                    ",\"rejectedByUser\":" + result.rejectedByUser +
                                     ",\"summary\":" + escapeJson(summary) +
                                     ",\"approval\":" + escapeJson(approval) +
+                                    ",\"data\":" + JSON.toJSONString(result.data, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue) +
+                                    ",\"verification\":" + JSON.toJSONString(result.verification, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue) +
                                     ",\"error\":" + (err != null ? escapeJson(err) : "null") + "}");
                         }
                         @Override
@@ -636,12 +724,27 @@ public class AgentController {
                             processTimeline.onRetry();
                             sendSse(emitter, "{\"type\":\"retry\"}");
                         }
+                        @Override
+                        public void onNotice(String message) {
+                            sendSse(emitter, "{\"type\":\"notice\",\"message\":" + escapeJson(message) + "}");
+                        }
+                        @Override
+                        public void onReady() {
+                            sendSse(emitter, "{\"type\":\"ready\",\"steerable\":true}");
+                        }
+                        @Override
+                        public void onSteering(com.alibaba.fastjson.JSONArray inputs) {
+                            processTimeline.flushReasoning();
+                            processTimeline.flushText();
+                            sendSse(emitter, "{\"type\":\"steering\",\"inputs\":" + inputs.toJSONString() + "}");
+                        }
                     };
 
             AgentResponse resp = mainAgent.runToolUseLoopStreaming(
                     command, context, execClient, resolvedLlm, info, sink, sessionId, streamSink);
-            return new StreamingLoopOutcome(resp, reasoningAccum.toString(), processTimeline.finish());
+            return new StreamingLoopOutcome(resp, reasoningAccum.toString(), processTimeline.finish(), reviewEvidence);
         } catch (Exception e) {
+            com.DocSystem.agent.run.RunCancellation.checkCurrent();
             log.error("runToolLoopStreamingWithSse failed", e);
             return null;
         }
@@ -719,6 +822,7 @@ public class AgentController {
                 String title = com.DocSystem.agent.session.SessionService.titleFromMetadata(s.getMetadata());
                 item.put("title", title != null ? title : "新会话");
                 item.put("lastActive", s.getLastActive() != null ? s.getLastActive().toString() : null);
+                item.put("document", com.DocSystem.agent.session.SessionService.metaValueOf(s.getMetadata(), "document"));
                 item.put("messageCount", conversationHistoryService != null
                         ? conversationHistoryService.countBySessionId(s.getSessionId()) : 0);
                 result.add(item);
@@ -751,8 +855,14 @@ public class AgentController {
         String title = body != null ? body.get("title") : null;
         com.DocSystem.agent.session.SessionEntity session =
                 sessionService.createSession(sessionId, user.getName(), title);
+        // A session opened from a document's panel belongs to that document ("vid:folder/name").
+        String document = body != null ? body.get("document") : null;
+        if (document != null && document.matches("[1-9][0-9]{0,9}:[^\\u0000-\\u001f]{1,1024}")) {
+            sessionService.putMetaJson(sessionId, "document", document);
+        }
         Map<String, Object> data = new HashMap<>();
         data.put("sessionId", session.getSessionId());
+        data.put("document", document);
         data.put("title", title != null ? title : "新会话");
         return AgentResponse.ok(data);
     }
@@ -764,6 +874,8 @@ public class AgentController {
     @GetMapping("/sessions/{sessionId}/messages")
     public AgentResponse getSessionMessages(@PathVariable("sessionId") String sessionId,
                                              HttpServletRequest request) {
+        AgentResponse accessError = sessionAccessError(sessionId, request);
+        if (accessError != null) return accessError;
         User user = currentUser(request);
         if (user == null) {
             return AgentResponse.error("NOT_LOGGED_IN");
@@ -772,11 +884,45 @@ public class AgentController {
             return AgentResponse.error("ConversationHistoryService not available");
         }
         List<Map<String, Object>> messages = new ArrayList<>();
+        String historyRunId = null;
+        JSONArray historyOfficeChanges = null;
+        String historyStatus = null;
+        Map<String, Object> historyRequest = null;
         for (com.DocSystem.agent.session.SessionMessageEntity m :
                 conversationHistoryService.getHistory(sessionId)) {
             Map<String, Object> item = new HashMap<>();
             item.put("role", m.getRole());
             String content = m.getContent();
+            if ("user".equals(m.getRole())) {
+                historyRunId = null;
+                if (historyRequest == null) historyRequest = item;
+            }
+            if ("process".equals(m.getRole())) {
+                historyRunId = null;
+                historyOfficeChanges = null;
+                historyStatus = null;
+                try {
+                    JSONObject process = JSON.parseObject(content);
+                    if (process != null) {
+                        historyRunId = process.getString("runId");
+                        historyOfficeChanges = process.getJSONArray("officeChanges");
+                        historyStatus = process.getString("runStatus");
+                        if (historyRequest != null && process.get("officeSelections") instanceof JSONArray)
+                            historyRequest.put("officeSelections", process.get("officeSelections"));
+                    }
+                } catch (RuntimeException ignored) {
+                    // Legacy malformed process rows have no reliable run identity.
+                }
+            }
+            if ("assistant".equals(m.getRole())) {
+                if (historyRunId != null) item.put("runId", historyRunId);
+                if (historyOfficeChanges != null) item.put("officeChanges", historyOfficeChanges);
+                if (historyStatus != null) item.put("runStatus", historyStatus);
+                historyRunId = null;
+                historyOfficeChanges = null;
+                historyStatus = null;
+                historyRequest = null;
+            }
             // P1：关注对象/操作以注入块形式存在用户消息里，读取时反解回结构化字段 + 剥离原文，
             // 这样刷新/换设备后历史仍是「用户原文 + 对象 chips」，且不新增表字段。
             if ("user".equals(m.getRole())
@@ -810,6 +956,11 @@ public class AgentController {
     @DeleteMapping("/sessions/{sessionId}")
     public AgentResponse deleteSession(@PathVariable("sessionId") String sessionId,
                                         HttpServletRequest request) {
+        AgentResponse accessError = sessionAccessError(sessionId, request);
+        if (accessError != null) return accessError;
+        if (agentRunService != null && agentRunService.hasActive(sessionId)) {
+            return AgentResponse.error("请先停止该会话的任务，再删除会话", "RUN_ACTIVE");
+        }
         User user = currentUser(request);
         if (user == null) {
             return AgentResponse.error("NOT_LOGGED_IN");
@@ -817,10 +968,136 @@ public class AgentController {
         if (conversationHistoryService == null) {
             return AgentResponse.error("ConversationHistoryService not available");
         }
+        if (browserService != null) {
+            browserService.cancel(user.getName(), sessionId);
+            try { browserService.purgeArtifacts(user.getName(), sessionId); }
+            catch (java.io.IOException failure) { return AgentResponse.error("截图清理失败，未删除会话，请重试"); }
+        }
+        if (officeCoEditService != null) {
+            officeCoEditService.cancel(user.getName(), sessionId);
+            try { officeCoEditService.purgeArtifacts(user.getName(), sessionId); }
+            catch (java.io.IOException failure) { return AgentResponse.error("Office 截图清理失败，未删除会话，请重试"); }
+        }
         conversationHistoryService.deleteSession(sessionId);
         // P2：会话删除时同步清空该会话的附件临时目录（临时文件不该残留到 7 天 sweep；删失败不影响会话删除结果）
         purgeSessionAttachments(user.getName(), sessionId);
         return AgentResponse.ok("会话已删除");
+    }
+
+    @GetMapping("/sessions/{sessionId}/run")
+    public AgentResponse getRun(@PathVariable("sessionId") String sessionId, HttpServletRequest request) {
+        AgentResponse accessError = sessionAccessError(sessionId, request);
+        if (accessError != null) return accessError;
+        return AgentResponse.ok((Object) agentRunService.snapshot(sessionId, currentUser(request).getName()));
+    }
+
+    @PostMapping("/sessions/{sessionId}/run/cancel")
+    public AgentResponse cancelRun(@PathVariable("sessionId") String sessionId,
+            @RequestBody Map<String, String> body, HttpServletRequest request) {
+        AgentResponse accessError = sessionAccessError(sessionId, request);
+        if (accessError != null) return accessError;
+        try {
+            JSONObject cancelled = agentRunService.cancel(sessionId, currentUser(request).getName(), body.get("runId"));
+            if (browserService != null) browserService.cancel(currentUser(request).getName(), sessionId);
+            if (officeCoEditService != null) officeCoEditService.cancel(currentUser(request).getName(), sessionId);
+            return AgentResponse.ok(cancelled);
+        } catch (IllegalArgumentException changed) {
+            return AgentResponse.error(changed.getMessage(), "RUN_CHANGED");
+        }
+    }
+
+    @PostMapping("/sessions/{sessionId}/run/input")
+    public AgentResponse submitRunInput(@PathVariable("sessionId") String sessionId,
+            @RequestBody Map<String, String> body, HttpServletRequest request) {
+        AgentResponse accessError = sessionAccessError(sessionId, request);
+        if (accessError != null) return accessError;
+        if (!toolLoopEnabled) return AgentResponse.error("当前执行模式不支持运行中追加消息", "INPUT_UNAVAILABLE");
+        if (body == null) return AgentResponse.error("缺少消息", "INVALID_INPUT");
+        try {
+            return AgentResponse.ok((Object) agentRunService.submitInput(sessionId, currentUser(request).getName(),
+                    body.get("runId"), body.get("inputId"), body.get("mode"), body.get("text")));
+        } catch (IllegalArgumentException invalid) {
+            return AgentResponse.error(invalid.getMessage(), "RUN_INPUT_INVALID");
+        } catch (IllegalStateException unavailable) {
+            return AgentResponse.error(unavailable.getMessage(), "INPUT_UNAVAILABLE");
+        }
+    }
+
+    @Autowired private OfficeDocumentController officeDocuments;
+
+    @GetMapping("/sessions/{sessionId}/office/undo")
+    public AgentResponse officeUndoRounds(@PathVariable("sessionId") String sessionId, HttpServletRequest request) {
+        AgentResponse denied = sessionAccessError(sessionId, request);
+        if (denied != null) return denied;
+        try { return AgentResponse.ok(officeCoEditService.undoRounds(currentUser(request).getName(), sessionId)); }
+        catch (Exception failure) { return AgentResponse.error("无法读取本轮撤销状态"); }
+    }
+
+    @PostMapping("/sessions/{sessionId}/office/undo/{runId}")
+    public AgentResponse undoOfficeRound(@PathVariable("sessionId") String sessionId,
+            @PathVariable("runId") String runId, @RequestParam(value = "force", defaultValue = "false") boolean force,
+            HttpServletRequest request, HttpServletResponse response) {
+        AgentResponse denied = sessionAccessError(sessionId, request);
+        if (denied != null) return denied;
+        String username = currentUser(request).getName();
+        try {
+            return agentRunService.whileIdle(sessionId, username, () -> {
+                try {
+                    JSONObject round = officeCoEditService.roundToRestore(username, sessionId, runId);
+                    if (round == null) return AgentResponse.error("本轮没有可恢复的 Office 文件", "UNDO_NOT_FOUND");
+                    if ("undone".equals(round.getString("status"))) {
+                        return AgentResponse.error("本轮文件已恢复", "ALREADY_RESTORED");
+                    }
+                    if (!"ready".equals(round.getString("status"))) {
+                        return AgentResponse.error("本轮文件版本未确认，请先核对文档", "UNDO_UNKNOWN");
+                    }
+                    AgentResponse result = officeDocuments.restoreRound(round.getJSONArray("files"), force, request, response);
+                    if (result.isSuccess()) {
+                        officeCoEditService.markRoundRestored(sessionId, runId, "undone");
+                        agentRunService.markOfficeRoundUndone(sessionId, username, runId);
+                    } else if ("RESTORE_NOT_VERIFIED".equals(result.getErrorCode())) {
+                        officeCoEditService.markRoundRestored(sessionId, runId, "unknown");
+                    }
+                    if (auditLogService != null) {
+                        Map<String, String> params = new HashMap<>();
+                        params.put("runId", runId); params.put("force", Boolean.toString(force));
+                        try {
+                            auditLogService.record(username, sessionId, "office_undo", params, request.getRemoteAddr(), runId,
+                                    result.isSuccess(), result.getMessage());
+                        } catch (RuntimeException failure) {
+                            log.warn("Could not record Office restore audit", failure);
+                        }
+                    }
+                    return result;
+                } catch (Exception failure) {
+                    log.warn("Office round restore did not complete", failure);
+                    return AgentResponse.error("恢复未取得完整回执，请先核对文档", "RESTORE_NOT_VERIFIED");
+                }
+            });
+        } catch (IllegalStateException busy) { return AgentResponse.error(busy.getMessage(), "RUN_ACTIVE"); }
+    }
+
+    @GetMapping("/office/artifacts/{chatSessionId}/{artifactId}")
+    public void officeArtifact(@PathVariable("chatSessionId") String chatSessionId,
+            @PathVariable("artifactId") String artifactId,
+            HttpServletRequest request, HttpServletResponse response) throws java.io.IOException {
+        response.setHeader("Cache-Control", "private, no-store");
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        User user = currentUser(request);
+        if (user == null) { response.sendError(401); return; }
+        if (sessionAccessError(chatSessionId, request) != null) { response.sendError(403); return; }
+        if (officeCoEditService == null || !artifactId.matches("[A-Za-z0-9_-]+")) { response.sendError(404); return; }
+        try {
+            byte[] png = officeCoEditService.readArtifact(user.getName(), chatSessionId, artifactId);
+            response.setContentType("image/png");
+            response.setContentLength(png.length);
+            response.setHeader("Content-Disposition", "inline; filename=\"office-" + artifactId + ".png\"");
+            response.getOutputStream().write(png);
+        } catch (SecurityException denied) {
+            response.sendError(403);
+        } catch (java.io.FileNotFoundException missing) {
+            response.sendError(404);
+        }
     }
 
     /**
@@ -923,10 +1200,13 @@ public class AgentController {
         try {
             String override = (req != null && req.getOverride() != null) ? req.getOverride() : "";
             String suffix = (req != null && req.getSuffix() != null) ? req.getSuffix() : "";
-            agentConfigService.setGlobal(
+            boolean overrideSaved = agentConfigService.setGlobal(
                     com.DocSystem.agent.config.AgentConfigService.KEY_SYSTEM_PROMPT_OVERRIDE, override);
-            agentConfigService.setGlobal(
+            boolean suffixSaved = agentConfigService.setGlobal(
                     com.DocSystem.agent.config.AgentConfigService.KEY_SYSTEM_PROMPT_SUFFIX, suffix);
+            if (!overrideSaved || !suffixSaved) {
+                return AgentResponse.error("提示词配置未全部保存，请重新加载后核对", "INTERNAL");
+            }
             return AgentResponse.ok("提示词配置已保存");
         } catch (Exception e) {
             log.error("saveSystemPromptConfig failed", e);
@@ -1168,6 +1448,7 @@ public class AgentController {
                 m.put("name", c.name != null && !c.name.isEmpty() ? c.name : c.modelName);
                 m.put("modelName", c.modelName);
                 m.put("system", true);
+                m.put("supportsVision", com.DocSystem.agent.llm.ResolvedLlmConfig.parseSupportsVision(c.settings));
                 systemModels.add(m);
             }
         }
@@ -1182,6 +1463,7 @@ public class AgentController {
                 mm.put("modelName", m.getModelName());
                 mm.put("endpoint", m.getEndpoint());
                 mm.put("system", false);
+                mm.put("supportsVision", com.DocSystem.agent.llm.ResolvedLlmConfig.parseSupportsVisionFromJson(m.getSettings()));
                 userModels.add(mm);
             }
         }
@@ -1207,9 +1489,23 @@ public class AgentController {
         if (modelName == null || modelName.trim().isEmpty()) return AgentResponse.error("模型标识(modelName)不能为空");
         if (endpoint == null || endpoint.trim().isEmpty()) return AgentResponse.error("接口地址(endpoint)不能为空");
         String tenantId = null;
+        JSONObject settings = new JSONObject();
+        if (body.containsKey("settings")) {
+            Object parsed;
+            try {
+                parsed = JSON.parse(body.get("settings"), com.alibaba.fastjson.parser.Feature.DisableSpecialKeyDetect);
+            } catch (com.alibaba.fastjson.JSONException invalid) {
+                return AgentResponse.error("settings 必须是合法的 JSON 对象，不能为 null 或非对象值", "INVALID_PARAM");
+            }
+            if (!(parsed instanceof JSONObject)) {
+                return AgentResponse.error("settings 必须是合法的 JSON 对象，不能为 null 或非对象值", "INVALID_PARAM");
+            }
+            settings = (JSONObject) parsed;
+        }
+        if (body.containsKey("supportsVision")) settings.put("supportsVision", Boolean.parseBoolean(body.get("supportsVision")));
         com.DocSystem.agent.learning.entity.UserCustomLlmModel m = userLlmModelService.create(
                 userId, tenantId, name.trim(), modelName.trim(), endpoint.trim(),
-                body.get("apiKey"), body.get("settings"));
+                body.get("apiKey"), settings.toJSONString());
         if (m == null) return AgentResponse.error("创建失败");
         Map<String, Object> data = new HashMap<>();
         data.put("id", m.getId());
@@ -1225,11 +1521,44 @@ public class AgentController {
         if (user == null) return AgentResponse.error("NOT_LOGGED_IN");
         if (userLlmModelService == null) return AgentResponse.error("UserLlmModelService not available");
         String userId = user.getName() != null ? user.getName() : "anonymous";
-        com.DocSystem.agent.learning.entity.UserCustomLlmModel m = userLlmModelService.update(
-                id, userId, body.get("name"), body.get("modelName"), body.get("endpoint"),
-                body.get("apiKey"), body.get("settings"));
-        if (m == null) return AgentResponse.error("模型不存在或无权限");
-        return AgentResponse.ok("模型已更新");
+        com.DocSystem.agent.learning.entity.UserCustomLlmModel existing = userLlmModelService.get(id, userId);
+        if (existing == null) return AgentResponse.error("模型不存在或无权限");
+        String name = body.get("name");
+        String modelName = body.get("modelName");
+        String endpoint = body.get("endpoint");
+        if (name == null || name.trim().isEmpty()) return AgentResponse.error("模型名称不能为空", "INVALID_PARAM");
+        if (modelName == null || modelName.trim().isEmpty()) return AgentResponse.error("模型标识(modelName)不能为空", "INVALID_PARAM");
+        if (endpoint == null || endpoint.trim().isEmpty()) return AgentResponse.error("接口地址(endpoint)不能为空", "INVALID_PARAM");
+        boolean suppliedSettings = body.containsKey("settings");
+        String rawSettings = suppliedSettings ? body.get("settings") : existing.getSettings();
+        String settingsError = suppliedSettings
+                ? "settings 必须是合法的 JSON 对象，不能为 null 或非对象值"
+                : "已保存的 settings 不是合法的 JSON 对象，请提供新的合法 settings 修复后再保存";
+        JSONObject settings = new JSONObject();
+        if (suppliedSettings || (rawSettings != null && !rawSettings.trim().isEmpty())) {
+            Object parsed;
+            try {
+                parsed = JSON.parse(rawSettings, com.alibaba.fastjson.parser.Feature.DisableSpecialKeyDetect);
+            } catch (com.alibaba.fastjson.JSONException invalid) {
+                return AgentResponse.error(settingsError, "INVALID_PARAM");
+            }
+            if (!(parsed instanceof JSONObject)) return AgentResponse.error(settingsError, "INVALID_PARAM");
+            settings = (JSONObject) parsed;
+        }
+        String updatedSettings = suppliedSettings ? settings.toJSONString() : null;
+        if (body.containsKey("supportsVision")) {
+            settings.put("supportsVision", Boolean.parseBoolean(body.get("supportsVision")));
+            updatedSettings = settings.toJSONString();
+        }
+        try {
+            com.DocSystem.agent.learning.entity.UserCustomLlmModel m = userLlmModelService.update(
+                    id, userId, body.get("name"), body.get("modelName"), body.get("endpoint"),
+                    body.get("apiKey"), updatedSettings);
+            if (m == null) return AgentResponse.error("模型不存在或无权限");
+            return AgentResponse.ok("模型已更新");
+        } catch (IllegalArgumentException invalid) {
+            return AgentResponse.error(invalid.getMessage(), "INVALID_PARAM");
+        }
     }
 
     /** 删除用户自定义模型。 */
@@ -1309,34 +1638,17 @@ public class AgentController {
         }
     }
 
-    /**
-     * 这条待确认是否属于当前调用者（任一成立即算）：
-     * <ol>
-     *   <li>行的 {@code session_id} == 调用者当前 HTTP 会话 id（jsessionid）——工具门写的就是它；</li>
-     *   <li>行的 {@code user_id} == 调用者用户名（对话会话 id 场景下 userId 仍是发起人）；</li>
-     *   <li>行的 {@code session_id} 是调用者名下的对话会话（{@code agent_sessions.username}）。</li>
-     * </ol>
-     * 三条都不成立 → 不是他的（fail-safe：不放行）。
-     */
+    /** Recorded user identity takes precedence over a reused HTTP session id. */
     private boolean ownedByCaller(AuditLogEntity entry, User user, HttpServletRequest request) {
-        String rowSession = entry.getSessionId();
-        String jsid = currentHttpSessionId(request);
-        if (jsid != null && rowSession != null && jsid.equalsIgnoreCase(rowSession)) {
-            return true;
-        }
+        if (entry == null || user == null) return false;
         String name = user.getName();
-        if (name != null && !name.isEmpty()) {
-            if (name.equals(entry.getUserId())) {
-                return true;
-            }
-            if (rowSession != null && sessionService != null) {
-                com.DocSystem.agent.session.SessionEntity s = sessionService.findBySessionId(rowSession);
-                if (s != null && name.equals(s.getUsername())) {
-                    return true;
-                }
-            }
+        if (name == null || name.isEmpty()) return false;
+        if (entry.getUserId() != null && !entry.getUserId().isEmpty()) {
+            return name.equals(entry.getUserId());
         }
-        return false;
+        com.DocSystem.agent.session.SessionEntity session = sessionService != null
+                ? sessionService.findBySessionId(entry.getSessionId()) : null;
+        return session != null && name.equals(session.getUsername());
     }
 
     /**
@@ -1356,6 +1668,8 @@ public class AgentController {
     public AgentResponse getPendingConfirmations(
             @RequestParam(value = "sessionId", required = false) String sessionId,
             HttpServletRequest request) {
+        AgentResponse accessError = sessionAccessError(sessionId, request);
+        if (accessError != null) return accessError;
         User user = currentUser(request);
         if (user == null) {
             return AgentResponse.error("NOT_LOGGED_IN");
@@ -1374,17 +1688,30 @@ public class AgentController {
                     user.getName(),
                     com.DocSystem.agent.tool.AuditWriteConfirmGate.maskToken(sessionId));
         }
-        collectPending(byToken, currentHttpSessionId(request));
+        if (sessionId == null || sessionId.isEmpty()) collectPending(byToken, currentHttpSessionId(request));
         List<Map<String, Object>> items = new ArrayList<>();
         for (AuditLogEntity e : byToken.values()) {
+            if (!ownedByCaller(e, user, request)) continue;
             Map<String, Object> item = new HashMap<>();
             item.put("confirmToken", e.getConfirmToken());
             item.put("operation", e.getOperation());
-            item.put("params", e.getOperationParams());
+            String displayParams = e.getOperationParams();
             // 风险类别：恢复出来的弹窗据此决定要不要给"放宽授权"的入口（绝对保护不给）
             com.DocSystem.agent.permission.ToolRisk risk =
                     com.DocSystem.agent.permission.ToolRiskCatalog.registered(e.getOperation());
             item.put("risk", risk != null ? risk.id : null);
+            try {
+                com.alibaba.fastjson.JSONObject params = com.alibaba.fastjson.JSON.parseObject(e.getOperationParams());
+                if (params != null && params.getBooleanValue(
+                        com.DocSystem.agent.office.OfficeTaskScope.OUTSIDE_SELECTION_CONFIRMATION)) {
+                    item.put("risk", "absolute");
+                    params.remove(com.DocSystem.agent.office.OfficeTaskScope.OUTSIDE_SELECTION_CONFIRMATION);
+                    displayParams = params.toJSONString();
+                }
+            } catch (Exception ignored) {
+                // Keep the ordinary risk classification for legacy audit rows.
+            }
+            item.put("params", displayParams);
             item.put("createdAt", e.getCreatedAt() != null ? e.getCreatedAt().toString() : null);
             items.add(item);
         }
@@ -1394,22 +1721,17 @@ public class AgentController {
         return AgentResponse.ok("OK").withData(data);
     }
 
-    /** 该会话 id 是否属于调用者（自己的 HTTP 会话 id，或自己名下的对话会话） */
+    /** Persisted ownership is authoritative; only a new own HTTP session may be unregistered. */
     private boolean isOwnedSessionId(String sessionId, User user, HttpServletRequest request) {
-        if (sessionId == null || sessionId.trim().isEmpty()) {
+        if (sessionId == null || sessionId.isEmpty() || user == null || user.getName() == null
+                || sessionService == null) {
             return false;
         }
-        String sid = sessionId.trim();
-        String jsid = currentHttpSessionId(request);
-        if (jsid != null && jsid.equalsIgnoreCase(sid)) {
-            return true;
+        com.DocSystem.agent.session.SessionEntity session = sessionService.findBySessionId(sessionId);
+        if (session != null) {
+            return user.getName().equals(session.getUsername());
         }
-        String name = user.getName();
-        if (name == null || name.isEmpty() || sessionService == null) {
-            return false;
-        }
-        com.DocSystem.agent.session.SessionEntity s = sessionService.findBySessionId(sid);
-        return s != null && name.equals(s.getUsername());
+        return sessionId.equals(currentHttpSessionId(request));
     }
 
     /** 把某会话下仍 PENDING 的写操作并入结果（按 token 去重；上限 {@link #MAX_PENDING_CONFIRM_QUERY}） */
@@ -1431,7 +1753,8 @@ public class AgentController {
     /** 当前 HTTP 会话 id（拿不到 → null） */
     private String currentHttpSessionId(HttpServletRequest request) {
         try {
-            return request != null ? request.getSession().getId() : null;
+            javax.servlet.http.HttpSession session = request != null ? request.getSession(false) : null;
+            return session != null ? session.getId() : null;
         } catch (Exception e) {
             return null;
         }
@@ -1506,7 +1829,7 @@ public class AgentController {
             @RequestParam(name = "modelId", required = false) String modelId,
             HttpServletRequest request,
             HttpServletResponse response) {
-        return streamInternal(decodeQueryParam(commandRaw), sessionId, modelId, request, response, null, null, null);
+        return streamInternal(decodeQueryParam(commandRaw), sessionId, modelId, request, response, null, null, null, new JSONArray(), null);
     }
 
     /**
@@ -1522,6 +1845,11 @@ public class AgentController {
         if (body == null || body.getCommand() == null || body.getCommand().trim().isEmpty()) {
             return immediateSseError("EMPTY_COMMAND");
         }
+        if ((!toolLoopEnabled || llmService == null) && (body.getResumeRunId() != null
+                || body.getOfficeSelections() != null && !body.getOfficeSelections().isEmpty())) {
+            return immediateSseError("当前 Agent 执行模式不支持 Office 选区或业务续接，本次没有执行。");
+        }
+        request.setAttribute("docsys.agent.autoLearn", !Boolean.FALSE.equals(body.getAutoLearn()));
         // P1：「/」操作白名单校验（非法 → 400，避免前端伪造指令语义）
         String operation = null;
         if (body.getOperation() != null && !body.getOperation().trim().isEmpty()) {
@@ -1544,8 +1872,11 @@ public class AgentController {
             log.info("focus sanitize: kept={}, droppedInvalid={}, droppedOverflow={}",
                     sanitized.items.size(), sanitized.droppedInvalid, sanitized.droppedOverflow);
         }
+        final JSONArray officeSelections;
+        try { officeSelections = com.DocSystem.agent.office.OfficeTaskScope.parse(body.getOfficeSelections()); }
+        catch (IllegalArgumentException invalid) { return immediateSseError(invalid.getMessage()); }
         return streamInternal(body.getCommand(), body.getSessionId(), body.getModelId(),
-                request, response, operation, sanitized.items, body.getAttachments());
+                request, response, operation, sanitized.items, body.getAttachments(), officeSelections, body.getResumeRunId());
     }
 
     /**
@@ -1682,17 +2013,9 @@ public class AgentController {
         if (items == null || items.isEmpty()) {
             return lines;
         }
-        // 多模态未接线（设计方案 §14.8）：本轮图片对模型不可见 → 走「无视觉能力」文案。
-        // 接线后改为传 `resolvedLlm != null && resolvedLlm.supportsVision`（必须先真的把图片送达模型）。
-        String rendered = com.DocSystem.agent.attachment.AgentAttachmentSupport.renderLines(items, false);
-        if (rendered.isEmpty()) {
-            return lines;
-        }
-        String[] parts = rendered.split("\n");
-        for (String p : parts) {
-            if (!p.isEmpty()) {
-                lines.add(p + "\n");
-            }
+        for (com.DocSystem.agent.attachment.AgentAttachmentSupport.Item item : items) {
+            lines.add(item.name + "（" + item.kind + "，" + item.size
+                    + " 字节；文本可用 attachment 读取；图片是否发送见本轮附件提示）");
         }
         return lines;
     }
@@ -1700,13 +2023,19 @@ public class AgentController {
     /** SSE 流式的公共实现（GET / POST 共用）；command 已按各自编码方式正确解码，供后续 lambda 引用 */
     private SseEmitter streamInternal(
             final String command,
-            final String sessionId,
+            final String requestedSessionId,
             final String modelId,
             HttpServletRequest request,
             HttpServletResponse response,
             final String operation,
             final List<AgentFocusSupport.FocusItem> focusItems,
-            final List<AttachmentRef> attachmentRefs) {
+            final List<AttachmentRef> attachmentRefs, final JSONArray officeSelections, final String resumeRunId) {
+
+        AgentResponse accessError = sessionAccessError(requestedSessionId, request);
+        if (accessError != null) {
+            response.setStatus("NOT_LOGIN".equals(accessError.getErrorCode()) ? 401 : 403);
+            return immediateSseError(accessError.getMessage());
+        }
 
         // Prevent browser buffering for real-time streaming
         response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
@@ -1715,8 +2044,8 @@ public class AgentController {
         response.setHeader("Expires", "0");
 
         // SSE concurrent connection limit per IP
-        String clientIp = resolveClientIp(request);
-        if (rateLimitService != null && !rateLimitService.tryAcquireSseSlot(clientIp)) {
+        String clientIp = request.getRemoteAddr();
+        if (rateLimitService != null && !rateLimitService.tryAcquireSseSlot(request)) {
             log.warn("SSE concurrent limit exceeded for IP={}, max={}", clientIp, rateLimitService.getSseMaxConcurrentPerIp());
             try {
                 response.setStatus(429);
@@ -1739,17 +2068,34 @@ public class AgentController {
                     .data("{\"type\":\"error\",\"message\":\"NOT_LOGGED_IN\"}", MediaType.TEXT_PLAIN));
                 authEmitter.complete();
             } catch (Exception ignored) {}
-            if (rateLimitService != null) rateLimitService.releaseSseSlot(capturedClientIp);
+            if (rateLimitService != null) rateLimitService.releaseSseSlot(request);
             return authEmitter;
         }
         final String capturedUsername = user.getName();
+        final String applicationContextPath = request.getContextPath();
         final String capturedJsessionid = request.getSession().getId();
+        final String sessionId = requestedSessionId == null || requestedSessionId.isEmpty()
+                ? capturedJsessionid : requestedSessionId;
+        if (sessionService.findBySessionId(sessionId) == null) {
+            sessionService.createSession(sessionId, capturedUsername, null);
+        }
         // 解析用户选定的模型（在请求线程内解析，后台线程仅用值）；解析器不访问 request
         final String capturedUserId = user.getName() != null ? user.getName() : "anonymous";
-        final com.DocSystem.agent.llm.ResolvedLlmConfig resolvedLlm =
-                (userLlmModelService != null) ? userLlmModelService.resolve(modelId, capturedUserId) : null;
+        final com.DocSystem.agent.llm.ResolvedLlmConfig resolvedLlm;
+        try {
+            resolvedLlm = userLlmModelService == null ? null : userLlmModelService.resolve(modelId, capturedUserId);
+        } catch (IllegalArgumentException invalid) {
+            if (rateLimitService != null) rateLimitService.releaseSseSlot(request);
+            response.setStatus(400);
+            return immediateSseError(invalid.getMessage());
+        }
+        if (resolvedLlm == null) {
+            if (rateLimitService != null) rateLimitService.releaseSseSlot(request);
+            return immediateSseError("未配置可用模型，请在模型设置中添加并选择模型");
+        }
 
-        log.info("SSE stream: command='{}', user={}, ip={}", command, capturedUsername, clientIp);
+        log.info("SSE stream: commandLength={}, user={}, ip={}", command != null ? command.length() : 0,
+                capturedUsername, clientIp);
 
         SseEmitter emitter = new SseEmitter(sseTimeoutSeconds * 1000L); // configurable timeout
 
@@ -1757,323 +2103,480 @@ public class AgentController {
         // 故在后台线程内 put/remove，让 [ToolUseLoop][STEP] 日志带 requestId 关联一次请求）
         final String streamRequestId = java.util.UUID.randomUUID().toString();
 
+        final com.DocSystem.agent.run.AgentRunService.Run run;
+        try {
+            run = agentRunService.start(sessionId, capturedUsername, command, officeSelections, resumeRunId);
+            agentRunService.setAutoLearn(run, !Boolean.FALSE.equals(request.getAttribute("docsys.agent.autoLearn")));
+        } catch (RuntimeException failure) {
+            if (rateLimitService != null) rateLimitService.releaseSseSlot(request);
+            return immediateSseError(failure.getMessage());
+        }
+
         streamingExecutor.execute(() -> {
-            MDC.put("requestId", streamRequestId);
-            log.info("SSE stream started for command: {}", command);
+            com.DocSystem.agent.run.AgentRunService.Run next = run;
+            String nextCommand = command;
+            String nextResume = run.resumeContext;
             try {
-                sendSse(emitter, "{\"type\":\"start\"}");
-
-                // ===== P1：「@」关注对象 + 「/」操作 =====
-                // 1) 可见性校验（剔除无权限/已不存在的仓库）
-                // 2) 渲染「本轮关注对象/操作/约束」并注入用户消息（仅本轮有效；同时随会话历史落库，续接可用）
-                String focusNotice = null;
-                List<AgentFocusSupport.FocusItem> verifiedFocus = focusItems;
-                if (focusItems != null && !focusItems.isEmpty()) {
-                    verifiedFocus = verifyFocusItems(focusItems, capturedJsessionid);
-                    int dropped = focusItems.size() - verifiedFocus.size();
-                    if (dropped > 0) {
-                        focusNotice = "已忽略 " + dropped + " 个无权限或已不存在的关注对象";
+                while (next != null) {
+                    executeStreamRun(next, nextCommand, nextResume, sessionId, capturedUsername,
+                            capturedJsessionid, capturedUserId, applicationContextPath, capturedClientIp,
+                            user, resolvedLlm, emitter, streamRequestId, operation, focusItems, attachmentRefs);
+                    next = agentRunService.startNext(next);
+                    if (next != null) {
+                        nextCommand = agentRunService.snapshot(sessionId, capturedUsername).getString("inputQuery");
+                        nextResume = next.resumeContext;
                     }
                 }
-                String userText = command;
-                if (command != null && command.toLowerCase().trim().startsWith("chat ")) {
-                    userText = command.substring(5).trim();
-                }
-                // ===== P2：本轮附件（临时文件，非仓库；只认会话目录里真实存在的）=====
-                List<com.DocSystem.agent.attachment.AgentAttachmentSupport.Item> attachmentItems =
-                        verifyAttachments(attachmentRefs, capturedUserId, sessionId);
-                String attachNotice = null;
-                if (attachmentRefs != null && attachmentRefs.size() > attachmentItems.size()) {
-                    attachNotice = "已忽略 " + (attachmentRefs.size() - attachmentItems.size())
-                            + " 个不存在或已过期的附件";
-                }
-                String notice = focusNotice;
-                if (attachNotice != null) {
-                    notice = (notice == null ? "" : notice + "；") + attachNotice;
-                }
-                List<String> attachLines = renderAttachmentLines(attachmentItems);
-                final String focusCommand = AgentFocusSupport.buildUserMessage(userText, verifiedFocus,
-                        operation, notice, attachLines);
-                if (focusNotice != null) {
-                    sendSse(emitter, "{\"type\":\"notice\",\"message\":" + escapeJson(focusNotice) + "}");
-                }
-                if (attachNotice != null) {
-                    sendSse(emitter, "{\"type\":\"notice\",\"message\":" + escapeJson(attachNotice) + "}");
-                }
-                if (operation != null || (verifiedFocus != null && !verifiedFocus.isEmpty())) {
-                    log.info("focus: operation={}, items={}, kept={}", operation,
-                            focusItems != null ? focusItems.size() : 0,
-                            verifiedFocus != null ? verifiedFocus.size() : 0);
-                }
-                if (!attachmentItems.isEmpty()) {
-                    log.info("attachments: requested={}, kept={}",
-                            attachmentRefs != null ? attachmentRefs.size() : 0, attachmentItems.size());
-                }
-
-                String lowerCmd = command.toLowerCase().trim();
-                boolean isAiChat = lowerCmd.startsWith("chat ") ||
-                                   lowerCmd.startsWith("问") ||
-                                   lowerCmd.startsWith("关于") ||
-                                   lowerCmd.equals("chat");
-                // These commands are NOT AI chat — route to SubAgent CLI handlers instead
-                boolean isCliCommand = lowerCmd.equals("banner") || lowerCmd.equals("status") ||
-                                       lowerCmd.equals("help") || lowerCmd.equals("config") ||
-                                       lowerCmd.startsWith("help-") || lowerCmd.startsWith("list-") ||
-                                       lowerCmd.startsWith("search ") || lowerCmd.startsWith("create-") ||
-                                       lowerCmd.startsWith("delete-") || lowerCmd.startsWith("get-") ||
-                                       lowerCmd.startsWith("download-") || lowerCmd.startsWith("upload-") ||
-                                       lowerCmd.startsWith("move-") || lowerCmd.startsWith("copy-") ||
-                                       lowerCmd.startsWith("rename-") || lowerCmd.startsWith("lock-") ||
-                                       lowerCmd.startsWith("unlock-") || lowerCmd.startsWith("repos-") ||
-                                       lowerCmd.equals("login") || lowerCmd.equals("logout") ||
-                                       lowerCmd.equals("whoami") || lowerCmd.equals("models") ||
-                                       lowerCmd.startsWith("chat-with-docs") || lowerCmd.equals("ai-models");
-
-                if (isAiChat && !isCliCommand && llmService != null) {
-                    String message = focusCommand;
-
-                    String effectiveSession = sessionId != null ? sessionId : "stream-" + System.currentTimeMillis();
-                    StringBuilder fullContent = new StringBuilder();
-                    StringBuilder reasoningAccum = new StringBuilder();
-
-                    try {
-                        // 构建消息列表（T7.1.1）：软化 system + DB 历史（最近 20 条 user/assistant）+ 当前消息
-                        List<Map<String, String>> chatMessages = new ArrayList<>();
-                        Map<String, String> sysMsg = new HashMap<>();
-                        sysMsg.put("role", "system");
-                        sysMsg.put("content", "DocSys document management context: help users with documents, " +
-                                "repositories, and related tasks. Be concise and helpful. " +
-                                "You do not know what model or architecture you run on — " +
-                                "if asked, say you are an assistant in DocSys and focus on the user's needs.");
-                        chatMessages.add(sysMsg);
-                        if (conversationHistoryService != null) {
-                            List<com.DocSystem.agent.session.SessionMessageEntity> history =
-                                    conversationHistoryService.getHistory(effectiveSession);
-                            if (history != null && !history.isEmpty()) {
-                                int start = Math.max(0, history.size() - 20);
-                                for (int i = start; i < history.size(); i++) {
-                                    com.DocSystem.agent.session.SessionMessageEntity m = history.get(i);
-                                    String role = m.getRole();
-                                    if (!"user".equals(role) && !"assistant".equals(role)) continue;
-                                    Map<String, String> histMsg = new HashMap<>();
-                                    histMsg.put("role", role);
-                                    histMsg.put("content", m.getContent() != null ? m.getContent() : "");
-                                    chatMessages.add(histMsg);
-                                }
-                            }
-                        }
-                        Map<String, String> chatUserMsg = new HashMap<>();
-                        chatUserMsg.put("role", "user");
-                        chatUserMsg.put("content", message);
-                        chatMessages.add(chatUserMsg);
-
-                        // 真流式 + reasoning 分离（T7.1.2）
-                        Iterator<com.DocSystem.agent.llm.StreamChunk> chunks =
-                                llmService.streamChatChunks(chatMessages, resolvedLlm);
-                        while (chunks.hasNext()) {
-                            com.DocSystem.agent.llm.StreamChunk chunk = chunks.next();
-                            if (chunk.isDone()) break;
-                            if (chunk.isReasoning()) {
-                                reasoningAccum.append(chunk.content);
-                                sendSse(emitter, "{\"type\":\"reasoning\",\"content\":" + escapeJson(chunk.content) + "}");
-                            } else if (chunk.isText()) {
-                                fullContent.append(chunk.content);
-                                sendSse(emitter, "{\"type\":\"text\",\"content\":" + escapeJson(chunk.content) + "}");
-                            }
-                        }
-                    } catch (Exception e) {
-                        log.warn("isAiChat streaming failed: {}", e.getMessage());
-                        sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson("AI 流式响应失败: " + e.getMessage()) + "}");
-                        emitter.complete();
-                        return;
-                    }
-
-                    // D10：**先落库、再推送**。客户端可能早已断开（用户离开网络去别处、
-                    // 稍后才回来批准），此时 send 会失败/被吞 —— 但会话历史里必须有这条回答，
-                    // 否则"批准了却看不到结果"。落库自身失败也不阻断后续推送。
-                    try {
-                        if (conversationHistoryService != null) {
-                            conversationHistoryService.saveExchange(effectiveSession, message,
-                                    fullContent.toString(), reasoningAccum.toString());
-                        }
-                    } catch (Exception e) {
-                        log.warn("saveExchange failed (answer not persisted): {}", e.getMessage());
-                    }
-                    sendSse(emitter, "{\"type\":\"done\",\"fullContent\":" + escapeJson(fullContent.toString()) + "}");
-
-                } else {
-                    // Non-AI command: execute and stream result
-                    // ===== ToolUseLoop：全局开启时走工具推理（SSE 真流式 + 确认推送） =====
-                    if (toolLoopEnabled && llmService != null) {
-                        try {
-                            StreamingLoopOutcome outcome = runToolLoopStreamingWithSse(
-                                    focusCommand, capturedUsername, capturedJsessionid, sessionId, resolvedLlm, emitter);
-                            if (outcome != null && outcome.response != null) {
-                                AgentResponse toolResp = outcome.response;
-                                String responseText = toolResp.isSuccess()
-                                        ? toolResp.getMessage() : "错误: " + toolResp.getMessage();
-                                // 最终回答已逐分片按 {type:text} 推送；done 事件携带完整内容 + 元数据收尾
-                                String meta = toolResp.getMetadata() != null
-                                        ? JSON.toJSONString(toolResp.getMetadata()) : "{}";
-                                sendSse(emitter, "{\"type\":\"done\",\"fullContent\":" + escapeJson(responseText) +
-                                        ",\"meta\":" + meta + "}");
-                                // T5.2a 会话历史持久化（T7.3 含 reasoning；S2 含过程时间线）
-                                if (conversationHistoryService != null) {
-                                    conversationHistoryService.saveExchange(
-                                            sessionId != null ? sessionId : capturedJsessionid,
-                                            focusCommand, responseText, outcome.reasoning,
-                                            outcome.processStepsJson);
-                                }
-                                emitter.complete();
-                                return;
-                            }
-                            // null → 回退旧路径（LEGACY-FALLBACK 站点之一；进入旧编排的标记日志由
-                            // MainAgent.process 打，grep "LEGACY-FALLBACK" 即可统计兜底触发次数）
-                            log.warn("ToolUseLoop SSE path returned null, falling back to legacy");
-                            com.DocSystem.agent.orchestrator.MainAgent.logLegacyFallback(
-                                    "sse-tool-loop-returned-null", null);
-                            com.DocSystem.agent.orchestrator.MainAgent.markToolLoopAttempted();
-                        } catch (Exception ex) {
-                            log.warn("ToolUseLoop SSE path failed, falling back to legacy: {}", ex.getMessage());
-                            com.DocSystem.agent.orchestrator.MainAgent.logLegacyFallback(
-                                    "sse-tool-loop-failed", ex.getMessage());
-                            com.DocSystem.agent.orchestrator.MainAgent.markToolLoopAttempted();
-                        }
-                    }
-
-                    // Per D-12, D-13: Write operations require SSE confirmation
-                    lowerCmd = command.toLowerCase().trim();
-                    String operationType = extractOperationType(lowerCmd);
-                    boolean isWriteOp = auditLogService != null && auditLogService.isWriteOperation(operationType);
-
-                    if (isWriteOp) {
-                        // Per D-13: Emit SSE confirm event and wait for user approval
-                        String userId = capturedUsername;
-                        String effectiveSession = capturedJsessionid;
-                        String traceId = MDC.get("traceId");
-
-                        // Build params for audit log
-                        Map<String, String> params = new HashMap<>();
-                        params.put("command", command);
-                        params.put("operation", operationType);
-
-                        // ⚠️ token 必须用**落库那一个**（原来先自己 UUID.randomUUID() 再建审计、
-                        //    把审计返回的 token 丢掉 ⇒ 等待时永远查不到该行，被当成"拒绝"）
-                        String confirmToken = auditLogService.createPendingEntry(userId, effectiveSession,
-                                operationType, params, capturedClientIp, traceId);
-                        if (confirmToken == null) {
-                            log.warn("Cannot create pending audit for operation '{}' — refusing", operationType);
-                            sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson(
-                                    "无法创建确认请求，操作已取消。") + "}");
-                            emitter.complete();
-                            return;
-                        }
-
-                        // Emit SSE confirm event (per D-13: SSE pause + frontend confirm dialog)
-                        String confirmMessage = buildConfirmMessage(operationType, command);
-                        sendSse(emitter, "{\"type\":\"confirm\",\"confirmToken\":\"" + confirmToken +
-                              "\",\"operation\":\"" + operationType +
-                              "\",\"message\":" + escapeJson(confirmMessage) + "}");
-
-                        // 等待用户确认（D5：不设时限、到点不做任何决定；D10：复用挂起上限，
-                        // 2026-10-10 起按会话分名额）
-                        if (!com.DocSystem.agent.tool.AuditWriteConfirmGate.tryAcquirePendingSlot(effectiveSession)) {
-                            log.warn("Too many pending confirmations — refusing operation '{}'", operationType);
-                            sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson(
-                                    com.DocSystem.agent.tool.AuditWriteConfirmGate
-                                            .pendingBusyMessage(effectiveSession)) + "}");
-                            emitter.complete();
-                            return;
-                        }
-                        boolean approved;
-                        try {
-                            approved = waitForConfirmation(confirmToken, 0, TimeUnit.SECONDS);
-                        } finally {
-                            com.DocSystem.agent.tool.AuditWriteConfirmGate.releasePendingSlot(effectiveSession);
-                        }
-                        if (!approved) {
-                            sendSse(emitter, "{\"type\":\"error\",\"message\":\"操作被拒绝\"}");
-                            emitter.complete();
-                            return;
-                        }
-                        log.info("User confirmed write operation: confirmToken={}, operation={}",
-                                com.DocSystem.agent.tool.AuditWriteConfirmGate.maskToken(confirmToken),
-                                operationType);
-                    }
-
-                    AgentResponse result;
-                    try {
-                        result = runCommand(command, capturedUsername, capturedJsessionid);
-                    } catch (Exception ex) {
-                        log.error("executeInternal failed", ex);
-                        sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson("执行失败: " + ex.getMessage()) + "}");
-                        emitter.complete();
-                        return;
-                    }
-
-                    // Mark operation completed in audit log
-                    if (isWriteOp) {
-                        String resultMessage = result.isSuccess() ? "Completed successfully" : result.getMessage();
-                        if (result.isSuccess()) {
-                            auditLogService.markCompleted(operationType, resultMessage);
-                        } else {
-                            auditLogService.markFailed(operationType, resultMessage);
-                        }
-                    }
-
-                    String responseText = result.isSuccess() ? result.getMessage() : "错误: " + result.getMessage();
-
-                    // Stream in small chunks（sendSse：客户端断开也不抛，避免中断整个流程）
-                    int chunkSize = 5;
-                    for (int i = 0; i < responseText.length(); i += chunkSize) {
-                        int end = Math.min(i + chunkSize, responseText.length());
-                        String part = responseText.substring(i, end);
-                        sendSse(emitter, "{\"type\":\"chunk\",\"content\":" + escapeJson(part) + "}");
-                        if (i + chunkSize < responseText.length()) {
-                            Thread.sleep(15); // typing effect delay
-                        }
-                    }
-
-                    // D10：**先落库、再推送**（客户端可能已断开；结果必须能在会话历史里回看）
-                    try {
-                        if (conversationHistoryService != null) {
-                            conversationHistoryService.saveExchange(
-                                    sessionId != null ? sessionId : capturedJsessionid,
-                                    command, responseText);
-                        }
-                    } catch (Exception e) {
-                        log.warn("saveExchange failed (answer not persisted): {}", e.getMessage());
-                    }
-                    sendSse(emitter, "{\"type\":\"done\",\"fullContent\":" + escapeJson(responseText) + "}");
-                }
-
-                emitter.complete();
-
-            } catch (Exception e) {
-                log.error("SSE stream error", e);
-                try {
-                    emitter.send(SseEmitter.event()
-                        .data("{\"type\":\"error\",\"message\":" + escapeJson(e.getMessage()) + "}", MediaType.TEXT_PLAIN));
-                } catch (Exception ignored) {}
-                emitter.completeWithError(e);
+            } catch (RuntimeException failure) {
+                log.error("Queued run could not start", failure);
+                sendSse(emitter, "{\"type\":\"error\",\"message\":"
+                        + escapeJson("排队任务未能启动，请核对会话状态后重试") + "}");
+                emitter.completeWithError(failure);
             } finally {
-                MDC.remove("requestId");
+                emitter.complete();
             }
         });
 
         emitter.onCompletion(() -> {
             log.debug("SSE stream completed");
-            if (rateLimitService != null) rateLimitService.releaseSseSlot(capturedClientIp);
+            if (rateLimitService != null) rateLimitService.releaseSseSlot(request);
         });
 
         emitter.onTimeout(() -> {
             log.debug("SSE stream timeout");
-            if (rateLimitService != null) rateLimitService.releaseSseSlot(capturedClientIp);
+            if (rateLimitService != null) rateLimitService.releaseSseSlot(request);
         });
 
         // Note: SseEmitter.onError() not available in Spring 4.x
 
         return emitter;
+    }
+
+    private void executeStreamRun(com.DocSystem.agent.run.AgentRunService.Run run, String command,
+            String resumeContext, String sessionId, String capturedUsername, String capturedJsessionid,
+            String capturedUserId, String applicationContextPath, String capturedClientIp, User user,
+            com.DocSystem.agent.llm.ResolvedLlmConfig resolvedLlm, SseEmitter emitter, String streamRequestId,
+            String operation, List<AgentFocusSupport.FocusItem> focusItems, List<AttachmentRef> attachmentRefs) {
+        Error fatalFailure = null;
+        try {
+            MDC.put("requestId", streamRequestId);
+            currentRun.set(run);
+            currentRunUser.set(user);
+            currentContextPath.set(applicationContextPath);
+            log.info("SSE stream started: requestId={}", streamRequestId);
+            agentRunService.attachWorker(run);
+            JSONObject started = new JSONObject(true);
+            started.put("type", "start"); started.put("sessionId", sessionId);
+            started.put("query", command); started.put("inputs", agentRunService.inputs(run));
+            started.put("sourceInputId", agentRunService.snapshot(sessionId, capturedUsername).getString("sourceInputId"));
+            started.put("steerable", false);
+            JSONArray officeSelections = com.DocSystem.agent.run.AgentRunService.officeSelections();
+            started.put("officeSelections", officeSelections);
+            sendSse(emitter, started.toJSONString());
+
+            if (!officeSelections.isEmpty()) {
+                try {
+                    com.DocSystem.agent.office.OfficeTaskScope.verifyAccess(officeSelections, getSessionClient(capturedJsessionid));
+                } catch (Exception unavailable) {
+                    String message = unavailable instanceof IllegalArgumentException ? unavailable.getMessage()
+                            : "无法核对选区文件权限，本次没有执行，请稍后重试";
+                    agentRunService.fail(run, message);
+                    sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson(message) + "}");
+                    return;
+                }
+            }
+
+            // ===== P1：「@」关注对象 + 「/」操作 =====
+            // 1) 可见性校验（剔除无权限/已不存在的仓库）
+            // 2) 渲染「本轮关注对象/操作/约束」并注入用户消息（仅本轮有效；同时随会话历史落库，续接可用）
+            String focusNotice = null;
+            List<AgentFocusSupport.FocusItem> verifiedFocus = focusItems;
+            if (focusItems != null && !focusItems.isEmpty()) {
+                verifiedFocus = verifyFocusItems(focusItems, capturedJsessionid);
+                int dropped = focusItems.size() - verifiedFocus.size();
+                if (dropped > 0) {
+                    focusNotice = "已忽略 " + dropped + " 个无权限或已不存在的关注对象";
+                }
+            }
+            String userText = command;
+            if (command != null && command.toLowerCase().trim().startsWith("chat ")) {
+                userText = command.substring(5).trim();
+            }
+            // ===== P2：本轮附件（临时文件，非仓库；只认会话目录里真实存在的）=====
+            List<com.DocSystem.agent.attachment.AgentAttachmentSupport.Item> attachmentItems =
+                    verifyAttachments(attachmentRefs, capturedUserId, sessionId);
+            String attachNotice = null;
+            if (attachmentRefs != null && attachmentRefs.size() > attachmentItems.size()) {
+                attachNotice = "已忽略 " + (attachmentRefs.size() - attachmentItems.size())
+                        + " 个不存在或已过期的附件";
+            }
+            String notice = focusNotice;
+            if (attachNotice != null) {
+                notice = (notice == null ? "" : notice + "；") + attachNotice;
+            }
+            List<String> attachLines = renderAttachmentLines(attachmentItems);
+            currentAttachments.set(attachmentItems);
+            String focusCommand = AgentFocusSupport.buildUserMessage(userText, verifiedFocus,
+                    operation, notice, attachLines);
+            String historyCommand = focusCommand;
+            if (resumeContext != null) {
+                agentRunService.verifyInheritedText(run, getSessionClient(capturedJsessionid));
+                focusCommand = agentRunService.continuationContext(run) + "\n\n" + focusCommand;
+            } else {
+                focusCommand += com.DocSystem.agent.office.OfficeTaskScope.prompt(officeSelections);
+            }
+            agentRunService.setQuery(run, focusCommand);
+            if (focusNotice != null) {
+                sendSse(emitter, "{\"type\":\"notice\",\"message\":" + escapeJson(focusNotice) + "}");
+            }
+            if (attachNotice != null) {
+                sendSse(emitter, "{\"type\":\"notice\",\"message\":" + escapeJson(attachNotice) + "}");
+            }
+            if (operation != null || (verifiedFocus != null && !verifiedFocus.isEmpty())) {
+                log.info("focus: operation={}, items={}, kept={}", operation,
+                        focusItems != null ? focusItems.size() : 0,
+                        verifiedFocus != null ? verifiedFocus.size() : 0);
+            }
+            if (!attachmentItems.isEmpty()) {
+                log.info("attachments: requested={}, kept={}",
+                        attachmentRefs != null ? attachmentRefs.size() : 0, attachmentItems.size());
+            }
+
+            String lowerCmd = command.toLowerCase().trim();
+            boolean isAiChat = !toolLoopEnabled && (lowerCmd.startsWith("chat ") ||
+                               lowerCmd.startsWith("问") ||
+                               lowerCmd.startsWith("关于") ||
+                               lowerCmd.equals("chat"));
+            // These commands are NOT AI chat — route to SubAgent CLI handlers instead
+            boolean isCliCommand = lowerCmd.equals("banner") || lowerCmd.equals("status") ||
+                                   lowerCmd.equals("help") || lowerCmd.equals("config") ||
+                                   lowerCmd.startsWith("help-") || lowerCmd.startsWith("list-") ||
+                                   lowerCmd.startsWith("search ") || lowerCmd.startsWith("create-") ||
+                                   lowerCmd.startsWith("delete-") || lowerCmd.startsWith("get-") ||
+                                   lowerCmd.startsWith("download-") || lowerCmd.startsWith("upload-") ||
+                                   lowerCmd.startsWith("move-") || lowerCmd.startsWith("copy-") ||
+                                   lowerCmd.startsWith("rename-") || lowerCmd.startsWith("lock-") ||
+                                   lowerCmd.startsWith("unlock-") || lowerCmd.startsWith("repos-") ||
+                                   lowerCmd.equals("login") || lowerCmd.equals("logout") ||
+                                   lowerCmd.equals("whoami") || lowerCmd.equals("models") ||
+                                   lowerCmd.startsWith("chat-with-docs") || lowerCmd.equals("ai-models");
+
+            if (isAiChat && !isCliCommand && llmService != null) {
+                String message = focusCommand;
+
+                String effectiveSession = sessionId != null ? sessionId : "stream-" + System.currentTimeMillis();
+                StringBuilder fullContent = new StringBuilder();
+                StringBuilder reasoningAccum = new StringBuilder();
+
+                try {
+                    // 构建消息列表（T7.1.1）：软化 system + DB 历史（最近 20 条 user/assistant）+ 当前消息
+                    List<Map<String, String>> chatMessages = new ArrayList<>();
+                    Map<String, String> sysMsg = new HashMap<>();
+                    sysMsg.put("role", "system");
+                    sysMsg.put("content", "DocSys document management context: help users with documents, " +
+                            "repositories, and related tasks. Be concise and helpful. " +
+                            "You do not know what model or architecture you run on — " +
+                            "if asked, say you are an assistant in DocSys and focus on the user's needs.");
+                    chatMessages.add(sysMsg);
+                    if (conversationHistoryService != null) {
+                        List<com.DocSystem.agent.session.SessionMessageEntity> history =
+                                conversationHistoryService.getHistory(effectiveSession);
+                        if (history != null && !history.isEmpty()) {
+                            int start = Math.max(0, history.size() - 20);
+                            for (int i = start; i < history.size(); i++) {
+                                com.DocSystem.agent.session.SessionMessageEntity m = history.get(i);
+                                String role = m.getRole();
+                                if (!"user".equals(role) && !"assistant".equals(role)) continue;
+                                Map<String, String> histMsg = new HashMap<>();
+                                histMsg.put("role", role);
+                                histMsg.put("content", m.getContent() != null ? m.getContent() : "");
+                                chatMessages.add(histMsg);
+                            }
+                        }
+                    }
+                    Map<String, String> chatUserMsg = new HashMap<>();
+                    chatUserMsg.put("role", "user");
+                    chatUserMsg.put("content", message);
+                    chatMessages.add(chatUserMsg);
+
+                    // 真流式 + reasoning 分离（T7.1.2）
+                    Iterator<com.DocSystem.agent.llm.StreamChunk> chunks =
+                            llmService.streamChatChunks(chatMessages, resolvedLlm);
+                    while (chunks.hasNext()) {
+                        com.DocSystem.agent.llm.StreamChunk chunk = chunks.next();
+                        if (chunk.isDone()) break;
+                        if (chunk.isReasoning()) {
+                            reasoningAccum.append(chunk.content);
+                            sendSse(emitter, "{\"type\":\"reasoning\",\"content\":" + escapeJson(chunk.content) + "}");
+                        } else if (chunk.isText()) {
+                            fullContent.append(chunk.content);
+                            sendSse(emitter, "{\"type\":\"text\",\"content\":" + escapeJson(chunk.content) + "}");
+                        }
+                    }
+                } catch (Exception e) {
+                    log.warn("isAiChat streaming failed: {}", e.getMessage());
+                    sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson("AI 流式响应失败: " + e.getMessage()) + "}");
+                        return;
+                }
+
+                // D10：**先落库、再推送**。客户端可能早已断开（用户离开网络去别处、
+                // 稍后才回来批准），此时 send 会失败/被吞 —— 但会话历史里必须有这条回答，
+                // 否则"批准了却看不到结果"。落库自身失败也不阻断后续推送。
+                try {
+                    if (conversationHistoryService != null) {
+                        conversationHistoryService.saveExchange(effectiveSession, message,
+                                fullContent.toString(), reasoningAccum.toString());
+                    }
+                } catch (Exception e) {
+                    log.warn("saveExchange failed (answer not persisted): {}", e.getMessage());
+                }
+                sendSse(emitter, "{\"type\":\"done\",\"fullContent\":" + escapeJson(fullContent.toString()) + "}");
+                agentRunService.finish(run, AgentResponse.ok(fullContent.toString()));
+
+            } else {
+                // Non-AI command: execute and stream result
+                // ===== ToolUseLoop：全局开启时走工具推理（SSE 真流式 + 确认推送） =====
+                if (toolLoopEnabled && llmService != null) {
+                    StreamingLoopOutcome outcome = null;
+                    try {
+                        outcome = runToolLoopStreamingWithSse(
+                                focusCommand, capturedUsername, capturedJsessionid, sessionId, resolvedLlm, emitter);
+                    } catch (Exception ex) {
+                        com.DocSystem.agent.run.RunCancellation.checkCurrent();
+                        log.warn("ToolUseLoop SSE execution failed: {}",
+                                com.DocSystem.agent.audit.AuditLogSanitizer.failure(ex));
+                    }
+                    if (outcome != null && outcome.response != null) {
+                        com.DocSystem.agent.run.RunCancellation.checkCurrent();
+                        AgentResponse toolResp = outcome.response;
+                        sendSse(emitter, "{\"type\":\"ready\",\"steerable\":false}");
+                        toolResp.setMessage(toolResp.getMessage() + agentRunService.screenshotFooter(run));
+                        JSONArray decisions = agentRunService.businessDecisions(run);
+                        if (!"awaiting_decision".equals(toolResp.getMetadata().get("status"))) {
+                            sendSse(emitter, "{\"type\":\"notice\",\"message\":\"正在核对本次任务要求与执行回执\"}");
+                            JSONObject evidence = agentRunService.snapshot(sessionId, capturedUsername);
+                            if (!decisions.isEmpty()) evidence.put("businessDecisions", decisions);
+                            com.DocSystem.agent.run.TaskCompletionReview.apply(toolResp, evidence, outcome.reviewEvidence,
+                                    currentAttachments.get(), capturedUsername, llmService, resolvedLlm);
+                        }
+                        String responseText = toolResp.isSuccess()
+                                ? toolResp.getMessage() : "错误: " + toolResp.getMessage();
+                        String completionWarning = null;
+                        try {
+                            String learningWarning = agentRunService.finish(run, toolResp);
+                            responseText = toolResp.getMessage();
+                            if (learningWarning != null) completionWarning = completionWarning == null
+                                    ? learningWarning : completionWarning + " " + learningWarning;
+                        } catch (RuntimeException failure) {
+                            completionWarning = "执行结果已取得，但任务收尾状态保存失败；请先核对已执行操作，不要重复提交。";
+                            log.warn("Run finalization failed after execution: {}",
+                                    com.DocSystem.agent.audit.AuditLogSanitizer.failure(failure));
+                        }
+                        try {
+                            if (conversationHistoryService != null) {
+                                JSONObject history = outcome.processStepsJson == null ? new JSONObject(true)
+                                        : JSON.parseObject(outcome.processStepsJson);
+                                history.put("officeChanges", toolResp.getMetadata().get("officeChanges"));
+                                history.put("runStatus", toolResp.getMetadata().get("status"));
+                                if (!officeSelections.isEmpty()) history.put("officeSelections", officeSelections);
+                                conversationHistoryService.saveExchange(
+                                        sessionId != null ? sessionId : capturedJsessionid,
+                                        historyCommand, responseText, outcome.reasoning, history.toJSONString());
+                            }
+                        } catch (RuntimeException failure) {
+                            String historyWarning = "执行结果已取得，但会话历史保存失败；不要重复提交已执行的操作。";
+                                if (agentRunService.inputs(run).stream().anyMatch(value -> {
+                                    JSONObject input = (JSONObject) value;
+                                    return "queue".equals(input.getString("mode")) && "pending".equals(input.getString("status"));
+                                })) {
+                                    agentRunService.cancel(sessionId, capturedUsername, run.id);
+                                    historyWarning += " 后续排队消息已取消，请核对本轮结果后再发送。";
+                                }
+                            completionWarning = completionWarning == null ? historyWarning
+                                    : completionWarning + " " + historyWarning;
+                            log.warn("Run history finalization failed: {}",
+                                    com.DocSystem.agent.audit.AuditLogSanitizer.failure(failure));
+                        }
+                        if (completionWarning != null) {
+                            toolResp.getMetadata().put("completionWarning", completionWarning);
+                            responseText += "\n\n收尾警告：" + completionWarning;
+                        }
+                        // An execution outcome is final: persistence/learning failures never replay it.
+                        String meta = JSON.toJSONString(toolResp.getMetadata());
+                        sendSse(emitter, "{\"type\":\"done\",\"fullContent\":" + escapeJson(responseText) +
+                                ",\"meta\":" + meta + "}");
+                        return;
+                    }
+                    if (!officeSelections.isEmpty() || !agentRunService.businessDecisions(run).isEmpty() || agentRunService.hasToolSteps(run)) {
+                        String message = "工具执行已开始，但未取得完整结果。已执行的操作保留，请核对任务进度后继续；不会自动重跑原请求。";
+                        agentRunService.fail(run, message);
+                        if (conversationHistoryService != null) conversationHistoryService.saveExchange(sessionId, historyCommand, message);
+                        sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson(message) + "}");
+                        return;
+                    }
+                    log.warn("ToolUseLoop SSE path returned no outcome, falling back to legacy");
+                    com.DocSystem.agent.orchestrator.MainAgent.logLegacyFallback(
+                            "sse-tool-loop-returned-null", null);
+                    com.DocSystem.agent.orchestrator.MainAgent.markToolLoopAttempted();
+                }
+
+                // Per D-12, D-13: Write operations require SSE confirmation
+                lowerCmd = command.toLowerCase().trim();
+                String operationType = extractOperationType(lowerCmd);
+                boolean isWriteOp = auditLogService != null && auditLogService.isWriteOperation(operationType);
+
+                if (isWriteOp) {
+                    // Per D-13: Emit SSE confirm event and wait for user approval
+                    String userId = capturedUsername;
+                    String effectiveSession = capturedJsessionid;
+                    String traceId = MDC.get("traceId");
+
+                    // Build params for audit log
+                    Map<String, String> params = new HashMap<>();
+                    params.put("command", command);
+                    params.put("operation", operationType);
+
+                    // ⚠️ token 必须用**落库那一个**（原来先自己 UUID.randomUUID() 再建审计、
+                    //    把审计返回的 token 丢掉 ⇒ 等待时永远查不到该行，被当成"拒绝"）
+                    String confirmToken = auditLogService.createPendingEntry(userId, effectiveSession,
+                            operationType, params, capturedClientIp, traceId);
+                    if (confirmToken == null) {
+                        log.warn("Cannot create pending audit for operation '{}' — refusing", operationType);
+                        sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson(
+                                "无法创建确认请求，操作已取消。") + "}");
+                        return;
+                    }
+
+                    // Emit SSE confirm event (per D-13: SSE pause + frontend confirm dialog)
+                    String confirmMessage = buildConfirmMessage(operationType, command);
+                    sendSse(emitter, "{\"type\":\"confirm\",\"confirmToken\":\"" + confirmToken +
+                          "\",\"operation\":\"" + operationType +
+                          "\",\"message\":" + escapeJson(confirmMessage) + "}");
+
+                    // 等待用户确认（D5：不设时限、到点不做任何决定；D10：复用挂起上限，
+                    // 2026-10-10 起按会话分名额）
+                    if (!com.DocSystem.agent.tool.AuditWriteConfirmGate.tryAcquirePendingSlot(effectiveSession)) {
+                        log.warn("Too many pending confirmations — refusing operation '{}'", operationType);
+                        sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson(
+                                com.DocSystem.agent.tool.AuditWriteConfirmGate
+                                        .pendingBusyMessage(effectiveSession)) + "}");
+                        return;
+                    }
+                    boolean approved;
+                    try {
+                        approved = waitForConfirmation(confirmToken, 0, TimeUnit.SECONDS);
+                    } finally {
+                        com.DocSystem.agent.tool.AuditWriteConfirmGate.releasePendingSlot(effectiveSession);
+                    }
+                    if (!approved) {
+                        sendSse(emitter, "{\"type\":\"error\",\"message\":\"操作被拒绝\"}");
+                        return;
+                    }
+                    log.info("User confirmed write operation: confirmToken={}, operation={}",
+                            com.DocSystem.agent.tool.AuditWriteConfirmGate.maskToken(confirmToken),
+                            operationType);
+                }
+
+                AgentResponse result;
+                try {
+                    result = runCommand(command, capturedUsername, capturedJsessionid, resolvedLlm);
+                } catch (Exception ex) {
+                    log.error("executeInternal failed", ex);
+                    sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson("执行失败: " + ex.getMessage()) + "}");
+                        return;
+                }
+
+                // Mark operation completed in audit log
+                if (isWriteOp) {
+                    String resultMessage = result.isSuccess() ? "Completed successfully" : result.getMessage();
+                    if (result.isSuccess()) {
+                        auditLogService.markCompleted(operationType, resultMessage);
+                    } else {
+                        auditLogService.markFailed(operationType, resultMessage);
+                    }
+                }
+
+                agentRunService.finish(run, result);
+                String responseText = result.getMessage();
+
+                // Stream in small chunks（sendSse：客户端断开也不抛，避免中断整个流程）
+                int chunkSize = 5;
+                for (int i = 0; i < responseText.length(); i += chunkSize) {
+                    int end = Math.min(i + chunkSize, responseText.length());
+                    String part = responseText.substring(i, end);
+                    sendSse(emitter, "{\"type\":\"chunk\",\"content\":" + escapeJson(part) + "}");
+                    if (i + chunkSize < responseText.length()) {
+                        Thread.sleep(15); // typing effect delay
+                    }
+                }
+
+                // D10：**先落库、再推送**（客户端可能已断开；结果必须能在会话历史里回看）
+                try {
+                    if (conversationHistoryService != null) {
+                        conversationHistoryService.saveExchange(
+                                sessionId != null ? sessionId : capturedJsessionid,
+                                command, responseText);
+                    }
+                } catch (Exception e) {
+                    log.warn("saveExchange failed (answer not persisted): {}", e.getMessage());
+                }
+                sendSse(emitter, "{\"type\":\"done\",\"fullContent\":" + escapeJson(responseText) +
+                        ",\"meta\":" + JSON.toJSONString(result.getMetadata()) + "}");
+            }
+        } catch (java.util.concurrent.CancellationException cancelled) {
+            // The cancellation token remains set; clear interruption so terminal I/O can finish.
+            Thread.interrupted();
+            agentRunService.fail(run, "任务已停止");
+            JSONObject state = agentRunService.snapshot(sessionId, capturedUsername);
+            String answer = state != null ? state.getString("answer") : "";
+            String message = (answer == null ? "" : answer) + "\n任务已停止，已生效的操作保留。";
+            if (conversationHistoryService != null) {
+                conversationHistoryService.saveExchange(sessionId, command, message);
+            }
+            sendSse(emitter, "{\"type\":\"cancelled\",\"fullContent\":" + escapeJson(message) + "}");
+        } catch (Error fatal) {
+            fatalFailure = fatal;
+            String message = "工具执行、核验或任务收尾因致命错误（" + fatal.getClass().getSimpleName()
+                    + "）终止。已生效的操作保留，请先核对结果，不要重复写入；后续排队任务已停止。";
+            try {
+                message = agentRunService.failFatal(run, fatal);
+            } catch (RuntimeException | Error finalizationFailure) {
+                if (finalizationFailure != fatal) fatal.addSuppressed(finalizationFailure);
+            }
+            try {
+                emitter.send(SseEmitter.event().data("{\"type\":\"error\",\"runId\":" + escapeJson(run.id)
+                        + ",\"message\":" + escapeJson(message) + "}", MediaType.TEXT_PLAIN));
+            } catch (Exception | Error sendFailure) {
+                if (sendFailure != fatal) fatal.addSuppressed(sendFailure);
+            }
+            throw fatal;
+        } catch (Exception e) {
+            agentRunService.fail(run, "任务执行失败，请查看任务进度后重试");
+            log.error("SSE stream error", e);
+            try {
+                emitter.send(SseEmitter.event()
+                    .data("{\"type\":\"error\",\"message\":" + escapeJson(e.getMessage()) + "}", MediaType.TEXT_PLAIN));
+            } catch (Exception ignored) {}
+        } finally {
+            try {
+                if (fatalFailure == null && agentRunService.isCurrent(run)) {
+                    agentRunService.fail(run, "任务未正常完成，请核对已执行操作后继续");
+                }
+            } finally {
+                try {
+                    agentRunService.detachWorker(run);
+                } catch (RuntimeException | Error cleanupFailure) {
+                    if (fatalFailure == null) throw cleanupFailure;
+                    if (cleanupFailure != fatalFailure) fatalFailure.addSuppressed(cleanupFailure);
+                } finally {
+                    currentRun.remove();
+                    currentAttachments.remove();
+                    currentRunUser.remove();
+                    currentContextPath.remove();
+                    MDC.remove("requestId");
+                }
+            }
+        }
     }
 
     private static String escapeJson(String s) {
@@ -2089,67 +2592,15 @@ public class AgentController {
      */
     @GetMapping("/skills")
     public AgentResponse listSkills(HttpServletRequest request) {
-        Collection<Skill> skillsCollection = SkillManager.getInstance().getAllSkills();
-        List<Skill> skills = new java.util.ArrayList<>(skillsCollection);
-        List<Map<String, Object>> result = new java.util.ArrayList<Map<String, Object>>();
-
-        // Get visible skill IDs for this user
-        java.util.Set<String> visibleSkillIds = new java.util.HashSet<>();
-        String currentUserId = "anonymous";
-        String currentTenantId = null;
-
-        User user = currentUser(request);
-        if (user != null) {
-            currentUserId = user.getName() != null ? user.getName() : "anonymous";
-
-            // Admin can see all skills
-            boolean isAdmin = skillMetadataService != null && skillMetadataService.isAdmin(currentUserId, currentTenantId);
-            if (isAdmin) {
-                // Admin sees all skills, no filtering needed
-                visibleSkillIds = null; // null means no filter
-            } else if (skillMetadataService != null) {
-                // Normal user: get visible skills from metadata
-                try {
-                    List<SkillMetadata> visibleMetadata = skillMetadataService.getVisibleSkills(currentUserId, currentTenantId);
-                    for (SkillMetadata meta : visibleMetadata) {
-                        visibleSkillIds.add(meta.getSkillId());
-                    }
-                } catch (Exception e) {
-                    log.warn("Failed to get visible skills, defaulting to empty", e);
-                }
-            }
+        try {
+            JSONObject page = skillCatalog.search(currentUser(request), request.getParameter("query"),
+                    request.getParameter("offset") == null ? 0 : Integer.parseInt(request.getParameter("offset")),
+                    request.getParameter("limit") == null ? 100 : Integer.parseInt(request.getParameter("limit")), true);
+            page.put("skills", page.get("items"));
+            return AgentResponse.ok(page);
+        } catch (Exception failure) {
+            return AgentResponse.error("无法读取技能列表：" + failure.getMessage());
         }
-
-        // Build result with visibility filtering
-        for (Skill skill : skills) {
-            // Skip skills not visible to current user (except for admins)
-            if (visibleSkillIds != null && !visibleSkillIds.isEmpty() && !visibleSkillIds.contains(skill.getId())) {
-                continue;
-            }
-
-            Map<String, Object> skillMap = new java.util.HashMap<String, Object>();
-            skillMap.put("id", skill.getId());
-            skillMap.put("name", skill.getName());
-            skillMap.put("description", skill.getDescription());
-            skillMap.put("category", skill.getCategory());
-            skillMap.put("permission", skill.getPermission());
-            result.add(skillMap);
-        }
-
-        // 按类别分组
-        Map<String, Object> grouped = new java.util.HashMap<String, Object>();
-        Map<String, List<Map<String, Object>>> categories = new java.util.HashMap<String, List<Map<String, Object>>>();
-
-        for (Map<String, Object> skill : result) {
-            String cat = (String) skill.get("category");
-            categories.computeIfAbsent(cat, k -> new java.util.ArrayList<Map<String, Object>>()).add(skill);
-        }
-        grouped.put("skills", result);
-        grouped.put("grouped", categories);
-        grouped.put("total", result.size());
-        grouped.put("userId", currentUserId);
-
-        return AgentResponse.ok(grouped);
     }
 
     /**
@@ -2160,260 +2611,21 @@ public class AgentController {
      * - .permissions (可选): 权限要求
      */
     @PostMapping("/skills/upload")
-    public AgentResponse uploadSkill(
-            @RequestParam("file") MultipartFile file,
+    public AgentResponse uploadSkill(@RequestParam("file") MultipartFile file,
             @RequestParam(value = "skillId", required = false) String providedSkillId,
             @RequestParam(value = "visibility", required = false, defaultValue = "PRIVATE") String visibility,
             HttpServletRequest request) {
-        try {
-            User currentUser = currentUser(request);
-            if (currentUser == null) {
-                return AgentResponse.error("NOT_LOGGED_IN");
-            }
-            if (file.isEmpty()) {
-                return AgentResponse.error("文件不能为空");
-            }
-
-            String fileName = file.getOriginalFilename();
-            if (fileName == null) {
-                fileName = "upload_" + System.currentTimeMillis();
-            }
-
-            // SECURITY: Validate provided skillId against path traversal
-            String skillId = providedSkillId;
-            if (skillId != null) {
-                skillId = skillId.trim();
-                if (skillId.contains("..") || skillId.contains("/") || skillId.contains("\\")
-                        || skillId.matches(".*\\p{javaWhitespace}.*") || skillId.isEmpty()) {
-                    return AgentResponse.error("Invalid skillId: path traversal or whitespace not allowed");
-                }
-                // Additional normalization check
-                if (java.nio.file.Paths.get("/tmp", skillId).normalize().startsWith("/tmp/..")) {
-                    return AgentResponse.error("Invalid skillId: path traversal detected");
-                }
-            }
-
-            // 确定技能安装目录
-            String userDir = System.getProperty("user.dir");
-            Path skillsInstallDir = Paths.get(userDir, "skills");
-            Files.createDirectories(skillsInstallDir);
-
-            // 解压或直接读取
-            Path skillPath;
-
-            if (fileName.toLowerCase().endsWith(".zip")) {
-                // SECURITY: Enforce max ZIP size (50MB)
-                final long MAX_ZIP_SIZE = 50 * 1024 * 1024;
-                if (file.getSize() > MAX_ZIP_SIZE) {
-                    return AgentResponse.error("ZIP file too large. Maximum size is 50MB.");
-                }
-
-                // SECURITY: Allowed file extensions in ZIP (whitelist)
-                Set<String> ALLOWED_EXTENSIONS = new java.util.HashSet<>(java.util.Arrays.asList(".md", ".permissions"));
-                // Additionally allow files without extension (like "Makefile", "README")
-                Set<String> ALLOWED_BASENAMES = new java.util.HashSet<>(java.util.Arrays.asList("skill", "agent", "README", "LICENSE", "Makefile"));
-
-                Path zipPath = skillsInstallDir.resolve("temp_" + System.currentTimeMillis() + ".zip");
-                Files.write(zipPath, file.getBytes());
-
-                Path extractDir = skillsInstallDir.resolve("temp_extract_" + System.currentTimeMillis());
-                Files.createDirectories(extractDir);
-
-                long totalExtractedSize = 0;
-                try (java.util.zip.ZipInputStream zis =
-                        new java.util.zip.ZipInputStream(Files.newInputStream(zipPath))) {
-                    java.util.zip.ZipEntry entry;
-                    while ((entry = zis.getNextEntry()) != null) {
-                        String entryName = entry.getName();
-
-                        // SECURITY: Block path traversal in entry names
-                        if (entryName.contains("..") || entryName.startsWith("/") || entryName.contains("\\")) {
-                            Files.walk(extractDir).sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
-                                try { Files.deleteIfExists(p); } catch (Exception ignored) {}
-                            });
-                            Files.deleteIfExists(zipPath);
-                            return AgentResponse.error("ZIP contains invalid path: " + entryName);
-                        }
-
-                        // SECURITY: Enforce per-entry size limits and total size
-                        totalExtractedSize += entry.getCompressedSize();
-                        if (totalExtractedSize > MAX_ZIP_SIZE) {
-                            Files.walk(extractDir).sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
-                                try { Files.deleteIfExists(p); } catch (Exception ignored) {}
-                            });
-                            Files.deleteIfExists(zipPath);
-                            return AgentResponse.error("ZIP contents exceed maximum size limit.");
-                        }
-
-                        // SECURITY: Whitelist file types — block executables and dangerous extensions
-                        String lowerName = entryName.toLowerCase();
-                        if (!entry.isDirectory()) {
-                            boolean allowed = false;
-                            if (lowerName.endsWith(".md") || lowerName.endsWith(".permissions")) {
-                                allowed = true;
-                            } else {
-                                // Allow files without extension that are in the allowed basenames set
-                                String basename = entryName.contains("/")
-                                    ? entryName.substring(entryName.lastIndexOf('/') + 1)
-                                    : entryName;
-                                if (basename.equals(basename.toLowerCase()) &&
-                                    (ALLOWED_BASENAMES.contains(basename) || !basename.contains("."))) {
-                                    allowed = true;
-                                }
-                            }
-                            if (!allowed) {
-                                Files.walk(extractDir).sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
-                                    try { Files.deleteIfExists(p); } catch (Exception ignored) {}
-                                });
-                                Files.deleteIfExists(zipPath);
-                                return AgentResponse.error("ZIP contains disallowed file type: " + entryName);
-                            }
-                        }
-
-                        Path outPath = extractDir.resolve(entryName);
-                        // SECURITY: Ensure resolved path is under extractDir (no traversal)
-                        if (!outPath.normalize().startsWith(extractDir.normalize())) {
-                            Files.walk(extractDir).sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
-                                try { Files.deleteIfExists(p); } catch (Exception ignored) {}
-                            });
-                            Files.deleteIfExists(zipPath);
-                            return AgentResponse.error("ZIP contains path traversal entry: " + entryName);
-                        }
-
-                        if (entry.isDirectory()) {
-                            Files.createDirectories(outPath);
-                        } else {
-                            Files.createDirectories(outPath.getParent());
-                            Files.copy(zis, outPath);
-                        }
-                        zis.closeEntry();
-                    }
-                }
-                Files.deleteIfExists(zipPath);
-
-                // 查找 skill.md
-                skillPath = findSkillMd(extractDir);
-                if (skillPath == null) {
-                    Files.walk(extractDir).sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
-                        try { Files.deleteIfExists(p); } catch (Exception ignored) {}
-                    });
-                    return AgentResponse.error("ZIP 中未找到 skill.md，不符合 agentskills.io 规范");
-                }
-
-                // Derive skillId from directory name if not provided
-                if (skillId == null) {
-                    skillId = skillPath.getParent().getFileName().toString();
-                    // SECURITY: Validate derived skillId too
-                    if (skillId.contains("..") || skillId.contains("/") || skillId.contains("\\")) {
-                        Files.walk(extractDir).sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
-                            try { Files.deleteIfExists(p); } catch (Exception ignored) {}
-                        });
-                        return AgentResponse.error("Invalid skillId derived from ZIP contents");
-                    }
-                }
-
-                // 移动到正式目录
-                Path targetDir = skillsInstallDir.resolve(skillId);
-                if (Files.exists(targetDir)) {
-                    Files.walk(targetDir).sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
-                        try { Files.deleteIfExists(p); } catch (Exception ignored) {}
-                    });
-                }
-                Files.move(skillPath.getParent(), targetDir);
-                // Clean up extractDir contents that were NOT moved to targetDir.
-                // Note: extractDir itself may no longer be accessible after the move
-                // if it was the immediate parent of skillPath, so skip if not present.
-                if (Files.exists(extractDir)) {
-                    Files.walk(extractDir).sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
-                        if (!p.equals(targetDir)) {
-                            try { Files.deleteIfExists(p); } catch (Exception ignored) {}
-                        }
-                    });
-                    Files.deleteIfExists(extractDir);
-                }
-
-            } else if (fileName.toLowerCase().endsWith(".md") || fileName.contains("skill")) {
-                // 直接上传 skill.md - 从内容中提取 skill name/id
-                if (skillId == null) {
-                    String content = new String(file.getBytes());
-                    skillId = extractSkillIdFromContent(content, fileName);
-                }
-                Path targetDir = skillsInstallDir.resolve(skillId);
-                Files.createDirectories(targetDir);
-                Path targetMd = targetDir.resolve("skill.md");
-                Files.write(targetMd, file.getBytes());
-            } else {
-                return AgentResponse.error("仅支持 .zip 技能包或 .md 技能定义文件");
-            }
-
-            // 重新加载技能
-            SkillManager.getInstance().reloadSkills();
-            EnhancedSkillManager.getInstance().reloadSkills();
-
-            Skill skill = SkillManager.getInstance().getSkill(skillId);
-            if (skill == null) {
-                return AgentResponse.error("技能安装失败，无法加载: " + skillId);
-            }
-
-            // Save skill metadata for user-level isolation
-            String creatorId = "anonymous";
-            String creatorName = "Anonymous";
-            boolean isAdminSkill = false;
-
-            {
-                creatorId = currentUser.getName() != null ? currentUser.getName() : "anonymous";
-                creatorName = currentUser.getName() != null ? currentUser.getName() : "Anonymous";
-                isAdminSkill = skillMetadataService != null && skillMetadataService.isAdmin(creatorId, null);
-
-                // Validate visibility - normal users can only use PRIVATE
-                if (!isAdminSkill && !"PRIVATE".equals(visibility)) {
-                    visibility = "PRIVATE"; // Force to PRIVATE for non-admin users
-                }
-            }
-
-            // Save metadata to database
-            if (skillMetadataService != null) {
-                try {
-                    SkillMetadata metadata = SkillMetadata.builder()
-                        .skillId(skillId)
-                        .creatorId(creatorId)
-                        .creatorName(creatorName)
-                        .visibility(visibility)
-                        .isAdminSkill(isAdminSkill)
-                        .name(skill.getName())
-                        .category(skill.getCategory())
-                        .version("1.0.0")
-                        .filePath(skillsInstallDir.resolve(skillId).toString())
-                        .build();
-                    skillMetadataService.saveMetadata(metadata);
-                    log.info("Saved skill metadata: {} (visibility={}, creator={})", skillId, visibility, creatorId);
-                } catch (Exception e) {
-                    log.error("Failed to save skill metadata, continuing anyway", e);
-                    // Don't fail the upload if metadata save fails
-                }
-            }
-
-            log.info("Skill installed: {} from file: {}", skillId, fileName);
-            Map<String, Object> skillInfo = new HashMap<>();
-            skillInfo.put("id", skill.getId());
-            skillInfo.put("name", skill.getName());
-            skillInfo.put("category", skill.getCategory());
-            skillInfo.put("description", skill.getDescription());
-            Map<String, Object> installData = new HashMap<>();
-            installData.put("skillId", skillId);
-            installData.put("skill", skillInfo);
-            installData.put("visibility", visibility);
-            return AgentResponse.ok("技能 '" + skill.getName() + "' 安装成功").withData(installData);
-
-        } catch (Exception e) {
-            log.error("Skill upload failed", e);
-            return AgentResponse.error("安装失败: " + e.getMessage());
+        if (providedSkillId != null && !providedSkillId.trim().isEmpty()) {
+            return AgentResponse.error("安装会生成新的私人技能标识，不覆盖已有技能");
+        }
+        if (!"PRIVATE".equals(visibility)) return AgentResponse.error("先安装私人技能，管理员可在审阅后公开发布");
+        try (java.io.InputStream input = file.getInputStream()) {
+            return AgentResponse.ok("技能已安装").withData(skillInstaller.install(currentUser(request), file.getOriginalFilename(), input));
+        } catch (Exception failure) {
+            return AgentResponse.error("技能安装失败：" + failure.getMessage());
         }
     }
 
-    /**
-     * 验证技能包是否符合 agentskills.io 规范（不解压，仅检查）
-     */
     @PostMapping("/skills/validate")
     public AgentResponse validateSkill(@RequestParam("file") MultipartFile file) {
         try {
@@ -2516,44 +2728,12 @@ public class AgentController {
      * 启用/禁用技能
      */
     @PostMapping("/skills/toggle")
-    public AgentResponse toggleSkill(@RequestBody Map<String, Object> body) {
-        String skillId = (String) body.get("skillId");
-        Boolean enabled = (Boolean) body.get("enabled");
-
-        if (skillId == null || skillId.isEmpty()) {
-            return AgentResponse.error("skillId 不能为空");
-        }
-
-        // 持久化到 skills-enabled.json
+    public AgentResponse toggleSkill(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        if (!(body.get("enabled") instanceof Boolean)) return AgentResponse.error("enabled 必须为布尔值");
         try {
-            String userDir = System.getProperty("user.dir");
-            Path enabledFile = Paths.get(userDir, "skills-enabled.json");
-            Map<String, Boolean> enabledSkills = new HashMap<>();
-
-            if (Files.exists(enabledFile)) {
-                String json = new String(Files.readAllBytes(enabledFile));
-                JSONObject jsonObj = JSON.parseObject(json);
-                if (jsonObj != null) {
-                    for (String key : jsonObj.keySet()) {
-                        enabledSkills.put(key, jsonObj.getBooleanValue(key));
-                    }
-                }
-            }
-
-            enabledSkills.put(skillId, enabled != null ? enabled : true);
-            Files.write(enabledFile, JSON.toJSONString(enabledSkills).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-
-            log.info("Skill {} toggled to {}", skillId, enabled);
-            Map<String, Object> toggleData = new HashMap<>();
-            toggleData.put("skillId", skillId);
-            toggleData.put("enabled", enabled);
-            return AgentResponse.ok("技能 '" + skillId + "' 已" + (Boolean.TRUE.equals(enabled) ? "启用" : "禁用"))
-                .withData(toggleData);
-
-        } catch (Exception e) {
-            log.error("Toggle skill failed", e);
-            return AgentResponse.error("操作失败: " + e.getMessage());
-        }
+            return AgentResponse.ok(skillCatalog.setEnabled(currentUser(request), (String) body.get("skillId"),
+                    (Boolean) body.get("enabled")));
+        } catch (Exception failure) { return AgentResponse.error(failure.getMessage()); }
     }
 
     /**
@@ -2566,6 +2746,8 @@ public class AgentController {
     public AgentResponse getPermission(
             @RequestParam(value = "sessionId", required = false) String sessionId,
             HttpServletRequest request) {
+        AgentResponse accessError = sessionAccessError(sessionId, request);
+        if (accessError != null) return accessError;
         try {
             String sid = resolvePermissionSessionId(sessionId, request);
             com.DocSystem.agent.permission.PermissionMode mode =
@@ -2613,6 +2795,8 @@ public class AgentController {
             @RequestParam("mode") String mode,
             @RequestParam(value = "sessionId", required = false) String sessionId,
             HttpServletRequest request) {
+        AgentResponse accessError = sessionAccessError(sessionId, request);
+        if (accessError != null) return accessError;
         try {
             com.DocSystem.agent.permission.PermissionMode target =
                     com.DocSystem.agent.permission.PermissionMode.fromId(mode);
@@ -2642,6 +2826,8 @@ public class AgentController {
     public AgentResponse clearPermissionRules(
             @RequestParam(value = "sessionId", required = false) String sessionId,
             HttpServletRequest request) {
+        AgentResponse accessError = sessionAccessError(sessionId, request);
+        if (accessError != null) return accessError;
         try {
             if (permissionStore == null) {
                 return AgentResponse.error("权限模式不可用（服务未装配）");
@@ -2672,7 +2858,7 @@ public class AgentController {
         if (!admin) {
             return AgentResponse.ok(data);
         }
-        int maxTurns = 25;
+        int maxTurns = com.DocSystem.agent.orchestrator.ToolUseLoop.MAX_TURNS;
         java.util.List<String> extra = java.util.Collections.emptyList();
         if (agentConfigService != null) {
             try {
@@ -2698,7 +2884,7 @@ public class AgentController {
     /**
      * P3：保存管理员全局配置（仅管理员；白名单键，逐项校验）。
      *
-     * <p>可传：{@code maxTurns}（5~50，越界钳制）、{@code absoluteGuardedExtra}（逗号分隔工具名，
+     * <p>可传：{@code maxTurns} (0 = unlimited; otherwise 5~1000)、{@code absoluteGuardedExtra}（逗号分隔工具名，
      * 仅限字母数字下划线）。
      * <b>提示词不在此处</b>（见 {@link #getAdminPermissionConfig}）：若仍传
      * {@code systemPromptOverride}/{@code systemPromptSuffix} 则**显式报错**——避免旧缓存页面
@@ -2730,10 +2916,12 @@ public class AgentController {
                 try {
                     n = Integer.parseInt(maxTurns.trim());
                 } catch (NumberFormatException nfe) {
-                    return AgentResponse.error("轮数预算必须是整数");
+                    return AgentResponse.error("执行上限必须是整数");
                 }
-                n = Math.max(com.DocSystem.agent.orchestrator.ToolUseLoop.MIN_TURNS,
-                        Math.min(com.DocSystem.agent.orchestrator.ToolUseLoop.MAX_TURNS_LIMIT, n));
+                if (n != 0 && (n < com.DocSystem.agent.orchestrator.ToolUseLoop.MIN_TURNS
+                        || n > com.DocSystem.agent.orchestrator.ToolUseLoop.MAX_TURNS_LIMIT)) {
+                    return AgentResponse.error("执行上限必须为 0（不限轮数）或 5~1000");
+                }
                 agentConfigService.setGlobal(
                         com.DocSystem.agent.config.AgentConfigService.KEY_AGENT_MAX_TURNS, String.valueOf(n));
             }
@@ -2776,6 +2964,8 @@ public class AgentController {
             @RequestParam(value = "path", required = false) String path,
             @RequestParam(value = "sessionId", required = false) String sessionId,
             HttpServletRequest request) {
+        AgentResponse accessError = sessionAccessError(sessionId, request);
+        if (accessError != null) return accessError;
         try {
             if (permissionStore == null) {
                 return AgentResponse.error("权限模式不可用（服务未装配）");
@@ -2867,111 +3057,42 @@ public class AgentController {
 
     /** 权限模式的会话 id：优先前端传的对话会话 id，其次 HTTP 会话 id（两者都无 → null） */
     private String resolvePermissionSessionId(String sessionId, HttpServletRequest request) {
-        if (sessionId != null && !sessionId.trim().isEmpty()) {
-            return sessionId.trim();
+        String sid = sessionId == null || sessionId.isEmpty() ? currentHttpSessionId(request) : sessionId;
+        if (sid != null && sessionService.findBySessionId(sid) == null) {
+            sessionService.createSession(sid, currentUser(request).getName(), null);
         }
-        try {
-            return request != null ? request.getSession().getId() : null;
-        } catch (Exception e) {
-            return null;
-        }
+        return sid;
     }
 
     /**
      * 获取已启用的技能列表
      */
     @GetMapping("/skills/enabled")
-    public AgentResponse getEnabledSkills() {
-        try {
-            String userDir = System.getProperty("user.dir");
-            Path enabledFile = Paths.get(userDir, "skills-enabled.json");
-            Map<String, Boolean> enabledSkills = new HashMap<>();
-
-            if (Files.exists(enabledFile)) {
-                String json = new String(Files.readAllBytes(enabledFile));
-                JSONObject jsonObj = JSON.parseObject(json);
-                if (jsonObj != null) {
-                    for (String key : jsonObj.keySet()) {
-                        enabledSkills.put(key, jsonObj.getBooleanValue(key));
-                    }
-                }
-            }
-            return AgentResponse.ok(enabledSkills);
-        } catch (Exception e) {
-            return AgentResponse.ok(new HashMap<>());
-        }
+    public AgentResponse getEnabledSkills(HttpServletRequest request) {
+        try { return AgentResponse.ok(skillCatalog.search(currentUser(request), "", 0, 100)); }
+        catch (Exception failure) { return AgentResponse.error(failure.getMessage()); }
     }
 
     /**
      * 更新技能可见范围（仅管理员可用）
      */
     @PostMapping("/skills/visibility")
-    public AgentResponse updateSkillVisibility(
-            @RequestParam("skillId") String skillId,
+    public AgentResponse updateSkillVisibility(@RequestParam("skillId") String skillId,
             @RequestParam("visibility") String visibility,
             @RequestParam(value = "allowedUserIds", required = false) String allowedUserIds,
             HttpServletRequest request) {
-        try {
-            // Check if user is admin
-            User user = currentUser(request);
-            if (user == null) {
-                return AgentResponse.error("NOT_LOGGED_IN");
-            }
-            String userId = user.getName() != null ? user.getName() : "anonymous";
-            String tenantId = null;
-
-            boolean isAdmin = skillMetadataService != null && skillMetadataService.isAdmin(userId, tenantId);
-            if (!isAdmin) {
-                return AgentResponse.error("权限不足：仅管理员可修改技能可见范围");
-            }
-
-            // Validate visibility value
-            if (!"PRIVATE".equals(visibility) && !"TENANT".equals(visibility) && !"PUBLIC".equals(visibility)) {
-                return AgentResponse.error("无效的可见范围，仅支持 PRIVATE/TENANT/PUBLIC");
-            }
-
-            // Update visibility
-            skillMetadataService.updateVisibility(skillId, visibility, allowedUserIds, tenantId);
-
-            log.info("Skill {} visibility updated to {} by admin {}", skillId, visibility, userId);
-            Map<String, Object> visData = new HashMap<>();
-            visData.put("skillId", skillId);
-            visData.put("visibility", visibility);
-            visData.put("allowedUserIds", allowedUserIds != null ? allowedUserIds : "");
-            return AgentResponse.ok("技能可见范围已更新").withData(visData);
-        } catch (Exception e) {
-            log.error("Update skill visibility failed", e);
-            return AgentResponse.error("更新失败: " + e.getMessage());
-        }
+        if (allowedUserIds != null && !allowedUserIds.isEmpty()) return AgentResponse.error("本版技能仅支持私人或管理员公开发布");
+        try { return AgentResponse.ok(skillCatalog.setVisibility(currentUser(request), skillId, visibility)); }
+        catch (Exception failure) { return AgentResponse.error(failure.getMessage()); }
     }
 
     /**
      * 获取技能元数据（可见范围、上传者等）
      */
     @GetMapping("/skills/metadata")
-    public AgentResponse getSkillMetadata(@RequestParam("skillId") String skillId) {
-        try {
-            if (skillMetadataService == null) {
-                return AgentResponse.error("技能元数据服务不可用");
-            }
-            SkillMetadata metadata = skillMetadataService.getMetadata(skillId);
-            if (metadata == null) {
-                return AgentResponse.error("技能不存在: " + skillId);
-            }
-            Map<String, Object> metaData = new HashMap<>();
-            metaData.put("skillId", metadata.getSkillId());
-            metaData.put("creatorId", metadata.getCreatorId() != null ? metadata.getCreatorId() : "");
-            metaData.put("creatorName", metadata.getCreatorName() != null ? metadata.getCreatorName() : "");
-            metaData.put("visibility", metadata.getVisibility() != null ? metadata.getVisibility() : "PRIVATE");
-            metaData.put("allowedUserIds", metadata.getAllowedUserIds() != null ? metadata.getAllowedUserIds() : "");
-            metaData.put("isAdminSkill", metadata.getIsAdminSkill() != null ? metadata.getIsAdminSkill() : false);
-            metaData.put("name", metadata.getName() != null ? metadata.getName() : "");
-            metaData.put("category", metadata.getCategory() != null ? metadata.getCategory() : "");
-            return AgentResponse.ok(metaData);
-        } catch (Exception e) {
-            log.error("Get skill metadata failed", e);
-            return AgentResponse.error("获取失败: " + e.getMessage());
-        }
+    public AgentResponse getSkillMetadata(@RequestParam("skillId") String skillId, HttpServletRequest request) {
+        try { return AgentResponse.ok(skillCatalog.metadata(currentUser(request), skillId)); }
+        catch (Exception failure) { return AgentResponse.error(failure.getMessage()); }
     }
 
     // ===== helpers =====
@@ -3022,21 +3143,6 @@ public class AgentController {
     }
 
     /**
-     * Resolve client IP address, honoring X-Forwarded-For and X-Real-IP headers.
-     */
-    private String resolveClientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.trim().isEmpty()) {
-            return xff.split(",")[0].trim();
-        }
-        String xri = request.getHeader("X-Real-IP");
-        if (xri != null && !xri.trim().isEmpty()) {
-            return xri.trim();
-        }
-        return request.getRemoteAddr();
-    }
-
-    /**
      * 智能执行接口 - 支持 CLI 优先 + 可视化备选
      *
      * 参数:
@@ -3057,6 +3163,9 @@ public class AgentController {
     public AgentResponse executeSmart(
             @RequestBody ExecuteSmartRequest request,
             HttpServletRequest servletRequest) {
+
+        AgentResponse accessError = sessionAccessError(request.getSessionId(), servletRequest);
+        if (accessError != null) return accessError;
 
         String command = request.getCommand();
         String mode = request.getMode();
@@ -3203,25 +3312,50 @@ public class AgentController {
     }
 
     @GetMapping("/health")
-    public AgentResponse health() {
+    public AgentResponse health(HttpServletRequest request, HttpServletResponse response) {
         Map<String, Object> details = new HashMap<>();
-        details.put("docsysUrl", docSysClient.getBaseUrl());
-        details.put("activeSessions", sessionClients.size());
-
-        String dbStatus;
-        long persistedSessions = 0;
+        boolean databaseReady;
         try {
-            persistedSessions = sessionService.countActiveSessions();
-            dbStatus = "UP";
+            sessionService.countActiveSessions();
+            databaseReady = true;
         } catch (Exception e) {
-            dbStatus = "DOWN (" + e.getClass().getSimpleName() + ": " + e.getMessage() + ")";
+            databaseReady = false;
         }
-        details.put("dbStatus", dbStatus);
-        details.put("persistedSessions", persistedSessions);
-
+        details.put("database", databaseReady ? "UP" : "DOWN");
+        boolean initialized = agentInitService != null && agentInitService.isReady();
+        details.put("initialization", agentInitService == null ? "UNAVAILABLE" : agentInitService.getStatus());
+        User user = currentUser(request);
+        boolean modelConfigured = false;
+        try {
+            com.DocSystem.agent.llm.ResolvedLlmConfig model = userLlmModelService == null ? null
+                    : userLlmModelService.resolve(null, user == null ? null : user.getName());
+            if (model == null && user != null && userLlmModelService != null) {
+                java.util.List<com.DocSystem.agent.learning.entity.UserCustomLlmModel> personal = userLlmModelService.listForUser(user.getName());
+                if (!personal.isEmpty()) model = userLlmModelService.resolve("user:" + personal.get(0).getId(), user.getName());
+            }
+            modelConfigured = model != null && model.endpoint != null && !model.endpoint.isEmpty()
+                    && model.model != null && !model.model.isEmpty();
+        } catch (Exception ignored) { }
+        details.put("model", modelConfigured ? "CONFIGURED_NOT_PROBED" : "NOT_CONFIGURED");
+        javax.servlet.http.HttpSession httpSession = request.getSession(false);
+        javax.servlet.ServletContext servletContext = httpSession != null ? httpSession.getServletContext()
+                : org.springframework.web.context.ContextLoader.getCurrentWebApplicationContext().getServletContext();
+        String officeRoot = servletContext.getRealPath("/web/static/office-editor");
+        boolean officeReady = officeRoot != null
+                && new java.io.File(officeRoot, "web-apps/apps/api/documents/api.js").isFile()
+                && new java.io.File(officeRoot, "sdkjs/common/AllFonts.js").isFile()
+                && new java.io.File(officeRoot, "server/FileConverter/bin/font_selection.bin").isFile();
+        details.put("office", officeReady ? "INSTALLED_NOT_PROBED" : "NOT_INSTALLED");
+        JSONObject browser = browserService == null ? null : browserService.readiness();
+        boolean browserReady = browser != null && browser.getBooleanValue("ready");
+        details.put("browser", browserReady ? "INSTALLED_NOT_PROBED" : "NOT_INSTALLED");
+        boolean ready = initialized && databaseReady && modelConfigured && officeReady && browserReady;
         Map<String, Object> healthData = new HashMap<>();
-        healthData.put("status", "UP");
+        healthData.put("status", ready ? "UP" : databaseReady ? "DEGRADED" : "DOWN");
+        healthData.put("ready", ready);
+        healthData.put("deployment", "single-server");
         healthData.put("components", details);
+        if (!databaseReady) response.setStatus(503);
         return AgentResponse.ok(healthData);
     }
 
@@ -3496,6 +3630,8 @@ public class AgentController {
             @RequestParam(value = "file", required = false) MultipartFile file,
             @RequestParam(value = "sessionId", required = false) String sessionId,
             HttpServletRequest servletRequest) {
+        AgentResponse accessError = sessionAccessError(sessionId, servletRequest);
+        if (accessError != null) return accessError;
         User user = currentUser(servletRequest);
         if (user == null) {
             return AgentResponse.error("NOT_LOGGED_IN");
@@ -3558,6 +3694,8 @@ public class AgentController {
     @GetMapping("/attachments")
     public AgentResponse listAttachments(@RequestParam(value = "sessionId", required = false) String sessionId,
                                          HttpServletRequest servletRequest) {
+        AgentResponse accessError = sessionAccessError(sessionId, servletRequest);
+        if (accessError != null) return accessError;
         User user = currentUser(servletRequest);
         if (user == null) {
             return AgentResponse.error("NOT_LOGGED_IN");
@@ -3620,6 +3758,8 @@ public class AgentController {
 
     private AgentResponse deleteAttachmentInternal(String sessionId, String id,
                                                    HttpServletRequest servletRequest) {
+        AgentResponse accessError = sessionAccessError(sessionId, servletRequest);
+        if (accessError != null) return accessError;
         User user = currentUser(servletRequest);
         if (user == null) {
             return AgentResponse.error("NOT_LOGGED_IN");
@@ -3721,6 +3861,8 @@ public class AgentController {
     @PostMapping("/attachment/import")
     public AgentResponse importAttachment(@RequestBody AttachmentImportRequest body,
                                           HttpServletRequest servletRequest) {
+        AgentResponse accessError = sessionAccessError(body != null ? body.getSessionId() : null, servletRequest);
+        if (accessError != null) return accessError;
         User user = currentUser(servletRequest);
         if (user == null) {
             return AgentResponse.error("NOT_LOGGED_IN");
@@ -4051,7 +4193,10 @@ public class AgentController {
         AgentContext.Builder builder = AgentContext.builder().withSessionId(sessionId);
         if (username != null) {
             builder.withUsername(username);
+            builder.withUserId(username);
         }
+        User user = currentRunUser.get();
+        if (user != null) builder.withRole(user.getType());
         return builder.build();
     }
     
@@ -4065,6 +4210,11 @@ public class AgentController {
          * 必须与 /agent/attachment（上传/列表/删除/入库）使用同一个 id；为空时回退 jsessionid。
          */
         public String agentSessionId;
+        public java.util.List<com.DocSystem.agent.attachment.AgentAttachmentSupport.Item> attachments;
+        public java.util.function.Consumer<String> noticeSink;
+        public java.util.function.Consumer<JSONObject> eventSink;
+        public User user;
+        public String contextPath;
 
         /** 附件会话目录键所用的 id（与上传端点一致） */
         public String attachmentSessionKey() {

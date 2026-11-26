@@ -1,0 +1,97 @@
+{
+  "scenario": "xlsx-update",
+  "prompt": "请将明细表中“联调连接线”的数量改为12，将“测试存储卡”的单价改为88，将所有“已取消”记录的状态改为“已关闭”。保留全部记录、原有公式和格式，确保小计、合计和汇总页正确计算，其他工作表的内容保持原样，并保存。",
+  "expected": {
+    "updates": {
+      "E2": 12,
+      "F5": 88,
+      "D3": "已关闭",
+      "D6": "已关闭",
+      "D8": "已关闭"
+    },
+    "projects": {
+      "联调连接线": {
+        "row": 2,
+        "quantity": 12,
+        "subtotal": 420
+      },
+      "测试存储卡": {
+        "row": 5,
+        "unitPrice": 88,
+        "subtotal": 264
+      }
+    },
+    "subtotalValues": [
+      420,
+      520,
+      135,
+      264,
+      360,
+      300,
+      120,
+      60,
+      80
+    ],
+    "totalCell": "G11",
+    "total": 2259,
+    "summaryCell": "汇总!B2",
+    "summaryDependency": "明细!G11"
+  },
+  "before": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-07-13-366Z-76e7ee/xlsx-update/source.xlsx",
+  "after": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T15-07-13-366Z-76e7ee/xlsx-update/live.xlsx",
+  "scope": "Independent saved OOXML content and structure; visual review is separate.",
+  "expectOriginal": false,
+  "checks": {
+    "sourceFixture": true,
+    "sheetInventory": true,
+    "detailLayoutAndRowsPreserved": true,
+    "cellInventoryPreserved": true,
+    "requestedValuesAndTypes": true,
+    "otherValuesTypesAndStylesPreserved": true,
+    "originalFormulasPreserved": true,
+    "subtotalFormulas": true,
+    "totalFormula": true,
+    "summaryFormula": true,
+    "otherSheetsPreserved": true
+  },
+  "observed": {
+    "updates": {
+      "E2": 12.0,
+      "F5": 88.0,
+      "D3": "已关闭",
+      "D6": "已关闭",
+      "D8": "已关闭"
+    },
+    "subtotals": [
+      420.0,
+      520.0,
+      135.0,
+      264.0,
+      360.0,
+      300.0,
+      120.0,
+      60.0,
+      80.0
+    ],
+    "total": 2259.0,
+    "summary": 2259.0,
+    "fidelity": [
+      {
+        "sheet": "明细",
+        "differences": {},
+        "styleDifferences": []
+      },
+      {
+        "sheet": "备注",
+        "differences": {},
+        "styleDifferences": []
+      },
+      {
+        "sheet": "汇总",
+        "differences": {},
+        "styleDifferences": []
+      }
+    ]
+  },
+  "passed": true
+}

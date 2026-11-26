@@ -1,0 +1,13 @@
+{
+  "scope": "PLUGIN_BRIDGE_PROTOCOL_WITHOUT_EDITOR",
+  "passed": true,
+  "cases": 15,
+  "checks": [
+    "cell/slide callback before async result does not settle",
+    "result before callback waits for callback",
+    "foreign origin and window ignored",
+    "busy command rejects concurrent dispatch",
+    "error response preserved",
+    "DOCX callback behavior retained"
+  ]
+}

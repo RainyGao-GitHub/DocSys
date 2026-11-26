@@ -1,0 +1,50 @@
+{
+  "modelKind": "SCRIPTED_FAKE_OPENAI",
+  "checks": [
+    {
+      "name": "Test login",
+      "passed": true
+    },
+    {
+      "name": "Create link test completed",
+      "passed": true
+    },
+    {
+      "name": "Original product resolves",
+      "passed": true
+    },
+    {
+      "name": "Update rename and move link test completed",
+      "passed": true
+    },
+    {
+      "name": "Same-run product points to final coordinates",
+      "passed": true
+    },
+    {
+      "name": "Product click opens real repository document",
+      "passed": true
+    },
+    {
+      "name": "History product survives reload",
+      "passed": true
+    },
+    {
+      "name": "Old coordinates explicitly invalid after move",
+      "passed": true
+    },
+    {
+      "name": "Moved coordinates resolve",
+      "passed": true
+    },
+    {
+      "name": "Delete link test completed",
+      "passed": true
+    },
+    {
+      "name": "Deleted product explicitly invalid",
+      "passed": true
+    }
+  ],
+  "passed": true
+}

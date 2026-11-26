@@ -1,0 +1,2 @@
+Real fixed-engine xlsx conversion passed: bytes=6002, elapsedMs=4735, heap=512m, inputsUnchanged=true
+TestOfficeSnapshotConversion: exit, timeout, interruption, cleanup, success and classpath passed

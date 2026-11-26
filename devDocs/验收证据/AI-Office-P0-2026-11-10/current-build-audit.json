@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "scope": "Read-only source/configuration audit and websocket-only javac probe; no product source or deployed jar changed",
+  "main_classpath_sha256": "f363ccc31b19032ff030c60f5eacb48afe1a85262d68bbd12b898453ebdd1479",
+  "main_classpath_excludes": [
+    "com/DocSystem/websocket/office/test/tmp/",
+    "com/DocSystem/websocket/office/test/参照物/",
+    "com/DocSystem/websocket/office/test/测试文件/",
+    "com/DocSystem/websocket/office/src/com/DocSystem/websocket/office/test/tmp/TestPdfToDocxProd/",
+    "com/DocSystem/websocket/office/src/com/DocSystem/websocket/office/test/tmp/",
+    "com/DocSystem/websocket/office/docs/",
+    "com/DocSystem/websocket/office/src/com/DocSystem/websocket/office/test/",
+    "com/DocSystem/websocket/office/src/com/DocSystem/websocket/office/",
+    "com/DocSystem/websocket/office/src/com/DocSystem/websocket/",
+    "com/DocSystem/websocket/office/src/com/DocSystem/",
+    "com/DocSystem/websocket/office/src/com/",
+    "com/DocSystem/websocket/office/src/",
+    "com/DocSystem/websocket/office/test/bin/",
+    "com/DocSystem/websocket/office/test/tools/"
+  ],
+  "failure_sources_excluded_by_main_classpath": {
+    "OOXML/NSFontCutter/CEmbeddedFontsManager.java": false,
+    "HtmlRenderer/NSHtmlRenderer/CASCSVGWriter.java": false
+  },
+  "websocket_only": {
+    "source_count": 35,
+    "exit_code": 1,
+    "compiled_class_count": 0,
+    "sources": {
+      "BussinessBase.java": "9628b0dd89180235c1fdfe132df2f7ec5753ec7eec3709a7956e9b335b1024ed",
+      "OfficeBase.java": "2176bd24428be3cf0dfd9f397e75e6c21e9b1b7bb25c71b2196998d44bfb7d7e",
+      "BussinessController.java": "12ec4145c6b050e70343432c2b7d1afa447e6b16509aa7f29ecb9ce984305ad4",
+      "DocData.java": "2bc6dd3b2303b26aa9dcd3dc633d0faff54dd157b86464e70882c82bfb0b7f18",
+      "MySpellCheckerWebSocketHandler.java": "49954edf94f896276e663a461d3d4c92ab0d97f4ae06a0a57164e61ae3c2a166",
+      "MyWebSocketHandler.java": "18a5a75543c98249a47eb0b403eef8646be6afcfcf63ebc1cd121071359b181b",
+      "FormatChecker.java": "77362ef2d9b4a30156f207d1d4d54417006b3f15731e987a412bd8e1c6805965",
+      "Encrypt.java": "c7b899c3d1dde6a579a8ad4ff7078542539181e1d6dbfc2165eda715dda50b96",
+      "BusinessBaseController.java": "95cf55f05e82b7acfea1d911b9cf6bdca31b2f581721a20f44e6e486c44a0eac",
+      "MacTools.java": "0f55b76da95999f5109f7e8390004e8b8c48b283c692f7c3e064ce585a6b16a5",
+      "MyWebSocketConfig.java": "f14294cd9e6733f61c8b1cec6eed300f03442d07d20758865191ee19b1cae8fe",
+      "HandShake.java": "d5cce12c68bfb10b7b6720641600cb5524d1cc5a4396be54d2b41d767c717ff4",
+      "BusinessChannel.java": "0abe9a47ad98472f95d0f3c2ed710bcead1ce4deeb4eeef80f06b7340c05cb42",
+      "OfficeController.java": "a207141dabeca0b4654dbd82a06486b943546ad16c30ebf00998f2168e672ab8",
+      "entity/DocPushContext.java": "6d02cf5a1e6090d23cd12c0fccb5751c91216ba41f8da5ed8ca271eef57ec137",
+      "entity/OfficeSettings.java": "4389cbe80cf891acda7007c4df05b222d335c3a4a78911ffdd7cf5ca54938411",
+      "entity/EditorTypes.java": "bb358a666518feffc44bbb687dc8dfdcff35f35804dc19fc6254ae8e218b4f75",
+      "entity/c_oAscLockTypeElemSubType.java": "4bddf8c25cbc44883ce24a63a8489c47c70b145ff8ec95ae6a95a4151059c921",
+      "entity/SavePartsResult.java": "7f174955c323088fefe7b78c4b11008caf3c49417a34aa21858ceca79b0d1c59",
+      "entity/OfficeEditorLock.java": "46fa677f02578ca1cda3fbf8895ea6025c8571934b0be7616a6b51b7172007c7",
+      "entity/c_oAscRecalcIndexTypes.java": "88719a9456ac10b27deadbe3f5649ff15a9367d35ec7029d5e789b82e54e1ade",
+      "entity/CRecalcIndexElement.java": "c793846cc8c4b0b321d4d342e7fd2c36aee5d8c3712a867107c63642f7b384b2",
+      "entity/ParticipantServer.java": "72b4ffdac500e3f41f6eb8148fdf6476139d729e63ed367ce0709841cdff9718",
+      "entity/c_oAscLockTypeElemPresentation.java": "c438feea2a6f566755a49d8a182133c88147cda6ab4b41d4ecc112087aca62d0",
+      "entity/CRecalcIndex.java": "727fed500e264cf56b29dbdc239ab6fae6389c9c569a691a8087f35c05c41882",
+      "entity/OfficeUser.java": "0bebef702e91efb2d56e2c23f1b5f0377d0c9d118b74a15b2fdf3528ee43a79f",
+      "entity/OfficeChange.java": "d773d9760103980dbcfa854017dfd5c513e32f166e49662d4762edbfc93a3705",
+      "entity/DocSearchContext.java": "bc6ada1d3403f190d795c49f601a5e0083b287d481b7d0c08ab3c579b7090211",
+      "entity/DocPullContext.java": "818aeecd1cfb7dcc4e645879b2856fcc5c7a034d5a64d5e6fa535b484ffd5f87",
+      "entity/ReconnectionSetting.java": "ad9bff83cedaedb4953eed50c4ab20631351fca4b639db51f4da45625d87d721",
+      "entity/OrgChangesHistory.java": "04b36e72ff62d890aaecd6a69857ea4948d572f2c29b7ec582da8f6d225d862d",
+      "entity/commonDefines.java": "8f75046810ee16ec092d14c8a7cc6fc648d5e8792dbff54f5b63d1ce32b4038c",
+      "entity/DiskPath.java": "a65028a3102af40ca8ac6af07f4f5a8bc4e80afd6750c4fd88c9c694662b7ce6",
+      "entity/OfficeEditorData.java": "e9fe790c45dd3e46f24082f7f21cbcbd35d133476abcedb0fbaf14cfdef04ee3",
+      "entity/c_oAscLockTypeElem.java": "6259699e4f7fbf967d65e8ad019a60e8cf304497499be2daaef4870670ac08f8"
+    }
+  },
+  "source_revisions": {
+    "DocSys-websocket": "4bba482be7204c3a5f0bad3c92c3af4c62c8e31d",
+    "DocSys-Office": "5d84eb6c8192f3a518400c636bccec04445e785a"
+  },
+  "construction_docs": {
+    "current": "DocSys-Office/docs/MxsOffice工程上下文.md",
+    "obsolete_independent_project": "DocSys-Office/docs/DocSysOffice开发手册.md"
+  }
+}

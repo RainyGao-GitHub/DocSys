@@ -626,37 +626,36 @@ public class DatabaseInitializer {
      */
     public void init() {
         log.info("Starting database table initialization check...");
-
+        if (dataSource == null) throw new IllegalStateException("Agent database datasource is unavailable");
         try (Connection conn = dataSource.getConnection()) {
             boolean sqlite = isSQLite(conn);
-            if (sqlite) {
-                log.info("Connected to database: SQLite (self-contained, no schema name)");
-            } else {
-                String databaseName = getDatabaseName(conn);
-                log.info("Connected to database: {}", databaseName);
+            // This method owns its connection. SQLite DDL must commit before a pooled connection closes.
+            if (sqlite && conn.getAutoCommit()) conn.setAutoCommit(false);
+            try {
+                List<String> missingTables = checkMissingTables(conn, sqlite);
+                if (!missingTables.isEmpty()) createMissingTables(conn, sqlite);
+                if (sqlite) {
+                    // Retry index creation even when an earlier installation left every table present.
+                    for (String sql : CREATE_INDEX_STATEMENTS_SQLITE) {
+                        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                            ps.executeUpdate();
+                        }
+                    }
+                }
+                if (!checkMissingTables(conn, sqlite).isEmpty()) {
+                    throw new SQLException("Required Agent tables are still missing after initialization");
+                }
+                if (!conn.getAutoCommit()) conn.commit();
+                log.info("Required Agent tables verified; database initialization complete");
+            } catch (SQLException failure) {
+                if (!conn.getAutoCommit()) {
+                    try { conn.rollback(); }
+                    catch (SQLException rollbackFailure) { failure.addSuppressed(rollbackFailure); }
+                }
+                throw failure;
             }
-
-            List<String> missingTables = checkMissingTables(conn, sqlite);
-
-            if (missingTables.isEmpty()) {
-                log.info("All required DocSysAgent tables exist. Initialization complete.");
-                return;
-            }
-
-            log.warn("Found {} missing tables: {}", missingTables.size(), missingTables);
-            log.info("Creating missing tables...");
-
-            int created = createMissingTables(conn, sqlite);
-
-            log.info("Successfully created {} tables. Database initialization complete.", created);
-            log.info("DocSysAgent tables initialized: agent_sessions, agent_tasks, audit_logs, "
-                    + "skill_metadata, user_permissions, user_behavior_tags, user_experiences, "
-                    + "shared_knowledge, collaborative_recommendations, skill_ratings, similar_users_cache");
-
         } catch (SQLException e) {
-            log.error("Failed to initialize database tables: {}", e.getMessage(), e);
-            // Don't throw - allow app to start even if table creation fails
-            // Tables can be created manually if needed
+            throw new IllegalStateException("Agent database initialization failed", e);
         }
     }
 
@@ -668,16 +667,10 @@ public class DatabaseInitializer {
      * (com.DocSystem.controller.BaseController.DB_TYPE) is package-protected and not
      * accessible from this package, so metadata is preferred.
      */
-    private boolean isSQLite(Connection conn) {
-        try {
-            String product = conn.getMetaData().getDatabaseProductName();
-            if (product != null && product.toLowerCase().contains("sqlite")) {
-                return true;
-            }
-        } catch (SQLException e) {
-            log.warn("Could not read database product name, assuming MySQL: {}", e.getMessage());
-        }
-        return false;
+    private boolean isSQLite(Connection conn) throws SQLException {
+        String product = conn.getMetaData().getDatabaseProductName();
+        if (product == null || product.trim().isEmpty()) throw new SQLException("Database product name is unavailable");
+        return product.toLowerCase(java.util.Locale.ROOT).contains("sqlite");
     }
 
     /**
@@ -752,37 +745,16 @@ public class DatabaseInitializer {
     /**
      * Create missing tables using CREATE TABLE IF NOT EXISTS.
      *
-     * For SQLite it also executes the extracted CREATE INDEX IF NOT EXISTS statements
-     * afterwards (SQLite does not allow inline non-unique indexes).
+     * Any failed statement aborts initialization; the coordinator decides whether startup may continue.
      */
-    private int createMissingTables(Connection conn, boolean sqlite) throws SQLException {
-        int created = 0;
-
+    private void createMissingTables(Connection conn, boolean sqlite) throws SQLException {
         String[] statements = sqlite ? CREATE_TABLE_STATEMENTS_SQLITE : CREATE_TABLE_STATEMENTS;
         for (String sql : statements) {
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.executeUpdate();
-                created++;
                 log.debug("Executed CREATE TABLE for: {}", extractTableName(sql));
-            } catch (SQLException e) {
-                log.warn("Failed to create table (may already exist): {}", e.getMessage());
-                // Continue with other tables
             }
         }
-
-        if (sqlite) {
-            for (String sql : CREATE_INDEX_STATEMENTS_SQLITE) {
-                try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                    ps.executeUpdate();
-                    log.debug("Executed CREATE INDEX: {}", sql);
-                } catch (SQLException e) {
-                    log.warn("Failed to create index (may already exist): {}", e.getMessage());
-                    // Continue with other indexes
-                }
-            }
-        }
-
-        return created;
     }
 
     /**

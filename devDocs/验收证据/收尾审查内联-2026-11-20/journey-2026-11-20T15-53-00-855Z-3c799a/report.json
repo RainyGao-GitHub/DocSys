@@ -1,0 +1,98 @@
+{
+  "scope": "REAL_UI_REAL_MODEL_SAVED_FILE_USER_JOURNEY",
+  "startedAt": "2026-11-20T15:53:00.856Z",
+  "modelSelector": "user:2",
+  "persona": "准备项目周会的负责人",
+  "samples": [
+    {
+      "id": "ppt-text",
+      "verifyRequested": true,
+      "format": "pptx",
+      "prompt": "把封面标题改为“青禾项目　验收汇报”，保留标题中项目与验收之间的全角空格。其他页面、内容和格式保持原样，保存并检查是否一致。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runCompleted": true,
+        "editsAcknowledged": true,
+        "snapshotVerified": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "roundUndo": true,
+        "undoSurvivesRefresh": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-20T15-53-00-855Z-3c799a-ppt-text.pptx"
+      },
+      "sourceSha256": "19afe6d5ae55cc5b2c0cc24372e3238d66f4c806a53de606e649a85eb5f9e1f6",
+      "pageErrors": [],
+      "sessionId": "b16474c3-fc53-485a-94da-7aeec6e1901c",
+      "status": "completed",
+      "durationSeconds": 20.536,
+      "toolScreenshots": [],
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "titleWithExactSpace": true,
+          "onlyTitleChanged": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-final-20261120/journey-2026-11-20T15-53-00-855Z-3c799a/ppt-text/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "titleWithExactSpace": true,
+          "onlyTitleChanged": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-final-20261120/journey-2026-11-20T15-53-00-855Z-3c799a/ppt-text/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "titleWithExactSpace": true,
+          "onlyTitleChanged": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-final-20261120/journey-2026-11-20T15-53-00-855Z-3c799a/ppt-text/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png",
+        "page-02.png",
+        "page-03.png",
+        "page-04.png",
+        "page-05.png",
+        "page-06.png",
+        "page-07.png",
+        "page-08.png"
+      ],
+      "restoredChecks": {
+        "passed": true,
+        "checks": {
+          "originalContentAndFormattingRestored": true
+        },
+        "file": "/Users/freopen/.local/share/docsys-dev/acceptance-review-final-20261120/journey-2026-11-20T15-53-00-855Z-3c799a/ppt-text/restored-checks.json"
+      }
+    }
+  ],
+  "functionalPassed": true,
+  "visualReview": "PENDING",
+  "passed": false,
+  "model": "deepseek-flash",
+  "checkoutCommit": "1ef61d85adb42d239e1c83d4146f7b42d6e6be45",
+  "deployedHashes": {
+    "plugin.js": "9b084678d6d23319add0deacf47c6dbb44899afc0463d0a93e55aa777a632256",
+    "presentation.js": "79f93e47ccf6eab9462cdc4200c6c286c7ce991415f9145106a900812582c648",
+    "spreadsheet.js": "7dd78110dad51fb530b9a704c72f7f3528dd582187bd7006ca96f79523ce7c3a",
+    "worker": "93877977013714123bf2f1dbd1f6810ae86b784a7ffa6bd32288536f7a540ed5"
+  },
+  "modelConfigurationUnchanged": true,
+  "finishedAt": "2026-11-20T15:53:48.224Z"
+}

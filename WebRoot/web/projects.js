@@ -1,5 +1,4 @@
 var gDocSysConfig = null;
-var gAiModelList = null;
 var login_user = "";
 var gShareId;
 var gPageIndex = 1;
@@ -24,7 +23,6 @@ function pageInit()
 	}
 	
 	getDocSysConfig();
-	getAiModelList();
 
 	// 加载滚动到顶端功能
 	$("#scrollToTopDiv").load("goTop.html")
@@ -43,6 +41,7 @@ function pageInit()
             	//显示用户信息
             	ShowUserInfo(user);
             	loginBtnCtrl(user);
+                getAiModelList();
             	
             	//用戶已經登錄才能看到倉庫
             	showReposList();
@@ -179,23 +178,16 @@ function getAiModelList()
 {
 	console.log("getAiModelList");
     $.ajax({
-        url : "/DocSystem/Repos/getAiModelList.do",
-        type :"post",
+        url : "/DocSystem/agent/models/list",
+        type :"get",
         dataType :"json",
         data : null,
         success : function (ret) {
-            if(ret.status == "ok")
-            {
-            	gAiModelList = ret.data;
-            	console.log("getAiModelList aiModelList:", gAiModelList);
-               	$('#ai-chat-icon').show();	//显示AI 图标
-            }
-            else
-            {
-            	console.log(ret.msgInfo);
-            }
+            $('#ai-chat-icon').toggle(ret.success &&
+                (ret.data.systemModels.length > 0 || ret.data.userModels.length > 0));
         },
         error : function () {
+            $('#ai-chat-icon').hide();
         	console.log('服务器异常:获取Ai模型列表失败');
         }
     });

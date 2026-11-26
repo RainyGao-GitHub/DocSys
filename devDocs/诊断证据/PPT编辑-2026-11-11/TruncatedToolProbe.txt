@@ -1,0 +1,2 @@
+nativeCall=false inputTruncated=true outputTruncated=true nativeCalls=0
+nativeCall=true inputTruncated=true outputTruncated=false nativeCalls=1

@@ -7,7 +7,7 @@
 ## 0. 用户裁定（2026-09-23）
 
 1. **方案 B**：链接放在**本轮最终回答**里（随回答落库 → 刷新/切会话后仍在），不是只放（易失的）工具卡片
-2. **覆盖范围**：`write_office`、`edit_office`、`write_file` 三者纳入；
+2. **当前覆盖范围**：`write_office`、`write_file` 纳入；实时 `office_edit` 只返回活动编辑器回执，不登记已保存文件产物；
    `rename_doc` / `move_doc` / `copy_doc` **不纳入**（目录整理场景会刷屏）；目录/备注类不纳入（打开无意义）
 3. **图标**：复用「@ 关注对象」那套按后缀映射的文件图标（`focusFileIconName()`）
 4. **点击落点**：Agent 在 project 页面打开**且**文件在当前仓库 → 当前页调 DocSys.js 的 open；否则新窗口
@@ -38,7 +38,7 @@
 ### 2.2 数据流
 
 1. **登记**：`ToolUseLoop.executeCall`（唯一工具执行漏斗）成功后，按白名单（`AgentProductLink.isProductTool`）
-   取产物——优先用工具放在 `ToolResult.data` 里的（自带 `docId`，三个写工具都带），否则从参数 `vid/path/name` 重建；
+   取产物——优先用工具放在 `ToolResult.data` 里的（自带 `docId`），否则从参数 `vid/path/name` 重建；
    同一文件多次操作**去重**（保留首次位置、末次 action）；一轮最多 20 条
 2. **追加**：`runInternal` 的两条文本出口调 `AgentProductLink.appendFooter(...)`（无产物 → 原样返回，绝不产生空标记）。
    ⚠️ 只在**返回值**上追加，**不进 transcript**（回灌模型的消息列表），重试/续接不受影响
@@ -64,7 +64,7 @@
 |---|---|
 | `src/com/DocSystem/agent/tool/AgentProductLink.java`（新） | 白名单 `PRODUCT_TOOLS`、`Product`、`of/fromArgs/fromResult/add/marker/appendFooter/strip/parse/describe` |
 | `src/com/DocSystem/agent/orchestrator/ToolUseLoop.java` | 每轮登记产物（`products` 列表，`run` 开始清空）；两个文本出口 `withProductFooter(...)` |
-| `src/com/DocSystem/agent/tool/DocSysToolFactory.java` | `write_file`/`write_office`/`edit_office` 三个工具返回 `ToolResult.ok(receipt, AgentProductLink.of(...))`（带 docId） |
+| `src/com/DocSystem/agent/tool/DocSysToolFactory.java` | `write_file`/`write_office` 返回 `ToolResult.ok(receipt, AgentProductLink.of(...))`（带 docId） |
 | `src/com/DocSystem/agent/orchestrator/MainAgent.java` | `loadSessionHistory` / `savePendingContinuation` 剥离标记 |
 | `WebRoot/web/agent/index.html` | `extractProducts` / `renderProductLinks` / `openProduct(InParent)`、CSS、委托点击、引入 `base64.js`、`renderMessages` 渲染链接行 |
 

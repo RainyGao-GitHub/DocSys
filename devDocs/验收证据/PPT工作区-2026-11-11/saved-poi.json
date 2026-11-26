@@ -1,0 +1,160 @@
+{
+  "slides": [
+    [
+      {
+        "shapeId": 2,
+        "text": "Original title 中文 😀",
+        "paragraphs": [
+          {
+            "alignment": "left",
+            "runs": [
+              {
+                "text": "Original title 中文 😀",
+                "bold": true,
+                "italic": false,
+                "font": "Arial",
+                "size": 40,
+                "color": "#0000ff"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "shapeId": 3,
+        "text": "Human elsewhere",
+        "paragraphs": [
+          {
+            "alignment": "left",
+            "runs": [
+              {
+                "text": "Human elsewhere",
+                "bold": false,
+                "italic": true,
+                "font": "Arial",
+                "size": 24,
+                "color": "#445566"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "shapeId": 4,
+        "text": "Conflict target",
+        "paragraphs": [
+          {
+            "alignment": "right",
+            "runs": [
+              {
+                "text": "Conflict target",
+                "bold": false,
+                "italic": false,
+                "font": "Arial",
+                "size": 20,
+                "color": "#000000"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "shapeId": 1888977912,
+        "text": "Persistent inserted slide",
+        "paragraphs": [
+          {
+            "alignment": "left",
+            "runs": [
+              {
+                "text": "Persistent inserted slide",
+                "bold": true,
+                "italic": false,
+                "font": "Liberation Sans",
+                "size": 32,
+                "color": "#172b4d"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "shapeId": 1023738923,
+        "text": "Saved and reopened\n• Literal retained\n",
+        "paragraphs": [
+          {
+            "alignment": "left",
+            "runs": [
+              {
+                "text": "Saved and reopened",
+                "bold": false,
+                "italic": false,
+                "font": "Liberation Sans",
+                "size": 20,
+                "color": "#333333"
+              }
+            ]
+          },
+          {
+            "alignment": "left",
+            "runs": [
+              {
+                "text": "• Literal retained",
+                "bold": false,
+                "italic": false,
+                "font": "Liberation Sans",
+                "size": 22,
+                "color": "#333333"
+              }
+            ]
+          },
+          {
+            "alignment": "left",
+            "runs": []
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "shapeId": 2,
+        "text": "Second slide preserved",
+        "paragraphs": [
+          {
+            "alignment": "center",
+            "runs": [
+              {
+                "text": "Second slide preserved",
+                "bold": true,
+                "italic": false,
+                "font": "Arial",
+                "size": 32,
+                "color": "#225522"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "shapeId": 3,
+        "text": "Reopen undo target",
+        "paragraphs": [
+          {
+            "alignment": "left",
+            "runs": [
+              {
+                "text": "Reopen undo target",
+                "bold": false,
+                "italic": true,
+                "font": "Arial",
+                "size": 22,
+                "color": "#663344"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  ]
+}

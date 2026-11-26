@@ -59,7 +59,7 @@
 
 - `write_file` 工具描述明写"仅支持文本类型，Office 文件暂不支持"；
 - 服务端 `agentWriteText.do` 有一道硬校验：`FileUtil.isTextFile(name) == false` → 直接报"暂不支持该文件类型"；
-- 历史计划里已预留命名（`devDocs/Agent文件搜索与写入优化开发上下文.md`："避免与未来 agentWriteDocx 混淆"），即**这是一块从未开工的能力**。
+- 本节记录评估初期状态：当时仅预留 Office 写入命名，尚未开工；命名决策见[搜索写入工作卡](../DevAgentControl/已完成/CURRENT_STATE_agent搜索写入优化.md)，后续实现与验证见本文 §8–§10。
 
 ---
 

@@ -26,6 +26,8 @@
     
     <!-- 使用annotation 自动注册bean,并保证@Required,@Autowired的属性被注入 -->  
     <context:component-scan base-package="com.DocSystem" >
+        <context:exclude-filter type="regex" expression="com[.]DocSystem[.]websocket[.]MyWebSocketConfig" />
+        <context:exclude-filter type="regex" expression="com\.DocSystem\.agent\..*" />
     	<!--context:include-filter type="annotation" expression="org.springframework.stereotype.Controller" /-->
  		<!--context:exclude-filter type="annotation" expression="org.springframework.stereotype.Service" /-->
  	</context:component-scan>
@@ -33,6 +35,8 @@
     <context:component-scan base-package="com.DocSystem.agent" use-default-filters="false" >
         <context:include-filter type="annotation" expression="org.springframework.stereotype.Controller" />
         <context:include-filter type="annotation" expression="org.springframework.web.bind.annotation.RestController" />
+        <!-- Test*是离线验收工具(自带main), 其内部Controller仅供隔离测试上下文使用, 不得注册为生产Controller -->
+        <context:exclude-filter type="regex" expression="com\.DocSystem\.agent\..*Test.*" />
     </context:component-scan>
           
     <aop:aspectj-autoproxy proxy-target-class="true">  
@@ -72,7 +76,12 @@
 	    <mvc:interceptor>
 	    	<!-- 如果不配置或/*,将拦截所有的Controller -->
 	       <mvc:mapping path="/**" />
+	       <mvc:exclude-mapping path="/agent/**" />
 	       <bean class="com.DocSystem.controller.MyInterceptor"></bean>
 	    </mvc:interceptor>
+        <mvc:interceptor>
+            <mvc:mapping path="/agent/**" />
+            <ref bean="apiAuthInterceptor" />
+        </mvc:interceptor>
 	</mvc:interceptors>      
 </beans>  

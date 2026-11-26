@@ -1,0 +1,48 @@
+{
+  "evidenceType": "RECORDED_COMPLETED_VERIFICATION_RESULTS",
+  "note": "Records successful Java invocations already observed in this chat; no rerun performed while archiving. Original probe files are unchanged.",
+  "classesManifest": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-qstkhjz9/snapshot-verifier-final-evidence/frozen-classes.json",
+  "unitReport": "/private/var/folders/kt/3gsqxtds2lj8mmr89fgwpqnm0000gn/T/docsys-agent-tests-qstkhjz9/report.json",
+  "docx": {
+    "status": "VERIFIED",
+    "scope": "DOCX_SNAPSHOT_OBSERVED_BODY_FORMAT_PAGE_AND_IMAGES",
+    "checkedElements": 6,
+    "failures": [],
+    "unverified": [],
+    "negativeMutationsRejected": 10,
+    "read": {
+      "path": "/private/tmp/docsys-acceptance-8104-docx-v2-20261111/evidence/docx-capabilities-1794405527397/final-read.json",
+      "bytes": 17394,
+      "sha256": "8d25219b50a9b2050f77ecd2c293fc7c458288ed53c946e0789c090eaf8bbfca"
+    },
+    "snapshot": {
+      "path": "/private/tmp/docsys-acceptance-8104-docx-v2-20261111/evidence/docx-capabilities-1794405527397/final.docx",
+      "bytes": 23815,
+      "sha256": "e82b672120e77878c2fc81ab472068cd55d646d90dff6b2e9b5f312608b48249"
+    },
+    "probeReport": "/private/tmp/docsys-acceptance-8104-docx-v2-20261111/evidence/docx-capabilities-1794405527397/report.json"
+  },
+  "xlsx": {
+    "status": "VERIFIED",
+    "scope": "XLSX_SNAPSHOT_OBSERVED_RANGE_AND_SHEET_INVENTORY",
+    "sheet": "Data",
+    "range": "A1:F12",
+    "checkedCells": 72,
+    "failures": [],
+    "unverified": [],
+    "negativeMutationsRejected": 9,
+    "workbookContentVerified": false,
+    "read": {
+      "path": "/private/tmp/docsys-acceptance-8103-xlsx-complete-20261111/evidence/xlsx-complete-read.json",
+      "bytes": 68126,
+      "sha256": "70f61fb6e878ff6749d0c401f2e6a63b1346b00adc3b3fd8386c6c3ca79b21ae"
+    },
+    "snapshot": {
+      "path": "/private/tmp/docsys-acceptance-8103-xlsx-complete-20261111/evidence/xlsx-complete-snapshot.xlsx",
+      "bytes": 5180,
+      "sha256": "3244d8ae8e1768ab5385dfaf31baeae17a157cd5333a33a1080374c3723a4278"
+    },
+    "probeReport": "/private/tmp/docsys-acceptance-8103-xlsx-complete-20261111/evidence/xlsx-complete-real.json",
+    "deploymentBoundary": "Snapshot produced on private 8103 instance with private headless conversion fix; production integration/deployment not established by this verification."
+  }
+}

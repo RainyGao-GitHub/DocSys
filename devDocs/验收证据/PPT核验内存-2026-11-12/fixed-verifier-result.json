@@ -1,0 +1,27 @@
+{
+  "verification": {
+    "status": "VERIFIED",
+    "scope": "PPTX_SNAPSHOT_TEXT_AND_FORMAT",
+    "slideCount": 13,
+    "checkedTextShapes": 52,
+    "checkedImages": 0,
+    "checkedTables": 0,
+    "checkedEmptyShapes": 0,
+    "objectScope": "OBSERVED_STACKING_ORDER_ROTATION_IMAGE_SHA256_AND_TABLE_CELLS",
+    "unverified": [],
+    "formatScope": "OBSERVED_RUN_PROPERTIES",
+    "geometryScope": "OBSERVED_SHAPE_BOUNDS_PT_TOLERANCE_0.001",
+    "shapeStyleScope": "OBSERVED_SOLID_FILL_STROKE_AND_SLIDE_BACKGROUND",
+    "listScope": "OBSERVED_NONE_OR_BULLET",
+    "failures": [],
+    "visualReview": "NOT_PERFORMED",
+    "parser": {
+      "process": "ISOLATED_JVM",
+      "poiVersion": "5.5.1",
+      "heapLimitBytes": 514850816,
+      "sumHeapPoolPeaksBytes": 134742016,
+      "durationMs": 410
+    }
+  },
+  "success": true
+}

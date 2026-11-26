@@ -1,208 +1,71 @@
-# MxsDoc AI Agent —— 文档系统的多 Agent 生产级基座
+# MxsDoc Agent 开发入口
 
-> MxsDoc（DocSystem）内置的 AI 智能体模块。本文档面向开发者与评审，说明其架构、职能划分、Skill 工程化、可观测与安全审计能力，以及部署与运行方式。
->
-> 所属项目：[MxsDoc](https://gitee.com/RainyGao/DocSys)（GPL 2.0） · 包路径：`com.DocSystem.agent`
+Agent 与 DocSys 部署在同一个 Java 8 / Spring MVC / MyBatis Web 应用中，复用登录会话、文档权限和数据源。模型来自系统配置或当前用户的个人配置。
 
----
+页面入口为 `/DocSystem/web/agent/index.html`，后端接口前缀为 `/DocSystem/agent`。项目使用外部 Tomcat 和 `WEB-INF/lib` 中的依赖，不使用 Maven 构建。
 
-## 1. 它是什么
+## 当前执行路径
 
-MxsDoc AI Agent 是**直接构建在真实开源文档管理系统 MxsDoc 之上**的多 Agent 基座。与"独立部署的演示 Demo"不同，它与 MxsDoc 合并为**同一个 Web 应用**：
-
-- **共享登录会话**：Agent 复用 MxsDoc 的 `HttpSession`，以**当前登录用户的真实权限**操作仓库与文档，无需二次登录。
-- **共享数据源**：Agent 的 `agent_*` 表与 MxsDoc 同库（支持 MySQL / SQLite 双方言），由管理后台统一初始化与重置。
-- **共享 LLM 配置**：对话时按需读取 MxsDoc 的多模型配置（`systemLLMConfig`），与 MxsDoc AIChat 同一套模型来源。
-
-目标：解决"单 Agent 实验室能跑、进真实企业系统就水土不服"——权限、审计、稳定接入、可观测缺失——的产业痛点。
-
----
-
-## 2. 架构总览
-
-```
-                          用户（自然语言请求）
-                                  │
-                    ┌─────────────▼──────────────┐
-                    │      编排 Agent  MainAgent   │
-                    │  意图识别→任务拆解→分派→聚合  │
-                    └──┬───────┬───────┬──────┬───┘
-        推荐官 ────────┘       │       │      └──────── 进化官
-  CollaborativeFiltering       │       │        SkillCrystallizer
-  （相似用户/协同推荐）          │       │        ExperienceMemory
-                               │       │        SelfDiagnostics
-                    ┌──────────▼───┐   └──► 反思官（开关治理，默认关闭）
-                    │ 执行 Agent    │        ReflectionEngine
-                    │  SubAgent 池  │        Replanner
-                    └──────┬───────┘
-                           │  统一 Skill 执行器（可插拔 @Order）
-              ┌────────────┼─────────────┐
-        内置 Skill      外部 Skill      LLM 对话
-     DocSysSkillExecutor  Python/CLI    LLMService（多模型按需取）
-              │
-              ▼
-   ┌───────────────────────────────────────────┐
-   │  企业系统底座  MxsDoc / DocSystem            │
-   │  用户·仓库·文档·搜索·RAG·备份 40+ 接口        │
-   │  共享登录会话 · 真实权限 · 写操作审计          │
-   └───────────────────────────────────────────┘
-
-横切能力：安全审批(SSE二次确认) · 审计脱敏(SHA-256) · 限流(Bucket4j)
-          · 可观测(Micrometer/健康探针/MDC) · 任务持久化(MySQL五态状态机)
+```text
+Agent 页面
+  → AgentController：登录、模型、聊天会话、关注对象和附件
+  → MainAgent：装配工具、权限、确认和审计
+  → ToolUseLoop：模型请求 → 工具执行 → 结果回灌 → 下一轮
+  → DocSysClient：携带当前用户会话调用 DocSys 业务接口
+  → SSE 返回过程与结果，保存会话历史和产物链接
 ```
 
-**技术栈**：Java 8 + Spring MVC（WAR）+ MyBatis + OkHttp + Micrometer + Bucket4j。无 Maven（适配企业内网限制），依赖 jar 置于 `WEB-INF/lib`。
+- 文件查询、搜索、仓库操作和 Office 新建工具在 `DocSysToolFactory` 注册；实时 DOCX/XLSX/PPTX 的 `office_read`、`office_edit`、`office_screenshot` 在 `OfficeToolFactory` 注册，由 `MainAgent` 绑定当前用户、聊天和登录客户端。记忆、网络搜索、技能与附件工具按装配和请求条件加入。早期候选 API 盘点和当前 Office 契约见 [tool-inventory](../../../../devDocs/tool-inventory.md)。
+- 写操作经过 `PermissionPolicy` 和 `AuditWriteConfirmGate`，结合权限模式、授权规则、确认事件和写审计执行；新工具的接入要求见 [上线检查单](../../../../devDocs/Agent新工具上线检查单.md)。
+- `ConversationHistoryService` 保存对话，`ContinuationStore` 保存预算到顶后的续接信息，`UserMemoryService` 提供用户键值记忆。历史与续接信息不等于后台任务检查点。
+- `SkillManager`、`EnhancedSkillManager` 和 `SkillExecutorRegistry` 仍有运行时调用，技能可通过 Java、外部脚本、CLI 或 LLM 指导执行。
 
----
+## 仍保留的旧路径
 
-## 3. 多 Agent 职能划分
+`MainAgent.process → decomposeTask → SubAgent` 是冻结的旧编排：工具循环失败或关闭时仍可进入，部分显式 CLI 命令也使用旧执行入口。`@Deprecated` 不代表没有调用；新能力应加入工具主路径。
 
-架构为「双层 Agent + 三大自治子系统」。下表如实标注每个组件的运转状态。
+反思、推荐、经验记录和技能进化主要接在旧编排上，不能描述为当前每次工具请求都在运行的多 Agent 闭环。`TaskQueueService` 仍记录旧编排的任务状态和重试元数据，但没有后台消费者，不会自动恢复执行。
 
-| 角色 | 组件（`com.DocSystem.agent.*`） | 职责 | 运转状态 |
-|---|---|---|---|
-| **编排 Agent** | `orchestrator.MainAgent` | 意图识别、任务拆解（`decomposeTask`）、分派（`executeSubTasks`）、结果聚合、生命周期收口 | 每请求真实运行 |
-| **执行 Agent** | `orchestrator.SubAgent`（按任务类型池化） | 将子任务映射到企业接口（`DocSysClient`）或 LLM 的实际调用 | 每子任务真实运行 |
-| **反思官** | `orchestrator.reflection.ReflectionEngine` + `Replanner` + `OrchestrationLoop` | 执行失败→LLM 诊断是否重试→LLM 重规划→有上限重跑 | **实装完整，默认关闭**（`ReflectionConfig.enabled=false`），以开关治理 |
-| **进化官** | `evolution.SkillCrystallizer` + `ExperienceMemory` + `SelfDiagnostics` + `EvolutionTrigger` | 记忆经验、自我诊断、把重复成功的任务"结晶"为可复用 Skill | 记忆/诊断每请求运行；**Skill 结晶按阈值低频触发** |
-| **推荐官** | `learning.CollaborativeFilteringService` + `BehaviorTrackingService` | 行为打标签、按用户相似度做协同推荐 | 接线完整，依赖数据积累；含少量占位实现 |
+## 主要代码位置
 
-### 一次任务闭环（默认路径）
+| 位置 | 职责 |
+| --- | --- |
+| `controller/AgentController.java` | HTTP/SSE、会话、模型、权限、技能和附件接口 |
+| `orchestrator/MainAgent.java` | 主循环装配及旧编排入口 |
+| `orchestrator/ToolUseLoop.java` | 多轮模型请求和工具执行 |
+| `tool/` | 工具定义、注册、解析、执行、确认与产物链接 |
+| `llm/` | 系统/个人模型解析、流式响应和原生工具调用 |
+| `permission/` | 权限模式、规则、风险判定与会话策略 |
+| `session/`、`memory/` | 对话历史、续接和用户记忆 |
+| `attachment/`、`focus/` | 临时附件和关注对象上下文 |
+| `skill/`、`nlu/`、`cli/` | 技能管理、执行及仍在使用的旧命令路径 |
+| `config/AgentInitService.java` | DocSys 初始化完成后的 Agent 建表与技能初始化 |
+| `monitoring/`、`audit/` | 指标、限流及步骤审计（健康接口在 AgentController） |
+| `../` 下的 `common/OfficeDocWriter.java` | Office 新建（`write_office`） |
+| `tool/OfficeToolFactory.java` | 活动 DOCX 读取、确认后结构化编辑及截图；完整编辑回执确认实时生效，自动保存由编辑器处理 |
+| `../../../../WebRoot/web/agent/index.html` | 当前 Agent 页面 |
 
-```
-用户请求 MainAgent.process()
-  → [推荐官] 取协同推荐（可能为空）
-  → [记忆]   识别历史意图
-  → [编排]   decomposeTask 拆解为 SubTask（当前多为 1 个）
-  → [记忆/推荐] 记录拆解 + 行为打标签
-  → [编排]   executeSubTasks 顺序分派
-        → 从 subAgentPool 取执行 Agent
-        → [执行] SubAgent.execute 调 DocSysClient / LLM 实际干活
-  → [编排]   aggregateResults 聚合
-  → [记忆/诊断] 记录执行结果 + P95 延迟
-  → [进化官] onTaskSuccess 异步 → 累计成功达阈值且无内置 Skill → 结晶新 Skill
-  → [推荐官] 存经验；失败时把推荐附加到响应
-```
+## 构建与验证
 
-> 诚实边界：反思-重规划闭环仅在开启时接入；当前任务执行以顺序为主，多子任务并行为架构预留能力。
+本机环境、依赖版本、部署命令和已知 Office 限制见 [macOS Agent 开发环境](../../../../devDocs/macOS-Agent开发.md)。在项目根目录执行：
 
----
-
-## 4. Skill 工程化
-
-**可插拔架构**：`SkillExecutor` 接口 + `@Order` 优先级 + Spring 自动装配（`SkillExecutorRegistry`）。新增执行器无需改动调度器，是真正的工程化扩展点。
-
-| 类型 | 执行器（`@Order`） | 加载与执行 |
-|---|---|---|
-| 内置 Skill | `DocSysSkillExecutor`（100） | Java handler → `DocSysClient` 调 MxsDoc API；权威清单 `BUILT_IN_SKILL_IDS`（约 60 项） |
-| 外部 Skill | `ExternalSkillExecutor`（200） | 从磁盘 `skills/<id>/` 加载，三段式 fallback：**① Python 脚本**（`__main__.py`，ProcessBuilder + stdin/stdout JSON，超时可配）→ **② CLI Command**（解析 skill.md 的 `## CLI Command` 块，占位符插值）→ **③ LLM Guidance**（读 agent.md + skill.md 构造 system prompt 调 LLM） |
-
-- **匹配**：`EnhancedSkill.getMatchScore()` trigger 打分（精确 1.0 → startsWith 0.8 → contains 0.6）。NLU 流程为 **LLM 意图解析优先**（confidence≥0.6）→ Skill trigger 打分（≥0.6）→ 中文正则兜底 → chat 兜底。
-- **标准对齐**：SKILL.md / agent.md（agentskills.io 风格）双向解析与导出（`toSkillMarkdown()`）。
-- **安全边界**：`toRealPath()` + `startsWith(skillsDir)` 防路径穿越；`SkillMetadata.visibility`（PUBLIC/TENANT/PRIVATE）可见性访问控制。
-
-> 诚实边界：内置 Skill 清单目前分散在三处（`EnhancedSkillManager` 9 项 / `SkillManager` 27 项 / Executor 白名单约 60 项），未统一来源；`EnhancedSkillManager` 虽标 `@Deprecated` 但仍是 NLU 匹配主路径；外部 Skill 无 HTTP 上传端点，依赖运维投放目录。
-
----
-
-## 5. 工具 / 企业系统接入
-
-`client.DocSysClient` 用 OkHttp 稳定封装 MxsDoc 后端 **40+ 个 `.do` 接口**：
-
-- **User**：login / logout / getLoginUser / register
-- **Repos**：getReposList / getRepos / addRepos / deleteRepos / updateReposInfo / getAiModelList / backupRepos / AIChat …
-- **Doc**：getDocList / addDoc / deleteDoc / renameDoc / moveDoc / copyDoc / getDoc / downloadDoc / searchDoc / uploadDoc / lockDoc / unlockDoc / createDocShare …
-- **Query**：addDocSysRagMessage（RAG）
-- **Manage**：getDocSysConfig / getBannerConfig / docSysInit …
-
-要点：连接/读/写超时 30/60/60s；`copyWithSession()` 支持 per-request 多用户会话隔离；上传支持 multipart / 断点续传 / 文件夹批量。
-
----
-
-## 6. 可观测性
-
-- **指标**（Micrometer）：`agent.execution`（Timer, tag: intent/success）、`llm.call`（Timer, tag: model/success）、`agent.active.sessions`（Gauge）。已在请求路径打点。
-- **健康探针**（自研，非 Actuator）：`DocSysHealthIndicator` / `LLMHealthIndicator` / `SessionHealthIndicator`，聚合于 `GET /api/agent/health`。
-- **自诊断**：`SelfDiagnostics` 滑动窗口（200）计算 P50/P95/P99、成功率，错误率>30% 或 P95>5s 告警（30 分钟去重）。
-- **结构化日志**：MDC 关联 `requestId` / `sessionId` / `userId`。
-
-> 诚实边界：当前 `meterRegistry` 为内存 `SimpleMeterRegistry`，**未暴露 Prometheus 抓取端点**；`traceId` 审计字段已预留但尚未 `MDC.put` 贯通（列为后续计划）。
-
----
-
-## 7. 安全审计与审批
-
-- **写操作审计**（`controller.AuditLogService` + `entity.AuditLogEntity`）：仅审计写操作；敏感字段（password/token/cookie/content…）**SHA-256 哈希**或 `[REDACTED]`；状态机 PENDING→APPROVED/REJECTED→COMPLETED/FAILED。
-- **写操作二次确认（SSE confirm）**：命中写操作 → 生成 `confirmToken` + PENDING 审计 → SSE 推 `{"type":"confirm",...}` 中文风险提示 → 用户 `POST /api/agent/confirm` approve/reject 后才执行（120s 超时）。
-- **限流**（`monitoring.RateLimitService`，Bucket4j）：per-IP / per-API-key 令牌桶 + 每 IP 并发 SSE 连接限制，超限返回 429 + Retry-After。
-- **鉴权**（`controller.ApiAuthInterceptor`）：与 MxsDoc 共享 session（同源免 API Key）；对外 API 走 `X-API-Key` / `Authorization: Bearer`。
-
----
-
-## 8. 任务持久化与可靠性
-
-`orchestrator.TaskQueueService` + `entity.TaskEntity` + `repository.TaskRepository`（MyBatis，`agent_tasks` 表）：
-
-- 五态状态机：PENDING / RUNNING / COMPLETED / FAILED / **RETRY_PENDING**。
-- 入队设 `timeoutAt = now + timeout-minutes`（默认 5）；失败自动重试（`retryCount < maxRetries`，默认 3）→ RETRY_PENDING 重新入队 → 耗尽转 FAILED。
-- 启动恢复：`getPendingOrRunningTasksForRecovery()` 扫描 stale 任务 `reEnqueue`（当前为手动触发）。
-
----
-
-## 9. 部署与运行
-
-### 前置
-- JDK 8、外部 Tomcat（javax.servlet）
-- 数据库：MySQL 或 SQLite（`WEB-INF/classes/jdbc.properties` 的 `db.type` 控制）
-- LLM：在 MxsDoc 管理后台配置模型（Agent 对话按需读取，默认取第一个模型）
-
-### 步骤
-1. 构建 MxsDoc（Agent 已合并入同一 WAR），部署到 Tomcat。
-2. 首次访问触发 `docSysInit` 建库；`agent_*` 表由 `DatabaseInitializer` 随之创建。
-3. 浏览器登录 MxsDoc（Agent 复用该登录）。
-4. 访问 Agent 页面：`/DocSystem/web/agent/index.html`。
-
-### 数据库重置
-管理后台"重置数据库"会一并清除并按当前 schema 重建 Agent 表（`AgentDBTabNameMap` + `AgentInitService.rebuildTables()`）。
-
-### 样例
-- 输入 `Hello` → LLM 流式返回问候。
-- 输入 `list-repos` → 按**当前登录用户权限**返回其可见仓库列表。
-
----
-
-## 10. 目录结构（`com.DocSystem.agent`）
-
-```
-agent/
-├── controller/      AgentController(REST/SSE)、AuditLogService、ApiAuthInterceptor …
-├── orchestrator/    MainAgent(编排)、SubAgent(执行)、TaskQueueService
-│   └── reflection/  反思-重规划循环（ReflectionEngine/Replanner/OrchestrationLoop）
-├── skill/           Skill 定义与管理；executor/ 可插拔执行器
-├── llm/             LLMService（多模型按需取，OkHttp）
-├── nlu/             LLMIntentParser（意图解析）
-├── evolution/       自进化（SkillCrystallizer/ExperienceMemory/SelfDiagnostics …）
-├── learning/        协同过滤推荐、行为追踪
-├── monitoring/      指标、健康探针、限流
-├── session/         会话管理
-├── config/          DatabaseInitializer、AgentInitService、LlmConfigSyncService
-├── client/          DocSysClient（封装 MxsDoc 40+ 接口）
-└── entity/          TaskEntity、AuditLogEntity、TypeHandler …
+```bash
+python3 scripts/dev.py build
+python3 scripts/dev.py test
 ```
 
----
+`build` 编译业务源码；`test` 从源码快照干净编译并运行离线 Agent 测试，可用 `--test TestOfficeToolFactory` 选择具体类。离线结果不代表部署或真实模型验收。
 
-## 11. 路线图
+## 文档导航
 
-- [ ] 多 Agent 协同的可视化 Trace 页面（展示拆解→执行→证据链）
-- [ ] 打通 `traceId` 全链路关联
-- [ ] 暴露 Prometheus 指标抓取端点
-- [ ] 统一内置 Skill 清单来源
-- [ ] 外部 Skill 的 HTTP 上传/安装端点
-- [ ] 反思-重规划的默认启用与效果评测
+- [产品目标与完成度审计](../../../../devDocs/Agent产品目标与完成度审计-2026-11-09.md)：当前能力、缺陷、验证边界和后续方向。
+- [工具化改造开发计划](../../../../devDocs/Agent工具化改造开发计划.md)：工具主路径的设计、范围及暂缓事项。
+- [任务续接与轮数上限](../../../../devDocs/Agent任务续接与轮数上限改造计划.md)：预算、截断和续接设计。
+- [工具与技能规模化](../../../../devDocs/Agent工具与技能规模化方案.md)：仍待实施的发现与规模化方案。
+- [Office 读写评估](../../../../devDocs/Agent%20Office读写方案评估.md)：Office 技术选型及后续结构化读取方向。
 
----
+设计方案和审计记录有各自的时间基线；当前行为以源码和对应验证结果为准。已完成的重复交接卡可通过 Git 历史追溯。
 
 ## 许可证
 
-随 MxsDoc 采用 **GPL 2.0**。欢迎通过 `SkillExecutor` 扩展点与 SKILL.md 标准贡献 Skill。
+随 MxsDoc 采用 GPL 2.0。

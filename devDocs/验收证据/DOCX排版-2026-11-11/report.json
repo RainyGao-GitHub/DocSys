@@ -1,0 +1,52 @@
+{
+  "scope": "REAL_DOCX_WRITER_AND_EDITOR_NO_MODEL",
+  "checks": {
+    "createdAndRendered": true,
+    "restylingPreservesContent": true,
+    "conflictAndUndo": true,
+    "reopenedFormatting": true
+  },
+  "screenshots": [
+    "new-page-1.png",
+    "new-page-2.png",
+    "new-page-3.png",
+    "existing-before-page-1.png",
+    "existing-after-page-1.png"
+  ],
+  "created": "layout-report-1794331945774.docx",
+  "newPageCount": 3,
+  "restyled": "layout-existing-1794331945774.docx",
+  "existingPageCount": 1,
+  "passed": true,
+  "source": "scripts/acceptance/docx-layout.mjs",
+  "visualReview": {
+    "onlyOffice": "All 3 report pages and before/after minutes inspected; no clipping, missing Chinese glyphs, or split short rows",
+    "libreOffice": "All 4 report pages and 1 minutes page inspected using explicit local Songti SC mapping; pagination differs from OnlyOffice",
+    "model": "No real model evaluation in this run"
+  },
+  "files": {
+    "排版示例-会议纪要.docx": "582025bf01f8b4b53ffa0b526cc2120edcbe45905694c14bab73daaea9447798",
+    "existing-before-page-1.png": "dd38ee0ef780f8aa67bc7401437e3299cd26401013cdaa7ec41e48367844ba8b",
+    "排版示例-实施方案.docx": "c4943259cefa8c825ec1111eadf8f5c3e13739504f42b00b7caf1520ebed385f",
+    "existing-after-page-1.png": "3d9156254fb2fbdd49f4bf05f2a067cbaeb919613878a73fc7c93d0a59365f8e",
+    "new-page-3.png": "e3b62f6d285adb977a6786e7c77edacf75f9543b108261e8c88534fa338b4200",
+    "new-page-2.png": "95e9a3645e8cf59a49c58c075fcccf70e42b8b8f446c16cf290557613bc84b8e",
+    "new-page-1.png": "6e36ae57036ffabe325a71747b370cfbe56a0dbee3d57fd50702ec1beb610b34"
+  },
+  "sourceSha256": {
+    "scripts/acceptance/docx-layout.mjs": "03b0880b385f2abaa473ed70ea9924d5852c6169138d85b77a9dac82d21cfe9c",
+    "scripts/browser/office-worker.mjs": "55e219b8a0faafa3bdd7ea72abdf16dead97365b920a5930465a1bdfd2a5b973",
+    "scripts/office/docsys-ai/plugin.js": "e3b7e845bfb2ffa1330d5d28c200dd719c867ed103ddc69efe3e76f280f59d78",
+    "src/com/DocSystem/common/OfficeDocWriter.java": "92b8d10fc8411e76914a97c13a3ea48739467ecf326cc932ea39369ec10760f1"
+  },
+  "tests": {
+    "javaRelatedClasses": 10,
+    "fail": 0,
+    "skip": 0,
+    "docxWriterAssertions": 147,
+    "officeToolAssertions": 83,
+    "pythonRunnerTests": 8,
+    "disabledGuideRetestClasses": 3
+  },
+  "screenshotBoundsRetest": "Passed after adding horizontal and positive-size checks"
+}

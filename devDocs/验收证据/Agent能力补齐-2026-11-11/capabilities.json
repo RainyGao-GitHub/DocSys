@@ -1,0 +1,46 @@
+{
+  "docx": [
+    "insert_paragraph",
+    "delete_paragraph",
+    "set_paragraph_text",
+    "replace_text",
+    "set_text_format",
+    "set_paragraph_format",
+    "insert_table",
+    "set_table_cell_text",
+    "set_table_format",
+    "delete_table",
+    "insert_table_row",
+    "delete_table_row",
+    "set_page_layout",
+    "insert_image",
+    "set_list",
+    "insert_page_break",
+    "set_header",
+    "set_footer"
+  ],
+  "xlsx": [
+    "set_cell_value",
+    "set_cell_formula",
+    "set_cell_format",
+    "clear_cell",
+    "clear_range",
+    "set_range_values",
+    "set_range_format"
+  ],
+  "pptx": [
+    "set_shape_text",
+    "set_shape_text_format",
+    "set_shape_geometry",
+    "insert_slide",
+    "delete_slide",
+    "move_slide",
+    "duplicate_slide",
+    "insert_text_box",
+    "insert_shape",
+    "insert_slide_image",
+    "delete_shape",
+    "set_shape_style",
+    "set_slide_background"
+  ]
+}

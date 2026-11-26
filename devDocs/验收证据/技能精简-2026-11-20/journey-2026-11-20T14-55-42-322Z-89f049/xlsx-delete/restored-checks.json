@@ -1,0 +1,16 @@
+{
+  "scenario": "xlsx-delete",
+  "prompt": "请把明细表里状态为“已取消”的记录整行删除，让后面的记录紧密上移。保留其余记录和格式，让小计、合计以及汇总页继续用公式正确计算；备注页保持原样，保存文件。",
+  "expected": "Original content and formatting restored",
+  "before": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/xlsx-delete/source.xlsx",
+  "after": "/Users/freopen/Code/DocSys/devDocs/验收证据/技能精简-2026-11-20/journey-2026-11-20T14-55-42-322Z-89f049/xlsx-delete/restored.xlsx",
+  "scope": "Independent saved OOXML content and structure; visual review is separate.",
+  "expectOriginal": true,
+  "checks": {
+    "originalContentAndFormattingRestored": true
+  },
+  "observed": {
+    "differences": []
+  },
+  "passed": true
+}

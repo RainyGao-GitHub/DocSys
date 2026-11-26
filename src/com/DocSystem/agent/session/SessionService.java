@@ -34,10 +34,9 @@ public class SessionService {
     public void save(SessionEntity session) {
         SessionEntity existing = sessionRepository.selectBySessionId(session.getSessionId());
         if (existing != null) {
-            existing.setUsername(session.getUsername());
-            existing.setJsessionid(session.getJsessionid());
-            existing.setTenantId(session.getTenantId());
-            existing.setLastActive(LocalDateTime.now());
+            if (existing.getUsername() == null || !existing.getUsername().equals(session.getUsername())) {
+                throw new IllegalArgumentException("Session belongs to a different user");
+            }
             sessionRepository.updateLastActive(session.getSessionId(), LocalDateTime.now());
         } else {
             session.setCreatedAt(LocalDateTime.now());
@@ -76,19 +75,18 @@ public class SessionService {
     /**
      * 会话标题为空时用第一条用户消息补（只补一次）。
      */
-    @Transactional
-    public void updateTitleIfEmpty(String sessionId, String firstMessage) {
+    public synchronized void updateTitleIfEmpty(String sessionId, String firstMessage) {
         SessionEntity existing = sessionRepository.selectBySessionId(sessionId);
         if (existing == null) {
-            // 会话不存在：用消息的 sessionId 兜底建一条（可能来自前端直接传 sessionId）
-            createSession(sessionId, firstMessage != null ? null : "unknown", truncateTitle(firstMessage));
-            return;
+            throw new IllegalArgumentException("Session does not exist");
         }
         String title = titleFromMetadata(existing.getMetadata());
         if (title == null || title.isEmpty()) {
             // 已存在会话 → 用 UPDATE 更新 metadata（⚠️ 不可 insert，会违反 session_id 唯一约束）
             String newTitle = truncateTitle(firstMessage);
-            sessionRepository.updateMetadata(sessionId, toMetadataJson(newTitle));
+            com.alibaba.fastjson.JSONObject metadata = parseMetadataOrEmpty(existing.getMetadata());
+            metadata.put("title", newTitle);
+            sessionRepository.updateMetadata(sessionId, com.alibaba.fastjson.JSON.toJSONString(metadata, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue));
         }
     }
 
@@ -135,7 +133,8 @@ public class SessionService {
                 return null;
             }
             Object v = obj.get(key);
-            return v == null ? null : String.valueOf(v);
+            return v == null ? null : v instanceof String ? (String) v
+                    : com.alibaba.fastjson.JSON.toJSONString(v, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue);
         } catch (Exception e) {
             return null;
         }
@@ -148,8 +147,7 @@ public class SessionService {
      *         但数据实际已写入（见 memory: agent-tool-loop.md T8.3.1 修复4），
      *         调用方请以"不抛异常即成功"为准，勿据返回值判定失败
      */
-    @Transactional
-    public boolean putMetaJson(String sessionId, String key, Object value) {
+    public synchronized boolean putMetaJson(String sessionId, String key, Object value) {
         if (sessionId == null || key == null) {
             return false;
         }
@@ -159,12 +157,15 @@ public class SessionService {
         }
         com.alibaba.fastjson.JSONObject obj = parseMetadataOrEmpty(s.getMetadata());
         obj.put(key, value);
-        return sessionRepository.updateMetadata(sessionId, obj.toJSONString()) > 0;
+        sessionRepository.updateMetadata(sessionId, com.alibaba.fastjson.JSON.toJSONString(obj, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue));
+        SessionEntity saved = sessionRepository.selectBySessionId(sessionId);
+        Object actual = saved == null ? null : parseMetadataOrEmpty(saved.getMetadata()).get(key);
+        Object expected = com.alibaba.fastjson.JSON.parse(com.alibaba.fastjson.JSON.toJSONString(value, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue));
+        return java.util.Objects.equals(expected, actual);
     }
 
     /** 删除 metadata 里的一个键（不存在则无操作） */
-    @Transactional
-    public void removeMeta(String sessionId, String key) {
+    public synchronized void removeMeta(String sessionId, String key) {
         if (sessionId == null || key == null) {
             return;
         }
@@ -177,7 +178,7 @@ public class SessionService {
             return;
         }
         obj.remove(key);
-        sessionRepository.updateMetadata(sessionId, obj.toJSONString());
+        sessionRepository.updateMetadata(sessionId, com.alibaba.fastjson.JSON.toJSONString(obj, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue));
     }
 
     private static com.alibaba.fastjson.JSONObject parseMetadataOrEmpty(String metadata) {

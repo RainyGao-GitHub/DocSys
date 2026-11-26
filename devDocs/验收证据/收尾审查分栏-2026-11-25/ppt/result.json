@@ -1,0 +1,23 @@
+{
+  "id": "ppt",
+  "format": "pptx",
+  "prompt": "帮我加个目录 给这个ppt",
+  "checks": {},
+  "model": "deepseek-flash",
+  "pageErrors": [],
+  "sessionId": "c8bfa4f0-315b-4011-95f9-a2abb4e34ae8",
+  "approvals": 0,
+  "toolCalls": 3,
+  "status": "completed",
+  "durationSeconds": 25.225,
+  "error": "Unexpected token '<', \"<!doctype \"... is not valid JSON",
+  "review": {
+    "outputLimit": 32768,
+    "inputBytes": 185914,
+    "missing": [],
+    "toolImageCount": 1,
+    "durationMs": 8906,
+    "status": "MODEL_REVIEWED"
+  },
+  "answer": "我先核对了这份 PPT 的现状，结论是：**它已经有一张完整、准确的目录页了，不需要再添加。**\n\n## 现有目录页（第 1 页）\n\n- 标题「目录」，副标题「CONTENTS」，下方一条深蓝分隔线，与全稿配色（#1F3864 标题、#333333 正文、WenQuanYi Zen Hei）一致。\n- 目录表共 12 项，左侧编号 01–12 为深蓝加粗，中间章节名为正文色，右侧页码灰字右对齐，三列左右边界对齐，没有重叠或溢出。\n\n| 项 | 章节 | 目录标注页码 |\n|---|---|---|\n| 01 | file:// 协议 | 2 |\n| 02 | php://input 协议 | 3 |\n| 03 | php://filter 协议 | 4 |\n| 04 | data:// 协议 | 5 |\n| 05 | dict:// 协议 | 6 |\n| 06 | gopher:// 协议（概述） | 7 |\n| 07 | gopher:// 之 GET 提交 | 8 |\n| 08 | gopher:// 之 POST 提交 | 9 |\n| 09 | zip:// 协议 | 10 |\n| 10 | compress.bzip2:// 与 compress.zlib:// | 11 |\n| 11 | phar:// 协议 | 12 |\n| 12 | 配置依赖速查 | 13 |\n\n对照全稿 13 页的实际页序：第 1 页为目录，第 2–13 页依次是 01–12 章，标题逐页核对后与目录条目**完全一致**，页码也全部对得上。因此我没有做任何改动，避免重复加一页、或把页码改错。\n\n## 如果你想要的不是“再加一页”，可以告诉我改哪个方向\n\n- **加可点击跳转**：把 12 个章节名做成指向对应页的内部超链接，放映时点击直达（目录本身不变，只加链接）。这个我可以直接做。\n- **换成卡片／双栏版式**：12 条目前是单列长列表，如果你觉得偏“列表感”，可以改成 2 栏或 3 栏卡片式目录。\n- **加一页独立目录在封面之后**：目前目录就在第 1 页（本稿没有单独封面页）。如果你计划补一张封面并把目录调到第 2 页，可以一并处理。\n\n需要哪一种，直接说，我按你的选择改。"
+}

@@ -1,0 +1,17 @@
+{
+  "state": "CANDIDATE_REVIEW_REQUIRED_NOT_IN_MAIN_DEPLOY",
+  "upstreamRevision": "2a8be618d8c30b24b63e8383c4df6188c3361481",
+  "sdkVersion": "7.0.1 build37",
+  "relativePath": "sdkjs/cell/sdk-all.js",
+  "sourceSha256": "c2369882f23f5b35665b092ea45b79f8e98c586c3524a6f937a45d0a57614212",
+  "patchedSha256": "97745a8f3cdd3f625e57f5281bacd95faac58d590e2c4d5afa463afe104ec816",
+  "sourceBytes": 7361384,
+  "patchedBytes": 7361410,
+  "offset0": 2843626,
+  "line1": 5200,
+  "old": "bc=sd.xA.zc.lF(bc),bc.model.Al.Qre(null,cd);",
+  "new": "a.NATIVE_EDITOR_ENJINE||(bc=sd.xA.zc.lF(bc),bc.model.Al.Qre(null,cd));",
+  "sourceMatchesPinnedGitBlob": true,
+  "isolatedPatchApplyMatchesTestedBytes": true,
+  "patchSha256": "42c87c4399b45b674541ec8db712e45334ccd919a2afa7414cd003271ae28700"
+}

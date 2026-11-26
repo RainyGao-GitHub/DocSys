@@ -1,0 +1,18 @@
+{
+  "scope": "offline-agent-java",
+  "totals": {
+    "PASS": 1,
+    "FAIL": 0,
+    "TIMEOUT": 0,
+    "SKIP_assertions": 0
+  },
+  "results": [
+    {
+      "status": "PASS",
+      "exit_code": 0,
+      "skips": [],
+      "failed_assertions": [],
+      "test": "com.DocSystem.agent.office.TestOfficeCoEditLifecycle"
+    }
+  ]
+}

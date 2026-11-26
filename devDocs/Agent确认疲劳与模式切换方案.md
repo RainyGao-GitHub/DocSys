@@ -3,7 +3,7 @@
 > 起因（用户 2026-10-10 原话）：「目前，在 **标准模式** 下 写操作使用的是弹窗，如果写操作特别频繁（比如整理目录时的大量文件移动操作），会导致**没有机会去进行 模式切换**，你帮我调研一下其他Agent时是怎么处理的，然后帮我设计一个方案，我确认后再开工」。
 > 前序口径（**已实施**，本方案不改其结论，只改"怎么问"）：`devDocs/Agent权限模式改造计划.md`（四档模式 + 会话规则 + 判定优先级）。
 > 业界调研（完整记录，一手来源）：`devDocs/Agent审批机制业界调研（一手来源）.md` —— 摘要见本文件 **§2**。
-> **本文件是本次任务的唯一口径来源**（设计 / 待裁定 / 验收 / 不做什么）。工作卡：`DevAgentControl/CURRENT_STATE_Agent确认弹窗脱困.md`。
+> **本文件是本次任务的唯一口径来源**（设计 / 待裁定 / 验收 / 不做什么）；实施与验收记录见 §9–§11，挂起事项见 §11.5。
 
 ---
 
@@ -88,7 +88,7 @@
 | ABSOLUTE | `delete_repos`（+ 管理员追加名单） | 问 | **问** | **问** | **问**（不可豁免） |
 | DESTRUCTIVE（**硬清单**） | **`move_doc`** / **`rename_doc`** / `delete_doc` / `update_repos` | 问 | **问** | 不问 | 不问 |
 | PERMISSION（**硬清单**） | `create_doc_share` | 问 | **问** | 不问 | 不问 |
-| NORMAL | `create_folder` / `write_file` / `write_office` / `edit_office` / `write_note` / `copy_doc` / `backup_repos` / `create_repos` | 问 | 不问 | 不问 | 不问 |
+| NORMAL | `create_folder` / `write_file` / `write_office` / `office_edit` / `write_note` / `copy_doc` / `backup_repos` / `create_repos` | 问 | 不问 | 不问 | 不问 |
 | 按技能声明 | `run_skill`（未声明 = 绝对保护） | 见技能 risk | 同左 | 同左 | 同左 |
 
 **推论（对本任务极其关键）**：用户原始场景"**整理目录 = 大量文件移动**"用的正是 `move_doc`（DESTRUCTIVE）⇒ **切到"自动模式"照旧每次弹窗**。能真正止住它的只有三条：① **规则命中**（"本目录内不再询问"）② **全部允许**（最危险）③ 逐个点。
@@ -495,7 +495,7 @@
 ### 11.1 ① 确认接口授权缺口（实测复现 → 已修）
 
 **实测事实（改前）**
-- 全站拦截器 [`MyInterceptor.preHandle`](../../src/com/DocSystem/controller/MyInterceptor.java) 对任何带 `X-Requested-With: XMLHttpRequest` 的请求 **直接放行**（`if (isAjaxRequest(request)) return true;`）；
+- 全站拦截器 [`MyInterceptor.preHandle`](../src/com/DocSystem/controller/MyInterceptor.java) 对任何带 `X-Requested-With: XMLHttpRequest` 的请求 **直接放行**（`if (isAjaxRequest(request)) return true;`）；
 - `POST /agent/confirm` **自身不校验登录、也不校验 token 归属**（只 `getPendingEntry` 判存在）；
 - 实测：无任何 Cookie + ajax 头 → `200 {"message":"Invalid or expired confirmToken"}`（**进入了控制器**）；不带 ajax 头 → 404（被重定向到登录）；
 - `confirmToken` **明文进日志**（`AuditWriteConfirmGate` 与 `AgentController` 多处，实测在 `tomcat/logs/docsys_console.log` 可搜到），而日志在本产品内可在线查看/下载（`streamLogFile.do` 仅要求 `type>=1`）。

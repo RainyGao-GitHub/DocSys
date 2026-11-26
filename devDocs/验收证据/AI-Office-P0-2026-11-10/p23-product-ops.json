@@ -1,0 +1,1539 @@
+{
+  "scope": "REAL_PRODUCT_WORKER_PLUGIN_NO_MODEL",
+  "checks": {
+    "workerAIIdentity": true,
+    "insertParagraph": true,
+    "replaceText": true,
+    "escapedTextRoundTrip": true,
+    "rangeFormattingUnicode": true,
+    "splitSurrogateRejected": true,
+    "paragraphFormatting": true,
+    "unknownStyleRejectedBeforeEdit": true,
+    "deleteParagraph": true,
+    "bulletAndNumbered": true,
+    "removeList": true,
+    "tableAndCell": true,
+    "image": true,
+    "headerFooter": true,
+    "conflictStopsBatch": true,
+    "partialReceipt": true,
+    "screenshot": true,
+    "gracefulWorkerExit": true,
+    "pageBreak": true,
+    "poiPersistedExact": true,
+    "versionAuthor": true
+  },
+  "receipts": [
+    {
+      "ops": [
+        {
+          "op": "insert_paragraph",
+          "paragraph": 0,
+          "expectedText": "Preserved introduction",
+          "position": "before",
+          "text": "Product Centered Title"
+        }
+      ],
+      "response": {
+        "id": 3,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "insert_paragraph",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "replace_text",
+          "paragraph": 1,
+          "expectedText": "Preserved introduction",
+          "find": "Preserved",
+          "replace": "Edited"
+        }
+      ],
+      "response": {
+        "id": 5,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "replace_text",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "set_paragraph_text",
+          "paragraph": 1,
+          "expectedText": "Edited introduction",
+          "text": "中文😀 \"quoted\" C:\\docs\\file\nnext line"
+        }
+      ],
+      "response": {
+        "id": 7,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "set_paragraph_text",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "replace_text",
+          "paragraph": 1,
+          "expectedText": "中文😀 \"quoted\" C:\\docs\\file\nnext line",
+          "find": "\"quoted\"",
+          "replace": "\"updated\""
+        }
+      ],
+      "response": {
+        "id": 9,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "replace_text",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "set_paragraph_text",
+          "paragraph": 1,
+          "expectedText": "中文😀 \"updated\" C:\\docs\\file\nnext line",
+          "text": "中文😀alpha beta alpha"
+        }
+      ],
+      "response": {
+        "id": 11,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "set_paragraph_text",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "set_text_format",
+          "paragraph": 1,
+          "expectedText": "中文😀alpha beta alpha",
+          "start": 4,
+          "end": 9,
+          "bold": true,
+          "italic": true,
+          "underline": true,
+          "size": 14,
+          "font": "Arial",
+          "color": "#123456",
+          "highlight": "#FFFF00"
+        }
+      ],
+      "response": {
+        "id": 13,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "set_text_format",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "set_paragraph_format",
+          "paragraph": 0,
+          "expectedText": "Product Centered Title",
+          "alignment": "center",
+          "left": 120,
+          "right": 240,
+          "firstLine": 60,
+          "before": 160,
+          "after": 200,
+          "line": 1.5,
+          "heading": 1
+        },
+        {
+          "op": "set_text_format",
+          "paragraph": 0,
+          "expectedText": "Product Centered Title",
+          "bold": true,
+          "size": 16,
+          "font": "Arial",
+          "color": "#AA2233"
+        }
+      ],
+      "response": {
+        "id": 16,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "set_paragraph_format",
+              "status": "applied"
+            },
+            {
+              "index": 1,
+              "op": "set_text_format",
+              "status": "applied"
+            }
+          ],
+          "applied": 2,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "delete_paragraph",
+          "paragraph": 3,
+          "expectedText": "Preserved ending"
+        }
+      ],
+      "response": {
+        "id": 20,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "delete_paragraph",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "set_list",
+          "paragraph": 2,
+          "expectedText": "Human concurrent paragraph",
+          "type": "bullet"
+        }
+      ],
+      "response": {
+        "id": 22,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "set_list",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "set_list",
+          "paragraph": 2,
+          "expectedText": "Human concurrent paragraph",
+          "type": "numbered",
+          "level": 1
+        }
+      ],
+      "response": {
+        "id": 24,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "set_list",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "set_list",
+          "paragraph": 2,
+          "expectedText": "Human concurrent paragraph",
+          "type": "none"
+        }
+      ],
+      "response": {
+        "id": 26,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "set_list",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "insert_table",
+          "paragraph": 2,
+          "expectedText": "Human concurrent paragraph",
+          "position": "after",
+          "rows": [
+            [
+              "A1",
+              "B1"
+            ],
+            [
+              "A2",
+              "B2"
+            ]
+          ]
+        }
+      ],
+      "response": {
+        "id": 28,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "insert_table",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "set_table_cell_text",
+          "table": 3,
+          "row": 1,
+          "col": 1,
+          "expectedText": "B2",
+          "text": "Changed cell"
+        }
+      ],
+      "response": {
+        "id": 30,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "set_table_cell_text",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "insert_image",
+          "paragraph": 2,
+          "expectedText": "Human concurrent paragraph",
+          "dataUrl": "[fixture image]",
+          "width": 10,
+          "height": 10
+        }
+      ],
+      "response": {
+        "id": 32,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "insert_image",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "insert_page_break",
+          "paragraph": 2,
+          "expectedText": "Human concurrent paragraph"
+        }
+      ],
+      "response": {
+        "id": 34,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "insert_page_break",
+              "status": "applied"
+            }
+          ],
+          "applied": 1,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    },
+    {
+      "ops": [
+        {
+          "op": "set_header",
+          "expectedText": "",
+          "text": "Product header"
+        },
+        {
+          "op": "set_footer",
+          "expectedText": "",
+          "text": "Product footer"
+        }
+      ],
+      "response": {
+        "id": 36,
+        "success": true,
+        "data": {
+          "results": [
+            {
+              "index": 0,
+              "op": "set_header",
+              "status": "applied"
+            },
+            {
+              "index": 1,
+              "op": "set_footer",
+              "status": "applied"
+            }
+          ],
+          "applied": 2,
+          "complete": true,
+          "persistence": "live-session"
+        }
+      }
+    }
+  ],
+  "passed": true,
+  "file": "product-ops-1794310704506.docx",
+  "repositoryId": 3,
+  "lastState": {
+    "elements": [
+      {
+        "index": 0,
+        "type": "paragraph",
+        "id": "0_631",
+        "text": "Product Centered Title",
+        "style": "Heading 1",
+        "heading": 1,
+        "alignment": "center",
+        "left": 120,
+        "right": 240,
+        "firstLine": 60,
+        "before": 160,
+        "after": 200,
+        "line": 360,
+        "lineRule": "auto",
+        "defaultFormat": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": 20,
+          "font": "Arial",
+          "color": null,
+          "highlight": null
+        },
+        "runs": [
+          {
+            "start": 0,
+            "end": 22,
+            "text": "Product Centered Title",
+            "format": {
+              "bold": true,
+              "italic": false,
+              "underline": false,
+              "size": 16,
+              "font": "Arial",
+              "color": "#aa2233",
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": true,
+              "italic": null,
+              "underline": null,
+              "size": 16,
+              "font": "Arial",
+              "color": "#000000",
+              "highlight": null
+            }
+          }
+        ],
+        "list": null,
+        "images": 0
+      },
+      {
+        "index": 1,
+        "type": "paragraph",
+        "id": "597",
+        "text": "中文😀alpha beta alpha",
+        "style": "Normal",
+        "heading": 0,
+        "alignment": "left",
+        "left": 0,
+        "right": 0,
+        "firstLine": 0,
+        "before": 0,
+        "after": 0,
+        "line": 240,
+        "lineRule": "auto",
+        "defaultFormat": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": 10,
+          "font": "Times New Roman",
+          "color": null,
+          "highlight": null
+        },
+        "runs": [
+          {
+            "start": 0,
+            "end": 0,
+            "text": "",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": null,
+              "font": null,
+              "color": null,
+              "highlight": null
+            }
+          },
+          {
+            "start": 0,
+            "end": 4,
+            "text": "中文😀",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": null,
+              "font": null,
+              "color": null,
+              "highlight": null
+            }
+          },
+          {
+            "start": 4,
+            "end": 9,
+            "text": "alpha",
+            "format": {
+              "bold": true,
+              "italic": true,
+              "underline": true,
+              "size": 14,
+              "font": "Arial",
+              "color": "#123456",
+              "highlight": "#ffff00"
+            },
+            "directFormat": {
+              "bold": true,
+              "italic": true,
+              "underline": true,
+              "size": 14,
+              "font": "Arial",
+              "color": "#000000",
+              "highlight": "#ffff00"
+            }
+          },
+          {
+            "start": 9,
+            "end": 20,
+            "text": " beta alpha",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": null,
+              "font": null,
+              "color": null,
+              "highlight": null
+            }
+          }
+        ],
+        "list": null,
+        "images": 0
+      },
+      {
+        "index": 2,
+        "type": "paragraph",
+        "id": "601",
+        "text": "Human concurrent paragraph\n",
+        "style": "Normal",
+        "heading": 0,
+        "alignment": "left",
+        "left": 0,
+        "right": 0,
+        "firstLine": 0,
+        "before": 0,
+        "after": 0,
+        "line": 240,
+        "lineRule": "auto",
+        "defaultFormat": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": 10,
+          "font": "Times New Roman",
+          "color": null,
+          "highlight": null
+        },
+        "runs": [
+          {
+            "start": 0,
+            "end": 26,
+            "text": "Human concurrent paragraph",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            }
+          },
+          {
+            "start": 26,
+            "end": 26,
+            "text": "",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": null,
+              "font": null,
+              "color": null,
+              "highlight": null
+            }
+          },
+          {
+            "start": 26,
+            "end": 27,
+            "text": "\n",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": null,
+              "font": null,
+              "color": null,
+              "highlight": null
+            }
+          }
+        ],
+        "list": null,
+        "images": 1
+      },
+      {
+        "index": 3,
+        "type": "table",
+        "rows": [
+          [
+            "A1",
+            "B1"
+          ],
+          [
+            "A2",
+            "Changed cell"
+          ]
+        ]
+      },
+      {
+        "index": 4,
+        "type": "paragraph",
+        "id": "0_698",
+        "text": "",
+        "style": "Normal",
+        "heading": 0,
+        "alignment": "left",
+        "left": 0,
+        "right": 0,
+        "firstLine": 0,
+        "before": 0,
+        "after": 0,
+        "line": 240,
+        "lineRule": "auto",
+        "defaultFormat": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": 10,
+          "font": "Times New Roman",
+          "color": null,
+          "highlight": null
+        },
+        "runs": [],
+        "list": null,
+        "images": 0
+      }
+    ],
+    "header": "Product header",
+    "footer": "Final footer",
+    "coordinateUnit": "body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt",
+    "formatAdapter": "OnlyOffice 7.0.1 build 37",
+    "untrustedContent": true
+  },
+  "unicodeParagraph": {
+    "index": 1,
+    "type": "paragraph",
+    "id": "597",
+    "text": "中文😀alpha beta alpha",
+    "style": "Normal",
+    "heading": 0,
+    "alignment": "left",
+    "left": 0,
+    "right": 0,
+    "firstLine": 0,
+    "before": 0,
+    "after": 0,
+    "line": 240,
+    "lineRule": "auto",
+    "defaultFormat": {
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "size": 10,
+      "font": "Times New Roman",
+      "color": null,
+      "highlight": null
+    },
+    "runs": [
+      {
+        "start": 0,
+        "end": 0,
+        "text": "",
+        "format": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": 10,
+          "font": "Times New Roman",
+          "color": null,
+          "highlight": null
+        },
+        "directFormat": {
+          "bold": null,
+          "italic": null,
+          "underline": null,
+          "size": null,
+          "font": null,
+          "color": null,
+          "highlight": null
+        }
+      },
+      {
+        "start": 0,
+        "end": 4,
+        "text": "中文😀",
+        "format": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": 10,
+          "font": "Times New Roman",
+          "color": null,
+          "highlight": null
+        },
+        "directFormat": {
+          "bold": null,
+          "italic": null,
+          "underline": null,
+          "size": null,
+          "font": null,
+          "color": null,
+          "highlight": null
+        }
+      },
+      {
+        "start": 4,
+        "end": 9,
+        "text": "alpha",
+        "format": {
+          "bold": true,
+          "italic": true,
+          "underline": true,
+          "size": 14,
+          "font": "Arial",
+          "color": "#123456",
+          "highlight": "#ffff00"
+        },
+        "directFormat": {
+          "bold": true,
+          "italic": true,
+          "underline": true,
+          "size": 14,
+          "font": "Arial",
+          "color": "#000000",
+          "highlight": "#ffff00"
+        }
+      },
+      {
+        "start": 9,
+        "end": 20,
+        "text": " beta alpha",
+        "format": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": 10,
+          "font": "Times New Roman",
+          "color": null,
+          "highlight": null
+        },
+        "directFormat": {
+          "bold": null,
+          "italic": null,
+          "underline": null,
+          "size": null,
+          "font": null,
+          "color": null,
+          "highlight": null
+        }
+      }
+    ],
+    "list": null,
+    "images": 0
+  },
+  "title": {
+    "index": 0,
+    "type": "paragraph",
+    "id": "0_631",
+    "text": "Product Centered Title",
+    "style": "Heading 1",
+    "heading": 1,
+    "alignment": "center",
+    "left": 120,
+    "right": 240,
+    "firstLine": 60,
+    "before": 160,
+    "after": 200,
+    "line": 360,
+    "lineRule": "auto",
+    "defaultFormat": {
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "size": 20,
+      "font": "Arial",
+      "color": null,
+      "highlight": null
+    },
+    "runs": [
+      {
+        "start": 0,
+        "end": 22,
+        "text": "Product Centered Title",
+        "format": {
+          "bold": true,
+          "italic": false,
+          "underline": false,
+          "size": 16,
+          "font": "Arial",
+          "color": "#aa2233",
+          "highlight": null
+        },
+        "directFormat": {
+          "bold": true,
+          "italic": null,
+          "underline": null,
+          "size": 16,
+          "font": "Arial",
+          "color": "#000000",
+          "highlight": null
+        }
+      }
+    ],
+    "list": null,
+    "images": 0
+  },
+  "listAfterRemoval": null,
+  "conflict": {
+    "id": 38,
+    "success": true,
+    "data": {
+      "results": [
+        {
+          "index": 0,
+          "op": "set_paragraph_text",
+          "status": "failed",
+          "code": "CONFLICT"
+        },
+        {
+          "index": 1,
+          "op": "delete_paragraph",
+          "status": "skipped"
+        }
+      ],
+      "applied": 0,
+      "complete": false,
+      "persistence": "live-session"
+    }
+  },
+  "partial": {
+    "id": 39,
+    "success": true,
+    "data": {
+      "results": [
+        {
+          "index": 0,
+          "op": "set_footer",
+          "status": "applied"
+        },
+        {
+          "index": 1,
+          "op": "set_header",
+          "status": "failed",
+          "code": "CONFLICT"
+        }
+      ],
+      "applied": 1,
+      "complete": false,
+      "persistence": "live-session"
+    }
+  },
+  "final": {
+    "elements": [
+      {
+        "index": 0,
+        "type": "paragraph",
+        "id": "0_631",
+        "text": "Product Centered Title",
+        "style": "Heading 1",
+        "heading": 1,
+        "alignment": "center",
+        "left": 120,
+        "right": 240,
+        "firstLine": 60,
+        "before": 160,
+        "after": 200,
+        "line": 360,
+        "lineRule": "auto",
+        "defaultFormat": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": 20,
+          "font": "Arial",
+          "color": null,
+          "highlight": null
+        },
+        "runs": [
+          {
+            "start": 0,
+            "end": 22,
+            "text": "Product Centered Title",
+            "format": {
+              "bold": true,
+              "italic": false,
+              "underline": false,
+              "size": 16,
+              "font": "Arial",
+              "color": "#aa2233",
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": true,
+              "italic": null,
+              "underline": null,
+              "size": 16,
+              "font": "Arial",
+              "color": "#000000",
+              "highlight": null
+            }
+          }
+        ],
+        "list": null,
+        "images": 0
+      },
+      {
+        "index": 1,
+        "type": "paragraph",
+        "id": "597",
+        "text": "中文😀alpha beta alpha",
+        "style": "Normal",
+        "heading": 0,
+        "alignment": "left",
+        "left": 0,
+        "right": 0,
+        "firstLine": 0,
+        "before": 0,
+        "after": 0,
+        "line": 240,
+        "lineRule": "auto",
+        "defaultFormat": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": 10,
+          "font": "Times New Roman",
+          "color": null,
+          "highlight": null
+        },
+        "runs": [
+          {
+            "start": 0,
+            "end": 0,
+            "text": "",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": null,
+              "font": null,
+              "color": null,
+              "highlight": null
+            }
+          },
+          {
+            "start": 0,
+            "end": 4,
+            "text": "中文😀",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": null,
+              "font": null,
+              "color": null,
+              "highlight": null
+            }
+          },
+          {
+            "start": 4,
+            "end": 9,
+            "text": "alpha",
+            "format": {
+              "bold": true,
+              "italic": true,
+              "underline": true,
+              "size": 14,
+              "font": "Arial",
+              "color": "#123456",
+              "highlight": "#ffff00"
+            },
+            "directFormat": {
+              "bold": true,
+              "italic": true,
+              "underline": true,
+              "size": 14,
+              "font": "Arial",
+              "color": "#000000",
+              "highlight": "#ffff00"
+            }
+          },
+          {
+            "start": 9,
+            "end": 20,
+            "text": " beta alpha",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": null,
+              "font": null,
+              "color": null,
+              "highlight": null
+            }
+          }
+        ],
+        "list": null,
+        "images": 0
+      },
+      {
+        "index": 2,
+        "type": "paragraph",
+        "id": "601",
+        "text": "Human concurrent paragraph\n",
+        "style": "Normal",
+        "heading": 0,
+        "alignment": "left",
+        "left": 0,
+        "right": 0,
+        "firstLine": 0,
+        "before": 0,
+        "after": 0,
+        "line": 240,
+        "lineRule": "auto",
+        "defaultFormat": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": 10,
+          "font": "Times New Roman",
+          "color": null,
+          "highlight": null
+        },
+        "runs": [
+          {
+            "start": 0,
+            "end": 26,
+            "text": "Human concurrent paragraph",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            }
+          },
+          {
+            "start": 26,
+            "end": 26,
+            "text": "",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": null,
+              "font": null,
+              "color": null,
+              "highlight": null
+            }
+          },
+          {
+            "start": 26,
+            "end": 27,
+            "text": "\n",
+            "format": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": 10,
+              "font": "Times New Roman",
+              "color": null,
+              "highlight": null
+            },
+            "directFormat": {
+              "bold": null,
+              "italic": null,
+              "underline": null,
+              "size": null,
+              "font": null,
+              "color": null,
+              "highlight": null
+            }
+          }
+        ],
+        "list": null,
+        "images": 1
+      },
+      {
+        "index": 3,
+        "type": "table",
+        "rows": [
+          [
+            "A1",
+            "B1"
+          ],
+          [
+            "A2",
+            "Changed cell"
+          ]
+        ]
+      },
+      {
+        "index": 4,
+        "type": "paragraph",
+        "id": "0_698",
+        "text": "",
+        "style": "Normal",
+        "heading": 0,
+        "alignment": "left",
+        "left": 0,
+        "right": 0,
+        "firstLine": 0,
+        "before": 0,
+        "after": 0,
+        "line": 240,
+        "lineRule": "auto",
+        "defaultFormat": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": 10,
+          "font": "Times New Roman",
+          "color": null,
+          "highlight": null
+        },
+        "runs": [],
+        "list": null,
+        "images": 0
+      }
+    ],
+    "header": "Product header",
+    "footer": "Final footer",
+    "coordinateUnit": "body element index; text offsets are UTF-16; indents/spacings are twips; font size is pt",
+    "formatAdapter": "OnlyOffice 7.0.1 build 37",
+    "untrustedContent": true
+  },
+  "persisted": {
+    "paragraphs": [
+      {
+        "text": "Product Centered Title",
+        "alignment": "CENTER",
+        "style": "11",
+        "left": 120,
+        "right": 240,
+        "firstLine": 60,
+        "before": 160,
+        "after": 200,
+        "line": 1.5,
+        "runs": [
+          {
+            "text": "Product Centered Title",
+            "bold": true,
+            "italic": false,
+            "underline": "NONE",
+            "size": 16,
+            "font": "Arial",
+            "color": "AA2233",
+            "xml": "<xml-fragment xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:eastAsia=\"Arial\" w:cs=\"Arial\"/><w:b/><w:color w:val=\"aa2233\"/><w:sz w:val=\"32\"/></w:rPr><w:t xml:space=\"preserve\">Product Centered Title</w:t></xml-fragment>"
+          },
+          {
+            "text": "",
+            "bold": true,
+            "italic": false,
+            "underline": "NONE",
+            "size": 16,
+            "font": "Arial",
+            "color": "AA2233",
+            "xml": "<w:rPr xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:eastAsia=\"Arial\" w:cs=\"Arial\"/><w:b/><w:color w:val=\"aa2233\"/><w:sz w:val=\"32\"/></w:rPr>"
+          }
+        ]
+      },
+      {
+        "text": "中文😀alpha beta alpha",
+        "alignment": "LEFT",
+        "left": -1,
+        "right": -1,
+        "firstLine": -1,
+        "before": -1,
+        "after": -1,
+        "line": -1,
+        "runs": [
+          {
+            "text": "",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<w:rPr xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"/>"
+          },
+          {
+            "text": "中文😀",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<xml-fragment xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:rPr/><w:t xml:space=\"preserve\">中文😀</w:t></xml-fragment>"
+          },
+          {
+            "text": "alpha",
+            "bold": true,
+            "italic": true,
+            "underline": "SINGLE",
+            "highlight": "yellow",
+            "size": 14,
+            "font": "Arial",
+            "color": "123456",
+            "xml": "<xml-fragment xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:eastAsia=\"Arial\" w:cs=\"Arial\"/><w:b/><w:i/><w:color w:val=\"123456\"/><w:sz w:val=\"28\"/><w:highlight w:val=\"yellow\"/><w:u w:val=\"single\"/></w:rPr><w:t xml:space=\"preserve\">alpha</w:t></xml-fragment>"
+          },
+          {
+            "text": " beta alpha",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<xml-fragment xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:rPr/><w:t xml:space=\"preserve\"> beta alpha</w:t></xml-fragment>"
+          },
+          {
+            "text": "",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<w:rPr xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"/>"
+          }
+        ]
+      },
+      {
+        "text": "Human concurrent paragraph\n",
+        "alignment": "LEFT",
+        "left": -1,
+        "right": -1,
+        "firstLine": -1,
+        "before": -1,
+        "after": -1,
+        "line": -1,
+        "runs": [
+          {
+            "text": "Human concurrent paragraph",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": 10,
+            "font": "Times New Roman",
+            "xml": "<xml-fragment xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\" w:eastAsia=\"Times New Roman\" w:cs=\"Times New Roman\"/><w:sz w:val=\"20\"/></w:rPr><w:t xml:space=\"preserve\">Human concurrent paragraph</w:t></xml-fragment>"
+          },
+          {
+            "text": "",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<xml-fragment xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><mc:AlternateContent><mc:Choice Requires=\"wpg\"><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"360000\" cy=\"360000\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:docPr id=\"1\" name=\"\" hidden=\"0\"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"1742512205\" name=\"\" hidden=\"0\"/><pic:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></pic:cNvPicPr><pic:nvPr isPhoto=\"0\" userDrawn=\"0\"/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rId9\"><a:extLst><a:ext uri=\"{28A0092B-C50C-407E-A947-70E740481C1C}\"><a14:useLocalDpi val=\"0\" xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\"/></a:ext></a:extLst></a:blip><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode=\"auto\"><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"360000\" cy=\"360000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></mc:Choice><mc:Fallback><w:pict><v:shapetype id=\"_x0000_t75\" coordsize=\"21600,21600\" o:spt=\"75\" o:preferrelative=\"t\" path=\"m@4@5l@4@11@9@11@9@5xe\" filled=\"f\" stroked=\"f\"><v:stroke joinstyle=\"miter\"/><v:formulas><v:f eqn=\"if lineDrawn pixelLineWidth 0\"/><v:f eqn=\"sum @0 1 0\"/><v:f eqn=\"sum 0 0 @1\"/><v:f eqn=\"prod @2 1 2\"/><v:f eqn=\"prod @3 21600 pixelWidth\"/><v:f eqn=\"prod @3 21600 pixelHeight\"/><v:f eqn=\"sum @0 0 1\"/><v:f eqn=\"prod @6 1 2\"/><v:f eqn=\"prod @7 21600 pixelWidth\"/><v:f eqn=\"sum @8 21600 0\"/><v:f eqn=\"prod @7 21600 pixelHeight\"/><v:f eqn=\"sum @10 21600 0\"/></v:formulas><v:path o:extrusionok=\"f\" gradientshapeok=\"t\" o:connecttype=\"rect\"/><o:lock v:ext=\"edit\" aspectratio=\"t\"/></v:shapetype><v:shape id=\"_x0000_i0\" o:spid=\"_x0000_s0\" type=\"#_x0000_t75\" style=\"width:28.35pt;height:28.35pt;mso-wrap-distance-top:0.00pt;mso-wrap-distance-right:0.00pt;mso-wrap-distance-bottom:0.00pt;z-index:1;\" stroked=\"false\"><v:imagedata r:id=\"rId9\" o:title=\"\"/><o:lock v:ext=\"edit\" rotation=\"t\"/></v:shape></w:pict></mc:Fallback></mc:AlternateContent><w:rPr/></xml-fragment>"
+          },
+          {
+            "text": "\n",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<xml-fragment xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:rPr/><w:br w:type=\"page\" w:clear=\"all\"/></xml-fragment>"
+          },
+          {
+            "text": "",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<w:rPr xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"/>"
+          }
+        ]
+      },
+      {
+        "text": "",
+        "alignment": "LEFT",
+        "left": -1,
+        "right": -1,
+        "firstLine": -1,
+        "before": -1,
+        "after": -1,
+        "line": -1,
+        "runs": [
+          {
+            "text": "",
+            "bold": false,
+            "italic": false,
+            "underline": "NONE",
+            "size": -1,
+            "xml": "<w:rPr xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"/>"
+          }
+        ]
+      }
+    ],
+    "tables": [
+      [
+        [
+          "A1",
+          "B1"
+        ],
+        [
+          "A2",
+          "Changed cell"
+        ]
+      ]
+    ],
+    "images": 1,
+    "headers": [
+      "Product header\n"
+    ],
+    "footers": [
+      "Final footer\n"
+    ]
+  }
+}

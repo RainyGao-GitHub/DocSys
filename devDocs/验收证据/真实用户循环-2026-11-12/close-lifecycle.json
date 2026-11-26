@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "jar": "/tmp/docsys-close-save-build-20261112-main/mxsdoc.jar",
+  "sha256": "da59458c15cbe4cbd629058819b225dd19fd1737768f6bd71040d4123f1bba41",
+  "result": [
+    "TestOfficeCloseLifecycle: 30 checks passed"
+  ],
+  "log": "/tmp/docsys-close-save-build-20261112-main/close-lifecycle-test.log",
+  "baseline_log": "/tmp/docsys-close-save-build-20261112/close-lifecycle-baseline.log",
+  "baseline_failure_count": 7,
+  "real_deployment_dual": "PENDING_MAIN_DEPLOYMENT"
+}

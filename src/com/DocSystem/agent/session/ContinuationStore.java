@@ -62,7 +62,8 @@ public class ContinuationStore {
 
     /** 是否是"续接"请求（纯函数，便于护栏与日志判定） */
     public static boolean isContinuationQuery(String query) {
-        return query != null && CONTINUATION_QUERY.matcher(query).matches();
+        String text = com.DocSystem.agent.focus.AgentFocusSupport.stripInjectedBlock(query);
+        return text != null && CONTINUATION_QUERY.matcher(text).matches();
     }
 
     /**

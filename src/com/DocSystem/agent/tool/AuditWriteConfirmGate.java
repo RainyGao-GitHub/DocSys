@@ -1,5 +1,7 @@
 package com.DocSystem.agent.tool;
 
+import com.DocSystem.agent.run.RunCancellation;
+
 import com.DocSystem.agent.controller.AuditLogService;
 import com.DocSystem.agent.entity.AuditLogEntity;
 import com.alibaba.fastjson.JSONObject;
@@ -201,9 +203,15 @@ public class AuditWriteConfirmGate implements WriteConfirmGate {
 
     @Override
     public boolean confirm(String toolName, JSONObject args) throws Exception {
+        return confirm(toolName, args, null);
+    }
+
+    @Override
+    public boolean confirm(String toolName, JSONObject args, String detail) throws Exception {
+        RunCancellation.checkCurrent();
+        if (RunCancellation.current() != null) RunCancellation.current().checkSteer();
         if (auditLogService == null) {
-            log.warn("AuditLogService unavailable — auto-approving write tool '{}'", toolName);
-            return true;
+            throw new IllegalStateException("Audit service unavailable; write was not approved");
         }
 
         // D10「上限保护」：挂起数已达上限 → **拒绝开始新的等待**（不排队、不自动放行）
@@ -216,13 +224,13 @@ public class AuditWriteConfirmGate implements WriteConfirmGate {
             throw new ConfirmGateBusyException(pendingBusyMessage(sessionId));
         }
         try {
-            return waitForUserDecision(toolName, args);
+            return waitForUserDecision(toolName, args, detail);
         } finally {
             releasePendingSlot(sessionId);
         }
     }
 
-    private boolean waitForUserDecision(String toolName, JSONObject args) throws Exception {
+    private boolean waitForUserDecision(String toolName, JSONObject args, String detail) throws Exception {
         // 1. 创建 PENDING 审计 + confirmToken
         Map<String, String> params = new HashMap<>();
         if (args != null) {
@@ -240,26 +248,45 @@ public class AuditWriteConfirmGate implements WriteConfirmGate {
             return false;
         }
 
-        // 2. 推送确认事件到前端（SSE）；无通道时记录日志
-        //    R3-9：原来只给“[工具名]，是否继续？”——用户看不到到底要动哪个对象（删哪个文件/分享哪个文件），
-        //    只能盲批。这里把参数整理成一句人话摘要附在文案里（弹窗的 .confirm-msg 是 pre-wrap，能显示换行）。
-        String summary = summarizeArgs(args);
-        String message = "此操作将执行写操作 [" + toolName + "]，是否继续？";
-        if (!summary.isEmpty()) {
-            message = message + "\n参数：" + summary;
-        }
         try {
-            confirmEventSink.onConfirmRequired(toolName, confirmToken, message, args);
-        } catch (Exception e) {
-            log.warn("Confirm event push failed for '{}': {}", toolName, e.getMessage());
-        }
-        // token 等于"一次批准权"→ 日志只留前 8 位（前端是从 SSE 拿 token 的，不需要日志明文）
-        log.warn("Write operation '{}' requires confirmation. params=[{}] confirmToken={} — approve via "
-                        + "POST /agent/confirm {\"confirmToken\":\"...\",\"action\":\"approve\"} within {}s",
-                toolName, summary, maskToken(confirmToken), timeoutSeconds);
+            if (RunCancellation.current() != null) RunCancellation.current().checkSteer();
+            // 2. 推送确认事件到前端（SSE）；无通道时记录日志
+            //    R3-9：原来只给“[工具名]，是否继续？”——用户看不到到底要动哪个对象（删哪个文件/分享哪个文件），
+            //    只能盲批。这里把参数整理成一句人话摘要附在文案里（弹窗的 .confirm-msg 是 pre-wrap，能显示换行）。
+            boolean outsideSelection = args != null && args.getBooleanValue(
+                    com.DocSystem.agent.office.OfficeTaskScope.OUTSIDE_SELECTION_CONFIRMATION);
+            String message = confirmMessage(toolName, args, detail);
+            if (outsideSelection) {
+                message = "⚠ 此操作超出你在文档中选中的范围\n" + message;
+            }
+            try {
+                com.alibaba.fastjson.JSONObject eventArgs = args == null ? null
+                        : com.alibaba.fastjson.JSON.parseObject(args.toJSONString());
+                if (outsideSelection) eventArgs.put("absoluteConfirmation", true);
+                confirmEventSink.onConfirmRequired(toolName, confirmToken, message, eventArgs);
+            } catch (Exception e) {
+                if (RunCancellation.current() != null) RunCancellation.current().checkSteer();
+                RunCancellation.checkCurrent();
+                auditLogService.reject(confirmToken);
+                throw e;
+            }
+            // token 等于"一次批准权"→ 日志只留前 8 位（前端是从 SSE 拿 token 的，不需要日志明文）
+            log.warn("Write operation '{}' requires confirmation. params=[{}] confirmToken={} — approve via "
+                            + "POST /agent/confirm {\"confirmToken\":\"...\",\"action\":\"approve\"} within {}s",
+                    toolName, com.DocSystem.agent.audit.AuditLogSanitizer.params(args),
+                    maskToken(confirmToken), timeoutSeconds);
 
-        // 3. 轮询等待批准
-        return waitForApproval(confirmToken, timeoutSeconds);
+            // 3. 轮询等待批准
+            return waitForApproval(confirmToken, timeoutSeconds);
+        } catch (RunCancellation.SteeredException steered) {
+            Thread.interrupted();
+            auditLogService.markFailed(confirmToken, "确认因用户纠偏失效，操作未执行");
+            throw steered;
+        } catch (java.util.concurrent.CancellationException cancelled) {
+            Thread.interrupted();
+            auditLogService.reject(confirmToken);
+            throw cancelled;
+        }
     }
 
     /** 确认文案里单个参数值最多展示的字符数（超过则只给长度） */
@@ -285,6 +312,21 @@ public class AuditWriteConfirmGate implements WriteConfirmGate {
      * </ul>
      * 例：`vid=5；path=66666/；name=a.txt；content=<15 字符>`
      */
+    /**
+     * A tool's own preview already says what will change in plain language, so it replaces the raw
+     * parameter list; only the target file is added when the preview does not name it.
+     */
+    static String confirmMessage(String toolName, JSONObject args, String detail) {
+        if (detail != null && !detail.trim().isEmpty()) {
+            String name = args == null ? null : args.getString("name");
+            String folder = args == null || args.getString("path") == null ? "" : args.getString("path");
+            boolean named = name == null || name.isEmpty() || detail.contains(name);
+            return (named ? "" : "目标：" + (folder.isEmpty() || folder.endsWith("/") ? folder : folder + "/") + name + "\n\n") + detail.trim();
+        }
+        String summary = summarizeArgs(args);
+        return "此操作将执行写操作 [" + toolName + "]，是否继续？" + (summary.isEmpty() ? "" : "\n参数：" + summary);
+    }
+
     static String summarizeArgs(JSONObject args) {
         if (args == null || args.isEmpty()) {
             return "";
@@ -297,7 +339,9 @@ public class AuditWriteConfirmGate implements WriteConfirmGate {
                 continue;
             }
             String value;
-            if (SECRET_KEYS.contains(key.toLowerCase())) {
+            if (com.DocSystem.agent.office.OfficeTaskScope.OUTSIDE_SELECTION_CONFIRMATION.equals(key)) {
+                continue;
+            } else if (SECRET_KEYS.contains(key.toLowerCase())) {
                 value = "***";
             } else {
                 String s = String.valueOf(raw).replace("\n", " ").replace("\r", " ").trim();
@@ -341,7 +385,10 @@ public class AuditWriteConfirmGate implements WriteConfirmGate {
         int pollIntervalMs = 500;
         while (true) {
             try {
+                RunCancellation.checkCurrent();
+                if (RunCancellation.current() != null) RunCancellation.current().checkSteer();
                 String status = auditLogService.getStatusByConfirmToken(confirmToken);
+                if (RunCancellation.current() != null) RunCancellation.current().checkSteer();
                 if (status == null) {
                     // 条目不存在（已清理/过期）→ 视为拒绝
                     return false;
@@ -369,6 +416,8 @@ public class AuditWriteConfirmGate implements WriteConfirmGate {
                 Thread.sleep(pollIntervalMs);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+                RunCancellation.checkCurrent();
+                if (RunCancellation.current() != null) RunCancellation.current().checkSteer();
                 return false;
             }
         }

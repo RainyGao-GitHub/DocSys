@@ -1,0 +1,616 @@
+{
+  "status": "passed",
+  "scope": "REAL_AGENT_HTTP_REAL_OFFICE_WORKER",
+  "model_kind": "SCRIPTED_FAKE_OPENAI",
+  "vision_declared": true,
+  "namespace": "office-service-90ba9b492764",
+  "checks": [
+    {
+      "name": "process belongs to the supplied instance and Office runtime",
+      "passed": true
+    },
+    {
+      "name": "no pre-existing Service workers",
+      "passed": true
+    },
+    {
+      "name": "admin login",
+      "passed": true
+    },
+    {
+      "name": "user login",
+      "passed": true
+    },
+    {
+      "name": "no active runs before taking the fake plan",
+      "passed": true
+    },
+    {
+      "name": "screenshots exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success",
+        "success",
+        "success"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "screenshots tool receipts",
+      "passed": true
+    },
+    {
+      "name": "same-document-across-chats exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "failed"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "same-document-across-chats explicit refusal without a new worker",
+      "passed": true,
+      "code": "DOCUMENT_BUSY"
+    },
+    {
+      "name": "insufficient-edit-permission exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "failed"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "insufficient-edit-permission explicit refusal without a new worker",
+      "passed": true,
+      "code": "NO_PERMISSION"
+    },
+    {
+      "name": "owner received a private valid PNG",
+      "passed": true
+    },
+    {
+      "name": "PNG stored only under the private owner hash",
+      "passed": true
+    },
+    {
+      "name": "actual screenshot pixels reached the vision-declared fake model",
+      "passed": true,
+      "bytes": 68660,
+      "sha256": "e52004044746bd7d767192fc30ced0b7936b1d84b6628fdbfd2e42c7c630020c"
+    },
+    {
+      "name": "cross-chat screenshot denied",
+      "passed": true
+    },
+    {
+      "name": "other-user screenshot denied",
+      "passed": true
+    },
+    {
+      "name": "anonymous screenshot denied",
+      "passed": true
+    },
+    {
+      "name": "owner received a private valid PNG",
+      "passed": true
+    },
+    {
+      "name": "PNG stored only under the private owner hash",
+      "passed": true
+    },
+    {
+      "name": "actual screenshot pixels reached the vision-declared fake model",
+      "passed": true,
+      "bytes": 68660,
+      "sha256": "e52004044746bd7d767192fc30ced0b7936b1d84b6628fdbfd2e42c7c630020c"
+    },
+    {
+      "name": "cross-chat screenshot denied",
+      "passed": true
+    },
+    {
+      "name": "other-user screenshot denied",
+      "passed": true
+    },
+    {
+      "name": "anonymous screenshot denied",
+      "passed": true
+    },
+    {
+      "name": "PNG readable immediately before seven days",
+      "passed": true
+    },
+    {
+      "name": "expired PNG denied immediately without waiting for hourly sweep",
+      "passed": true
+    },
+    {
+      "name": "open-slot-1 exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success",
+        "success"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "open-slot-1 tool receipts",
+      "passed": true
+    },
+    {
+      "name": "all reserved workers remain alive",
+      "passed": true,
+      "workers": 2
+    },
+    {
+      "name": "open-slot-2 exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success",
+        "success",
+        "success"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "open-slot-2 tool receipts",
+      "passed": true
+    },
+    {
+      "name": "all reserved workers remain alive",
+      "passed": true,
+      "workers": 3
+    },
+    {
+      "name": "open-slot-3 exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success",
+        "success",
+        "success",
+        "success"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "open-slot-3 tool receipts",
+      "passed": true
+    },
+    {
+      "name": "all reserved workers remain alive",
+      "passed": true,
+      "workers": 4
+    },
+    {
+      "name": "global-four-worker-limit exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "failed"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "global-four-worker-limit explicit refusal without a new worker",
+      "passed": true,
+      "code": "WORKER_LIMIT"
+    },
+    {
+      "name": "normal-close-edit pending audit retains locator and redacts ops",
+      "passed": true
+    },
+    {
+      "name": "normal-close-edit exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success",
+        "success",
+        "success",
+        "success",
+        "success"
+      ],
+      "confirmations": 1
+    },
+    {
+      "name": "normal-close-edit approved and execution audit events persisted",
+      "passed": true,
+      "outcome": "success"
+    },
+    {
+      "name": "normal-close-edit tool receipts",
+      "passed": true
+    },
+    {
+      "name": "deleting a completed chat gracefully closed four editors",
+      "passed": true,
+      "elapsed_seconds": 0.433
+    },
+    {
+      "name": "four slots released only after workers exited",
+      "passed": true
+    },
+    {
+      "name": "closed editor persisted the exact marker and preserved other paragraphs",
+      "passed": true,
+      "file": "office-service-90ba9b492764-slot0.docx",
+      "sha256": "ea3a83932b636af83bc67bf34d6ebede604d8c40e34480177c47501a45318ea9"
+    },
+    {
+      "name": "chat deletion revoked PNG access and purged its owner directory",
+      "passed": true
+    },
+    {
+      "name": "document-reopens-in-other-chat exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "document-reopens-in-other-chat tool receipts",
+      "passed": true
+    },
+    {
+      "name": "document reservation released with saved contents",
+      "passed": true
+    },
+    {
+      "name": "cancel-open exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "cancel-open tool receipts",
+      "passed": true
+    },
+    {
+      "name": "cancel-after-applied-edit pending audit retains locator and redacts ops",
+      "passed": true
+    },
+    {
+      "name": "cancel-after-applied-edit exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success",
+        "success"
+      ],
+      "confirmations": 1
+    },
+    {
+      "name": "cancel-after-applied-edit approved and execution audit events persisted",
+      "passed": true,
+      "outcome": "success"
+    },
+    {
+      "name": "cancel closed worker and browser processes within grace",
+      "passed": true,
+      "elapsed_seconds": 0.46,
+      "processes": 5
+    },
+    {
+      "name": "active run cancelled before fake-model release",
+      "passed": true
+    },
+    {
+      "name": "release did not revive cancelled work",
+      "passed": true
+    },
+    {
+      "name": "closed editor persisted the exact marker and preserved other paragraphs",
+      "passed": true,
+      "file": "office-service-90ba9b492764-cancel.docx",
+      "sha256": "771445e03b211eef7e2e27add3b5b9371b1a82eb54b0a702685865ef45f18d14"
+    },
+    {
+      "name": "idle-open exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "idle-open tool receipts",
+      "passed": true
+    },
+    {
+      "name": "idle-edit pending audit retains locator and redacts ops",
+      "passed": true
+    },
+    {
+      "name": "idle-edit exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success",
+        "success"
+      ],
+      "confirmations": 1
+    },
+    {
+      "name": "idle-edit approved and execution audit events persisted",
+      "passed": true,
+      "outcome": "success"
+    },
+    {
+      "name": "idle-edit tool receipts",
+      "passed": true
+    },
+    {
+      "name": "idle-final-read exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "idle-final-read tool receipts",
+      "passed": true
+    },
+    {
+      "name": "real idle kept the worker for 120 seconds then scheduled graceful close",
+      "passed": true,
+      "elapsed_seconds": 121.922,
+      "last_action_receipt_window": 0.217
+    },
+    {
+      "name": "idle closed all browser children and released capacity",
+      "passed": true
+    },
+    {
+      "name": "closed editor persisted the exact marker and preserved other paragraphs",
+      "passed": true,
+      "file": "office-service-90ba9b492764-idle.docx",
+      "sha256": "07e58b341e34f9a7d160c9edc31f800913d8edbc7068bcaf8803a0285f68bba4"
+    },
+    {
+      "name": "reservation-released-after-idle exact tool sequence",
+      "passed": true,
+      "statuses": [
+        "success"
+      ],
+      "confirmations": 0
+    },
+    {
+      "name": "reservation-released-after-idle tool receipts",
+      "passed": true
+    }
+  ],
+  "runs": [
+    {
+      "scenario": "office-service-90ba9b492764-screenshots",
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_screenshot",
+          "status": "success"
+        },
+        {
+          "name": "office_screenshot",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-same-document-across-chats",
+      "status": "failed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-insufficient-edit-permission",
+      "status": "failed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-open-slot-1",
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-open-slot-2",
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-open-slot-3",
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-global-four-worker-limit",
+      "status": "failed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-normal-close-edit",
+      "status": "partial",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_edit",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-document-reopens-in-other-chat",
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-cancel-open",
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-cancel-after-applied-edit",
+      "status": "running",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_edit",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-idle-open",
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-idle-edit",
+      "status": "partial",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        },
+        {
+          "name": "office_edit",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-idle-final-read",
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "scenario": "office-service-90ba9b492764-reservation-released-after-idle",
+      "status": "completed",
+      "tools": [
+        {
+          "name": "office_read",
+          "status": "success"
+        }
+      ]
+    }
+  ],
+  "cleanup": [
+    {
+      "name": "owned chats, streams, artifacts and fake models reconciled",
+      "passed": true
+    },
+    {
+      "name": "original fake-model controls restored exactly",
+      "passed": true
+    },
+    {
+      "name": "Service worker processes zero",
+      "passed": true,
+      "remaining_workers": 0
+    }
+  ],
+  "repository_id": 3,
+  "documents": [
+    "office-service-90ba9b492764-slot0.docx",
+    "office-service-90ba9b492764-slot1.docx",
+    "office-service-90ba9b492764-slot2.docx",
+    "office-service-90ba9b492764-slot3.docx",
+    "office-service-90ba9b492764-slot4.docx",
+    "office-service-90ba9b492764-cancel.docx",
+    "office-service-90ba9b492764-idle.docx"
+  ]
+}

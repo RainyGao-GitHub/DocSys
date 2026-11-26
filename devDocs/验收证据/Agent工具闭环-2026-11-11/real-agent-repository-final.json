@@ -1,0 +1,56 @@
+{
+  "docx": {
+    "repositoryState": {
+      "repositoryUpdated": true,
+      "changesIndex": 0,
+      "documentKey": "-119767394",
+      "repositoryStale": false,
+      "format": "docx",
+      "source": "REPOSITORY_FILE",
+      "status": "REPOSITORY_CURRENT",
+      "editing": {
+        "editors": 0,
+        "participants": 0
+      }
+    },
+    "structuredContentMatchesVerifiedSnapshot": true,
+    "repositorySha256": "cae7d6fba237696f41e549d240192df1699441c9ad9fc507ee44303089146311",
+    "passed": true
+  },
+  "xlsx": {
+    "repositoryState": {
+      "repositoryUpdated": true,
+      "changesIndex": 0,
+      "documentKey": "-100247422",
+      "repositoryStale": false,
+      "format": "xlsx",
+      "source": "REPOSITORY_FILE",
+      "status": "REPOSITORY_CURRENT",
+      "editing": {
+        "editors": 0,
+        "participants": 0
+      }
+    },
+    "structuredContentMatchesVerifiedSnapshot": true,
+    "repositorySha256": "67a273f4c44f4deb8fa510a78acccdd7457376e21f5b5e2c2c9145cdfe9087c8",
+    "passed": true
+  },
+  "pptx": {
+    "repositoryState": {
+      "repositoryUpdated": true,
+      "changesIndex": 0,
+      "documentKey": "1443778216",
+      "repositoryStale": false,
+      "format": "pptx",
+      "source": "REPOSITORY_FILE",
+      "status": "REPOSITORY_CURRENT",
+      "editing": {
+        "editors": 0,
+        "participants": 0
+      }
+    },
+    "structuredContentMatchesVerifiedSnapshot": true,
+    "repositorySha256": "c4c91ef2061a2aedf4296c2b4a2035a874263d09683541f8ed517001d8cf096f",
+    "passed": true
+  }
+}

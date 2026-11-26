@@ -108,6 +108,23 @@ public class TestOfficeTextExtract {
         checkText("pptx extract", pptx, "t.pptx", outDir, "幻灯标记TXT");
         checkText("xls extract", xls, "t.xls", outDir, "老表标记TXT");
         checkText("pdf extract", pdf, "t.pdf", outDir, "PDF Marker");
+        // A blank middle cell used to vanish, shifting 宋雪 from 晚班 under 早班 (X9 history restore run).
+        for (org.apache.poi.ss.usermodel.Workbook wb : new org.apache.poi.ss.usermodel.Workbook[]{
+                new org.apache.poi.xssf.usermodel.XSSFWorkbook(), new org.apache.poi.hssf.usermodel.HSSFWorkbook()}) {
+            boolean modern = wb instanceof org.apache.poi.xssf.usermodel.XSSFWorkbook;
+            org.apache.poi.ss.usermodel.Sheet sheet = wb.createSheet("排班");
+            String[][] rows = {{"值班日期", "早班", "晚班"}, {"3月", null, "宋雪"}};
+            for (int r = 0; r < rows.length; r++) {
+                org.apache.poi.ss.usermodel.Row row = sheet.createRow(r);
+                for (int c = 0; c < rows[r].length; c++) if (rows[r][c] != null) row.createCell(c).setCellValue(rows[r][c]);
+            }
+            String name = modern ? "blank.xlsx" : "blank.xls";
+            File file = new File(TMP, name);
+            FileOutputStream out = new FileOutputStream(file);
+            wb.write(out); out.close(); wb.close();
+            String text = OfficeExtract.extractText(file.getPath(), name, outDir);
+            check(name + " keeps blank cell columns", text != null && text.contains("3月\t\t宋雪"));
+        }
         //WPS 后缀 + 真 docx 内容 → 抽取链全程可用
         checkText("wps suffix extract", docx, "报表.wps", outDir, "文档标记TXT");
 

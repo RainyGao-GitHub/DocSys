@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.DocSystem.agent.util.HtmlText;
+import com.DocSystem.agent.run.RunCancellation;
 import okhttp3.FormBody;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -21,6 +22,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -80,7 +82,7 @@ public class DocSysClient {
         params.put("pwd", encodedPwd);
         params.put("rememberMe", "0");
 
-        Response response = postForm(url, params, null);
+        Response response = postForm(url, params, null, true);
         try {
             String respBody = responseBodyString(response);
             JSONObject result = JSON.parseObject(respBody);
@@ -103,7 +105,7 @@ public class DocSysClient {
      */
     public Map<String, Object> logout() throws Exception {
         String url = baseUrl + "/User/logout.do";
-        Response response = postForm(url, new HashMap<String, String>(), sessionCookie);
+        Response response = postForm(url, new HashMap<String, String>(), sessionCookie, true);
         try {
             this.sessionCookie = null;
             this.currentUsername = null;
@@ -139,7 +141,7 @@ public class DocSysClient {
         params.put("pwd2", pwd2);
         if (verifyCode != null) params.put("verifyCode", verifyCode);
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -247,7 +249,7 @@ public class DocSysClient {
         if (autoSyncup != null) params.put("autoSyncup", autoSyncup);
         if (autoBackup != null) params.put("autoBackup", autoBackup);
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -265,7 +267,7 @@ public class DocSysClient {
         Map<String, String> params = new HashMap<>();
         params.put("vid", vid != null ? vid.toString() : "0");
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -303,7 +305,7 @@ public class DocSysClient {
         if (autoSyncup != null) params.put("autoSyncup", autoSyncup);
         if (autoBackup != null) params.put("autoBackup", autoBackup);
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -377,6 +379,8 @@ public class DocSysClient {
                     response.close();
                 }
             } catch (Exception e) {
+                if (e instanceof CancellationException) throw (CancellationException) e;
+                RunCancellation.checkCurrent();
                 // Try next endpoint
             }
         }
@@ -418,7 +422,7 @@ public class DocSysClient {
         if (content != null) params.put("content", content);
         if (commitMsg != null) params.put("commitMsg", commitMsg);
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -444,7 +448,7 @@ public class DocSysClient {
         if (type != null) params.put("type", type.toString());
         if (commitMsg != null) params.put("commitMsg", commitMsg);
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -471,7 +475,7 @@ public class DocSysClient {
         if (dstName != null) params.put("dstName", dstName);
         if (commitMsg != null) params.put("commitMsg", commitMsg);
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -503,7 +507,7 @@ public class DocSysClient {
         if (type != null) params.put("type", type.toString());
         if (commitMsg != null) params.put("commitMsg", commitMsg);
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -535,7 +539,7 @@ public class DocSysClient {
         if (type != null) params.put("type", type.toString());
         if (commitMsg != null) params.put("commitMsg", commitMsg);
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -548,6 +552,12 @@ public class DocSysClient {
      * POST /Doc/getDoc.do
      */
     public Map<String, Object> getDoc(Integer reposId, Long docId, String path, String name) throws Exception {
+        return getDoc(reposId, docId, path, name, null);
+    }
+
+    /** Read the current document or the exact revision returned by getDocHistory. */
+    public Map<String, Object> getDoc(Integer reposId, Long docId, String path, String name,
+                                      String commitId) throws Exception {
         String url = baseUrl + "/Doc/getDoc.do";
         Map<String, String> params = new HashMap<>();
         // T5.3/T8.1 修复：DocSystem /Doc/getDoc.do 的参数名是 reposId（不是 vid）
@@ -557,6 +567,7 @@ public class DocSysClient {
         if (name != null) params.put("name", name);
         // T8.1：docType=1 让服务端返回 docText（文本/Office 内容）；服务端 docType=null 曾触发 NPE 已修
         params.put("docType", "1");
+        if (commitId != null) params.put("commitId", commitId);
 
         Response response = postForm(url, params, sessionCookie);
         try {
@@ -566,10 +577,22 @@ public class DocSysClient {
         }
     }
 
-    /**
-     * Download document
-     * POST /Doc/downloadDoc.do
-     */
+    /** Read an Office structure page through the existing document permission checks. */
+    public Map<String, Object> getDocStructure(Integer reposId, String path, String name,
+            String commitId, Integer offset, Integer limit) throws Exception {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("reposId", String.valueOf(reposId));
+        params.put("path", path == null ? "" : path);
+        params.put("name", name);
+        params.put("docType", "1");
+        params.put("view", "structure");
+        if (commitId != null) params.put("commitId", commitId);
+        if (offset != null) params.put("offset", String.valueOf(offset));
+        if (limit != null) params.put("limit", String.valueOf(limit));
+        return postFormAndParse(baseUrl + "/Doc/getDoc.do", params);
+    }
+
+    /** Download document using POST /Doc/downloadDoc.do. */
     public Map<String, Object> downloadDoc(Integer reposId, Long docId, String path, String name) throws Exception {
         String url = baseUrl + "/Doc/downloadDoc.do";
         Map<String, String> params = new HashMap<>();
@@ -628,6 +651,17 @@ public class DocSysClient {
         } finally {
             response.close();
         }
+    }
+
+    public Map<String, Object> restoreDocVersion(Integer reposId, String path, String name,
+            String commitId, String expectedCurrentCommitId) throws Exception {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("reposId", String.valueOf(reposId));
+        params.put("path", path);
+        params.put("name", name);
+        params.put("commitId", commitId);
+        params.put("expectedCurrentCommitId", expectedCurrentCommitId);
+        return postFormAndParse(baseUrl + "/Doc/revertDocHistory.do", params, true);
     }
 
     // ==================== SEARCH OPERATION ====================
@@ -726,7 +760,7 @@ public class DocSysClient {
         params.put("name", name);
         params.put("content", content);
         if (commitMsg != null && !commitMsg.isEmpty()) params.put("commitMsg", commitMsg);
-        return postFormAndParse(baseUrl + "/Doc/agentWriteText.do", params);
+        return postFormAndParse(baseUrl + "/Doc/agentWriteText.do", params, true);
     }
 
     /**
@@ -745,27 +779,126 @@ public class DocSysClient {
         params.put("name", name);
         params.put("spec", spec);
         if (commitMsg != null && !commitMsg.isEmpty()) params.put("commitMsg", commitMsg);
-        return postFormAndParse(baseUrl + "/Doc/agentWriteOffice.do", params);
+        return postFormAndParse(baseUrl + "/Doc/agentWriteOffice.do", params, true);
     }
 
-    /**
-     * Agent 修改已有 Office 文件（P2 阶段二：/Doc/agentEditOffice.do）。
-     *
-     * <p>服务端只开放白名单文字级操作（docx replace_text/append_paragraph、xlsx set_cell_text/append_table_row、
-     * pptx append_slide），并在写前预检（含图表/OLE/域/修订/公式/批注 → 拒绝）、写后做部件级不变量
-     * + 文本保真校验（不通过就放弃写入，原文件不动）。</p>
-     *
-     * @param spec {@code {"ops":[...]}}，结构见 {@code OfficeDocEditor}
-     */
-    public Map<String, Object> editOfficeDoc(Integer reposId, String path, String name,
-                                             String spec, String commitMsg) throws Exception {
+    /** Obtain a single-document AI collaboration ticket using the current session. */
+    public Map<String, Object> getAIOfficeTicket(Integer reposId, String path, String name) throws Exception {
         Map<String, String> params = new LinkedHashMap<>();
         params.put("reposId", String.valueOf(reposId));
-        if (path != null) params.put("path", path);
+        params.put("path", path);
         params.put("name", name);
-        params.put("spec", spec);
-        if (commitMsg != null && !commitMsg.isEmpty()) params.put("commitMsg", commitMsg);
-        return postFormAndParse(baseUrl + "/Doc/agentEditOffice.do", params);
+        return postFormAndParse(baseUrl + "/Bussiness/getAIOfficeTicket.do", params);
+    }
+
+    /** Materialize an authorized snapshot without replacing the actively edited document. */
+    public Map<String, Object> getOfficeSnapshot(Integer vid, String path, String name) throws Exception {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("vid", String.valueOf(vid)); params.put("path", path); params.put("name", name);
+        return postFormAndParse(baseUrl + "/agent/office/snapshot", params);
+    }
+
+    public Map<String, Object> officeRoundVersion(JSONObject target, String action, JSONObject before) throws Exception {
+        Map<String, String> params = new LinkedHashMap<>();
+        for (String field : new String[]{"vid", "path", "name"}) params.put(field, target.getString(field));
+        params.put("action", action);
+        if (before != null) {
+            params.put("start", before.getString("start"));
+            params.put("participants", before.getString("participants"));
+        }
+        return postFormAndParse(baseUrl + "/agent/office/round-version", params, true);
+    }
+
+    /** Private image input for the Office worker; never expose the result in a tool receipt. */
+    public String downloadRepositoryImageDataUrl(Integer reposId, String path, String name) throws Exception {
+        byte[] bytes = downloadRepositoryImage(reposId, path, name);
+        inspectImage(bytes, true);
+        return "data:image/" + (bytes[0] == (byte) 0x89 ? "png" : "jpeg") + ";base64," + Base64.getEncoder().encodeToString(bytes);
+    }
+
+    public JSONObject describeRepositoryImage(Integer reposId, String path, String name) throws Exception {
+        return inspectImage(downloadRepositoryImage(reposId, path, name), false);
+    }
+
+    private byte[] downloadRepositoryImage(Integer reposId, String path, String name) throws Exception {
+        final int maxBytes = 5 * 1024 * 1024;
+        if (reposId == null || reposId <= 0 || path == null || name == null
+                || !name.toLowerCase(java.util.Locale.ROOT).matches("[^/\\\\]+\\.(png|jpe?g)")) {
+            throw new IllegalArgumentException("图片必须是仓库中的 PNG/JPEG 文件");
+        }
+        if (sessionCookie == null || sessionCookie.isEmpty()) throw new SecurityException("图片下载需要当前登录会话");
+        OkHttpClient downloadClient = httpClient.newBuilder().followRedirects(false).followSslRedirects(false).build();
+        FormBody prepareBody = new FormBody.Builder().add("reposId", reposId.toString())
+                .add("path", path).add("name", name).add("downloadType", "0").build();
+        Request prepare = new Request.Builder().url(baseUrl + "/Doc/downloadDocPrepare.do")
+                .header("Cookie", sessionCookie).post(prepareBody).build();
+        JSONObject prepared;
+        try (Response response = RunCancellation.execute(downloadClient, prepare)) {
+            if (!response.isSuccessful() || response.body() == null) throw new java.io.IOException("图片下载准备失败");
+            try { prepared = JSON.parseObject(responseBodyString(response)); }
+            catch (CancellationException cancelled) { throw cancelled; }
+            catch (Exception invalid) { throw new java.io.IOException("图片下载准备回执无效"); }
+        }
+        if (prepared == null || !"ok".equals(prepared.getString("status")) || prepared.getIntValue("msgData") == 5
+                || !(prepared.get("data") instanceof JSONObject)) {
+            throw new java.io.IOException("图片下载尚未就绪或当前用户没有下载权限");
+        }
+        JSONObject descriptor = prepared.getJSONObject("data");
+        if (descriptor.getLongValue("size") > maxBytes) throw new java.io.IOException("图片不能超过 5 MiB");
+        if (descriptor.getInteger("vid") == null || !reposId.equals(descriptor.getInteger("vid"))
+                || descriptor.getString("targetPath") == null || descriptor.getString("targetName") == null) {
+            throw new java.io.IOException("图片下载描述无效");
+        }
+        FormBody.Builder body = new FormBody.Builder().add("vid", reposId.toString())
+                .add("targetPath", descriptor.getString("targetPath"))
+                .add("targetName", descriptor.getString("targetName"))
+                .add("deleteFlag", Integer.toString(prepared.getIntValue("msgData") == 1 ? 1 : 0));
+        for (String key : new String[]{"encryptEn"}) {
+            if (descriptor.get(key) != null) body.add(key, descriptor.getString(key));
+        }
+        Request download = new Request.Builder().url(baseUrl + "/Doc/downloadDoc.do")
+                .header("Cookie", sessionCookie).post(body.build()).build();
+        byte[] bytes;
+        try (Response response = RunCancellation.execute(downloadClient, download)) {
+            if (!response.isSuccessful() || response.body() == null) throw new java.io.IOException("图片下载失败");
+            if (response.body().contentLength() > maxBytes) throw new java.io.IOException("图片不能超过 5 MiB");
+            try (java.io.InputStream input = response.body().byteStream();
+                 java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int length;
+                while ((length = input.read(buffer)) != -1) {
+                    RunCancellation.checkCurrent();
+                    if (output.size() + length > maxBytes) throw new java.io.IOException("图片不能超过 5 MiB");
+                    output.write(buffer, 0, length);
+                }
+                bytes = output.toByteArray();
+            }
+        }
+        return bytes;
+    }
+
+    static JSONObject inspectImage(byte[] bytes, boolean decode) throws java.io.IOException {
+        boolean png = bytes.length >= 8 && bytes[0] == (byte) 0x89 && bytes[1] == 'P' && bytes[2] == 'N'
+                && bytes[3] == 'G' && bytes[4] == 13 && bytes[5] == 10 && bytes[6] == 26 && bytes[7] == 10;
+        boolean jpeg = bytes.length >= 3 && bytes[0] == (byte) 0xff && bytes[1] == (byte) 0xd8 && bytes[2] == (byte) 0xff;
+        if (!png && !jpeg) throw new java.io.IOException("图片内容必须是 PNG/JPEG");
+        try (javax.imageio.stream.ImageInputStream input = javax.imageio.ImageIO.createImageInputStream(
+                new java.io.ByteArrayInputStream(bytes))) {
+            java.util.Iterator<javax.imageio.ImageReader> readers = javax.imageio.ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) throw new java.io.IOException("图片内容无效");
+            javax.imageio.ImageReader reader = readers.next();
+            try {
+                reader.setInput(input);
+                long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
+                if (pixels <= 0 || pixels > 20000000) throw new java.io.IOException("图片不能超过 2000 万像素");
+                if (decode && reader.read(0) == null) throw new java.io.IOException("图片内容无效");
+                JSONObject image = new JSONObject(true);
+                image.put("kind", "image");
+                image.put("pixels", java.util.Arrays.asList(reader.getWidth(0), reader.getHeight(0)));
+                image.put("bytes", bytes.length);
+                return image;
+            } finally { reader.dispose(); }
+        }
     }
 
     /**
@@ -782,7 +915,7 @@ public class DocSysClient {
         params.put("content", content);
         if (docType != null) params.put("docType", docType.toString());
         if (commitMsg != null && !commitMsg.isEmpty()) params.put("commitMsg", commitMsg);
-        return postFormAndParse(baseUrl + "/Doc/updateDocContent.do", params);
+        return postFormAndParse(baseUrl + "/Doc/updateDocContent.do", params, true);
     }
 
     /**
@@ -825,11 +958,15 @@ public class DocSysClient {
                             merged.addAll((List<?>) list);
                         }
                     } catch (Exception repoErr) {
+                        if (repoErr instanceof CancellationException) throw (CancellationException) repoErr;
+                        RunCancellation.checkCurrent();
                         log.warn("agentSearchDocsByQuery: repo {} search failed: {}", idObj, repoErr.getMessage());
                     }
                 }
             }
         } catch (Exception e) {
+            if (e instanceof CancellationException) throw (CancellationException) e;
+            RunCancellation.checkCurrent();
             log.warn("agentSearchDocsByQuery: all-repos search failed: {}", e.getMessage());
         }
         merged.sort((a, b) -> Integer.compare(scoreOf(b), scoreOf(a)));
@@ -871,7 +1008,11 @@ public class DocSysClient {
 
     /** 表单 POST 并解析 JSON 响应（失败时返回 status=fail + msgInfo） */
     private Map<String, Object> postFormAndParse(String url, Map<String, String> params) throws Exception {
-        Response response = postForm(url, params, sessionCookie);
+        return postFormAndParse(url, params, false);
+    }
+
+    private Map<String, Object> postFormAndParse(String url, Map<String, String> params, boolean write) throws Exception {
+        Response response = postForm(url, params, sessionCookie, write);
         try {
             String respBody = responseBodyString(response);
             try {
@@ -880,6 +1021,8 @@ public class DocSysClient {
                     return (Map<String, Object>) parsed;
                 }
             } catch (Exception parseErr) {
+                if (parseErr instanceof CancellationException) throw (CancellationException) parseErr;
+                RunCancellation.checkCurrent();
                 log.warn("postFormAndParse: non-JSON response from {}: {}", url,
                         respBody.substring(0, Math.min(200, respBody.length())));
             }
@@ -912,7 +1055,7 @@ public class DocSysClient {
             .post(RequestBody.create(JSON_MEDIA, JSON.toJSONString(requestBody)))
             .build();
 
-        Response response = httpClient.newCall(request).execute();
+        Response response = RunCancellation.execute(httpClient, request);
         try {
             return responseBodyString(response);
         } finally {
@@ -939,7 +1082,7 @@ public class DocSysClient {
             .post(RequestBody.create(JSON_MEDIA, JSON.toJSONString(requestBody)))
             .build();
 
-        Response response = httpClient.newCall(request).execute();
+        Response response = RunCancellation.execute(httpClient, request);
         try {
             return responseBodyString(response);
         } finally {
@@ -959,7 +1102,7 @@ public class DocSysClient {
         if (reposId != null) params.put("reposId", reposId.toString());
         if (backupStorePath != null) params.put("backupStorePath", backupStorePath);
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -1019,7 +1162,7 @@ public class DocSysClient {
         Map<String, String> params = new HashMap<>();
         if (authCode != null) params.put("authCode", authCode);
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -1042,7 +1185,7 @@ public class DocSysClient {
         if (name != null) params.put("name", name);
         if (lockType != null) params.put("lockType", lockType.toString());
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -1062,7 +1205,7 @@ public class DocSysClient {
         if (path != null) params.put("path", path);
         if (name != null) params.put("name", name);
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -1123,7 +1266,7 @@ public class DocSysClient {
         if (sharePwd != null && !sharePwd.isEmpty()) params.put("sharePwd", sharePwd);
         if (shareHours != null) params.put("shareHours", shareHours.toString());
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -1142,7 +1285,7 @@ public class DocSysClient {
         Map<String, String> params = new HashMap<>();
         if (shareId != null) params.put("shareId", shareId.toString());
 
-        Response response = postForm(url, params, sessionCookie);
+        Response response = postForm(url, params, sessionCookie, true);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -1269,7 +1412,7 @@ public class DocSysClient {
                 .post(multipart)
                 .build();
 
-        Response response = httpClient.newCall(request).execute();
+        Response response = RunCancellation.executeWrite(httpClient, request);
         try {
             return JSON.parseObject(responseBodyString(response));
         } finally {
@@ -1302,6 +1445,11 @@ public class DocSysClient {
     }
 
     private Response postForm(String url, Map<String, String> params, String cookie) {
+        return postForm(url, params, cookie, false);
+    }
+
+    private Response postForm(String url, Map<String, String> params, String cookie, boolean write) {
+        RunCancellation.checkCurrent();
         FormBody.Builder fb = new FormBody.Builder();
         if (params != null) {
             for (Map.Entry<String, String> e : params.entrySet()) {
@@ -1322,8 +1470,10 @@ public class DocSysClient {
 
         try {
             Request req = builder.build();
-            return httpClient.newCall(req).execute();
+            return write ? RunCancellation.executeWrite(httpClient, req) : RunCancellation.execute(httpClient, req);
         } catch (Exception e) {
+            if (e instanceof CancellationException) throw (CancellationException) e;
+            RunCancellation.checkCurrent();
             throw new RuntimeException("HTTP request failed: " + url, e);
         }
     }
@@ -1342,7 +1492,9 @@ public class DocSysClient {
      */
     String responseBodyString(Response response) throws java.io.IOException {
         ResponseBody body = response.body();
+        RunCancellation.checkCurrent();
         String text = body != null ? body.string() : "";
+        RunCancellation.checkCurrent();
         String trimmed = text.trim();
         if (!trimmed.isEmpty() && trimmed.charAt(0) != '{' && trimmed.charAt(0) != '[') {
             int status = response == null ? 0 : response.code();

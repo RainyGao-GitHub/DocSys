@@ -1,0 +1,26 @@
+{
+  "scope": "8100_ALL_OFFICE_DEPLOYMENT",
+  "sourceCommit": "e9ea034ba2014ea4be4f9c74d3418c75ac3f064d",
+  "preservedDocxCommit": "7e8630712d97a3a758d4111854f925a6e206381b",
+  "phase": "verified",
+  "finishedAt": "2026-11-11T10:15:33.298207+08:00",
+  "businessClasses": 619,
+  "jarSha256": "6c4fd22c83278e8ba3ec14250eb26d96a0066f467e67fc22f2a7785002f19a7f",
+  "workerSha256": "be39961a52be7e9c80232173431ee030270b2fab1d2a439662990c912a1b7ff1",
+  "pluginSha256": {
+    "index.html": "ec4817c542db7b8d5fe5a48e6dc316a4852cdfbb780ffa0039a6455a6d37c246",
+    "config.json": "179e3694209232d31b027200fa9645e90a688ef1a2f81762289a38b55820f5d8",
+    "spreadsheet.js": "5205572213e5ee08f0e29fba74eccae43b45881bf6e37e9f827297e228860434",
+    "presentation.js": "800f08b2f7da1f257e3bbae0e066f5da48d91c2c4faa923c682d5a7d227653a2",
+    "plugin.js": "385b485d1e12711661d5e7a51b22555706803ecf28b052797c6bf52630a02dc5"
+  },
+  "originalDocumentsUnchanged": true,
+  "configsUnchanged": true,
+  "modelsUnchanged": true,
+  "smokeFormats": [
+    "docx",
+    "xlsx",
+    "pptx"
+  ],
+  "note": "Existing DOCX enhancements merged before deployment; initial 8102 XLSX open timeout and busy-state failures remain separate from the passing 8100 smoke."
+}
