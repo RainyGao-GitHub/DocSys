@@ -81,7 +81,11 @@ public class OfficeDocumentController extends OfficeBase {
             HttpServletRequest request, HttpServletResponse response) throws IOException {
         try {
             roundFile(vid, path, name, request, response);
-            return AgentResponse.ok(!RestoreAwareOfficeSocket.isRetired(key));
+            boolean retired = RestoreAwareOfficeSocket.isRetired(key);
+            if (retired) {
+                Log.infoForOffice("editor-current 判定会话已失效(retired) vid:" + vid + " doc:[" + path + "][" + name + "] key:" + key);
+            }
+            return AgentResponse.ok(!retired);
         } catch (Failure failure) {
             return AgentResponse.error(failure.getMessage(), failure.code);
         }
