@@ -5212,9 +5212,9 @@ public class BaseController  extends BaseFunction{
 				null, 
 				false, 
 				null);
-		// Directories have a name index but no file-content index.
-		if (doc.getType() != 2) {
-			CommonAction.insertCommonAction(asyncActionList,
+		//Insert index add action for RDoc
+		//注意: 千万不要对不同文件类型进行特殊处理，交给CommonAction执行的时候进行统一判断
+		CommonAction.insertCommonAction(asyncActionList,
 				repos, doc, null,
 				commitMsg, commitUser,
 				ActionType.SearchIndex, Action.ADD, DocType.REALDOC,
@@ -5222,7 +5222,7 @@ public class BaseController  extends BaseFunction{
 				null,
 				false,
 				null);
-		}
+		
 		//Insert add action for VDoc
 		String content = doc.getContent();
 		if(content == null || content.isEmpty())
