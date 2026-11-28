@@ -364,7 +364,7 @@ Word 的光标与已选文字、PPT 的空白处与已选对象要分别处理�
 
 - `install.py` 准备浏览器运行目录及 worker 所需依赖。
 - `worker.mjs` 接收通用浏览器工具命令，由 Java 的 BrowserService 管理。
-- `office-worker.mjs` 打开本机 Office 页面，等待插件 ready，转发 read、exec、截图及 flush 等命令。
+- `scripts/browser/java/.../worker/OfficeWorker.java`（Playwright for Java，独立子 JVM，由 `BrowserRuntime` 启动）打开本机 Office 页面，等待插件 ready，转发 read、exec、截图及 flush 等命令。
 - `verify.py` 检查安装的通用 worker 与源码是否一致，并调用 Java 浏览器验收入口。
 
 Office worker 的查看模式使用查看链接，编辑模式使用编辑票据。flush 等待协作保存确认，并在超时后返回错误。

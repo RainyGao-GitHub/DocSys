@@ -50,7 +50,7 @@ python3 -B scripts/acceptance/restore.py --instance "$INSTANCE"
 - vision：页面上传到OpenAI/Ollama原图哈希、收尾检查图像、非视觉提示、移除不重发、历史及归属验证；不包含真实图片识别。
 - outcomes：失败/部分完成在流式页面、持久状态和刷新后的表现。
 - products：产物同轮改名/移动、点击、刷新、历史原位置失效、删除后失效。
-- docx-layout：新建中文报告与跨页表格、按页截图、已有文档美化、内容保真、冲突和撤销、关闭重开格式保留。先完成 fixtures；执行 node scripts/acceptance/docx-layout.mjs "$INSTANCE" "$RUNTIME"，runtime 必须包含当前 office-worker.mjs，实例须安装当前 docsys-ai 插件。模型不参与，生成测试文档仅在隔离仓库，截图需逐页目视验收。
+- docx-layout：新建中文报告与跨页表格、按页截图、已有文档美化、内容保真、冲突和撤销、关闭重开格式保留。先完成 fixtures；执行 node scripts/acceptance/docx-layout.mjs "$INSTANCE" "$RUNTIME"，runtime 必须包含当前 worker.jar（dev.py deploy 会重新编译），实例须安装当前 docsys-ai 插件。模型不参与，生成测试文档仅在隔离仓库，截图需逐页目视验收。
 - completion：只读收尾检查的遗漏、格式无效、纯文字完成及检查中取消场景；不执行任何工具。
 - restore：停服备份runtime到本实例private目录；变更测试文档/记忆/开关/附件，再停服还原并验证。必须先运行browser生成截图fixture；结束后cleanup删除备份。
 - restart：只对核实属于本验收目录的 Tomcat 发送 SIGKILL，验证 interrupted、旧确认失效和明确继续不重复成功写入；这会中断本隔离实例其他工作，必须独占运行。
