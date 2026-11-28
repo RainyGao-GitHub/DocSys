@@ -274,7 +274,9 @@ public final class OfficeToolFactory {
             case "WORKER_LIMIT":
                 guidance = "AI 编辑文档并发名额已满，包括正在保存关闭的实例。请等待其他 AI 聊天任务结束，或停止不再需要的任务，等待系统释放名额后再继续；当前停止重复调用和重复读取，人工网页编辑器无需关闭。"; break;
             case "NO_PERMISSION":
-                guidance = "未取得文档编辑权限，请确认当前账号对目标文档的权限；权限修复前停止重复调用。"; break;
+                guidance = "没有该文件的访问权限，权限恢复前请停止重复调用。"; break;
+            case "NO_EDIT_PERMISSION":
+                guidance = "没有该文件的编辑权限。"; break;
             case "INVALID_TICKET":
                 guidance = "Office 打开票据无效，请联系管理员检查授权；修复前停止重复调用，不要索取或回显票据。"; break;
             case "SERVICE_STOPPED":
@@ -528,9 +530,9 @@ public final class OfficeToolFactory {
             if (reason != null && reason.startsWith("SCOPE_")) code = reason;
         }
         boolean scopeRejected = code != null && (code.startsWith("SCOPE_") || "INVALID_SCOPE".equals(code));
-        // The worker can reject a scoped request before entering the edit loop and return only a scope code.
-        boolean scopeOnly = scopeRejected && data == null;
-        EditOutcome outcome = scopeOnly ? EditOutcome.NO_EFFECT : editOutcome(args, data);
+        boolean permissionRejected = "NO_EDIT_PERMISSION".equals(code) || "NO_PERMISSION".equals(code);
+        boolean rejectedBeforeEdit = (scopeRejected || permissionRejected) && data == null;
+        EditOutcome outcome = rejectedBeforeEdit ? EditOutcome.NO_EFFECT : editOutcome(args, data);
         boolean complete = success && outcome == EditOutcome.APPLIED && Boolean.TRUE.equals(data.get("complete"));
         JSONArray results = new JSONArray();
         int applied = 0;
@@ -541,7 +543,7 @@ public final class OfficeToolFactory {
                     ? received.getJSONObject(i) : null;
             String op = requested.getJSONObject(i).getString("op");
             boolean valid = matchesReceipt(item, i, op);
-            String status = valid ? item.getString("status") : scopeOnly ? (i == 0 ? "failed" : "skipped") : "unknown";
+            String status = valid ? item.getString("status") : rejectedBeforeEdit ? (i == 0 ? "failed" : "skipped") : "unknown";
             if ("applied".equals(status)) applied++;
             JSONObject receipt = new JSONObject(true);
             receipt.put("index", i); receipt.put("op", op); receipt.put("status", status);
@@ -605,7 +607,7 @@ public final class OfficeToolFactory {
             }
             if (valid && op.startsWith("set_") && item.get("fillImageHash") instanceof String)
                 receipt.put("fillImageHash", item.getString("fillImageHash"));
-            String itemCode = valid ? item.getString("code") : scopeOnly ? code : null;
+            String itemCode = valid ? item.getString("code") : rejectedBeforeEdit ? code : null;
             String filename = args.getString("name").toLowerCase(Locale.ROOT);
             boolean docx = filename.endsWith(".docx");
             if (filename.endsWith(".xlsx") && "failed".equals(status)) {
@@ -703,7 +705,7 @@ public final class OfficeToolFactory {
         JSONObject receipt = new JSONObject(true);
         receipt.put("results", results); receipt.put("applied", applied); receipt.put("complete", complete);
         receipt.put("persistence", "live-session");
-        if (scopeRejected || editorPreconditionRejected) receipt.put("sideEffect", "NONE_PRECONDITION_REJECTION");
+        if (scopeRejected || permissionRejected || editorPreconditionRejected) receipt.put("sideEffect", "NONE_PRECONDITION_REJECTION");
         com.DocSystem.agent.office.OfficeChangeSummary.copyChanges(data, receipt);
         if (data != null && data.get("document") instanceof JSONObject) {
             JSONObject document = data.getJSONObject("document"); document.put("capabilities", capabilities(args.getString("name")));
@@ -728,6 +730,7 @@ public final class OfficeToolFactory {
         verification.put("persisted", persisted);
         if (!complete) {
             if (unknown) com.DocSystem.agent.run.AgentRunService.rememberUncertainWrite("office_edit", args);
+            if (permissionRejected) return ToolResult.error(officeFailure(code), receipt);
             if (scopeRejected) return ToolResult.error(officeFailure(code), receipt).withVerification(verification);
             boolean hasCurrentDocument = receipt.get("document") instanceof JSONObject;
             String next = !unknown && hasCurrentDocument

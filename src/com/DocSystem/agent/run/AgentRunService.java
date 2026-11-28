@@ -936,6 +936,8 @@ public class AgentRunService {
                     boolean succeeded = false, wrote = false, incomplete = false, incompleteWrite = false, readFailed = false;
                     boolean verificationPending = false, readbackMismatch = false;
                     boolean inheritedVerificationPending = false;
+                    String deniedWrite = response != null && com.DocSystem.common.ErrorCode.NO_EDIT_PERMISSION.equals(response.getErrorCode())
+                            ? response.getMessage() : null;
                     java.util.List<String> unappliedEdits = new java.util.ArrayList<>();
                     boolean uncertainWrite = run.cancellation.hasUnconfirmedWrite() || !run.uncertainWrites.isEmpty();
                     boolean rejected = response != null && "rejected".equals(response.getMetadata().get("status"));
@@ -957,6 +959,14 @@ public class AgentRunService {
                                 && ("MODEL_REVIEWED".equals(review.getString("status")) || "AWAITING_USER".equals(review.getString("status")))) continue;
                         boolean success = "success".equals(step.getString("status"));
                         boolean write = step.getBooleanValue("isWrite");
+                        Object data = step.get("data");
+                        if (write && !success && data instanceof JSONObject
+                                && "NO_EDIT_PERMISSION".equals(((JSONObject) data).getString("code"))) {
+                            deniedWrite = step.getString("error");
+                            incomplete = true;
+                            incompleteWrite = true;
+                            continue;
+                        }
                         JSONObject verification = step.getJSONObject("verification");
                         succeeded |= success;
                         wrote |= write && (success || ("office_edit".equals(step.getString("name"))
@@ -1052,6 +1062,12 @@ public class AgentRunService {
                             }
                         } else if ("rejected".equals(status)) {
                             notice = "任务状态：已拒绝。用户拒绝了操作，任务已停止；此前成功的操作保留。";
+                        }
+                        if (response != null && deniedWrite != null && !wrote && !uncertainWrite) {
+                            response.setMessage(deniedWrite);
+                            run.state.put("message", deniedWrite);
+                            run.state.put("status", "failed");
+                            notice = null;
                         }
                         if (response != null) {
                             if (verificationPending) response.addMetadata("verificationPending", true);

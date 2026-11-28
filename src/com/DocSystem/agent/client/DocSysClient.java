@@ -782,6 +782,19 @@ public class DocSysClient {
         return postFormAndParse(baseUrl + "/Doc/agentWriteOffice.do", params, true);
     }
 
+    public JSONObject getOfficeAccess(Integer vid, String path, String name) throws Exception {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("vid", String.valueOf(vid)); params.put("path", path); params.put("name", name);
+        return new JSONObject(postFormAndParse(baseUrl + "/agent/office/access", params));
+    }
+
+    public JSONObject getOfficeViewLink(Integer vid, String path, String name) throws Exception {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("reposId", String.valueOf(vid)); params.put("path", path); params.put("name", name);
+        params.put("preview", "office"); params.put("urlStyle", "REST");
+        return new JSONObject(postFormAndParse(baseUrl + "/Bussiness/getDocOfficeLink.do", params));
+    }
+
     /** Obtain a single-document AI collaboration ticket using the current session. */
     public Map<String, Object> getAIOfficeTicket(Integer reposId, String path, String name) throws Exception {
         Map<String, String> params = new LinkedHashMap<>();

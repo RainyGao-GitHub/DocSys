@@ -10390,7 +10390,7 @@ public class BaseController  extends BaseFunction{
 			}
 			else if(docUserAuth.getEditEn() == null || docUserAuth.getEditEn() != 1)
 			{
-				setPermissionError(rt, "您没有该文件的编辑权限，请联系管理员");
+				docSysErrorLog("没有该文件的编辑权限", ErrorCode.NO_EDIT_PERMISSION, rt);
 				return false;				
 			}
 		}
@@ -25955,7 +25955,8 @@ public class BaseController  extends BaseFunction{
 		String localVRootPath = Path.getReposVirtualPath(repos);
 		Doc doc = buildBasicDoc(repos.getId(), null, null, reposPath, path, name, null, type, true, localRootPath, localVRootPath, null, null);
 		
-		if(checkUserDeleteRight(repos, reposAccess.getAccessUser().getId(), doc, reposAccess.getAuthMask(), rt) == false)
+		if(!checkUserEditRight(repos, reposAccess.getAccessUser().getId(), doc, reposAccess.getAuthMask(), rt)
+				|| !checkUserDeleteRight(repos, reposAccess.getAccessUser().getId(), doc, reposAccess.getAuthMask(), rt))
 		{
 			writeJson(rt, response);	
 			addSystemLog(request, reposAccess.getAccessUser(), event, subEvent, eventName, queryId, "失败", repos, doc, null, buildSystemLogDetailContent(rt));

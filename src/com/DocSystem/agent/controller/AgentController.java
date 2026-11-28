@@ -2174,9 +2174,10 @@ public class AgentController {
             started.put("officeSelections", officeSelections);
             sendSse(emitter, started.toJSONString());
 
+            Map<JSONObject, Boolean> officeAccess = new java.util.LinkedHashMap<>();
             if (!officeSelections.isEmpty()) {
                 try {
-                    com.DocSystem.agent.office.OfficeTaskScope.verifyAccess(officeSelections, getSessionClient(capturedJsessionid));
+                    officeAccess.putAll(com.DocSystem.agent.office.OfficeTaskScope.verifyAccess(officeSelections, getSessionClient(capturedJsessionid)));
                 } catch (Exception unavailable) {
                     String message = unavailable instanceof IllegalArgumentException ? unavailable.getMessage()
                             : "无法核对选区文件权限，本次没有执行，请稍后重试";
@@ -2224,6 +2225,23 @@ public class AgentController {
                 focusCommand = agentRunService.continuationContext(run) + "\n\n" + focusCommand;
             } else {
                 focusCommand += com.DocSystem.agent.office.OfficeTaskScope.prompt(officeSelections);
+            }
+            if (verifiedFocus != null) for (AgentFocusSupport.FocusItem focus : verifiedFocus) {
+                if (!AgentFocusSupport.KIND_FILE.equals(focus.getKind())
+                        || !com.DocSystem.common.FileUtil.isOffice(com.DocSystem.common.FileUtil.getFileSuffix(focus.getName()))) continue;
+                JSONObject target = new JSONObject();
+                target.put("vid", focus.getVid());
+                target.put("path", AgentFocusSupport.normalizePath(focus.getPath()));
+                target.put("name", focus.getName());
+                if (officeAccess.containsKey(target)) continue;
+                JSONObject reply = getSessionClient(capturedJsessionid).getOfficeAccess(focus.getVid(), target.getString("path"), focus.getName());
+                if (reply.getBooleanValue("success")) officeAccess.put(target, reply.getJSONObject("data").getBooleanValue("editable"));
+            }
+            List<JSONObject> readOnly = new ArrayList<>();
+            officeAccess.forEach((target, editable) -> { if (!editable) readOnly.add(target); });
+            if (!readOnly.isEmpty()) {
+                focusCommand += "\n\n【本轮文件权限】以下文件只读。可以读取、回答问题和定位。不要编辑、删除、移动或重命名这些文件。"
+                        + "用户明确要求写入其他位置时，按该目标的权限继续。\n" + JSON.toJSONString(readOnly);
             }
             agentRunService.setQuery(run, focusCommand);
             if (focusNotice != null) {

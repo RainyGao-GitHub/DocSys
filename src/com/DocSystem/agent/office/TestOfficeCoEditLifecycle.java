@@ -50,6 +50,7 @@ public class TestOfficeCoEditLifecycle {
 
     public static void main(String[] args) throws Exception {
         testProtocolAndAuthorization();
+        testReadOnlyWorker();
         testSpreadsheetAndPresentation();
         testBaseUrlIsolation();
         testExclusivityAndLimit();
@@ -148,6 +149,19 @@ public class TestOfficeCoEditLifecycle {
             check("DOCUMENT_BUSY".equals(f.execute("chat-b", "read", target).getString("code")),
                     "even idle chats cannot transfer a saving or closing worker");
             process.finish(); close.get(2, TimeUnit.SECONDS);
+        }
+    }
+
+    private static void testReadOnlyWorker() throws Exception {
+        try (Fixture f = new Fixture()) {
+            f.client.readOnly = true;
+            JSONObject target = target("readonly.docx");
+            check(f.execute("chat-a", "read", target).getBooleanValue("success")
+                    && f.started.get(0).requests.get(0).getJSONObject("params").containsKey("viewLink"),
+                    "read access opens a view worker");
+            target.put("ops", new JSONArray());
+            check("NO_EDIT_PERMISSION".equals(f.execute("chat-a", "exec", target).getString("code"))
+                    && f.started.get(0).requests.size() == 2, "read-only edit never reaches the worker");
         }
     }
 
@@ -698,7 +712,7 @@ public class TestOfficeCoEditLifecycle {
         final List<String> paths = new CopyOnWriteArrayList<>();
         final CountDownLatch authorizationEntered = new CountDownLatch(1);
         volatile CountDownLatch authorizationGate;
-        volatile boolean denied;
+        volatile boolean denied, readOnly;
         java.util.function.Function<String, JSONObject> roundVersion;
 
         FakeClient() { this("http://127.0.0.1:1/DocSystem"); }
@@ -711,18 +725,21 @@ public class TestOfficeCoEditLifecycle {
             return response;
         }
 
-        @Override public Map<String, Object> getAIOfficeTicket(Integer vid, String path, String name) throws Exception {
-            int call = calls.incrementAndGet(); paths.add(path);
+        @Override public JSONObject getOfficeAccess(Integer vid, String path, String name) throws Exception {
+            calls.incrementAndGet(); paths.add(path);
             authorizationEntered.countDown();
             CountDownLatch gate = authorizationGate;
             if (gate != null && !gate.await(2, TimeUnit.SECONDS)) throw new AssertionError("authorization gate timed out");
-            JSONObject response = new JSONObject();
-            response.put("status", denied ? "fail" : "ok");
-            if (denied) response.put("errorCode", "NO_PERMISSION");
-            else {
-                JSONObject data = new JSONObject(); data.put("ticket", "test-ticket-" + call); response.put("data", data);
-            }
-            return response;
+            return denied ? JSON.parseObject("{success:false,errorCode:'NO_PERMISSION'}")
+                    : JSON.parseObject("{success:true,data:{editable:" + !readOnly + "}}");
+        }
+
+        @Override public Map<String, Object> getAIOfficeTicket(Integer vid, String path, String name) {
+            return JSON.parseObject("{status:'ok',data:{ticket:'test-ticket-1'}}");
+        }
+
+        @Override public JSONObject getOfficeViewLink(Integer vid, String path, String name) {
+            return JSON.parseObject("{status:'ok',data:{editEn:0}}");
         }
 
         boolean awaitCalls(int expected) throws InterruptedException {

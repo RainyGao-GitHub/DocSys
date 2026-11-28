@@ -157,7 +157,7 @@ public class OfficeCoEditService {
             throw new IllegalArgumentException("page 必须是从 1 起的页码整数");
         }
         String owner = ownerKey(username, chatSessionId);
-        String document = baseUrl + "|" + vid + ":" + path + name;
+        String editDocument = baseUrl + "|" + vid + ":" + path + name;
         AtomicBoolean cancelled = new AtomicBoolean();
         synchronized (workers) {
             if (shuttingDown) return failure("SERVICE_STOPPED", "Office 服务已停止");
@@ -166,20 +166,32 @@ public class OfficeCoEditService {
         Worker worker = null;
         boolean locked = false;
         try {
-            // Revalidate even when reusing a page; only open receives the new ticket.
-            Map<String, Object> authorization = client.getAIOfficeTicket(vid, path, name);
+            JSONObject access = client.getOfficeAccess(vid, path, name);
             checkCancellation(cancelled);
             requireOwner(username, chatSessionId);
-            if (authorization == null || !"ok".equals(authorization.get("status"))) {
+            boolean readable = access.getBooleanValue("success");
+            boolean editable = readable && access.getJSONObject("data").getBooleanValue("editable");
+            String viewDocument = editDocument + "|view:" + username;
+            if (!editable) {
                 synchronized (workers) {
-                    worker = workers.get(document);
+                    worker = workers.get(editDocument);
                     if (worker != null && !owner.equals(worker.owner)) worker = null;
                     if (worker != null) worker.closing = true;
                 }
                 if (worker != null) stopWorkers(Collections.singletonList(worker));
-                String code = authorization == null ? null : (String) authorization.get("errorCode");
-                return failure(code == null ? "NO_PERMISSION" : code, "无法取得文档编辑权限");
+                worker = null;
             }
+            if (!readable) {
+                synchronized (workers) {
+                    worker = workers.get(viewDocument);
+                    if (worker != null) worker.closing = true;
+                }
+                if (worker != null) stopWorkers(Collections.singletonList(worker));
+                return failure(access.getString("errorCode"), access.getString("message"));
+            }
+            if (!editable && "exec".equals(action))
+                return failure("NO_EDIT_PERMISSION", "没有该文件的编辑权限");
+            String document = editable ? editDocument : viewDocument;
             Worker previous;
             String previousOwner, previousChat;
             synchronized (workers) {
@@ -235,12 +247,7 @@ public class OfficeCoEditService {
                             || !Files.isDirectory(runtime.resolve("browsers"))) {
                         throw new IllegalStateException("Office 运行环境未安装，请联系管理员");
                     }
-                    Object ticketData = authorization.get("data");
-                    Object ticket = ticketData instanceof Map ? ((Map<?, ?>) ticketData).get("ticket") : null;
-                    if (!(ticket instanceof String) || ((String) ticket).isEmpty()) {
-                        return failure("INVALID_TICKET", "Office 打开票据无效");
-                    }
-                    worker = startWorker(owner, username, chatSessionId, baseUrl, vid, path, name, (String) ticket);
+                    worker = startWorker(owner, username, chatSessionId, baseUrl, vid, path, name);
                     workers.put(document, worker);
                 }
                 worker.lastUsedNanos = idleClock.getAsLong();
@@ -259,6 +266,21 @@ public class OfficeCoEditService {
             if (worker.openParams != null) {
                 JSONObject opened;
                 try {
+                    if (editable) {
+                        JSONObject authorization = new JSONObject(client.getAIOfficeTicket(vid, path, name));
+                        if (!"ok".equals(authorization.getString("status"))) {
+                            stopWorkers(Collections.singletonList(worker));
+                            return failure(authorization.getString("errorCode"), authorization.getString("msgInfo"));
+                        }
+                        worker.openParams.put("ticket", authorization.getJSONObject("data").getString("ticket"));
+                    } else {
+                        JSONObject authorization = client.getOfficeViewLink(vid, path, name);
+                        if (!"ok".equals(authorization.getString("status"))) {
+                            stopWorkers(Collections.singletonList(worker));
+                            return failure(authorization.getString("errorCode"), authorization.getString("msgInfo"));
+                        }
+                        worker.openParams.put("viewLink", authorization.getJSONObject("data"));
+                    }
                     opened = worker.call("open", worker.openParams, cancelled);
                 } finally {
                     worker.openParams = null;
@@ -324,7 +346,7 @@ public class OfficeCoEditService {
     }
 
     private Worker startWorker(String owner, String username, String chatSessionId, String baseUrl,
-            Integer vid, String path, String name, String ticket) throws IOException {
+            Integer vid, String path, String name) throws IOException {
         ProcessBuilder builder = new ProcessBuilder(runtime.resolve("bin/node").toString(),
                 runtime.resolve("office-worker.mjs").toString());
         builder.directory(runtime.toFile());
@@ -338,7 +360,6 @@ public class OfficeCoEditService {
         worker.openParams.put("reposId", vid);
         worker.openParams.put("path", path);
         worker.openParams.put("name", name);
-        worker.openParams.put("ticket", ticket);
         worker.target = new JSONObject(true);
         worker.target.put("vid", vid); worker.target.put("path", path); worker.target.put("name", name);
         return worker;

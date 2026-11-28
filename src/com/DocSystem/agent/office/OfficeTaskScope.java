@@ -66,18 +66,17 @@ public final class OfficeTaskScope {
         return result.toString();
     }
 
-    public static void verifyAccess(JSONArray scope, DocSysClient client) throws Exception {
-        java.util.Set<JSONObject> checked = new java.util.HashSet<>();
+    public static Map<JSONObject, Boolean> verifyAccess(JSONArray scope, DocSysClient client) throws Exception {
+        Map<JSONObject, Boolean> checked = new java.util.LinkedHashMap<>();
         for (Object value : scope) {
             JSONObject doc = ((JSONObject) value).getJSONObject("document");
-            if (!checked.add(doc)) continue;
-            Map<String, Object> reply = client.getDoc(doc.getInteger("vid"), null, doc.getString("path"), doc.getString("name"));
-            if (reply == null || !"ok".equals(reply.get("status")) || !(reply.get("data") instanceof Map))
+            if (checked.containsKey(doc)) continue;
+            JSONObject reply = client.getOfficeAccess(doc.getInteger("vid"), doc.getString("path"), doc.getString("name"));
+            if (!reply.getBooleanValue("success"))
                 throw new IllegalArgumentException("无法访问选区所属文件，请检查权限后重新加入选区");
-            JSONObject actual = new JSONObject((Map<String, Object>) reply.get("data"));
-            if (!Integer.valueOf(1).equals(actual.get("type")) || !sameDocument(doc, actual))
-                throw invalidSelection();
+            checked.put(doc, reply.getJSONObject("data").getBooleanValue("editable"));
         }
+        return checked;
     }
 
     public static String prompt(JSONArray scope) {

@@ -75,6 +75,20 @@ public class OfficeDocumentController extends OfficeBase {
         return document(vid, path, name, request, response, true);
     }
 
+    @PostMapping("/access")
+    public AgentResponse access(@RequestParam("vid") Integer vid, @RequestParam("path") String path,
+            @RequestParam("name") String name, HttpServletRequest request, HttpServletResponse response) throws IOException {
+        response.setHeader("Cache-Control", "private, no-store");
+        try {
+            RoundFile file = roundFile(vid, path, name, request, response, false);
+            JSONObject data = new JSONObject(true);
+            data.put("editable", file.editable);
+            return AgentResponse.ok(data);
+        } catch (Failure failure) {
+            return AgentResponse.error(failure.getMessage(), failure.code);
+        }
+    }
+
     @PostMapping("/editor-current")
     public AgentResponse editorCurrent(@RequestParam("vid") Integer vid, @RequestParam("path") String path,
             @RequestParam("name") String name, @RequestParam("key") String key,
@@ -102,7 +116,7 @@ public class OfficeDocumentController extends OfficeBase {
         if (!before && !"after".equals(action)) return AgentResponse.error("未知的版本操作", "INVALID_PARAM");
         java.nio.file.Path temporary = null;
         try {
-            RoundFile file = roundFile(vid, path, name, request, response);
+            RoundFile file = roundFile(vid, path, name, request, response, true);
             if (before && !file.downloadAllowed) throw new Failure(403, "NO_PERMISSION", "保存轮前副本需要文件下载权限");
             if (before) temporary = Files.createTempDirectory("docsys-office-snapshot-");
             JSONObject startPosition = before ? null : JSON.parseObject(start);
@@ -125,7 +139,7 @@ public class OfficeDocumentController extends OfficeBase {
             }
             if (before) {
                 byte[] bytes = snapshotBytes(result.getJSONObject("state"), temporary, format(file.doc));
-                if (!roundFile(vid, path, name, request, response).downloadAllowed) {
+                if (!roundFile(vid, path, name, request, response, true).downloadAllowed) {
                     throw new Failure(403, "NO_PERMISSION", "保存轮前副本需要文件下载权限");
                 }
                 result.put("snapshotBase64", Base64.getEncoder().encodeToString(bytes));
@@ -220,7 +234,7 @@ public class OfficeDocumentController extends OfficeBase {
             JSONObject saved = (JSONObject) value, target = saved.getJSONObject("target");
             RoundFile file;
             try {
-                file = roundFile(target.getInteger("vid"), target.getString("path"), target.getString("name"), request, response);
+                file = roundFile(target.getInteger("vid"), target.getString("path"), target.getString("name"), request, response, true);
             } catch (Failure failure) {
                 return AgentResponse.error(failure.getMessage(), failure.code);
             }
@@ -289,11 +303,6 @@ public class OfficeDocumentController extends OfficeBase {
     }
 
     private RoundFile roundFile(Integer vid, String path, String name, HttpServletRequest request,
-            HttpServletResponse response) throws IOException {
-        return roundFile(vid, path, name, request, response, true);
-    }
-
-    private RoundFile roundFile(Integer vid, String path, String name, HttpServletRequest request,
             HttpServletResponse response, boolean writing) throws IOException {
         path = path.isEmpty() || path.endsWith("/") ? path : path + "/";
         validateLocator(path, name);
@@ -302,7 +311,7 @@ public class OfficeDocumentController extends OfficeBase {
             throw new Failure(400, OfficeFormat.READ_ONLY_CODE, OfficeFormat.READ_ONLY_MESSAGE);
         }
         if (!format.readable) {
-            throw new Failure(400, "INVALID_PARAM", "仅支持 DOCX、XLSX、PPTX");
+            throw new Failure(400, "INVALID_PARAM", "不支持此文件格式");
         }
         HttpSession session = request.getSession(false);
         ReturnAjax rt = new ReturnAjax();
@@ -319,14 +328,16 @@ public class OfficeDocumentController extends OfficeBase {
                 true, Path.getReposRealPath(repos), Path.getReposVirtualPath(repos), null, null);
         User user = access.getAccessUser();
         DocAuth auth = getUserDocAuthWithMask(repos, user.getId(), doc, access.getAuthMask());
-        if (auth == null || !Integer.valueOf(1).equals(auth.getAccess()) || !Integer.valueOf(1).equals(auth.getEditEn())
+        if (auth == null || !Integer.valueOf(1).equals(auth.getAccess())
                 || !checkHiddenFileAccess(repos, doc, rt) || !checkUserAccessPwd(repos, doc, session, rt)) {
-            throw new Failure(403, "NO_PERMISSION", "需要文档编辑权限");
+            throw new Failure(403, "NO_PERMISSION", "没有该文件的访问权限");
         }
+        boolean editable = Integer.valueOf(1).equals(auth.getEditEn());
+        if (writing && !editable) throw new Failure(403, "NO_EDIT_PERMISSION", "没有该文件的编辑权限");
         localFile(doc);
         Doc current = fsGetDoc(repos, doc);
         if (!Integer.valueOf(1).equals(current.getType())) throw new Failure(404, "DOC_NOT_FOUND", "文档不存在");
-        return new RoundFile(repos, current, user, Integer.valueOf(1).equals(auth.getDownloadEn()));
+        return new RoundFile(repos, current, user, Integer.valueOf(1).equals(auth.getDownloadEn()), editable);
     }
 
     private List<DocData> unsavedEditors(Doc doc) {
@@ -478,14 +489,15 @@ public class OfficeDocumentController extends OfficeBase {
         final Doc doc;
         final User user;
         final boolean downloadAllowed;
+        final boolean editable;
         final Map<DocData, JSONObject> editors = new LinkedHashMap<>();
         boolean locked;
         JSONObject saved;
         String previousKey;
         byte[] currentBytes, restoreBytes;
 
-        RoundFile(Repos repos, Doc doc, User user, boolean downloadAllowed) {
-            this.repos = repos; this.doc = doc; this.user = user; this.downloadAllowed = downloadAllowed;
+        RoundFile(Repos repos, Doc doc, User user, boolean downloadAllowed, boolean editable) {
+            this.repos = repos; this.doc = doc; this.user = user; this.downloadAllowed = downloadAllowed; this.editable = editable;
         }
     }
 
@@ -533,9 +545,9 @@ public class OfficeDocumentController extends OfficeBase {
             }
             DocAuth permissions = getUserDocAuthWithMask(repos, ((User) login).getId(), doc, access.getAuthMask());
             if (permissions == null || !Integer.valueOf(1).equals(permissions.getAccess())
-                    || !Integer.valueOf(1).equals(permissions.getDownloadEn())
+                    || (snapshot && !Integer.valueOf(1).equals(permissions.getDownloadEn()))
                     || !checkUserAccessPwd(repos, doc, session, result)) {
-                throw new Failure(403, "NO_PERMISSION", "需要文档读取及下载权限");
+                throw new Failure(403, "NO_PERMISSION", snapshot ? "需要文档读取及下载权限" : "没有该文件的访问权限");
             }
             localFile(doc);
             Doc existing = fsGetDoc(repos, doc);
@@ -603,7 +615,7 @@ public class OfficeDocumentController extends OfficeBase {
             if (systemDisabled != 0 || repos.disabled != null || repos.isBusy
                     || !checkHiddenFileAccess(repos, doc, result) || currentPermissions == null
                     || !Integer.valueOf(1).equals(currentPermissions.getAccess())
-                    || !Integer.valueOf(1).equals(currentPermissions.getDownloadEn())
+                    || (snapshot && !Integer.valueOf(1).equals(currentPermissions.getDownloadEn()))
                     || !checkUserAccessPwd(repos, doc, session, result))
                 throw new Failure(403, "NO_PERMISSION", "文档访问权限已变更");
             return AgentResponse.ok(state);
