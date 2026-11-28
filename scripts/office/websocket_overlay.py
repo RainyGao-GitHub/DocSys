@@ -2,7 +2,8 @@
 
 The release mxsdoc.jar predates these DocSys-websocket sources at devInt 390b0e4a:
 - OfficeBase / MyWebSocketHandler: per-session send serialization, null-safe Excel range locks,
-  lock release after failed callbacks, reconnect-session restore and MHT format detection;
+  lock release after failed callbacks, reconnect-session restore and MHT format detection,
+  and (655e9acf) auth honours an explicit view flag so read-only editors are not rejected as editors;
 - RestoreAwareOfficeSocket / RestoreAwareOfficeConfig: moved here from DocSys; DocSys sources import them.
 `build` compiles them together with DocSys sources; `deploy` also writes them into the deployed engine.
 """
@@ -11,7 +12,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-REVISION = "390b0e4a0cd73fcecb7982ebd60821bfe2964217"
+REVISION = "655e9acf5274e249fcf6795a9bf50b4e79226ae1"
 SOURCES = ("OfficeBase.java", "MyWebSocketHandler.java",
            "RestoreAwareOfficeSocket.java", "RestoreAwareOfficeConfig.java")
 

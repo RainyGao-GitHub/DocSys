@@ -105,6 +105,6 @@
 
 ## 附录（实现阶段填写）
 
-- A. 手机版 OnlyOffice 插件加载实测结果：
+- A. 手机版 OnlyOffice 插件加载实测结果（2026-11-28）：固定版本 2a8be618 的三个手机版编辑器只启动写死的拼写检查插件，不按 `autostart` 启动 docsys-ai；docx/xlsx/pptx × 编辑/查看 6 组均无插件 iframe，选区与定位不可用。覆盖在编辑器上的固定按钮与全屏 Agent iframe 可正常点按、输入。结论：移动端按整文件级 Agent 交付。
 - B. doc / xls / ppt 人工编辑保存实测结果与最终开放能力：
-- C. 权限 Bug 根因与修复说明：
+- C. 权限 Bug 根因与修复说明（2026-11-28）：只读用户打开时编辑器认证消息为 `view:true, mode:null`，`OfficeBase.isEditMode` 在 mode 缺失时把它判成编辑会话，于是用只读 key `<editKey>_<userId>` 做编辑版本校验失败（`auth Failed to setOfficeEditorData`，浏览器 -100"该文件现在无法访问"）。凡把用户改成只读后打开都会触发。修复：认证优先采用显式 `view` 标志（DocSys-websocket 655e9acf，overlay REVISION 已更新）。真实 Chromium 矩阵 docx/xlsx/pptx × 5 种权限切换 × 单人/双人：修复前 6/30，修复后 30/30，文件哈希均不变。
