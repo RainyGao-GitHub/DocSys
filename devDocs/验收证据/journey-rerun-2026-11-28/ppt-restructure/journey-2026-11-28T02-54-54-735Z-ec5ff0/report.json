@@ -1,0 +1,137 @@
+{
+  "scope": "REAL_UI_REAL_MODEL_SAVED_FILE_USER_JOURNEY",
+  "startedAt": "2026-11-28T02:54:54.737Z",
+  "modelSelector": "user:2",
+  "persona": "准备项目周会的负责人",
+  "samples": [
+    {
+      "id": "ppt-restructure",
+      "format": "pptx",
+      "prompt": "我要用这个PPT开项目周会。请删掉原来的第3页“已取消的旧方案”和原来的第6页重复的“本周进展”。在封面后加一页目录，按正文顺序列出本周进展、费用概览、风险与应对、下周安排，附录不放进目录。保留其他页面的内容和排版。目录要清楚易读。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runReachedExpectedState": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "restoreReceipt": true,
+        "roundUndo": true,
+        "undoSurvivesRefresh": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-28T02-54-54-735Z-ec5ff0-ppt-restructure.pptx"
+      },
+      "sourceSha256": "de733fdfde1f12782136cb224df9341af67bb2f1a520372681deefa832c75947",
+      "pageErrors": [],
+      "sessionId": "37583698-4fb3-45cd-996a-d39a1d1634f7",
+      "approvals": 3,
+      "toolCalls": 5,
+      "status": "completed",
+      "durationSeconds": 40.571,
+      "toolScreenshots": [
+        {
+          "step": 5,
+          "artifactId": "9a7f1f13-f165-435f-8af0-2546d1ea92ba",
+          "file": "tool-step-5.png"
+        }
+      ],
+      "appliedBatches": 3,
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/ppt-restructure/journey-2026-11-28T02-54-54-735Z-ec5ff0/ppt-restructure/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/ppt-restructure/journey-2026-11-28T02-54-54-735Z-ec5ff0/ppt-restructure/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/ppt-restructure/journey-2026-11-28T02-54-54-735Z-ec5ff0/ppt-restructure/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png",
+        "page-02.png",
+        "page-03.png",
+        "page-04.png",
+        "page-05.png",
+        "page-06.png",
+        "page-07.png"
+      ],
+      "screenshotErrors": [],
+      "undo": {
+        "success": true,
+        "code": null,
+        "files": [
+          {
+            "target": {
+              "vid": 1,
+              "path": "",
+              "name": "journey-2026-11-28T02-54-54-735Z-ec5ff0-ppt-restructure.pptx"
+            },
+            "previousVersion": "1795834546310:014517aecc6cb687c39ca751a952c92862eb36327243d0dd2232f45df561750c",
+            "restoredVersion": "de733fdfde1f12782136cb224df9341af67bb2f1a520372681deefa832c75947",
+            "newVersion": "1795834553803:de733fdfde1f12782136cb224df9341af67bb2f1a520372681deefa832c75947"
+          }
+        ]
+      },
+      "restoredChecks": {
+        "passed": true,
+        "checks": {
+          "originalContentAndFormattingRestored": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/ppt-restructure/journey-2026-11-28T02-54-54-735Z-ec5ff0/ppt-restructure/restored-checks.json"
+      }
+    }
+  ],
+  "functionalPassed": true,
+  "visualReview": "PENDING",
+  "passed": false,
+  "model": "deepseek-flash",
+  "checkoutCommit": "cddc1d9311dee6976086bdfbd61f72627312e2bc",
+  "deployedHashes": {
+    "plugin.js": "ecca28671c4c855ff298497dde1b656847a0950a1255d6ef9132d34a614659c5",
+    "presentation.js": "633ec678a434ac15231d2e28e9e734c180c0537bfcb8f8a853901be289301066",
+    "spreadsheet.js": "c0b1ea4b9fae35e648b205ab03491fb49c35c3a3a5379720604dba6fa38c147f",
+    "worker": "051fb79c3e5cb7a1985f5b13a7c8548225bc43e0538957a5be2e05e8b044762e"
+  },
+  "modelConfigurationUnchanged": true,
+  "finishedAt": "2026-11-28T02:55:54.914Z"
+}

@@ -1,0 +1,9 @@
+{"scenario":"pptx-client-review-notes","steps":0,"status":"running"}
+{"scenario":"pptx-client-review-notes","steps":1,"status":"running","tool":"office_read"}
+{"scenario":"pptx-client-review-notes","steps":2,"status":"running","tool":"describe_skill"}
+{"scenario":"pptx-client-review-notes","steps":3,"status":"waiting_confirmation","tool":"office_edit"}
+{"scenario":"pptx-client-review-notes","steps":4,"status":"running","tool":"office_edit"}
+{"scenario":"pptx-client-review-notes","steps":5,"status":"running","tool":"office_edit"}
+{"scenario":"pptx-client-review-notes","steps":6,"status":"running","tool":"office_screenshot"}
+{"scenario":"pptx-client-review-notes","functionalPassed":false,"evidence":"/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/pptx-client-review-notes/journey-2026-11-28T02-56-00-218Z-9d89a4/pptx-client-review-notes"}
+{"report":"/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/pptx-client-review-notes/journey-2026-11-28T02-56-00-218Z-9d89a4/report.json","functionalPassed":false,"visualReview":"PENDING"}

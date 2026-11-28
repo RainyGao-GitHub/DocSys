@@ -1,0 +1,23 @@
+{
+  "success": true,
+  "message": "Success",
+  "data": {
+    "files": [
+      {
+        "target": {
+          "vid": 1,
+          "path": "",
+          "name": "journey-2026-11-28T02-54-54-735Z-ec5ff0-ppt-restructure.pptx"
+        },
+        "previousVersion": "1795834546310:014517aecc6cb687c39ca751a952c92862eb36327243d0dd2232f45df561750c",
+        "restoredVersion": "de733fdfde1f12782136cb224df9341af67bb2f1a520372681deefa832c75947",
+        "newVersion": "1795834553803:de733fdfde1f12782136cb224df9341af67bb2f1a520372681deefa832c75947"
+      }
+    ],
+    "message": "已将 1 个文件恢复到 AI 本轮修改前的版本。"
+  },
+  "toolCalls": null,
+  "processingTimeMs": null,
+  "errorCode": null,
+  "metadata": {}
+}

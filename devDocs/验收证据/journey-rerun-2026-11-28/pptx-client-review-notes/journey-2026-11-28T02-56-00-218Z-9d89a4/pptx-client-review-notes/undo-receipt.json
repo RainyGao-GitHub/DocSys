@@ -1,0 +1,23 @@
+{
+  "success": true,
+  "message": "Success",
+  "data": {
+    "files": [
+      {
+        "target": {
+          "vid": 1,
+          "path": "",
+          "name": "journey-2026-11-28T02-56-00-218Z-9d89a4-pptx-client-review-notes.pptx"
+        },
+        "previousVersion": "1795834609913:76ef118fb8f6c1425129b4322790e55f3696e72a20f93bae3e93d07cdea48df3",
+        "restoredVersion": "5740b7b2231d1e26cc5214a34606ff03388525836908e6977598b677153bbd51",
+        "newVersion": "1795834615990:5740b7b2231d1e26cc5214a34606ff03388525836908e6977598b677153bbd51"
+      }
+    ],
+    "message": "已将 1 个文件恢复到 AI 本轮修改前的版本。"
+  },
+  "toolCalls": null,
+  "processingTimeMs": null,
+  "errorCode": null,
+  "metadata": {}
+}

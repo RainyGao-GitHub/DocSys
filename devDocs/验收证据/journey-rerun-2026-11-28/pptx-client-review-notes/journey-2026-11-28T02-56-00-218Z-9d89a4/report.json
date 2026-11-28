@@ -1,0 +1,201 @@
+{
+  "scope": "REAL_UI_REAL_MODEL_SAVED_FILE_USER_JOURNEY",
+  "startedAt": "2026-11-28T02:56:00.219Z",
+  "modelSelector": "user:2",
+  "persona": "准备项目周会的负责人",
+  "samples": [
+    {
+      "id": "pptx-client-review-notes",
+      "format": "pptx",
+      "fixture": "client-review",
+      "persona": "客户经理",
+      "prompt": "我是客户经理，下午要给青禾零售做季度业务回顾。请在“标题页”后面加一页“议程”，用两栏版式，左栏从上到下写“季度业绩”“交付风险”“下季度计划”，右栏依次写“林悦”“周宁”“陈晨”。请给每一页补上简短的讲者备注，包括新加的议程页。“业绩概览”的备注已经有了，只把“约 12%”改成“约 15%”，其他备注原文照留。“下一步计划”只换成仅标题版式，原标题和两条计划仍然留在这一页。整份改成 16:9 宽屏，保留其他原页面的文字。",
+      "functionalPassed": false,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runReachedExpectedState": false,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": false,
+        "savedContent": false,
+        "reopenedContent": false,
+        "presentationAgreesAfterReopen": true,
+        "noLayoutIssues": true,
+        "restoreReceipt": true,
+        "roundUndo": true,
+        "roundUndoReopened": true,
+        "undoSurvivesRefresh": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-28T02-56-00-218Z-9d89a4-pptx-client-review-notes.pptx"
+      },
+      "sourceSha256": "5740b7b2231d1e26cc5214a34606ff03388525836908e6977598b677153bbd51",
+      "pageErrors": [],
+      "sessionId": "8e0bd6d3-06c5-4fd7-9cf1-267953e05511",
+      "approvals": 1,
+      "toolCalls": 6,
+      "status": "partial",
+      "durationSeconds": 41.814,
+      "toolScreenshots": [
+        {
+          "step": 6,
+          "artifactId": "7ea73e92-30fb-4371-a40c-39741d987c62",
+          "file": "tool-step-6.png"
+        }
+      ],
+      "appliedBatches": 3,
+      "reviewStatus": "INCOMPLETE",
+      "editFailures": [],
+      "liveChecks": {
+        "passed": false,
+        "checks": {
+          "slideCount": true,
+          "slideOrder": true,
+          "allSlidesHaveNotes": false,
+          "resultsNotes": true,
+          "twoContentLayout": true,
+          "agendaPlaceholders": true,
+          "titleOnly": true,
+          "widescreen": true,
+          "allShapesWithinSlide": true,
+          "originalText": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/pptx-client-review-notes/journey-2026-11-28T02-56-00-218Z-9d89a4/pptx-client-review-notes/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": false,
+        "checks": {
+          "slideCount": true,
+          "slideOrder": true,
+          "allSlidesHaveNotes": false,
+          "resultsNotes": true,
+          "twoContentLayout": true,
+          "agendaPlaceholders": true,
+          "titleOnly": true,
+          "widescreen": true,
+          "allShapesWithinSlide": true,
+          "originalText": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/pptx-client-review-notes/journey-2026-11-28T02-56-00-218Z-9d89a4/pptx-client-review-notes/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": false,
+        "checks": {
+          "slideCount": true,
+          "slideOrder": true,
+          "allSlidesHaveNotes": false,
+          "resultsNotes": true,
+          "twoContentLayout": true,
+          "agendaPlaceholders": true,
+          "titleOnly": true,
+          "widescreen": true,
+          "allShapesWithinSlide": true,
+          "originalText": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/pptx-client-review-notes/journey-2026-11-28T02-56-00-218Z-9d89a4/pptx-client-review-notes/reopened-checks.json"
+      },
+      "reopen-stabilityChecks": {
+        "passed": true,
+        "checks": {
+          "slideCountAndOrder": true,
+          "notesRestored": true,
+          "layoutsRestored": true,
+          "sizeRestored": true,
+          "textRestored": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/pptx-client-review-notes/journey-2026-11-28T02-56-00-218Z-9d89a4/pptx-client-review-notes/reopen-stability-checks.json"
+      },
+      "screenshots": [
+        "page-01.png",
+        "page-02.png",
+        "page-03.png",
+        "page-04.png",
+        "page-05.png"
+      ],
+      "screenshotErrors": [],
+      "layout": [
+        {
+          "issues": [],
+          "unmeasured": [],
+          "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+        },
+        {
+          "issues": [],
+          "unmeasured": [],
+          "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+        },
+        {
+          "issues": [],
+          "unmeasured": [],
+          "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+        },
+        {
+          "issues": [],
+          "unmeasured": [],
+          "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+        },
+        {
+          "issues": [],
+          "unmeasured": [],
+          "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+        }
+      ],
+      "undo": {
+        "success": true,
+        "code": null,
+        "files": [
+          {
+            "target": {
+              "vid": 1,
+              "path": "",
+              "name": "journey-2026-11-28T02-56-00-218Z-9d89a4-pptx-client-review-notes.pptx"
+            },
+            "previousVersion": "1795834609913:76ef118fb8f6c1425129b4322790e55f3696e72a20f93bae3e93d07cdea48df3",
+            "restoredVersion": "5740b7b2231d1e26cc5214a34606ff03388525836908e6977598b677153bbd51",
+            "newVersion": "1795834615990:5740b7b2231d1e26cc5214a34606ff03388525836908e6977598b677153bbd51"
+          }
+        ]
+      },
+      "restoredChecks": {
+        "passed": true,
+        "checks": {
+          "slideCountAndOrder": true,
+          "notesRestored": true,
+          "layoutsRestored": true,
+          "sizeRestored": true,
+          "textRestored": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/pptx-client-review-notes/journey-2026-11-28T02-56-00-218Z-9d89a4/pptx-client-review-notes/restored-checks.json"
+      },
+      "restored-reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "slideCountAndOrder": true,
+          "notesRestored": true,
+          "layoutsRestored": true,
+          "sizeRestored": true,
+          "textRestored": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-rerun-2026-11-28/pptx-client-review-notes/journey-2026-11-28T02-56-00-218Z-9d89a4/pptx-client-review-notes/restored-reopened-checks.json"
+      }
+    }
+  ],
+  "functionalPassed": false,
+  "visualReview": "PENDING",
+  "passed": false,
+  "model": "deepseek-flash",
+  "checkoutCommit": "cddc1d9311dee6976086bdfbd61f72627312e2bc",
+  "deployedHashes": {
+    "plugin.js": "ecca28671c4c855ff298497dde1b656847a0950a1255d6ef9132d34a614659c5",
+    "presentation.js": "633ec678a434ac15231d2e28e9e734c180c0537bfcb8f8a853901be289301066",
+    "spreadsheet.js": "c0b1ea4b9fae35e648b205ab03491fb49c35c3a3a5379720604dba6fa38c147f",
+    "worker": "051fb79c3e5cb7a1985f5b13a7c8548225bc43e0538957a5be2e05e8b044762e"
+  },
+  "modelConfigurationUnchanged": true,
+  "finishedAt": "2026-11-28T02:56:58.859Z"
+}

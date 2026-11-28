@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "checks": {
+    "slideCountAndOrder": true,
+    "notesRestored": true,
+    "layoutsRestored": true,
+    "sizeRestored": true,
+    "textRestored": true
+  },
+  "facts": {
+    "size": [
+      9144000,
+      6858000
+    ],
+    "slides": [
+      {
+        "title": "标题页",
+        "layout": "Title Slide",
+        "text": [
+          "标题页",
+          "青禾零售 · 2026 年第三季度业务回顾"
+        ],
+        "notes": ""
+      },
+      {
+        "title": "业绩概览",
+        "layout": "Title and Content",
+        "text": [
+          "业绩概览",
+          "续约收入 280 万元\n新增 18 家门店，已完成 16 家上线\n服务满意度 96%"
+        ],
+        "notes": "续约收入同比增长约 12%。\n新增门店数据已与客户运营团队对齐。"
+      },
+      {
+        "title": "问题与风险",
+        "layout": "Title and Content",
+        "text": [
+          "问题与风险",
+          "两家门店的网络改造推迟到 10 月\n年底促销需要提前验证峰值容量"
+        ],
+        "notes": ""
+      },
+      {
+        "title": "下一步计划",
+        "layout": "Title and Content",
+        "text": [
+          "下一步计划",
+          "10 月完成剩余门店上线\n11 月复核节前容量与应急预案"
+        ],
+        "notes": ""
+      }
+    ],
+    "outside": []
+  }
+}

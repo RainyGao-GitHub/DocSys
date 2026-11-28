@@ -1,0 +1,66 @@
+{
+  "scenario": "xlsx-delete",
+  "prompt": "请把明细表里状态为“已取消”的记录整行删除，让后面的记录紧密上移。保留其余记录和格式，让小计、合计以及汇总页继续用公式正确计算；备注页保持原样，保存文件。",
+  "expected": {
+    "ids": [
+      "QH-001",
+      "QH-003",
+      "QH-004",
+      "QH-006",
+      "QH-008",
+      "QH-009"
+    ],
+    "dataRows": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "subtotalValues": [
+      140,
+      135,
+      204,
+      300,
+      60,
+      80
+    ],
+    "totalCell": "G8",
+    "total": 919,
+    "summaryCell": "汇总!B2",
+    "summaryDependency": "明细!G8"
+  },
+  "before": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/xlsx-delete/source.xlsx",
+  "after": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/xlsx-delete/reopened.xlsx",
+  "scope": "Independent saved OOXML content and structure; visual review is separate.",
+  "expectOriginal": false,
+  "checks": {
+    "sourceFixture": true,
+    "sheetInventory": true,
+    "detailLayoutPreserved": true,
+    "headerPreserved": true,
+    "remainingIdsContiguous": true,
+    "remainingRecordsAndStyles": true,
+    "rowHeightsPreserved": true,
+    "subtotalFormulas": true,
+    "totalRowMoved": true,
+    "noExtraOrHiddenRecords": true,
+    "totalFormula": true,
+    "summaryFormula": true,
+    "otherSheetsPreserved": true
+  },
+  "observed": {
+    "ids": [
+      "QH-001",
+      "QH-003",
+      "QH-004",
+      "QH-006",
+      "QH-008",
+      "QH-009"
+    ],
+    "total": 919.0,
+    "summary": 919.0
+  },
+  "passed": true
+}

@@ -1,0 +1,23 @@
+{
+  "success": true,
+  "message": "Success",
+  "data": {
+    "files": [
+      {
+        "target": {
+          "vid": 1,
+          "path": "",
+          "name": "journey-2026-11-28T02-48-15-840Z-edc06a-ppt-text.pptx"
+        },
+        "previousVersion": "1795834130162:0156e47bcebd167a96a9910828b008696f406487f011bf9fcf5399b0dc3be2c9",
+        "restoredVersion": "74937f835406da749c10713f51a800e2bdfd764a54bed1033742a0d6a6edd716",
+        "newVersion": "1795834136773:74937f835406da749c10713f51a800e2bdfd764a54bed1033742a0d6a6edd716"
+      }
+    ],
+    "message": "已将 1 个文件恢复到 AI 本轮修改前的版本。"
+  },
+  "toolCalls": null,
+  "processingTimeMs": null,
+  "errorCode": null,
+  "metadata": {}
+}

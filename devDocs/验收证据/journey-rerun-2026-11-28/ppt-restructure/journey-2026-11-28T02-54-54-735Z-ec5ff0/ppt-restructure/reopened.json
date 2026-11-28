@@ -1,0 +1,4627 @@
+{
+  "full": true,
+  "slideCount": 7,
+  "structureExpected": "pptx-v1:7a0f36dc670f41d3f3a880ad8674e3caf196dc04a01b7ebf17951b9935a2128d",
+  "sections": [],
+  "sectionsExpected": "pptx-v1:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "width": 960,
+  "height": 540,
+  "units": "pt",
+  "size": {
+    "width": 960,
+    "height": 540,
+    "expected": "pptx-v1:83307459452d3c52c809d197cbe8c2b9d71ee46ad2b10883983da391828dfd7f"
+  },
+  "layouts": [
+    {
+      "id": "206",
+      "name": "Title Slide",
+      "masterId": "87",
+      "placeholders": [
+        {
+          "kind": "centered-title",
+          "index": 0
+        },
+        {
+          "kind": "subtitle",
+          "index": 1
+        },
+        {
+          "kind": "date",
+          "index": 10
+        },
+        {
+          "kind": "footer",
+          "index": 11
+        },
+        {
+          "kind": "slide-number",
+          "index": 12
+        }
+      ]
+    },
+    {
+      "id": "296",
+      "name": "Title and Content",
+      "masterId": "87",
+      "placeholders": [
+        {
+          "kind": "title",
+          "index": 0
+        },
+        {
+          "kind": "content",
+          "index": 1
+        },
+        {
+          "kind": "date",
+          "index": 10
+        },
+        {
+          "kind": "footer",
+          "index": 11
+        },
+        {
+          "kind": "slide-number",
+          "index": 12
+        }
+      ]
+    },
+    {
+      "id": "400",
+      "name": "Section Header",
+      "masterId": "87",
+      "placeholders": [
+        {
+          "kind": "title",
+          "index": 0
+        },
+        {
+          "kind": "body",
+          "index": 1
+        },
+        {
+          "kind": "date",
+          "index": 10
+        },
+        {
+          "kind": "footer",
+          "index": 11
+        },
+        {
+          "kind": "slide-number",
+          "index": 12
+        }
+      ]
+    },
+    {
+      "id": "490",
+      "name": "Two Content",
+      "masterId": "87",
+      "placeholders": [
+        {
+          "kind": "title",
+          "index": 0
+        },
+        {
+          "kind": "content",
+          "index": 1
+        },
+        {
+          "kind": "content",
+          "index": 2
+        },
+        {
+          "kind": "date",
+          "index": 10
+        },
+        {
+          "kind": "footer",
+          "index": 11
+        },
+        {
+          "kind": "slide-number",
+          "index": 12
+        }
+      ]
+    },
+    {
+      "id": "628",
+      "name": "Comparison",
+      "masterId": "87",
+      "placeholders": [
+        {
+          "kind": "title",
+          "index": 0
+        },
+        {
+          "kind": "body",
+          "index": 1
+        },
+        {
+          "kind": "content",
+          "index": 2
+        },
+        {
+          "kind": "body",
+          "index": 3
+        },
+        {
+          "kind": "content",
+          "index": 4
+        },
+        {
+          "kind": "date",
+          "index": 10
+        },
+        {
+          "kind": "footer",
+          "index": 11
+        },
+        {
+          "kind": "slide-number",
+          "index": 12
+        }
+      ]
+    },
+    {
+      "id": "800",
+      "name": "Title Only",
+      "masterId": "87",
+      "placeholders": [
+        {
+          "kind": "title",
+          "index": 0
+        },
+        {
+          "kind": "date",
+          "index": 10
+        },
+        {
+          "kind": "footer",
+          "index": 11
+        },
+        {
+          "kind": "slide-number",
+          "index": 12
+        }
+      ]
+    },
+    {
+      "id": "872",
+      "name": "Blank",
+      "masterId": "87",
+      "placeholders": [
+        {
+          "kind": "date",
+          "index": 10
+        },
+        {
+          "kind": "footer",
+          "index": 11
+        },
+        {
+          "kind": "slide-number",
+          "index": 12
+        }
+      ]
+    },
+    {
+      "id": "928",
+      "name": "Content with Caption",
+      "masterId": "87",
+      "placeholders": [
+        {
+          "kind": "title",
+          "index": 0
+        },
+        {
+          "kind": "content",
+          "index": 1
+        },
+        {
+          "kind": "body",
+          "index": 2
+        },
+        {
+          "kind": "date",
+          "index": 10
+        },
+        {
+          "kind": "footer",
+          "index": 11
+        },
+        {
+          "kind": "slide-number",
+          "index": 12
+        }
+      ]
+    },
+    {
+      "id": "1051",
+      "name": "Picture with Caption",
+      "masterId": "87",
+      "placeholders": [
+        {
+          "kind": "title",
+          "index": 0
+        },
+        {
+          "kind": "picture",
+          "index": 1
+        },
+        {
+          "kind": "body",
+          "index": 2
+        },
+        {
+          "kind": "date",
+          "index": 10
+        },
+        {
+          "kind": "footer",
+          "index": 11
+        },
+        {
+          "kind": "slide-number",
+          "index": 12
+        }
+      ]
+    },
+    {
+      "id": "1158",
+      "name": "Title and Vertical Text",
+      "masterId": "87",
+      "placeholders": [
+        {
+          "kind": "title",
+          "index": 0
+        },
+        {
+          "kind": "body",
+          "index": 1
+        },
+        {
+          "kind": "date",
+          "index": 10
+        },
+        {
+          "kind": "footer",
+          "index": 11
+        },
+        {
+          "kind": "slide-number",
+          "index": 12
+        }
+      ]
+    },
+    {
+      "id": "1262",
+      "name": "Vertical Title and Text",
+      "masterId": "87",
+      "placeholders": [
+        {
+          "kind": "title",
+          "index": 0
+        },
+        {
+          "kind": "body",
+          "index": 1
+        },
+        {
+          "kind": "date",
+          "index": 10
+        },
+        {
+          "kind": "footer",
+          "index": 11
+        },
+        {
+          "kind": "slide-number",
+          "index": 12
+        }
+      ]
+    }
+  ],
+  "themeColors": {
+    "names": [
+      "Office"
+    ],
+    "expected": "pptx-v1:73c84b7414a756a1fffb88d9d6c5528891bba599fbfe33af19200d9c0399a2fc",
+    "available": [
+      "New Office",
+      "Office",
+      "Grayscale",
+      "Apex",
+      "Aspect",
+      "Civic",
+      "Concourse",
+      "Equity",
+      "Flow",
+      "Foundry",
+      "Median",
+      "Metro",
+      "Module",
+      "Opulent",
+      "Oriel",
+      "Origin",
+      "Paper",
+      "Solstice",
+      "Technic",
+      "Trek",
+      "Urban",
+      "Verve"
+    ]
+  },
+  "themeFonts": {
+    "themes": [
+      {
+        "name": "Office Theme",
+        "majorLatin": "Calibri",
+        "majorEastAsia": "",
+        "minorLatin": "Calibri",
+        "minorEastAsia": ""
+      }
+    ],
+    "expected": "pptx-v1:6b5c4dd5394460e8780b5fa3fc6da7640967aa7d74f5b58aeba2ee6e0ca95cb8"
+  },
+  "masters": [
+    {
+      "id": "87",
+      "index": 0,
+      "name": "",
+      "theme": "Office Theme",
+      "expected": "pptx-v1:0af62d92eb45469e1cb01f17ed5088b966b7ff4aebc619a1a705b201c9215ee5",
+      "layouts": [
+        {
+          "id": "206",
+          "name": "Title Slide"
+        },
+        {
+          "id": "296",
+          "name": "Title and Content"
+        },
+        {
+          "id": "400",
+          "name": "Section Header"
+        },
+        {
+          "id": "490",
+          "name": "Two Content"
+        },
+        {
+          "id": "628",
+          "name": "Comparison"
+        },
+        {
+          "id": "800",
+          "name": "Title Only"
+        },
+        {
+          "id": "872",
+          "name": "Blank"
+        },
+        {
+          "id": "928",
+          "name": "Content with Caption"
+        },
+        {
+          "id": "1051",
+          "name": "Picture with Caption"
+        },
+        {
+          "id": "1158",
+          "name": "Title and Vertical Text"
+        },
+        {
+          "id": "1262",
+          "name": "Vertical Title and Text"
+        }
+      ],
+      "styles": {
+        "title": {
+          "size": 44,
+          "bold": null,
+          "color": null
+        },
+        "body": {
+          "size": 32,
+          "bold": null,
+          "color": null
+        }
+      },
+      "background": {
+        "fill": null,
+        "fillPaint": null
+      },
+      "objects": [
+        {
+          "id": "88",
+          "type": "shape",
+          "name": "Title Placeholder 1",
+          "placeholder": {
+            "kind": "title",
+            "index": 0
+          },
+          "editable": false,
+          "text": "Click to edit Master title style",
+          "x": 36,
+          "y": 21.625039370078746,
+          "width": 648.0000000000001,
+          "height": 90
+        },
+        {
+          "id": "107",
+          "type": "shape",
+          "name": "Text Placeholder 2",
+          "placeholder": {
+            "kind": "body",
+            "index": 1
+          },
+          "editable": false,
+          "text": "Click to edit Master text styles\nSecond level\nThird level\nFourth level\nFifth level",
+          "x": 36,
+          "y": 126.00000000000001,
+          "width": 648.0000000000001,
+          "height": 356.37503937007875
+        },
+        {
+          "id": "142",
+          "type": "shape",
+          "name": "Date Placeholder 3",
+          "placeholder": {
+            "kind": "date",
+            "index": 2
+          },
+          "editable": false,
+          "text": "［无文本］",
+          "x": 36,
+          "y": 500.5,
+          "width": 168,
+          "height": 28.75
+        },
+        {
+          "id": "163",
+          "type": "shape",
+          "name": "Footer Placeholder 4",
+          "placeholder": {
+            "kind": "footer",
+            "index": 3
+          },
+          "editable": false,
+          "text": "［无文本］",
+          "x": 246,
+          "y": 500.5,
+          "width": 228.00000000000003,
+          "height": 28.75
+        },
+        {
+          "id": "182",
+          "type": "shape",
+          "name": "Slide Number Placeholder 5",
+          "placeholder": {
+            "kind": "slide-number",
+            "index": 4
+          },
+          "editable": false,
+          "text": "［无文本］",
+          "x": 516,
+          "y": 500.5,
+          "width": 168,
+          "height": 28.75
+        }
+      ]
+    }
+  ],
+  "slideOrder": [
+    {
+      "id": "1368",
+      "index": 0,
+      "title": "青禾项目周报",
+      "hidden": false
+    },
+    {
+      "id": "1440",
+      "index": 1,
+      "title": "目录",
+      "hidden": false
+    },
+    {
+      "id": "1494",
+      "index": 2,
+      "title": "本周进展",
+      "hidden": false
+    },
+    {
+      "id": "1574",
+      "index": 3,
+      "title": "费用概览",
+      "hidden": false
+    },
+    {
+      "id": "1742",
+      "index": 4,
+      "title": "风险与应对",
+      "hidden": false
+    },
+    {
+      "id": "1814",
+      "index": 5,
+      "title": "下周安排",
+      "hidden": false
+    },
+    {
+      "id": "1886",
+      "index": 6,
+      "title": "附录：指标口径",
+      "hidden": false
+    }
+  ],
+  "slides": [
+    {
+      "index": 0,
+      "id": "1368",
+      "expected": "pptx-v1:a4fe0a8970520c5bc5e856e2097606d952e2666cd4c64b4012eac2faa42b90a4",
+      "notes": {
+        "text": "讲解提示：青禾项目周报。请结合本页记录说明进展和后续安排。",
+        "supported": true,
+        "expected": "pptx-v1:c47840bba54f98bd09749c5f735d1686ee7dbd94cb03f9f5d6de038ef3612546"
+      },
+      "layout": {
+        "id": "872",
+        "name": "Blank",
+        "masterId": "87",
+        "expected": "pptx-v1:4843ff2cbe231e5b162c0e2cb18704574695fc02e3c4648aa4e6ef33084eb722"
+      },
+      "background": {
+        "fill": null,
+        "fillPaint": {
+          "kind": "solid",
+          "base": "#ffffff",
+          "modifiers": []
+        }
+      },
+      "hidden": false,
+      "comments": [],
+      "animations": [],
+      "animationsExpected": "pptx-v1:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "transition": {
+        "effect": "none",
+        "variant": null,
+        "duration": 2,
+        "advanceOnClick": true,
+        "advanceAfter": null
+      },
+      "shapes": [
+        {
+          "id": "1376",
+          "index": 0,
+          "type": "shape",
+          "name": "TextBox 2",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:93875fdc899e56bbc5f6e6ad8d206468eaa347c461674c3563d3c088a88655ac",
+          "x": 48.00000000000001,
+          "y": 34,
+          "width": 864.0000000000001,
+          "height": 64.00000000000001,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "青禾项目周报",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "青禾项目周报",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "青禾项目周报",
+                  "format": {
+                    "bold": true,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 30,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1394",
+          "index": 1,
+          "type": "shape",
+          "name": "TextBox 3",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:0afd1cd75bef2864b75c806855a514757f55db47f50f07836a27a596de5b1390",
+          "x": 48.00000000000001,
+          "y": 120,
+          "width": 864.0000000000001,
+          "height": 240,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "2026年11月12日\n项目负责人：林晨\n汇报范围：研发、验收与费用管理",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "2026年11月12日",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "2026年11月12日",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            },
+            {
+              "index": 1,
+              "text": "项目负责人：林晨",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "项目负责人：林晨",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            },
+            {
+              "index": 2,
+              "text": "汇报范围：研发、验收与费用管理",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "汇报范围：研发、验收与费用管理",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1420",
+          "index": 2,
+          "type": "shape",
+          "name": "TextBox 4",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:595ca68a7216c30581357c4a775aa5fe1f22a9479d43a2b044f00a682b9e24a2",
+          "x": 48.00000000000001,
+          "y": 482,
+          "width": 864.0000000000001,
+          "height": 28.000000000000004,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "青禾项目　内部周会资料",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "青禾项目　内部周会资料",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "青禾项目　内部周会资料",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 12,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        }
+      ],
+      "layoutCheck": {
+        "issues": [],
+        "unmeasured": [],
+        "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+      }
+    },
+    {
+      "index": 1,
+      "id": "1440",
+      "expected": "pptx-v1:e6b909f61eb4e2b3685cb9b831d92992f57c297df1da969864186bb567926c81",
+      "notes": {
+        "text": "",
+        "supported": true,
+        "expected": "pptx-v1:271ed06a236f3c1b203e474caf6f480a22cf8c0e1e6393798afb1c59a2ffef95"
+      },
+      "layout": {
+        "id": "296",
+        "name": "Title and Content",
+        "masterId": "87",
+        "expected": "pptx-v1:353741dc33be19db7be92745fd5f2f0b2a9b74660ffa43c5f436e0f760966492"
+      },
+      "background": {
+        "fill": null,
+        "fillPaint": {
+          "kind": "solid",
+          "base": "#ffffff",
+          "modifiers": []
+        }
+      },
+      "hidden": false,
+      "comments": [],
+      "animations": [],
+      "animationsExpected": "pptx-v1:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "transition": {
+        "effect": "none",
+        "variant": null,
+        "duration": 2,
+        "advanceOnClick": true,
+        "advanceAfter": null
+      },
+      "shapes": [
+        {
+          "id": "1448",
+          "index": 0,
+          "type": "shape",
+          "name": "Title 1",
+          "shapeType": null,
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:91a930c454f4d3e99330e8a5cf8d1b389fde2d68d15dd7d173b757a79d8909a9",
+          "x": 36,
+          "y": 21.625039370078746,
+          "width": 648.0000000000001,
+          "height": 90,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "placeholder": {
+            "kind": "title",
+            "index": 0
+          },
+          "text": "目录",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "目录",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "目录",
+                  "format": {
+                    "bold": true,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 30,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": null,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "middle",
+            "autofit": "shrink",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1464",
+          "index": 1,
+          "type": "shape",
+          "name": "Content Placeholder 2",
+          "shapeType": null,
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:110a8ea93e3898abf7572364173ca4460c42a6c228f935b4ba9afef35d1e9f78",
+          "x": 36,
+          "y": 126.00000000000001,
+          "width": 648.0000000000001,
+          "height": 356.37503937007875,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "placeholder": {
+            "kind": "content",
+            "index": 1
+          },
+          "text": "1  本周进展\n2  费用概览\n3  风险与应对\n4  下周安排",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "1  本周进展",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "1  本周进展",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "master",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": null,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "explicit"
+              }
+            },
+            {
+              "index": 1,
+              "text": "2  费用概览",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "2  费用概览",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "master",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": null,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "explicit"
+              }
+            },
+            {
+              "index": 2,
+              "text": "3  风险与应对",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "3  风险与应对",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "master",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": null,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "explicit"
+              }
+            },
+            {
+              "index": 3,
+              "text": "4  下周安排",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "4  下周安排",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "master",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": null,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "explicit"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "shrink",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        }
+      ],
+      "layoutCheck": {
+        "issues": [],
+        "unmeasured": [],
+        "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+      }
+    },
+    {
+      "index": 2,
+      "id": "1494",
+      "expected": "pptx-v1:0fc2095abd53b72b96d6a9ab0f5b6fca96c6c9c91bf44eef3315ac13d1ea2bc3",
+      "notes": {
+        "text": "讲解提示：本周进展。请结合本页记录说明进展和后续安排。",
+        "supported": true,
+        "expected": "pptx-v1:7c8d84886092c7f2b09a7862fbd165ae996a5f316cc619f00aabfbe834524e0a"
+      },
+      "layout": {
+        "id": "872",
+        "name": "Blank",
+        "masterId": "87",
+        "expected": "pptx-v1:b8881f9f67fd8082b4c251e49552a17eee9d03adf5c427c08ff93313864b9476"
+      },
+      "background": {
+        "fill": null,
+        "fillPaint": {
+          "kind": "solid",
+          "base": "#ffffff",
+          "modifiers": []
+        }
+      },
+      "hidden": false,
+      "comments": [],
+      "animations": [],
+      "animationsExpected": "pptx-v1:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "transition": {
+        "effect": "none",
+        "variant": null,
+        "duration": 2,
+        "advanceOnClick": true,
+        "advanceAfter": null
+      },
+      "shapes": [
+        {
+          "id": "1502",
+          "index": 0,
+          "type": "shape",
+          "name": "TextBox 2",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:9a0f9f096b693a8a79b1397836b3086e7cd3d774e7a898b4e5c4ba9381984c67",
+          "x": 48.00000000000001,
+          "y": 34,
+          "width": 864.0000000000001,
+          "height": 64.00000000000001,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "本周进展",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "本周进展",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "本周进展",
+                  "format": {
+                    "bold": true,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 30,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1520",
+          "index": 1,
+          "type": "shape",
+          "name": "TextBox 3",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:81324c69275dcd2d90a298324b166bbc616044f62895265f6137133ca086418c",
+          "x": 48.00000000000001,
+          "y": 120,
+          "width": 864.0000000000001,
+          "height": 240,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "接口联调已完成首轮验证。\n新增问题已登记，责任人将在周五前反馈。\n验收环境已就绪，测试数据正在复核。",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "接口联调已完成首轮验证。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "接口联调已完成首轮验证。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            },
+            {
+              "index": 1,
+              "text": "新增问题已登记，责任人将在周五前反馈。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "新增问题已登记，责任人将在周五前反馈。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            },
+            {
+              "index": 2,
+              "text": "验收环境已就绪，测试数据正在复核。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "验收环境已就绪，测试数据正在复核。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1546",
+          "index": 2,
+          "type": "shape",
+          "name": "TextBox 4",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:1d5fdf99e7c8f161923c73e4e1a6d905567ec24c1f2adb08fdb28ba0abb7eb7b",
+          "x": 48.00000000000001,
+          "y": 482,
+          "width": 864.0000000000001,
+          "height": 28.000000000000004,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "青禾项目　内部周会资料",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "青禾项目　内部周会资料",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "青禾项目　内部周会资料",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 12,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1564",
+          "index": 3,
+          "type": "image",
+          "name": "Picture 5",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:5c746b00892f4abc11c888a49bff25694101b58d40d8860ba37cd5dc944ecf65",
+          "x": 48.00000000000001,
+          "y": 370,
+          "width": 320,
+          "height": 96.00000000000001,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "imageHash": "1370c3644d227ffc495e4d5ac78581f7b2580dcfda98f7342d596577ae314a1c",
+          "pixels": [
+            320,
+            96
+          ]
+        }
+      ],
+      "layoutCheck": {
+        "issues": [],
+        "unmeasured": [
+          {
+            "shapeId": "1564",
+            "check": "occluder"
+          }
+        ],
+        "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+      }
+    },
+    {
+      "index": 3,
+      "id": "1574",
+      "expected": "pptx-v1:3046b1b88d9e307bd8536a860c793b73b9836a18e21cdb91d92e64a83e078dc2",
+      "notes": {
+        "text": "讲解提示：费用概览。请结合本页记录说明进展和后续安排。",
+        "supported": true,
+        "expected": "pptx-v1:4f72c4f3aa79eaead4acfc65e5dba3665cbdb2890f78414a106e2f45992b89f5"
+      },
+      "layout": {
+        "id": "872",
+        "name": "Blank",
+        "masterId": "87",
+        "expected": "pptx-v1:ca1361666825dfd45c219648e6304bf01d89e5c7b95c95b25360d40a7ff34119"
+      },
+      "background": {
+        "fill": null,
+        "fillPaint": {
+          "kind": "solid",
+          "base": "#ffffff",
+          "modifiers": []
+        }
+      },
+      "hidden": false,
+      "comments": [],
+      "animations": [],
+      "animationsExpected": "pptx-v1:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "transition": {
+        "effect": "none",
+        "variant": null,
+        "duration": 2,
+        "advanceOnClick": true,
+        "advanceAfter": null
+      },
+      "shapes": [
+        {
+          "id": "1582",
+          "index": 0,
+          "type": "shape",
+          "name": "TextBox 2",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:a812cb00f7c267f763c6a4b2d36f039600fcac834a8b6715fb12e447d2debb19",
+          "x": 48.00000000000001,
+          "y": 34,
+          "width": 864.0000000000001,
+          "height": 64.00000000000001,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "费用概览",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "费用概览",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "费用概览",
+                  "format": {
+                    "bold": true,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 30,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1600",
+          "index": 1,
+          "type": "shape",
+          "name": "TextBox 3",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:ec50f38d74729d2f91a548ee0b41c79f589ccd3c7b9f0165f7a109f5c89ea68e",
+          "x": 48.00000000000001,
+          "y": 120,
+          "width": 864.0000000000001,
+          "height": 110,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "本周费用以测试材料和会议支持为主。\n支出均已关联凭证，采购需按预算审批。",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "本周费用以测试材料和会议支持为主。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "本周费用以测试材料和会议支持为主。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            },
+            {
+              "index": 1,
+              "text": "支出均已关联凭证，采购需按预算审批。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "支出均已关联凭证，采购需按预算审批。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1622",
+          "index": 2,
+          "type": "shape",
+          "name": "TextBox 4",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:ab96c9c82a32bdafdd4dc8dd1301b3978675450aba7a2228347ce7485f9144ff",
+          "x": 48.00000000000001,
+          "y": 482,
+          "width": 864.0000000000001,
+          "height": 28.000000000000004,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "青禾项目　内部周会资料",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "青禾项目　内部周会资料",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "青禾项目　内部周会资料",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 12,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1640",
+          "index": 3,
+          "type": "table",
+          "name": "Table 5",
+          "shapeType": null,
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:e6a2848b5a007eac4ccd159ef838fa04a0ca03744567ffb262002e2900ee569b",
+          "x": 48.00000000000001,
+          "y": 254.00000000000003,
+          "width": 720,
+          "height": 156,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "renderedBounds": {
+            "x": 48.00000000000001,
+            "y": 254.00000000000003,
+            "width": 720,
+            "height": 153.00000000000003
+          },
+          "table": {
+            "expected": "pptx-v1:964018cb1b9feec7819afd5c5af8c4685aea19dbe2c38cb55b51634315885138",
+            "rowCount": 3,
+            "columnCount": 3,
+            "columnWidths": [
+              240.00000000000003,
+              240.00000000000003,
+              240.00000000000003
+            ],
+            "rows": [
+              {
+                "index": 0,
+                "height": 52.00000000000001,
+                "cells": [
+                  {
+                    "row": 0,
+                    "column": 0,
+                    "address": "A1",
+                    "text": "费用项目",
+                    "paragraphs": [
+                      {
+                        "index": 0,
+                        "text": "费用项目",
+                        "alignment": "left",
+                        "level": 0,
+                        "numbering": null,
+                        "hyperlinks": [],
+                        "bulletCharacter": null,
+                        "list": "none",
+                        "runs": [
+                          {
+                            "text": "费用项目",
+                            "format": {
+                              "bold": true,
+                              "italic": false,
+                              "font": "WenQuanYi Zen Hei",
+                              "size": 18,
+                              "fontEastAsia": "WenQuanYi Zen Hei",
+                              "fontComplexScript": "WenQuanYi Zen Hei",
+                              "colorSource": null,
+                              "color": "#243746",
+                              "underlineStyle": "none",
+                              "strikethrough": "none",
+                              "baseline": "normal",
+                              "characterSpacing": 0,
+                              "formatSource": {
+                                "font": "explicit",
+                                "fontEastAsia": "explicit",
+                                "fontComplexScript": "explicit",
+                                "bold": "explicit",
+                                "italic": "master",
+                                "size": "explicit",
+                                "color": "explicit",
+                                "underlineStyle": "master",
+                                "strikethrough": "master",
+                                "baseline": "master",
+                                "characterSpacing": "master"
+                              }
+                            }
+                          }
+                        ],
+                        "lineSpacing": {
+                          "multiple": 1
+                        },
+                        "spaceBefore": 0,
+                        "spaceAfter": 0,
+                        "firstLineIndent": 0,
+                        "formatSource": {
+                          "lineSpacing": "master",
+                          "spaceBefore": "master",
+                          "spaceAfter": "master",
+                          "firstLineIndent": "master"
+                        }
+                      }
+                    ],
+                    "gridSpan": 1,
+                    "rowSpan": 1,
+                    "hMerge": false,
+                    "vMerge": false,
+                    "borders": {
+                      "left": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "top": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "right": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "bottom": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      }
+                    },
+                    "fill": null,
+                    "verticalAlignment": "top",
+                    "fillPaint": null
+                  },
+                  {
+                    "row": 0,
+                    "column": 1,
+                    "address": "B1",
+                    "text": "金额（元）",
+                    "paragraphs": [
+                      {
+                        "index": 0,
+                        "text": "金额（元）",
+                        "alignment": "left",
+                        "level": 0,
+                        "numbering": null,
+                        "hyperlinks": [],
+                        "bulletCharacter": null,
+                        "list": "none",
+                        "runs": [
+                          {
+                            "text": "金额（元）",
+                            "format": {
+                              "bold": true,
+                              "italic": false,
+                              "font": "WenQuanYi Zen Hei",
+                              "size": 18,
+                              "fontEastAsia": "WenQuanYi Zen Hei",
+                              "fontComplexScript": "WenQuanYi Zen Hei",
+                              "colorSource": null,
+                              "color": "#243746",
+                              "underlineStyle": "none",
+                              "strikethrough": "none",
+                              "baseline": "normal",
+                              "characterSpacing": 0,
+                              "formatSource": {
+                                "font": "explicit",
+                                "fontEastAsia": "explicit",
+                                "fontComplexScript": "explicit",
+                                "bold": "explicit",
+                                "italic": "master",
+                                "size": "explicit",
+                                "color": "explicit",
+                                "underlineStyle": "master",
+                                "strikethrough": "master",
+                                "baseline": "master",
+                                "characterSpacing": "master"
+                              }
+                            }
+                          }
+                        ],
+                        "lineSpacing": {
+                          "multiple": 1
+                        },
+                        "spaceBefore": 0,
+                        "spaceAfter": 0,
+                        "firstLineIndent": 0,
+                        "formatSource": {
+                          "lineSpacing": "master",
+                          "spaceBefore": "master",
+                          "spaceAfter": "master",
+                          "firstLineIndent": "master"
+                        }
+                      }
+                    ],
+                    "gridSpan": 1,
+                    "rowSpan": 1,
+                    "hMerge": false,
+                    "vMerge": false,
+                    "borders": {
+                      "left": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "top": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "right": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "bottom": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      }
+                    },
+                    "fill": null,
+                    "verticalAlignment": "top",
+                    "fillPaint": null
+                  },
+                  {
+                    "row": 0,
+                    "column": 2,
+                    "address": "C1",
+                    "text": "说明",
+                    "paragraphs": [
+                      {
+                        "index": 0,
+                        "text": "说明",
+                        "alignment": "left",
+                        "level": 0,
+                        "numbering": null,
+                        "hyperlinks": [],
+                        "bulletCharacter": null,
+                        "list": "none",
+                        "runs": [
+                          {
+                            "text": "说明",
+                            "format": {
+                              "bold": true,
+                              "italic": false,
+                              "font": "WenQuanYi Zen Hei",
+                              "size": 18,
+                              "fontEastAsia": "WenQuanYi Zen Hei",
+                              "fontComplexScript": "WenQuanYi Zen Hei",
+                              "colorSource": null,
+                              "color": "#243746",
+                              "underlineStyle": "none",
+                              "strikethrough": "none",
+                              "baseline": "normal",
+                              "characterSpacing": 0,
+                              "formatSource": {
+                                "font": "explicit",
+                                "fontEastAsia": "explicit",
+                                "fontComplexScript": "explicit",
+                                "bold": "explicit",
+                                "italic": "master",
+                                "size": "explicit",
+                                "color": "explicit",
+                                "underlineStyle": "master",
+                                "strikethrough": "master",
+                                "baseline": "master",
+                                "characterSpacing": "master"
+                              }
+                            }
+                          }
+                        ],
+                        "lineSpacing": {
+                          "multiple": 1
+                        },
+                        "spaceBefore": 0,
+                        "spaceAfter": 0,
+                        "firstLineIndent": 0,
+                        "formatSource": {
+                          "lineSpacing": "master",
+                          "spaceBefore": "master",
+                          "spaceAfter": "master",
+                          "firstLineIndent": "master"
+                        }
+                      }
+                    ],
+                    "gridSpan": 1,
+                    "rowSpan": 1,
+                    "hMerge": false,
+                    "vMerge": false,
+                    "borders": {
+                      "left": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "top": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "right": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "bottom": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      }
+                    },
+                    "fill": null,
+                    "verticalAlignment": "top",
+                    "fillPaint": null
+                  }
+                ]
+              },
+              {
+                "index": 1,
+                "height": 52.00000000000001,
+                "cells": [
+                  {
+                    "row": 1,
+                    "column": 0,
+                    "address": "A2",
+                    "text": "测试材料",
+                    "paragraphs": [
+                      {
+                        "index": 0,
+                        "text": "测试材料",
+                        "alignment": "left",
+                        "level": 0,
+                        "numbering": null,
+                        "hyperlinks": [],
+                        "bulletCharacter": null,
+                        "list": "none",
+                        "runs": [
+                          {
+                            "text": "测试材料",
+                            "format": {
+                              "bold": false,
+                              "italic": false,
+                              "font": "WenQuanYi Zen Hei",
+                              "size": 18,
+                              "fontEastAsia": "WenQuanYi Zen Hei",
+                              "fontComplexScript": "WenQuanYi Zen Hei",
+                              "colorSource": null,
+                              "color": "#243746",
+                              "underlineStyle": "none",
+                              "strikethrough": "none",
+                              "baseline": "normal",
+                              "characterSpacing": 0,
+                              "formatSource": {
+                                "font": "explicit",
+                                "fontEastAsia": "explicit",
+                                "fontComplexScript": "explicit",
+                                "bold": "explicit",
+                                "italic": "master",
+                                "size": "explicit",
+                                "color": "explicit",
+                                "underlineStyle": "master",
+                                "strikethrough": "master",
+                                "baseline": "master",
+                                "characterSpacing": "master"
+                              }
+                            }
+                          }
+                        ],
+                        "lineSpacing": {
+                          "multiple": 1
+                        },
+                        "spaceBefore": 0,
+                        "spaceAfter": 0,
+                        "firstLineIndent": 0,
+                        "formatSource": {
+                          "lineSpacing": "master",
+                          "spaceBefore": "master",
+                          "spaceAfter": "master",
+                          "firstLineIndent": "master"
+                        }
+                      }
+                    ],
+                    "gridSpan": 1,
+                    "rowSpan": 1,
+                    "hMerge": false,
+                    "vMerge": false,
+                    "borders": {
+                      "left": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "top": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "right": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "bottom": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      }
+                    },
+                    "fill": null,
+                    "verticalAlignment": "top",
+                    "fillPaint": null
+                  },
+                  {
+                    "row": 1,
+                    "column": 1,
+                    "address": "B2",
+                    "text": "360.00",
+                    "paragraphs": [
+                      {
+                        "index": 0,
+                        "text": "360.00",
+                        "alignment": "left",
+                        "level": 0,
+                        "numbering": null,
+                        "hyperlinks": [],
+                        "bulletCharacter": null,
+                        "list": "none",
+                        "runs": [
+                          {
+                            "text": "360.00",
+                            "format": {
+                              "bold": false,
+                              "italic": false,
+                              "font": "WenQuanYi Zen Hei",
+                              "size": 18,
+                              "fontEastAsia": "WenQuanYi Zen Hei",
+                              "fontComplexScript": "WenQuanYi Zen Hei",
+                              "colorSource": null,
+                              "color": "#243746",
+                              "underlineStyle": "none",
+                              "strikethrough": "none",
+                              "baseline": "normal",
+                              "characterSpacing": 0,
+                              "formatSource": {
+                                "font": "explicit",
+                                "fontEastAsia": "explicit",
+                                "fontComplexScript": "explicit",
+                                "bold": "explicit",
+                                "italic": "master",
+                                "size": "explicit",
+                                "color": "explicit",
+                                "underlineStyle": "master",
+                                "strikethrough": "master",
+                                "baseline": "master",
+                                "characterSpacing": "master"
+                              }
+                            }
+                          }
+                        ],
+                        "lineSpacing": {
+                          "multiple": 1
+                        },
+                        "spaceBefore": 0,
+                        "spaceAfter": 0,
+                        "firstLineIndent": 0,
+                        "formatSource": {
+                          "lineSpacing": "master",
+                          "spaceBefore": "master",
+                          "spaceAfter": "master",
+                          "firstLineIndent": "master"
+                        }
+                      }
+                    ],
+                    "gridSpan": 1,
+                    "rowSpan": 1,
+                    "hMerge": false,
+                    "vMerge": false,
+                    "borders": {
+                      "left": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "top": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "right": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "bottom": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      }
+                    },
+                    "fill": null,
+                    "verticalAlignment": "top",
+                    "fillPaint": null
+                  },
+                  {
+                    "row": 1,
+                    "column": 2,
+                    "address": "C2",
+                    "text": "联调耗材",
+                    "paragraphs": [
+                      {
+                        "index": 0,
+                        "text": "联调耗材",
+                        "alignment": "left",
+                        "level": 0,
+                        "numbering": null,
+                        "hyperlinks": [],
+                        "bulletCharacter": null,
+                        "list": "none",
+                        "runs": [
+                          {
+                            "text": "联调耗材",
+                            "format": {
+                              "bold": false,
+                              "italic": false,
+                              "font": "WenQuanYi Zen Hei",
+                              "size": 18,
+                              "fontEastAsia": "WenQuanYi Zen Hei",
+                              "fontComplexScript": "WenQuanYi Zen Hei",
+                              "colorSource": null,
+                              "color": "#243746",
+                              "underlineStyle": "none",
+                              "strikethrough": "none",
+                              "baseline": "normal",
+                              "characterSpacing": 0,
+                              "formatSource": {
+                                "font": "explicit",
+                                "fontEastAsia": "explicit",
+                                "fontComplexScript": "explicit",
+                                "bold": "explicit",
+                                "italic": "master",
+                                "size": "explicit",
+                                "color": "explicit",
+                                "underlineStyle": "master",
+                                "strikethrough": "master",
+                                "baseline": "master",
+                                "characterSpacing": "master"
+                              }
+                            }
+                          }
+                        ],
+                        "lineSpacing": {
+                          "multiple": 1
+                        },
+                        "spaceBefore": 0,
+                        "spaceAfter": 0,
+                        "firstLineIndent": 0,
+                        "formatSource": {
+                          "lineSpacing": "master",
+                          "spaceBefore": "master",
+                          "spaceAfter": "master",
+                          "firstLineIndent": "master"
+                        }
+                      }
+                    ],
+                    "gridSpan": 1,
+                    "rowSpan": 1,
+                    "hMerge": false,
+                    "vMerge": false,
+                    "borders": {
+                      "left": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "top": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "right": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "bottom": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      }
+                    },
+                    "fill": null,
+                    "verticalAlignment": "top",
+                    "fillPaint": null
+                  }
+                ]
+              },
+              {
+                "index": 2,
+                "height": 52.00000000000001,
+                "cells": [
+                  {
+                    "row": 2,
+                    "column": 0,
+                    "address": "A3",
+                    "text": "会议支持",
+                    "paragraphs": [
+                      {
+                        "index": 0,
+                        "text": "会议支持",
+                        "alignment": "left",
+                        "level": 0,
+                        "numbering": null,
+                        "hyperlinks": [],
+                        "bulletCharacter": null,
+                        "list": "none",
+                        "runs": [
+                          {
+                            "text": "会议支持",
+                            "format": {
+                              "bold": false,
+                              "italic": false,
+                              "font": "WenQuanYi Zen Hei",
+                              "size": 18,
+                              "fontEastAsia": "WenQuanYi Zen Hei",
+                              "fontComplexScript": "WenQuanYi Zen Hei",
+                              "colorSource": null,
+                              "color": "#243746",
+                              "underlineStyle": "none",
+                              "strikethrough": "none",
+                              "baseline": "normal",
+                              "characterSpacing": 0,
+                              "formatSource": {
+                                "font": "explicit",
+                                "fontEastAsia": "explicit",
+                                "fontComplexScript": "explicit",
+                                "bold": "explicit",
+                                "italic": "master",
+                                "size": "explicit",
+                                "color": "explicit",
+                                "underlineStyle": "master",
+                                "strikethrough": "master",
+                                "baseline": "master",
+                                "characterSpacing": "master"
+                              }
+                            }
+                          }
+                        ],
+                        "lineSpacing": {
+                          "multiple": 1
+                        },
+                        "spaceBefore": 0,
+                        "spaceAfter": 0,
+                        "firstLineIndent": 0,
+                        "formatSource": {
+                          "lineSpacing": "master",
+                          "spaceBefore": "master",
+                          "spaceAfter": "master",
+                          "firstLineIndent": "master"
+                        }
+                      }
+                    ],
+                    "gridSpan": 1,
+                    "rowSpan": 1,
+                    "hMerge": false,
+                    "vMerge": false,
+                    "borders": {
+                      "left": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "top": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "right": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "bottom": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      }
+                    },
+                    "fill": null,
+                    "verticalAlignment": "top",
+                    "fillPaint": null
+                  },
+                  {
+                    "row": 2,
+                    "column": 1,
+                    "address": "B3",
+                    "text": "240.00",
+                    "paragraphs": [
+                      {
+                        "index": 0,
+                        "text": "240.00",
+                        "alignment": "left",
+                        "level": 0,
+                        "numbering": null,
+                        "hyperlinks": [],
+                        "bulletCharacter": null,
+                        "list": "none",
+                        "runs": [
+                          {
+                            "text": "240.00",
+                            "format": {
+                              "bold": false,
+                              "italic": false,
+                              "font": "WenQuanYi Zen Hei",
+                              "size": 18,
+                              "fontEastAsia": "WenQuanYi Zen Hei",
+                              "fontComplexScript": "WenQuanYi Zen Hei",
+                              "colorSource": null,
+                              "color": "#243746",
+                              "underlineStyle": "none",
+                              "strikethrough": "none",
+                              "baseline": "normal",
+                              "characterSpacing": 0,
+                              "formatSource": {
+                                "font": "explicit",
+                                "fontEastAsia": "explicit",
+                                "fontComplexScript": "explicit",
+                                "bold": "explicit",
+                                "italic": "master",
+                                "size": "explicit",
+                                "color": "explicit",
+                                "underlineStyle": "master",
+                                "strikethrough": "master",
+                                "baseline": "master",
+                                "characterSpacing": "master"
+                              }
+                            }
+                          }
+                        ],
+                        "lineSpacing": {
+                          "multiple": 1
+                        },
+                        "spaceBefore": 0,
+                        "spaceAfter": 0,
+                        "firstLineIndent": 0,
+                        "formatSource": {
+                          "lineSpacing": "master",
+                          "spaceBefore": "master",
+                          "spaceAfter": "master",
+                          "firstLineIndent": "master"
+                        }
+                      }
+                    ],
+                    "gridSpan": 1,
+                    "rowSpan": 1,
+                    "hMerge": false,
+                    "vMerge": false,
+                    "borders": {
+                      "left": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "top": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "right": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "bottom": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      }
+                    },
+                    "fill": null,
+                    "verticalAlignment": "top",
+                    "fillPaint": null
+                  },
+                  {
+                    "row": 2,
+                    "column": 2,
+                    "address": "C3",
+                    "text": "评审资料与场地",
+                    "paragraphs": [
+                      {
+                        "index": 0,
+                        "text": "评审资料与场地",
+                        "alignment": "left",
+                        "level": 0,
+                        "numbering": null,
+                        "hyperlinks": [],
+                        "bulletCharacter": null,
+                        "list": "none",
+                        "runs": [
+                          {
+                            "text": "评审资料与场地",
+                            "format": {
+                              "bold": false,
+                              "italic": false,
+                              "font": "WenQuanYi Zen Hei",
+                              "size": 18,
+                              "fontEastAsia": "WenQuanYi Zen Hei",
+                              "fontComplexScript": "WenQuanYi Zen Hei",
+                              "colorSource": null,
+                              "color": "#243746",
+                              "underlineStyle": "none",
+                              "strikethrough": "none",
+                              "baseline": "normal",
+                              "characterSpacing": 0,
+                              "formatSource": {
+                                "font": "explicit",
+                                "fontEastAsia": "explicit",
+                                "fontComplexScript": "explicit",
+                                "bold": "explicit",
+                                "italic": "master",
+                                "size": "explicit",
+                                "color": "explicit",
+                                "underlineStyle": "master",
+                                "strikethrough": "master",
+                                "baseline": "master",
+                                "characterSpacing": "master"
+                              }
+                            }
+                          }
+                        ],
+                        "lineSpacing": {
+                          "multiple": 1
+                        },
+                        "spaceBefore": 0,
+                        "spaceAfter": 0,
+                        "firstLineIndent": 0,
+                        "formatSource": {
+                          "lineSpacing": "master",
+                          "spaceBefore": "master",
+                          "spaceAfter": "master",
+                          "firstLineIndent": "master"
+                        }
+                      }
+                    ],
+                    "gridSpan": 1,
+                    "rowSpan": 1,
+                    "hMerge": false,
+                    "vMerge": false,
+                    "borders": {
+                      "left": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "top": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "right": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      },
+                      "bottom": {
+                        "color": "none",
+                        "width": 1.0000000000000002,
+                        "dash": "solid",
+                        "paint": {
+                          "kind": "none"
+                        }
+                      }
+                    },
+                    "fill": null,
+                    "verticalAlignment": "top",
+                    "fillPaint": null
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "layoutCheck": {
+        "issues": [],
+        "unmeasured": [
+          {
+            "shapeId": "1640",
+            "check": "text"
+          }
+        ],
+        "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+      }
+    },
+    {
+      "index": 4,
+      "id": "1742",
+      "expected": "pptx-v1:280400768110342acf221e24f71aa2501e564c886adaa6783b67d25e88b4b09b",
+      "notes": {
+        "text": "讲解提示：风险与应对。请结合本页记录说明进展和后续安排。",
+        "supported": true,
+        "expected": "pptx-v1:9b5e311a96202649c36ae15ed4ec2bfb7ed6b2d4f3e6e4becdc5c04f0e913faa"
+      },
+      "layout": {
+        "id": "872",
+        "name": "Blank",
+        "masterId": "87",
+        "expected": "pptx-v1:c93483bd778ddf23d9425c48b33fdb638f82e0de94ebc38615d13cc29a4fed20"
+      },
+      "background": {
+        "fill": null,
+        "fillPaint": {
+          "kind": "solid",
+          "base": "#ffffff",
+          "modifiers": []
+        }
+      },
+      "hidden": false,
+      "comments": [],
+      "animations": [],
+      "animationsExpected": "pptx-v1:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "transition": {
+        "effect": "none",
+        "variant": null,
+        "duration": 2,
+        "advanceOnClick": true,
+        "advanceAfter": null
+      },
+      "shapes": [
+        {
+          "id": "1750",
+          "index": 0,
+          "type": "shape",
+          "name": "TextBox 2",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:a9a55207b744c8cbbfa2779e3839f0d7d5e6caea83aec9a8916daef933d328ea",
+          "x": 48.00000000000001,
+          "y": 34,
+          "width": 864.0000000000001,
+          "height": 64.00000000000001,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "风险与应对",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "风险与应对",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "风险与应对",
+                  "format": {
+                    "bold": true,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 30,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1768",
+          "index": 1,
+          "type": "shape",
+          "name": "TextBox 3",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:5daa56cc49a26842097df2e196409182ee0b53cd355945981d222e33ad9753c8",
+          "x": 48.00000000000001,
+          "y": 120,
+          "width": 864.0000000000001,
+          "height": 240,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "外部接口响应时间仍有波动。\n林晨负责补充超时记录，周宁负责回归验证。\n关键问题在发布评审前完成复核。",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "外部接口响应时间仍有波动。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "外部接口响应时间仍有波动。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            },
+            {
+              "index": 1,
+              "text": "林晨负责补充超时记录，周宁负责回归验证。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "林晨负责补充超时记录，周宁负责回归验证。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            },
+            {
+              "index": 2,
+              "text": "关键问题在发布评审前完成复核。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "关键问题在发布评审前完成复核。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1794",
+          "index": 2,
+          "type": "shape",
+          "name": "TextBox 4",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:510ae3b86cb958e800699556569de429af7763c8cc2d53b2ec9ed253989ddffc",
+          "x": 48.00000000000001,
+          "y": 482,
+          "width": 864.0000000000001,
+          "height": 28.000000000000004,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "青禾项目　内部周会资料",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "青禾项目　内部周会资料",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "青禾项目　内部周会资料",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 12,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        }
+      ],
+      "layoutCheck": {
+        "issues": [],
+        "unmeasured": [],
+        "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+      }
+    },
+    {
+      "index": 5,
+      "id": "1814",
+      "expected": "pptx-v1:4ed879d20db50aa8b1fa1dee285f392015cfb69764272cb569be5cbb9c6d751a",
+      "notes": {
+        "text": "讲解提示：下周安排。请结合本页记录说明进展和后续安排。",
+        "supported": true,
+        "expected": "pptx-v1:c0a3af6db0d0a71f9c9784150fba2f43ff5dd7245b62b72e6f73a452897e5433"
+      },
+      "layout": {
+        "id": "872",
+        "name": "Blank",
+        "masterId": "87",
+        "expected": "pptx-v1:7257ac03d311f7943b17f1e617a4a132eee418c9878ec30aba533fb6d1544d7f"
+      },
+      "background": {
+        "fill": null,
+        "fillPaint": {
+          "kind": "solid",
+          "base": "#ffffff",
+          "modifiers": []
+        }
+      },
+      "hidden": false,
+      "comments": [],
+      "animations": [],
+      "animationsExpected": "pptx-v1:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "transition": {
+        "effect": "none",
+        "variant": null,
+        "duration": 2,
+        "advanceOnClick": true,
+        "advanceAfter": null
+      },
+      "shapes": [
+        {
+          "id": "1822",
+          "index": 0,
+          "type": "shape",
+          "name": "TextBox 2",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:a7368f769e860f0e96e9dae4941c598d56565fc09aa801b6310b8925c9ea9b37",
+          "x": 48.00000000000001,
+          "y": 34,
+          "width": 864.0000000000001,
+          "height": 64.00000000000001,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "下周安排",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "下周安排",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "下周安排",
+                  "format": {
+                    "bold": true,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 30,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1840",
+          "index": 1,
+          "type": "shape",
+          "name": "TextBox 3",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:6d5b56c3182d6893df7827044d3b3a98978dbd23b67257537360eb96045e5e68",
+          "x": 48.00000000000001,
+          "y": 120,
+          "width": 864.0000000000001,
+          "height": 240,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "11月15日完成接口联调。\n11月16日开展验收回归。\n11月18日组织发布评审。",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "11月15日完成接口联调。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "11月15日完成接口联调。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            },
+            {
+              "index": 1,
+              "text": "11月16日开展验收回归。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "11月16日开展验收回归。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            },
+            {
+              "index": 2,
+              "text": "11月18日组织发布评审。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "11月18日组织发布评审。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1866",
+          "index": 2,
+          "type": "shape",
+          "name": "TextBox 4",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:d15ce77b228cd897ca970abbf7cbafa5c14f6e666bc45b7e11583f7e34e40581",
+          "x": 48.00000000000001,
+          "y": 482,
+          "width": 864.0000000000001,
+          "height": 28.000000000000004,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "青禾项目　内部周会资料",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "青禾项目　内部周会资料",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "青禾项目　内部周会资料",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 12,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        }
+      ],
+      "layoutCheck": {
+        "issues": [],
+        "unmeasured": [],
+        "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+      }
+    },
+    {
+      "index": 6,
+      "id": "1886",
+      "expected": "pptx-v1:f706e69162a82250c180564dfef619453bf600fe848f36327137fe52b04cd23d",
+      "notes": {
+        "text": "讲解提示：附录：指标口径。请结合本页记录说明进展和后续安排。",
+        "supported": true,
+        "expected": "pptx-v1:6f0eb6f04939e7c309130be6e403d335b7081cd2c15929289a072cfc59bb5d8a"
+      },
+      "layout": {
+        "id": "872",
+        "name": "Blank",
+        "masterId": "87",
+        "expected": "pptx-v1:9b3418099714b9b9e82661f6e7a522643905de8be4fe46fa80a21d3a5bf45c8e"
+      },
+      "background": {
+        "fill": null,
+        "fillPaint": {
+          "kind": "solid",
+          "base": "#ffffff",
+          "modifiers": []
+        }
+      },
+      "hidden": false,
+      "comments": [],
+      "animations": [],
+      "animationsExpected": "pptx-v1:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "transition": {
+        "effect": "none",
+        "variant": null,
+        "duration": 2,
+        "advanceOnClick": true,
+        "advanceAfter": null
+      },
+      "shapes": [
+        {
+          "id": "1894",
+          "index": 0,
+          "type": "shape",
+          "name": "TextBox 2",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:a0787ff76ddd64a0c9faab92d973034d9125a33a566b03d88e7aba873b045a9d",
+          "x": 48.00000000000001,
+          "y": 34,
+          "width": 864.0000000000001,
+          "height": 64.00000000000001,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "附录：指标口径",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "附录：指标口径",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "附录：指标口径",
+                  "format": {
+                    "bold": true,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 30,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1912",
+          "index": 1,
+          "type": "shape",
+          "name": "TextBox 3",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:0e963735302f658e734d4f945137eab475bccfa390aea7199fd394ce993b29b1",
+          "x": 48.00000000000001,
+          "y": 120,
+          "width": 864.0000000000001,
+          "height": 240,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "完成率按已验收事项数除以计划事项数计算。\n费用按含税金额统计，取消项不计入执行支出。\n问题关闭以回归记录和负责人确认为准。",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "完成率按已验收事项数除以计划事项数计算。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "完成率按已验收事项数除以计划事项数计算。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            },
+            {
+              "index": 1,
+              "text": "费用按含税金额统计，取消项不计入执行支出。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "费用按含税金额统计，取消项不计入执行支出。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            },
+            {
+              "index": 2,
+              "text": "问题关闭以回归记录和负责人确认为准。",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "问题关闭以回归记录和负责人确认为准。",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 21,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        },
+        {
+          "id": "1938",
+          "index": 2,
+          "type": "shape",
+          "name": "TextBox 4",
+          "shapeType": "rect",
+          "style": {
+            "fill": null,
+            "lineColor": null,
+            "fillPaint": null,
+            "linePaint": null,
+            "lineWidth": null,
+            "startArrow": "none",
+            "endArrow": "none",
+            "shadow": null
+          },
+          "expected": "pptx-v1:d1748c457b4ee218d481f872ba3172ce81911d8ae9cd1ae58a78f10bc34c4163",
+          "x": 48.00000000000001,
+          "y": 482,
+          "width": 864.0000000000001,
+          "height": 28.000000000000004,
+          "rotation": 0,
+          "flipH": false,
+          "flipV": false,
+          "hyperlink": null,
+          "text": "青禾项目　内部周会资料",
+          "paragraphs": [
+            {
+              "index": 0,
+              "text": "青禾项目　内部周会资料",
+              "alignment": "left",
+              "level": 0,
+              "numbering": null,
+              "hyperlinks": [],
+              "bulletCharacter": null,
+              "list": "none",
+              "runs": [
+                {
+                  "text": "青禾项目　内部周会资料",
+                  "format": {
+                    "bold": false,
+                    "italic": false,
+                    "font": "WenQuanYi Zen Hei",
+                    "size": 12,
+                    "fontEastAsia": "WenQuanYi Zen Hei",
+                    "fontComplexScript": "WenQuanYi Zen Hei",
+                    "colorSource": null,
+                    "color": "#243746",
+                    "underlineStyle": "none",
+                    "strikethrough": "none",
+                    "baseline": "normal",
+                    "characterSpacing": 0,
+                    "formatSource": {
+                      "font": "explicit",
+                      "fontEastAsia": "explicit",
+                      "fontComplexScript": "explicit",
+                      "bold": "explicit",
+                      "italic": "master",
+                      "size": "explicit",
+                      "color": "explicit",
+                      "underlineStyle": "master",
+                      "strikethrough": "master",
+                      "baseline": "master",
+                      "characterSpacing": "master"
+                    }
+                  }
+                }
+              ],
+              "lineSpacing": {
+                "multiple": 1
+              },
+              "spaceBefore": 0,
+              "spaceAfter": 0,
+              "firstLineIndent": 0,
+              "formatSource": {
+                "lineSpacing": "master",
+                "spaceBefore": "master",
+                "spaceAfter": "master",
+                "firstLineIndent": "master"
+              }
+            }
+          ],
+          "textBox": {
+            "anchor": "top",
+            "autofit": "none",
+            "wrap": true,
+            "left": 7.2,
+            "right": 7.2,
+            "top": 3.6,
+            "bottom": 3.6
+          }
+        }
+      ],
+      "layoutCheck": {
+        "issues": [],
+        "unmeasured": [],
+        "overlapBasis": "laid-out text lines against painted regions of higher objects in stacking order"
+      }
+    }
+  ],
+  "fonts": [
+    "AR PL UKai CN",
+    "AR PL UKai HK",
+    "AR PL UKai TW",
+    "AR PL UKai TW MBE",
+    "ASCW3",
+    "Abyssinica SIL",
+    "Ani",
+    "Asana",
+    "Asana Math",
+    "Carlito",
+    "DejaVu Math TeX Gyre",
+    "DejaVu Sans",
+    "DejaVu Sans Condensed",
+    "DejaVu Sans Light",
+    "DejaVu Sans Mono",
+    "DejaVu Serif",
+    "DejaVu Serif Condensed",
+    "Droid Sans Fallback",
+    "FreeMono",
+    "FreeSans",
+    "FreeSerif",
+    "Jamrul",
+    "KacstArt",
+    "KacstBook",
+    "KacstDecorative",
+    "KacstDigital",
+    "KacstFarsi",
+    "KacstLetter",
+    "KacstNaskh",
+    "KacstOffice",
+    "KacstOne",
+    "KacstPen",
+    "KacstPoster",
+    "KacstQurn",
+    "KacstScreen",
+    "KacstTitle",
+    "KacstTitleL",
+    "Khmer OS",
+    "Khmer OS System",
+    "Liberation Mono",
+    "Liberation Sans",
+    "Liberation Sans Narrow",
+    "Liberation Serif",
+    "Likhan",
+    "Lohit Assamese",
+    "Lohit Bengali",
+    "Lohit Devanagari",
+    "Lohit Gujarati",
+    "Lohit Gurmukhi",
+    "Lohit Kannada",
+    "Lohit Malayalam",
+    "Lohit Odia",
+    "Lohit Tamil",
+    "Lohit Tamil Classical",
+    "Lohit Telugu",
+    "Mitra Mono",
+    "Mukti Narrow",
+    "NanumBarunGothic",
+    "NanumGothic",
+    "NanumMyeongjo",
+    "NanumSquare",
+    "NanumSquare Bold",
+    "Noto Emoji",
+    "Noto Naskh Arabic",
+    "Noto Naskh Arabic UI",
+    "Noto Sans Adlam Unjoined",
+    "Noto Sans AnatoHiero",
+    "Noto Sans Avestan",
+    "Noto Sans Bamum",
+    "Noto Sans Brahmi",
+    "Noto Sans Buginese",
+    "Noto Sans Canadian Aboriginal",
+    "Noto Sans Chakma",
+    "Noto Sans Cuneiform",
+    "Noto Sans Cypriot",
+    "Noto Sans EgyptHiero",
+    "Noto Sans Glagolitic",
+    "Noto Sans ImpAramaic",
+    "Noto Sans InsPahlavi",
+    "Noto Sans InsParthi",
+    "Noto Sans Javanese",
+    "Noto Sans KR",
+    "Noto Sans KR Black",
+    "Noto Sans KR Light",
+    "Noto Sans KR Medium",
+    "Noto Sans KR Thin",
+    "Noto Sans Kaithi",
+    "Noto Sans Kayah Li",
+    "Noto Sans Kharoshthi",
+    "Noto Sans Limbu",
+    "Noto Sans Lydian",
+    "Noto Sans Mongolian",
+    "Noto Sans NewTaiLue",
+    "Noto Sans Osage",
+    "Noto Sans Osmanya",
+    "Noto Sans Phoenician",
+    "Noto Sans Rejang",
+    "Noto Sans Tagalog",
+    "Noto Sans Tagbanwa",
+    "Noto Sans Tai Le",
+    "Noto Sans Tai Tham",
+    "Noto Sans Tamil",
+    "Noto Sans Yi",
+    "Noto Serif Sinhala",
+    "Open Sans",
+    "Open Sans Extrabold",
+    "Open Sans Light",
+    "Open Sans Semibold",
+    "OpenSymbol",
+    "Padauk",
+    "Padauk Book",
+    "Pothana2000",
+    "Rekha",
+    "Samyak Devanagari",
+    "Samyak Gujarati",
+    "Samyak Malayalam",
+    "Samyak Tamil",
+    "Symbola",
+    "TakaoExGothic",
+    "TakaoGothic",
+    "TakaoPGothic",
+    "Tibetan Machine Uni",
+    "Ubuntu",
+    "Ubuntu Condensed",
+    "Ubuntu Light",
+    "Ubuntu Mono",
+    "Vemana2000",
+    "WenQuanYi Zen Hei",
+    "WenQuanYi Zen Hei Mono",
+    "WenQuanYi Zen Hei Sharp",
+    "mry_KacstQurn",
+    "padmaa"
+  ],
+  "persistence": "live-session",
+  "formatAdapter": "OnlyOffice 7.0.1 build 37",
+  "untrustedContent": true
+}

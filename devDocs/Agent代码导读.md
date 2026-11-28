@@ -4,27 +4,7 @@ DocSys Agent 把用户用自然语言提出的任务交给模型，再用当前�
 
 **一次 Office 任务从选区到保存**
 
-```mermaid
-flowchart TD
-    A[用户点浮球打开 Office 面板] --> B[桌面插件读取当前选区]
-    A --> M[手机面板使用整份文件]
-    B --> C[发送时固定本轮范围]
-    M --> C
-    C --> D[AgentController 接收请求]
-    D --> E[MainAgent 和 ToolUseLoop 调模型、选工具]
-    E --> F[OfficeToolFactory 检查动作与格式]
-    F -->|旧格式读正文| R[走仓库读取]
-    F -->|旧格式编辑| X[返回 OFFICE_FORMAT_READ_ONLY]
-    F --> G[服务端核对目标文件的当前权限]
-    G -->|用户仅可读且请求写入| Y[拒绝写这个文件]
-    G -->|允许编辑| H[OfficeCoEditService 启动或复用 AI 编辑器]
-    H --> I[服务端无头 Chromium 调插件 exec]
-    I --> J[逐项回执与协同保存]
-    J -->|需要核对保存结果| K[office_read 回读受影响范围]
-    J -->|普通编辑按回执报告| L[面板列出改动与未完成项]
-    K --> L
-    L -->|桌面点定位| N[用户编辑器里的插件跳到锚点]
-```
+![一次 Office 任务从选区到保存](images/agent-office-task-flow.png)
 
 图中两处插件来自同一份源码。用户端把选区交给面板，服务端拿自己的协作者身份进入文档并执行编辑。排查“选对了却改错了”可依次对照发送时的锚点、工具收到的目标、插件的逐项回执和最终快照。
 

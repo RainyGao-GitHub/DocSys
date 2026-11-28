@@ -1,0 +1,23 @@
+{
+  "success": true,
+  "message": "Success",
+  "data": {
+    "files": [
+      {
+        "target": {
+          "vid": 1,
+          "path": "",
+          "name": "journey-2026-11-28T02-48-15-840Z-edc06a-xlsx-delete.xlsx"
+        },
+        "previousVersion": "1795834281548:c3d5976b0daaed899fdec7a29dd240457d753d5cf67a9c92c429f82a662acab3",
+        "restoredVersion": "fe0b19dae20bceae4e9359f1e5665c597d46a789648a648f61cd3d340b3ea428",
+        "newVersion": "1795834284716:fe0b19dae20bceae4e9359f1e5665c597d46a789648a648f61cd3d340b3ea428"
+      }
+    ],
+    "message": "已将 1 个文件恢复到 AI 本轮修改前的版本。"
+  },
+  "toolCalls": null,
+  "processingTimeMs": null,
+  "errorCode": null,
+  "metadata": {}
+}

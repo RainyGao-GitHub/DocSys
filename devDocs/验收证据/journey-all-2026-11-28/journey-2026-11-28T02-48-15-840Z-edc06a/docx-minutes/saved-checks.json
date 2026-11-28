@@ -1,0 +1,166 @@
+{
+  "scenario": "docx-minutes",
+  "prompt": "请更新青禾项目周会纪要：把结论“本周按原计划推进。”改为“本周完成接口联调，下周进入验收。”；把“验收回归”的负责人改为李乔，截止日期改为11月17日。其他文字、表格内容和格式保持原样，并保存。",
+  "expected": {
+    "conclusion": "本周完成接口联调，下周进入验收。",
+    "changedRow": [
+      "验收回归",
+      "李乔",
+      "11月17日"
+    ]
+  },
+  "before": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/docx-minutes/source.docx",
+  "after": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/docx-minutes/saved.docx",
+  "scope": "Independent saved OOXML content and structure; visual review is separate.",
+  "expectOriginal": false,
+  "checks": {
+    "sourceFixture": true,
+    "onlyRequestedContentChanged": true,
+    "documentStructureAndFormattingPreserved": true,
+    "tableWidthsPreserved": true,
+    "textFontsAndSizesPreserved": true,
+    "otherDocumentPartsPreserved": true
+  },
+  "observed": {
+    "paragraphs": [
+      "青禾项目周会纪要",
+      "日期：2026年11月12日",
+      "本周完成接口联调，下周进入验收。",
+      "预算上限为8000元，未经评审不得增加采购。"
+    ],
+    "fidelity": {
+      "semanticDifferences": [],
+      "inactiveSupportParts": {
+        "word/styles.xml": "No style references; generated default styles contain no formatting.",
+        "word/theme/theme1.xml": "No drawing or theme-dependent font/color in this document.",
+        "word/fontTable.xml": "Font inventory only; effective run font declarations are checked separately.",
+        "word/footnotes.xml": "Only unused note separator definitions.",
+        "word/endnotes.xml": "Only unused note separator definitions.",
+        "word/webSettings.xml": "Web export preferences only."
+      },
+      "addedParts": [],
+      "missingParts": [],
+      "changedParts": [],
+      "layoutBefore": [
+        [
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}sectPr",
+          [],
+          "",
+          [
+            [
+              "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}pgMar",
+              [
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}bottom",
+                  "1440"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}footer",
+                  "720"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}gutter",
+                  "0"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}header",
+                  "720"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}left",
+                  "1440"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}right",
+                  "1440"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}top",
+                  "1440"
+                ]
+              ],
+              "",
+              []
+            ],
+            [
+              "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}pgSz",
+              [
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}h",
+                  "16838"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}w",
+                  "11906"
+                ]
+              ],
+              "",
+              []
+            ]
+          ]
+        ]
+      ],
+      "layoutAfter": [
+        [
+          "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}sectPr",
+          [],
+          "",
+          [
+            [
+              "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}pgMar",
+              [
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}bottom",
+                  "1440"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}footer",
+                  "720"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}gutter",
+                  "0"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}header",
+                  "720"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}left",
+                  "1440"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}right",
+                  "1440"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}top",
+                  "1440"
+                ]
+              ],
+              "",
+              []
+            ],
+            [
+              "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}pgSz",
+              [
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}h",
+                  "16838"
+                ],
+                [
+                  "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}w",
+                  "11906"
+                ]
+              ],
+              "",
+              []
+            ]
+          ]
+        ]
+      ],
+      "textFormatDifferences": []
+    }
+  },
+  "passed": true
+}

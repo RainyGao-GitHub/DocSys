@@ -1,0 +1,487 @@
+{
+  "scope": "REAL_UI_REAL_MODEL_SAVED_FILE_USER_JOURNEY",
+  "startedAt": "2026-11-28T02:48:15.841Z",
+  "modelSelector": "user:2",
+  "persona": "准备项目周会的负责人",
+  "samples": [
+    {
+      "id": "ppt-text",
+      "verifyRequested": true,
+      "format": "pptx",
+      "prompt": "把封面标题改为“青禾项目　验收汇报”，保留标题中项目与验收之间的全角空格。其他页面、内容和格式保持原样，保存并检查是否一致。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runReachedExpectedState": true,
+        "editsAcknowledged": true,
+        "snapshotVerified": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "restoreReceipt": true,
+        "roundUndo": true,
+        "undoSurvivesRefresh": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-28T02-48-15-840Z-edc06a-ppt-text.pptx"
+      },
+      "sourceSha256": "74937f835406da749c10713f51a800e2bdfd764a54bed1033742a0d6a6edd716",
+      "pageErrors": [],
+      "sessionId": "01c34754-d727-4fe8-ad35-95aa8ca0e309",
+      "approvals": 1,
+      "toolCalls": 3,
+      "status": "completed",
+      "durationSeconds": 22.813,
+      "toolScreenshots": [],
+      "appliedBatches": 1,
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "titleWithExactSpace": true,
+          "onlyTitleChanged": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/ppt-text/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "titleWithExactSpace": true,
+          "onlyTitleChanged": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/ppt-text/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "titleWithExactSpace": true,
+          "onlyTitleChanged": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/ppt-text/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png",
+        "page-02.png",
+        "page-03.png",
+        "page-04.png",
+        "page-05.png",
+        "page-06.png",
+        "page-07.png",
+        "page-08.png"
+      ],
+      "screenshotErrors": [],
+      "undo": {
+        "success": true,
+        "code": null,
+        "files": [
+          {
+            "target": {
+              "vid": 1,
+              "path": "",
+              "name": "journey-2026-11-28T02-48-15-840Z-edc06a-ppt-text.pptx"
+            },
+            "previousVersion": "1795834130162:0156e47bcebd167a96a9910828b008696f406487f011bf9fcf5399b0dc3be2c9",
+            "restoredVersion": "74937f835406da749c10713f51a800e2bdfd764a54bed1033742a0d6a6edd716",
+            "newVersion": "1795834136773:74937f835406da749c10713f51a800e2bdfd764a54bed1033742a0d6a6edd716"
+          }
+        ]
+      },
+      "restoredChecks": {
+        "passed": true,
+        "checks": {
+          "originalContentAndFormattingRestored": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/ppt-text/restored-checks.json"
+      }
+    },
+    {
+      "id": "ppt-restructure",
+      "format": "pptx",
+      "prompt": "我要用这个PPT开项目周会。请删掉原来的第3页“已取消的旧方案”和原来的第6页重复的“本周进展”。在封面后加一页目录，按正文顺序列出本周进展、费用概览、风险与应对、下周安排，附录不放进目录。保留其他页面的内容和排版。目录要清楚易读。",
+      "functionalPassed": false,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runReachedExpectedState": true,
+        "editsAcknowledged": false,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-28T02-48-15-840Z-edc06a-ppt-restructure.pptx"
+      },
+      "sourceSha256": "8025a51541100e78b498a326a7c9d6f5f73c9bf31398cb1050bd5d665c693af1",
+      "pageErrors": [],
+      "sessionId": "97fe16ac-6791-4cc9-89d2-345121c6734c",
+      "approvals": 6,
+      "toolCalls": 8,
+      "status": "completed",
+      "durationSeconds": 55.382,
+      "toolScreenshots": [
+        {
+          "step": 8,
+          "artifactId": "570b8cff-d16e-4ddc-8eac-3041be071827",
+          "file": "tool-step-8.png"
+        }
+      ],
+      "appliedBatches": 6,
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/ppt-restructure/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/ppt-restructure/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "slideCount": true,
+          "pageSizePreserved": true,
+          "themeAndMasterTypographyPreserved": true,
+          "retainedPagesPreservedInOrder": true,
+          "tocTitle": true,
+          "tocEntriesInOrder": true,
+          "tocExcludesAppendixAndDeletedPages": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/ppt-restructure/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png",
+        "page-02.png",
+        "page-03.png",
+        "page-04.png",
+        "page-05.png",
+        "page-06.png",
+        "page-07.png"
+      ],
+      "screenshotErrors": []
+    },
+    {
+      "id": "xlsx-delete",
+      "format": "xlsx",
+      "prompt": "请整理这份费用表：把“明细”里状态为“已取消”的记录整行删除，让后面的记录上移。保留其他记录、金额公式和格式，合计和汇总页要继续正确计算，备注页保持原样。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runReachedExpectedState": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "restoreReceipt": true,
+        "roundUndo": true,
+        "undoSurvivesRefresh": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-28T02-48-15-840Z-edc06a-xlsx-delete.xlsx"
+      },
+      "sourceSha256": "fe0b19dae20bceae4e9359f1e5665c597d46a789648a648f61cd3d340b3ea428",
+      "pageErrors": [],
+      "sessionId": "12e46202-1b0e-475d-8f9c-8a01d9c3759b",
+      "approvals": 3,
+      "toolCalls": 13,
+      "status": "completed",
+      "durationSeconds": 68.001,
+      "toolScreenshots": [],
+      "appliedBatches": 3,
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutPreserved": true,
+          "headerPreserved": true,
+          "remainingIdsContiguous": true,
+          "remainingRecordsAndStyles": true,
+          "rowHeightsPreserved": true,
+          "subtotalFormulas": true,
+          "totalRowMoved": true,
+          "noExtraOrHiddenRecords": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/xlsx-delete/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutPreserved": true,
+          "headerPreserved": true,
+          "remainingIdsContiguous": true,
+          "remainingRecordsAndStyles": true,
+          "rowHeightsPreserved": true,
+          "subtotalFormulas": true,
+          "totalRowMoved": true,
+          "noExtraOrHiddenRecords": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/xlsx-delete/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutPreserved": true,
+          "headerPreserved": true,
+          "remainingIdsContiguous": true,
+          "remainingRecordsAndStyles": true,
+          "rowHeightsPreserved": true,
+          "subtotalFormulas": true,
+          "totalRowMoved": true,
+          "noExtraOrHiddenRecords": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/xlsx-delete/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png"
+      ],
+      "screenshotErrors": [],
+      "undo": {
+        "success": true,
+        "code": null,
+        "files": [
+          {
+            "target": {
+              "vid": 1,
+              "path": "",
+              "name": "journey-2026-11-28T02-48-15-840Z-edc06a-xlsx-delete.xlsx"
+            },
+            "previousVersion": "1795834281548:c3d5976b0daaed899fdec7a29dd240457d753d5cf67a9c92c429f82a662acab3",
+            "restoredVersion": "fe0b19dae20bceae4e9359f1e5665c597d46a789648a648f61cd3d340b3ea428",
+            "newVersion": "1795834284716:fe0b19dae20bceae4e9359f1e5665c597d46a789648a648f61cd3d340b3ea428"
+          }
+        ]
+      },
+      "restoredChecks": {
+        "passed": true,
+        "checks": {
+          "originalContentAndFormattingRestored": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/xlsx-delete/restored-checks.json"
+      }
+    },
+    {
+      "id": "xlsx-update",
+      "format": "xlsx",
+      "prompt": "请将明细表中“联调连接线”的数量改为12，将“测试存储卡”的单价改为88，并将所有已取消记录的状态改为已关闭。保留公式、格式和其他工作表，合计与汇总要继续正确计算。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runReachedExpectedState": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-28T02-48-15-840Z-edc06a-xlsx-update.xlsx"
+      },
+      "sourceSha256": "f3fb1de56ea08e7227d4b006d8378e152410a579cac294cb2af2d0dc1111626f",
+      "pageErrors": [],
+      "sessionId": "833fc678-7799-47dd-bdcf-c1b0166a7400",
+      "approvals": 1,
+      "toolCalls": 8,
+      "status": "completed",
+      "durationSeconds": 40.303,
+      "toolScreenshots": [],
+      "appliedBatches": 1,
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutAndRowsPreserved": true,
+          "cellInventoryPreserved": true,
+          "requestedValuesAndTypes": true,
+          "otherValuesTypesAndStylesPreserved": true,
+          "originalFormulasPreserved": true,
+          "subtotalFormulas": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/xlsx-update/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutAndRowsPreserved": true,
+          "cellInventoryPreserved": true,
+          "requestedValuesAndTypes": true,
+          "otherValuesTypesAndStylesPreserved": true,
+          "originalFormulasPreserved": true,
+          "subtotalFormulas": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/xlsx-update/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "sheetInventory": true,
+          "detailLayoutAndRowsPreserved": true,
+          "cellInventoryPreserved": true,
+          "requestedValuesAndTypes": true,
+          "otherValuesTypesAndStylesPreserved": true,
+          "originalFormulasPreserved": true,
+          "subtotalFormulas": true,
+          "totalFormula": true,
+          "summaryFormula": true,
+          "otherSheetsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/xlsx-update/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png"
+      ],
+      "screenshotErrors": []
+    },
+    {
+      "id": "docx-minutes",
+      "format": "docx",
+      "prompt": "请更新这份周会纪要。把会议结论改为“本周完成接口联调，下周进入验收。”，行动表里“验收回归”的负责人改为李乔，截止日期改为11月17日。其他内容和格式都保留。",
+      "functionalPassed": true,
+      "visualReview": "PENDING",
+      "passed": false,
+      "checks": {
+        "progressNoticeAccurate": true,
+        "runReachedExpectedState": true,
+        "editsAcknowledged": true,
+        "noPageErrors": true,
+        "liveContent": true,
+        "savedContent": true,
+        "reopenedContent": true,
+        "sourceUnchanged": true
+      },
+      "target": {
+        "vid": 1,
+        "path": "",
+        "name": "journey-2026-11-28T02-48-15-840Z-edc06a-docx-minutes.docx"
+      },
+      "sourceSha256": "b734fb00f0b00900cd729a2312cdeeaa766d639b14c9586f413f8a0b3793a9f4",
+      "pageErrors": [],
+      "sessionId": "f781dad3-2245-44d4-aa6b-5bb365d85a4b",
+      "approvals": 1,
+      "toolCalls": 2,
+      "status": "completed",
+      "durationSeconds": 15.112,
+      "toolScreenshots": [],
+      "appliedBatches": 1,
+      "liveChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "onlyRequestedContentChanged": true,
+          "documentStructureAndFormattingPreserved": true,
+          "tableWidthsPreserved": true,
+          "textFontsAndSizesPreserved": true,
+          "otherDocumentPartsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/docx-minutes/live-checks.json"
+      },
+      "savedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "onlyRequestedContentChanged": true,
+          "documentStructureAndFormattingPreserved": true,
+          "tableWidthsPreserved": true,
+          "textFontsAndSizesPreserved": true,
+          "otherDocumentPartsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/docx-minutes/saved-checks.json"
+      },
+      "reopenedChecks": {
+        "passed": true,
+        "checks": {
+          "sourceFixture": true,
+          "onlyRequestedContentChanged": true,
+          "documentStructureAndFormattingPreserved": true,
+          "tableWidthsPreserved": true,
+          "textFontsAndSizesPreserved": true,
+          "otherDocumentPartsPreserved": true
+        },
+        "file": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/docx-minutes/reopened-checks.json"
+      },
+      "screenshots": [
+        "page-01.png"
+      ],
+      "screenshotErrors": []
+    }
+  ],
+  "functionalPassed": false,
+  "visualReview": "PENDING",
+  "passed": false,
+  "model": "deepseek-flash",
+  "checkoutCommit": "cddc1d9311dee6976086bdfbd61f72627312e2bc",
+  "deployedHashes": {
+    "plugin.js": "ecca28671c4c855ff298497dde1b656847a0950a1255d6ef9132d34a614659c5",
+    "presentation.js": "a7ff411fcbf5da577417a078da76262eec96dd913b9e4e94022b26d02315b4ca",
+    "spreadsheet.js": "c0b1ea4b9fae35e648b205ab03491fb49c35c3a3a5379720604dba6fa38c147f",
+    "worker": "051fb79c3e5cb7a1985f5b13a7c8548225bc43e0538957a5be2e05e8b044762e"
+  },
+  "modelConfigurationUnchanged": true,
+  "finishedAt": "2026-11-28T02:52:40.887Z"
+}

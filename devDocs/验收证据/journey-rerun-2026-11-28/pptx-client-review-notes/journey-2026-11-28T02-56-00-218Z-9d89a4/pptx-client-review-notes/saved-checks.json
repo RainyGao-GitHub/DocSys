@@ -1,0 +1,82 @@
+{
+  "passed": false,
+  "checks": {
+    "slideCount": true,
+    "slideOrder": true,
+    "allSlidesHaveNotes": false,
+    "resultsNotes": true,
+    "twoContentLayout": true,
+    "agendaPlaceholders": true,
+    "titleOnly": true,
+    "widescreen": true,
+    "allShapesWithinSlide": true,
+    "originalText": true
+  },
+  "facts": {
+    "size": [
+      12192000,
+      6858000
+    ],
+    "slides": [
+      {
+        "title": "标题页",
+        "layout": "Title Slide",
+        "text": [
+          "标题页",
+          "青禾零售 · 2026 年第三季度业务回顾"
+        ],
+        "notes": "青禾零售 2026 年第三季度业务回顾，面向客户管理层的季度汇报。"
+      },
+      {
+        "title": "议程",
+        "layout": "Two Content",
+        "text": [
+          "议程",
+          "季度业绩\n交付风险\n下季度计划",
+          "林悦\n周宁\n陈晨"
+        ],
+        "notes": "议程三项：季度业绩、交付风险、下季度计划。"
+      },
+      {
+        "title": "业绩概览",
+        "layout": "Title and Content",
+        "text": [
+          "业绩概览",
+          "续约收入 280 万元\n新增 18 家门店，已完成 16 家上线\n服务满意度 96%"
+        ],
+        "notes": "续约收入同比增长约 15%。\n新增门店数据已与客户运营团队对齐。"
+      },
+      {
+        "title": "问题与风险",
+        "layout": "Title and Content",
+        "text": [
+          "问题与风险",
+          "两家门店的网络改造推迟到 10 月\n年底促销需要提前验证峰值容量"
+        ],
+        "notes": "两家门店的网络改造推迟到 10 月；年底促销需提前验证峰值容量。"
+      },
+      {
+        "title": "下一步计划",
+        "layout": "Title Only",
+        "text": [
+          "下一步计划",
+          "10 月完成剩余门店上线\n11 月复核节前容量与应急预案"
+        ],
+        "notes": ""
+      }
+    ],
+    "outside": [],
+    "agendaColumns": [
+      [
+        "季度业绩",
+        "交付风险",
+        "下季度计划"
+      ],
+      [
+        "林悦",
+        "周宁",
+        "陈晨"
+      ]
+    ]
+  }
+}

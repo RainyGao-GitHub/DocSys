@@ -1,0 +1,21 @@
+{
+  "scenario": "ppt-text",
+  "prompt": "把封面标题改为“青禾项目　验收汇报”，保留标题中项目与验收之间的全角空格。其他页面、内容和格式保持原样，保存并检查是否一致。",
+  "expected": {
+    "title": "青禾项目　验收汇报",
+    "slideCount": 8
+  },
+  "before": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/ppt-text/source.pptx",
+  "after": "/Users/freopen/Code/DocSys/devDocs/验收证据/journey-all-2026-11-28/journey-2026-11-28T02-48-15-840Z-edc06a/ppt-text/saved.pptx",
+  "scope": "Independent saved OOXML content and structure; visual review is separate.",
+  "expectOriginal": false,
+  "checks": {
+    "sourceFixture": true,
+    "titleWithExactSpace": true,
+    "onlyTitleChanged": true
+  },
+  "observed": {
+    "differences": []
+  },
+  "passed": true
+}
