@@ -164,7 +164,7 @@
 	<script src="static/artDialog/dist/dialog-plus.js"></script>
 	<script src="js/artDialog.js?v=20261120"></script>
 	<!-- AI floating icon: dragging / position memory / Agent dialog top z-index constant -->
-	<script src="js/aiChatIcon.js?v=20261128"></script>
+	<script src="js/aiChatIcon.js?v=20261128b"></script>
 
 	<!-- DocSys class -->
 	<script type="text/javascript" src="js/common.js"></script>
@@ -453,23 +453,13 @@
 		<input type="text" value="1" id="uploadType" name="uploadType" title="uploadType：1 File 2 Folder"/>
 	</form>
 </div>
-<!-- AI Agent entry: opens in an ArtDialog popup (right docked, no page jump, keeps the current repository/file view) -->
+<!-- AI Agent entry: split beside an open Office editor, otherwise a right-side page panel -->
 <button type="button" id="ai-chat-icon" aria-label="AI" style="display:none" onclick="openAiChat();"></button>
 <script>
-    // Open the AI Agent page in an ArtDialog popup (right docked, no page jump, keeps the current repository/file view)
+    // Toggle the AI Agent in a right-side page panel (no page jump, keeps the current repository/file view)
     function openAiChat()
     {
 		if (AIChatIcon.toggleOffice()) return;
-    	var dialogId = "ArtDialogAiChat";
-    	// Focus the existing popup if it is already open, to avoid creating duplicates
-    	var existing = artDialog.list && artDialog.list[dialogId];
-    	if(existing)
-    	{
-    		// Keep top z-index on reopen: set it directly instead of zIndex() (global counter would drop it back into the normal dialog stack)
-    		existing.DOM.wrap.css('zIndex', window.AI_CHAT_ZINDEX);
-    		existing.focus();
-    		return;
-    	}
 
     	// P1: pass the current repository/document as the initial focus object (removable in the chips bar)
     	var agentSrc = "/DocSystem/web/agent/index.html";
@@ -493,48 +483,7 @@
     		ctxParts.push("ctxPath=/");
     	}
     	if(ctxParts.length) { agentSrc += "?" + ctxParts.join("&"); }
-
-    	// Dock on the right: about 50% width, margins on all sides, not fullscreen
-    	var winWidth = $(window).width();
-    	var winHeight = $(window).height();
-    	var width = Math.min(Math.max(420, Math.round(winWidth * 0.5)), winWidth - 40);
-    	// Keep clear of the fixed top navbar, which would otherwise cover the title bar and close button
-    	var navHeight = $(".navbar-fixed-top").outerHeight() || 50;
-    	var top = navHeight + 10;
-    	// height = viewport height - top margin - bottom margin(20) - title bar & border(~35)
-    	var height = Math.max(320, winHeight - top - 20 - 35);
-    	var left = Math.max(20, winWidth - width - 20);
-
-    	var d = new artDialog({
-    		id: dialogId,
-    		title: "AI Agent",
-    		content: '<iframe frameborder="0" name="' + dialogId + '" src="' + agentSrc + '" style="width: 100%; height: 100%; border: 0px;" allowtransparency="true" allowfullscreen="true"></iframe>',
-    		foot: false,
-    		big: true,
-    		padding: 0,
-    		width: width,
-    		height: height,
-    		left: left,
-    		top: top,
-    		// Higher than the fixed navbar (z-index:300 on this page), otherwise after maximizing to (0,0) the title bar/close button gets covered
-    		zIndex: 2000,
-    		fixed: true,
-    		resize: true,
-    		drag: true,
-    		close: function()
-    		{
-    			// Restore the AI icon after the popup is closed
-    			$("#ai-chat-icon").show();
-    		},
-    	});
-    	// Remove the footer button bar (only the title bar + page content are needed)
-    	$("." + dialogId + " .aui-footer").parent().remove();
-    	// Hide the AI icon while the popup is open (icon and popup never show at the same time)
-    	$("#ai-chat-icon").hide();
-    	// Place it at the right-docked position
-    	d.position(left, top);
-    	// Agent dialog stays on top of business dialogs so users can interact while previewing/editing files
-    	d.DOM.wrap.css('zIndex', window.AI_CHAT_ZINDEX);
+    	AIChatIcon.togglePage(agentSrc);
     }
 
     // Check both system and personal models after session authentication.
@@ -543,6 +492,6 @@
     }
 </script>
 <script type="text/javascript" src="js/UsageActivityReporter.js"></script>
-<script type="text/javascript" src="project.js?v=20261126"></script>
+<script type="text/javascript" src="project.js?v=20261128"></script>
 </body>
 </html>

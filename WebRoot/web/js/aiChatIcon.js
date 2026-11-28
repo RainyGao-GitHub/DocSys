@@ -143,14 +143,67 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
         }).fail(function () { $(icon).hide(); });
     }
 
+    // Agent opened without a document: docked on the right, the page content shrinks to make room.
+    var PANEL_ID = "ai-page-panel";
+    var PANEL_CSS = "#ai-page-panel{position:fixed;right:0;bottom:0;width:var(--ai-page-panel-width);z-index:" + (window.AI_CHAT_ZINDEX - 1)
+        + ";display:flex;flex-direction:column;background:#fff;border-left:1px solid #ddd;box-shadow:-2px 0 8px rgba(0,0,0,.08)}"
+        + "#ai-page-panel[hidden]{display:none}"
+        + "#ai-page-panel>header{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 6px 0 12px;border-bottom:1px solid #eee;font-weight:bold}"
+        + "#ai-page-panel>header button{border:0;background:none;font-size:20px;line-height:1;padding:4px 8px;cursor:pointer}"
+        + "#ai-page-panel>iframe{flex:1;width:100%;border:0}"
+        // The body becomes the containing block so absolutely positioned page columns shrink with it.
+        + "body.ai-page-panel-open{--ai-page-panel-width:clamp(380px,40vw,640px);position:relative;min-height:100vh;margin-right:var(--ai-page-panel-width)}"
+        + "@media (max-width:767px){body.ai-page-panel-open{--ai-page-panel-width:100vw;margin-right:0}}";
+
+    function setExpanded(value) {
+        var icon = document.getElementById(ICON_ID);
+        if (icon) icon.setAttribute("aria-expanded", String(value));
+    }
+
+    function closePage() {
+        var panel = document.getElementById(PANEL_ID);
+        if (!panel || panel.hidden) return;
+        var before = document.body.clientWidth;
+        panel.hidden = true;
+        document.body.classList.remove("ai-page-panel-open");
+        setExpanded(false);
+        $(window).trigger("aiPagePanel", [before]);
+    }
+
+    function togglePage(src) {
+        var panel = document.getElementById(PANEL_ID);
+        if (panel && !panel.hidden) { closePage(); return; }
+        if (!panel) {
+            var style = document.createElement("style");
+            style.textContent = PANEL_CSS;
+            document.head.appendChild(style);
+            panel = document.createElement("aside");
+            panel.id = PANEL_ID;
+            panel.setAttribute("aria-label", "AI Agent");
+            panel.innerHTML = '<header><span>AI Agent</span><button type="button" aria-label="Close">&times;</button></header><iframe title="AI Agent"></iframe>';
+            panel.querySelector("iframe").src = src;
+            panel.querySelector("button").onclick = closePage;
+            document.body.appendChild(panel);
+        }
+        var nav = document.querySelector(".navbar-fixed-top");
+        panel.style.top = (nav ? nav.offsetHeight : 0) + "px";
+        var before = document.body.clientWidth;
+        panel.hidden = false;
+        document.body.classList.add("ai-page-panel-open");
+        setExpanded(true);
+        // Pages with their own column layout (project.html) rescale it to the narrower body.
+        $(window).trigger("aiPagePanel", [before]);
+    }
+
     var offices = new Map();
     window.AIChatIcon = {
         registerOffice: function (element, toggle) {
             if (!document.getElementById(ICON_ID)) return false;
             offices.set(element, toggle);
-            if (window.artDialog.list.ArtDialogAiChat) window.artDialog.list.ArtDialogAiChat.close();
+            closePage();
             return true;
         },
+        togglePage: togglePage,
         toggleOffice: function () {
             var active, highest = -Infinity;
             for (var [element, toggle] of offices) {
