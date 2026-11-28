@@ -1,5 +1,6 @@
 package com.DocSystem.agent.tool;
 
+import com.DocSystem.agent.office.OfficeFormat;
 import com.DocSystem.agent.run.RunCancellation;
 
 import com.DocSystem.agent.audit.AuditLogSanitizer;
@@ -117,10 +118,10 @@ public class ToolRegistry {
     /** Deferred tool groups: hidden from the model until it loads the group (see {@link ToolGroups}). */
     private final Map<String, String> deferredGroupOf = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Set<String> loadedGroups = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    /** Office formats (docx/xlsx/pptx) this request works with; office_edit's schema covers only these. */
+    /** Writable Office formats mentioned in this request. */
     private final java.util.Set<String> officeFormats = new java.util.concurrent.ConcurrentSkipListSet<>();
     private static final java.util.regex.Pattern OFFICE_FILE =
-            java.util.regex.Pattern.compile("(?i)\\.(docx|xlsx|pptx)(?![a-z0-9])");
+            OfficeFormat.writableMentionPattern();
 
     /** Hides the given registered tools from the model until {@link #loadGroup} is called for their group. */
     public void deferGroup(String group, Collection<String> toolNames) {
@@ -301,6 +302,10 @@ public class ToolRegistry {
         String validationError = validateParams(def, resolvedArgs);
         if (validationError != null) {
             return ToolResult.error("Invalid arguments for tool '" + name + "': " + validationError);
+        }
+        if ("office_edit".equals(name)) {
+            OfficeFormat format = OfficeFormat.ofFile(resolvedArgs.getString("name"));
+            if (format.readable && !format.writable) return OfficeToolFactory.readOnlyFormat();
         }
         boolean outsideSelection = false;
         if (def.isWrite) {

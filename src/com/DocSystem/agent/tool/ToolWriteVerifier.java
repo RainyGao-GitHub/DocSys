@@ -1,9 +1,9 @@
 package com.DocSystem.agent.tool;
 
+import com.DocSystem.agent.office.OfficeFormat;
 import com.DocSystem.agent.client.DocSysClient;
 import com.DocSystem.agent.focus.AgentFocusSupport;
 import com.alibaba.fastjson.JSONObject;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
 
@@ -121,9 +121,8 @@ public final class ToolWriteVerifier {
                 || !name.equals(data.get("name")) || !Integer.valueOf(1).equals(data.get("type"))) {
             return unverified(Reason.TARGET_MISMATCH, null);
         }
-        String extension = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-        if (!("docx".equals(extension) || "xlsx".equals(extension) || "pptx".equals(extension))
-                || !extension.equals(data.get("ext"))) {
+        OfficeFormat format = OfficeFormat.ofFile(name);
+        if (!format.writable || !format.extension().equals(data.get("ext"))) {
             return unverified(Reason.OFFICE_EVIDENCE_MISSING, null);
         }
         if (!data.containsKey("verification")) return unverified(Reason.OFFICE_EVIDENCE_MISSING, null);

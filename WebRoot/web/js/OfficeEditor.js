@@ -351,7 +351,7 @@ var OfficeEditor = (function () {
         if (!isExternalOffice && editEn && type === 'desktop') OfficeAgentPanel.install(docInfo, documentType, config);
         docEditor = new DocsAPI.DocEditor("placeholder", config);
         if (!isExternalOffice && !docInfo.shareId && !docInfo.commitId && !docInfo.isZip
-                && /^(docx|xlsx|pptx)$/i.test(fileType)) {
+                && /^(docx?|xlsx?|pptx?)$/i.test(fileType)) {
             var reloadGuardKey = 'docsys.office.reload.' + dockey;
             var checkVersion = function () {
                 $.post('/DocSystem/agent/office/editor-current', {

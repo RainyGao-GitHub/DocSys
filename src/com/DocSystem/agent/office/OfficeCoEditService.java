@@ -136,9 +136,12 @@ public class OfficeCoEditService {
         if (path.startsWith("/") || path.indexOf('\\') >= 0 || path.indexOf(':') >= 0
                 || path.matches("(?s).*[\\p{Cntrl}].*") || name.indexOf('/') >= 0
                 || name.indexOf('\\') >= 0 || name.indexOf(':') >= 0
-                || name.matches("(?s).*[\\p{Cntrl}].*") || !name.toLowerCase(Locale.ROOT).matches(".+\\.(docx|xlsx|pptx)")) {
-            throw new IllegalArgumentException("仅支持仓库内的 DOCX、XLSX、PPTX 相对路径");
+                || name.matches("(?s).*[\\p{Cntrl}].*")) {
+            throw new IllegalArgumentException("需要仓库内的 Office 文件相对路径");
         }
+        OfficeFormat format = OfficeFormat.ofFile(name);
+        if (!format.readable) throw new IllegalArgumentException("不支持此 Office 文件格式");
+        if (!format.writable) return failure(OfficeFormat.READ_ONLY_CODE, OfficeFormat.READ_ONLY_MESSAGE);
         StringBuilder normalized = new StringBuilder();
         for (String part : path.split("/")) {
             if ("..".equals(part)) throw new IllegalArgumentException("文档路径不能包含上级目录");
@@ -356,12 +359,12 @@ public class OfficeCoEditService {
     private JSONObject verifySnapshot(String username, String chatSessionId, DocSysClient client, JSONObject args) throws Exception {
         JSONObject target = new JSONObject(true);
         for (String key : new String[]{"vid", "path", "name"}) target.put(key, args.get(key));
-        String format = target.getString("name").toLowerCase(Locale.ROOT);
+        OfficeFormat format = OfficeFormat.ofFile(target.getString("name"));
         JSONObject readTarget = new JSONObject(true); readTarget.putAll(target);
-        if (format.endsWith(".xlsx")) for (String key : new String[]{"sheet", "sheetId", "range"}) {
+        if (format == OfficeFormat.XLSX) for (String key : new String[]{"sheet", "sheetId", "range"}) {
             if (args.containsKey(key)) readTarget.put(key, args.get(key));
         }
-        if (format.endsWith(".xlsx")) readTarget.put("formatMode", "stored");
+        if (format == OfficeFormat.XLSX) readTarget.put("formatMode", "stored");
         JSONObject flushed = execute(username, chatSessionId, client, "flush", target);
         if (!flushed.getBooleanValue("success")) return flushed;
         if (flushed.getJSONObject("data") == null
@@ -402,7 +405,7 @@ public class OfficeCoEditService {
         try {
             JSONArray edits = args.containsKey("range") || args.containsKey("sheet") || args.containsKey("sheetId")
                     ? null : AgentRunService.officeVerificationEdits(target);
-            verification = OfficeVerificationProcess.verify(format.substring(format.lastIndexOf('.') + 1),
+            verification = OfficeVerificationProcess.verify(format.extension(),
                     read.getJSONObject("data"), bytes, edits == null || edits.isEmpty() ? null : edits);
         } catch (OfficeVerificationProcess.Failure failed) {
             JSONObject reply = failure(failed.code, failed.getMessage());

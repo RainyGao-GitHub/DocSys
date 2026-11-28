@@ -1,5 +1,6 @@
 package com.DocSystem.agent.controller;
 
+import com.DocSystem.agent.office.OfficeFormat;
 import com.DocSystem.agent.core.AgentResponse;
 import com.DocSystem.agent.office.OfficeSnapshotConversion;
 import com.DocSystem.common.ActionContext;
@@ -34,7 +35,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Semaphore;
@@ -80,7 +80,7 @@ public class OfficeDocumentController extends OfficeBase {
             @RequestParam("name") String name, @RequestParam("key") String key,
             HttpServletRequest request, HttpServletResponse response) throws IOException {
         try {
-            roundFile(vid, path, name, request, response);
+            roundFile(vid, path, name, request, response, false);
             boolean retired = RestoreAwareOfficeSocket.isRetired(key);
             if (retired) {
                 Log.infoForOffice("editor-current 判定会话已失效(retired) vid:" + vid + " doc:[" + path + "][" + name + "] key:" + key);
@@ -290,9 +290,18 @@ public class OfficeDocumentController extends OfficeBase {
 
     private RoundFile roundFile(Integer vid, String path, String name, HttpServletRequest request,
             HttpServletResponse response) throws IOException {
+        return roundFile(vid, path, name, request, response, true);
+    }
+
+    private RoundFile roundFile(Integer vid, String path, String name, HttpServletRequest request,
+            HttpServletResponse response, boolean writing) throws IOException {
         path = path.isEmpty() || path.endsWith("/") ? path : path + "/";
         validateLocator(path, name);
-        if (!name.toLowerCase(Locale.ROOT).matches(".+\\.(docx|xlsx|pptx)")) {
+        OfficeFormat format = OfficeFormat.ofFile(name);
+        if (writing && format.readable && !format.writable) {
+            throw new Failure(400, OfficeFormat.READ_ONLY_CODE, OfficeFormat.READ_ONLY_MESSAGE);
+        }
+        if (!format.readable) {
             throw new Failure(400, "INVALID_PARAM", "仅支持 DOCX、XLSX、PPTX");
         }
         HttpSession session = request.getSession(false);
@@ -496,8 +505,12 @@ public class OfficeDocumentController extends OfficeBase {
             if (path == null) path = "";
             validateLocator(path, name);
             if (!path.isEmpty() && !path.endsWith("/")) path += "/";
-            String format = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-            if (!"pptx".equals(format) && !"docx".equals(format) && !"xlsx".equals(format)) {
+            OfficeFormat capability = OfficeFormat.ofFile(name);
+            String format = capability.extension();
+            if (capability.readable && !capability.writable) {
+                throw new Failure(400, OfficeFormat.READ_ONLY_CODE, OfficeFormat.READ_ONLY_MESSAGE);
+            }
+            if (!capability.writable) {
                 throw new Failure(400, "INVALID_PARAM", "仅支持 PPTX、DOCX、XLSX");
             }
             ReturnAjax result = new ReturnAjax();
@@ -607,8 +620,7 @@ public class OfficeDocumentController extends OfficeBase {
     }
 
     private static String format(Doc doc) {
-        String name = doc.getName();
-        return name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        return OfficeFormat.ofFile(doc.getName()).extension();
     }
 
     private byte[] snapshotBytes(JSONObject state, java.nio.file.Path temporary, String format) throws IOException {
