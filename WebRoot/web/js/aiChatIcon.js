@@ -1,8 +1,5 @@
 /**
- * AI 悬浮图标通用行为（projects/project 四页共用）：
- *  1. 图标可拖动：位移超过 5px 阈值才算拖动，纯点击仍触发页面上的 openAiChat()
- *  2. 位置记忆：localStorage 保存拖动后位置，刷新/重进页面后恢复
- *  3. AI_CHAT_ZINDEX：Agent 弹窗置顶层级常量，供各页内联的 openAiChat() 使用
+ * AI floating button shared by project and Office pages.
  */
 window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/modal 1040/上传面板 999 等），低于右键菜单(9999)与 layer 提示(19891014)等系统级 UI
 
@@ -11,9 +8,8 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
 	var STORE_KEY = "aiChatIconPos";
 	var DRAG_SQUARE = 25;	//位移平方阈值（5px），小于它视为点击
 
-	function init() {
-		var icon = document.getElementById(ICON_ID);
-		if(!icon) return;
+	function init(icon) {
+        icon.innerHTML = '<svg aria-hidden="true" viewBox="0 0 20 20"><text x="50%" y="60%" text-anchor="middle" font-weight="bold" font-size="12" fill="white">AI</text></svg>';
 
 		icon.style.cursor = "grab";
 
@@ -140,10 +136,50 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
 		}, true);
 	}
 
-	//本脚本在 body 上部引入，图标元素在其后，需等 DOM 就绪再绑定
-	if(document.readyState === "loading") {
-		document.addEventListener("DOMContentLoaded", init);
-	} else {
-		init();
-	}
+    function showWithModels(icon) {
+        $.getJSON('/DocSystem/agent/models/list').done(function (reply) {
+            $(icon).toggle(reply.success && (reply.data.systemModels.length > 0 || reply.data.userModels.length > 0));
+        }).fail(function () { $(icon).hide(); });
+    }
+
+    var offices = new Map();
+    window.AIChatIcon = {
+        registerOffice: function (element, toggle) {
+            if (!document.getElementById(ICON_ID)) return false;
+            offices.set(element, toggle);
+            if (window.artDialog.list.ArtDialogAiChat) window.artDialog.list.ArtDialogAiChat.close();
+            return true;
+        },
+        toggleOffice: function () {
+            var active, highest = -Infinity;
+            for (var [element, toggle] of offices) {
+                if (!element.isConnected) { offices.delete(element); continue; }
+                if (!element.getBoundingClientRect().height) continue;
+                var dialog = element.closest('.artDialog, .modal');
+                var z = Number(dialog && getComputedStyle(dialog).zIndex) || 0;
+                if (z >= highest) { highest = z; active = toggle; }
+            }
+            if (!active) return false;
+            document.getElementById(ICON_ID).setAttribute('aria-expanded', String(active()));
+            return true;
+        },
+        createOffice: function (toggle) {
+            var icon = document.createElement('button');
+            icon.id = ICON_ID;
+            icon.type = 'button';
+            icon.setAttribute('aria-label', 'AI');
+            icon.setAttribute('aria-controls', 'officeAgentChat');
+            icon.setAttribute('aria-expanded', 'false');
+            icon.style.display = 'none';
+            icon.onclick = function () { icon.setAttribute('aria-expanded', String(toggle())); };
+            document.body.appendChild(icon);
+            init(icon);
+            showWithModels(icon);
+        },
+        showWithModels: showWithModels
+    };
+    document.addEventListener('DOMContentLoaded', function () {
+        var icon = document.getElementById(ICON_ID);
+        if (icon) init(icon);
+    });
 })();

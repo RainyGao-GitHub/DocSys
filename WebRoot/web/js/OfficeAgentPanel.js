@@ -1,11 +1,11 @@
-/* global base64_encode */
 var OfficeAgentPanel = (function () {
     'use strict';
     var root = '/DocSystem/web/';
     var pluginRoot = window.location.origin + root + 'static/office-editor/sdkjs-plugins/docsys-ai/';
+    var resolvePlugin;
     var locatorKey = 'docsys.office.change';
-    var documentType, target, wrapper, host, chat, status, partner, editor;
-    var draftQueue = [];
+    var documentType, target, host, chat, partner, ready, current, removed, readOnly;
+    var status = '';
 
     function normalized(document) {
         return { vid: Number(document.vid), path: String(document.path || '').split('/').filter(Boolean).map(function(part) {
@@ -17,125 +17,138 @@ var OfficeAgentPanel = (function () {
         return target && document && JSON.stringify(normalized(document)) === JSON.stringify(target);
     }
 
-    function editorPlugin() {
-        editor = host && host.querySelector('iframe[name="frameEditor"]');
-        if (!editor || new URL(editor.src, location.href).origin !== location.origin) return null;
-        var frames = editor.contentDocument && editor.contentDocument.querySelectorAll('iframe');
-        for (var frame of frames || []) {
-            if (frame.src.startsWith(pluginRoot) && frame.contentWindow.docsysAI?.ready) return frame.contentWindow.docsysAI;
-        }
-        return null;
-    }
-
-    async function command(action, anchor) {
-        var plugin = editorPlugin();
-        if (!plugin) throw new Error('PLUGIN_NOT_READY');
+    async function withPlugin(action) {
         var timer;
         try {
-            return await Promise.race([plugin.command({action: action, documentType: documentType, anchor: anchor}),
-                new Promise(function(_, reject) { timer = setTimeout(function() { reject(new Error('COMMAND_TIMEOUT')); }, 6000); })]);
+            return await Promise.race([ready.then(action), new Promise(function (_, reject) {
+                timer = setTimeout(function () { reject(new Error('PLUGIN_NOT_READY')); }, 6000);
+            })]);
         } finally { clearTimeout(timer); }
     }
 
     function message(error) {
         switch (error.message) {
-        case 'NO_SELECTION': return '请先在编辑器中选中文字、对象或单元格。';
-        case 'UNSUPPORTED_SELECTION': return '暂不能加入这种选区。请缩小或改选一段文字、对象或区域。';
+        case 'UNSUPPORTED_SELECTION': return '暂不支持这种选区，请改选内容或取消选中。';
         case 'STALE_ANCHOR': case 'ANCHOR_EXPIRED': case 'ANCHOR_STALE': case 'LOCATION_STALE': return '原位置已变化，无法可靠跳转。';
         case 'PLUGIN_NOT_READY': return '编辑器尚未就绪，请稍候。';
-        default: return '无法读取选区或定位。请确认正在编辑当前文件。';
+        default: return '无法读取选区或定位。请确认正在打开当前文件。';
         }
     }
 
-    function showChat() {
-        chat.hidden = false;
-        document.getElementById('officeAgentToggle').setAttribute('aria-expanded', 'true');
-        if (!chat.getAttribute('src')) chat.src = root + 'agent/index.html?' + new URLSearchParams({
+    function showStatus(text) {
+        status = text;
+        if (partner) partner.status(text);
+    }
+
+    function toggle() {
+        chat.hidden = !chat.hidden;
+        if (!chat.hidden && !chat.getAttribute('src')) chat.src = root + 'agent/index.html?' + new URLSearchParams({
             ctxKind: 'file', ctxVid: target.vid, ctxPath: target.path, ctxName: target.name, officePanel: '1'
         });
+        return !chat.hidden;
     }
 
-    function connect(child) {
-        if (!chat || child !== chat.contentWindow || typeof child.DocSysOfficeChat?.add !== 'function') return;
-        partner = child;
-        var queue = draftQueue;
-        draftQueue = [];
-        queue.forEach(function(selection) { partner.DocSysOfficeChat.add(selection); });
+    function connect(child, panel) {
+        if (child !== chat.contentWindow) return;
+        partner = panel;
+        partner.status(status);
+        partner.readOnly(readOnly);
+        partner.selection(removed ? null : current);
     }
 
-    async function add() {
+    function update(value) {
+        var selection = value ? {document: target, label: value.label, preview: value.preview, anchor: value.anchor} : null;
+        if (JSON.stringify(selection) === JSON.stringify(current)) return;
+        removed = false;
+        current = selection;
+        if (partner) partner.selection(selection);
+    }
+
+    function removeSelection() {
+        removed = true;
+        partner.selection(null);
+    }
+
+    async function snapshot() {
         try {
-            var value = await command('selection');
-            if (!value || !value.anchor || !value.label || typeof value.preview !== 'string') throw new Error('NO_SELECTION');
-            draftQueue.push({document: target, label: value.label, preview: value.preview, anchor: value.anchor});
-            showChat();
-            if (partner) connect(partner);
-            status.textContent = value.label + ' · 已加入任务';
-        } catch (error) { status.textContent = message(error); }
+            var value = await withPlugin(function (plugin) { return plugin.selection(documentType); });
+            update(value);
+            showStatus('');
+            return !removed && current ? [current] : [];
+        } catch (error) {
+            showStatus(message(error));
+            throw new Error(status);
+        }
     }
 
     async function locate(document, anchor) {
         if (!matches(document)) return false;
         try {
-            var result = await command('locate', anchor);
+            var result = await withPlugin(function (plugin) {
+                return plugin.locate(documentType, anchor);
+            });
             if (!result?.located) throw new Error('LOCATION_STALE');
-            status.textContent = '已定位到改动';
+            showStatus('已定位到改动');
         } catch (error) {
-            status.textContent = message(error);
-            throw new Error(status.textContent);
+            showStatus(message(error));
+            throw new Error(status);
         }
         return true;
     }
 
+    function pluginReady(frame) {
+        // The plugin loads inside the editor iframe, which is inside this document area.
+        if (frame.ownerDocument.defaultView.frameElement.parentElement !== host) return;
+        var plugin = frame.contentWindow.docsysAI;
+        plugin.watchSelection(documentType, function (error, value) {
+            if (error) update(null);
+            else update(value);
+            if (error || status !== '已定位到改动') showStatus(error ? message(error) : '');
+        });
+        resolvePlugin(plugin);
+    }
+
     function install(info, type, config) {
         if (!Number.isSafeInteger(Number(info.vid)) || Number(info.vid) < 1 || info.shareId || info.commitId || info.isZip
-                || !/\.(docx|pptx|xlsx)$/i.test(info.name)) return;
+                || !/\.(docx?|pptx?|xlsx?)$/i.test(info.name)) return;
         var slot = document.getElementById('placeholder');
-        if (!slot) return;
         documentType = type;
         target = normalized(info);
+        readOnly = config.editorConfig.mode === 'view' || /\.(doc|ppt|xls)$/i.test(info.name);
+        ready = new Promise(function (resolve) { resolvePlugin = resolve; });
         config.editorConfig.plugins = { pluginsData: [pluginRoot + 'config.json'],
             autostart: ['asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}'] };
-        var stylesheet = document.createElement('link');
-        stylesheet.rel = 'stylesheet';
-        stylesheet.href = root + 'css/office-agent-panel.css';
-        document.head.appendChild(stylesheet);
-        wrapper = document.createElement('div');
+        var wrapper = document.createElement('div');
         wrapper.className = 'office-agent-shell';
-        wrapper.innerHTML = '<div class="office-agent-toolbar" aria-label="Office Agent">'
-            + '<strong>DocSys Agent</strong><button type="button" id="officeAgentAdd">加入任务</button>'
-            + '<span id="officeAgentStatus" role="status">选中文档中的文字、对象或单元格后加入任务</span>'
-            + '<button type="button" id="officeAgentToggle" aria-controls="officeAgentChat" aria-expanded="false">任务面板</button>'
-            + '</div><div class="office-agent-workspace"><div class="office-agent-document"></div>'
-            + '<iframe id="officeAgentChat" title="DocSys Agent 任务面板" hidden></iframe></div>';
+        wrapper.innerHTML = '<div class="office-agent-document"></div>'
+            + '<iframe id="officeAgentChat" title="DocSys Agent 任务面板" hidden></iframe>';
         slot.before(wrapper);
         host = wrapper.querySelector('.office-agent-document');
         host.appendChild(slot);
         chat = wrapper.querySelector('#officeAgentChat');
-        status = wrapper.querySelector('#officeAgentStatus');
-        var addButton = wrapper.querySelector('#officeAgentAdd');
-        // Keep the live editor selection when the mouse moves to the toolbar.
-        addButton.addEventListener('mousedown', function(event) { event.preventDefault(); });
-        addButton.addEventListener('click', add);
-        var toggle = wrapper.querySelector('#officeAgentToggle');
-        toggle.addEventListener('click', function() {
-            if (chat.hidden) showChat();
-            else { chat.hidden = true; toggle.setAttribute('aria-expanded', 'false'); }
-        });
+        current = null;
+        removed = false;
+        partner = null;
+        showStatus('编辑器正在加载…');
+        var outer = window.frameElement || wrapper;
+        var owner = outer.ownerDocument.defaultView;
+        if (!owner.AIChatIcon?.registerOffice(outer, toggle)) window.AIChatIcon.createOffice(toggle);
 
         var pending = sessionStorage.getItem(locatorKey);
         sessionStorage.removeItem(locatorKey);
-        if (pending) try {
+        if (pending) {
             var selected = JSON.parse(pending);
-            if (!matches(selected.document)) return;
-            config.events.onDocumentReady = async function() {
-                status.textContent = '正在定位改动…';
-                var end = Date.now() + 10000;
-                while (!editorPlugin() && Date.now() < end) await new Promise(function(resolve) { setTimeout(resolve, 100); });
-                try { await locate(selected.document, selected.anchor); } catch (error) { status.textContent = error.message; }
-            };
-        } catch (_) { status.textContent = '改动位置无效。'; }
+            if (matches(selected.document)) {
+                config.events.onDocumentReady = function () {
+                    locate(selected.document, selected.anchor).catch(function (error) {
+                        showStatus(error.message);
+                        if (chat.hidden) toggle();
+                    });
+                };
+            }
+        }
     }
 
-    return { install: install, connect: connect, locate: locate, matches: matches };
+    return { install: install, connect: connect, locate: locate, matches: matches, pluginReady: pluginReady,
+        removeSelection: removeSelection, snapshot: snapshot };
 })();
