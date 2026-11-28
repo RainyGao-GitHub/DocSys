@@ -73,7 +73,7 @@ def main():
                       if len(parts := line.strip().split(None, 2)) == 3
                       and int(parts[1]) == tomcat and parts[2].split()[-1:] == [worker])
 
-    def check_snapshot(label, expected, verify):
+    def check_snapshot(label, expected):
         snapshot = api('/agent/office/snapshot', target, True)
         content = base64.b64decode(snapshot['snapshotBase64'], validate=True)
         fact = {'label': label, 'sha256': office.digest(content), 'bytes': len(content)}
@@ -81,9 +81,6 @@ def main():
         (output / (label + '.xlsx')).write_bytes(content)
         require(snapshot.get('sha256') == fact['sha256'] and snapshot.get('bytes') == len(content),
                 'Snapshot integrity receipt mismatch')
-        fact['verifiedSaveWatermark'] = all(verify.get(k) is not None and verify[k] == snapshot.get(k)
-                                            for k in ('documentKey', 'changesIndex'))
-        require(fact['verifiedSaveWatermark'], 'Snapshot does not match office_verify save watermark')
         state = office.inspect_xlsx(content)
         sheets = {s['name']: s for s in state['sheets']}
         cells = sheets['Data']['cells']
@@ -107,7 +104,7 @@ def main():
         fact = {'label': label, 'sessionId': chat, 'tools': [], 'statuses': [], 'workersBefore': workers()}
         report['runs'].append(fact)
         prompt = ('只处理聚焦的唯一测试文件，先describe_skill(skillId=xlsx)。'
-                  + instruction + ' 最后必须office_verify，sheet=Data，range=A1:B2。'
+                  + instruction +
                   '保留其余单元格和所有工作表。禁止其他写工具、委派、额外编辑或模型配置变更。'
                   '任何工具失败或写回执未知立刻停止，不重试。')
         payload = {'sessionId': chat, 'modelId': args.selector, 'autoLearn': False, 'command': prompt,
@@ -160,7 +157,7 @@ def main():
                 problem = None
                 for index, step in enumerate(steps):
                     name, tool_args, data = step.get('name'), step.get('arguments', {}), step.get('data') or {}
-                    if name not in ('describe_skill', 'office_read', 'office_edit', 'office_verify'):
+                    if name not in ('describe_skill', 'office_read', 'office_edit'):
                         problem = 'Unexpected tool'
                     if step.get('status') in ('failed', 'error', 'unknown', 'partial'):
                         problem = 'Failed/unknown tool receipt; no retry'
@@ -168,7 +165,7 @@ def main():
                         results = data.get('results', [])
                         if data.get('complete') is not True or len(results) != 1 or results[0].get('status') != 'applied':
                             problem = 'Failed/unknown write receipt; no retry'
-                    if name in ('office_read', 'office_verify', 'office_edit') and any(tool_args.get(k) != v for k, v in target.items()):
+                    if name in ('office_read', 'office_edit') and any(tool_args.get(k) != v for k, v in target.items()):
                         problem = 'Unexpected Office target'
                     if name == 'office_read' and step.get('status') == 'success':
                         doc = data.get('document', data)
@@ -236,19 +233,11 @@ def main():
         require(status == 'completed' and steps and all(s.get('status') == 'success' for s in steps), 'Run not fully completed')
         edits = [i for i, s in enumerate(steps) if s['name'] == 'office_edit']
         require(len(edits) == (1 if operation else 0), 'Unexpected number of edits')
-        verifies = [s for i, s in enumerate(steps) if s['name'] == 'office_verify' and i > max(edits, default=-1)
-                    and s['arguments'].get('range', '').replace('$', '').upper() == 'A1:B2'
-                    and (s.get('data') or {}).get('saveAcknowledged') is True
-                    and s['data'].get('verification', {}).get('status') == 'VERIFIED'
-                    and s['data']['verification'].get('range', '').replace('$', '').upper() == 'A1:B2'
-                    and s['data'].get('document', {}).get('sheet', {}).get('name') == 'Data'
-                    and s['data']['document'].get('range', '').replace('$', '').upper() == 'A1:B2'
-                    and s['data']['document'].get('truncated') is False]
-        require(verifies, 'Missing targeted verified save after edit/undo')
+        require(fact.get('readValues') == expected, 'Missing expected targeted read')
         if operation:
-            require(fact.get('readValues') == expected and fact.get('confirmation') == 'approved', 'Missing expected read or approval')
+            require(fact.get('confirmation') == 'approved', 'Missing edit approval')
         save()
-        return run_id, verifies[-1]['data']
+        return run_id
 
     try:
         credentials = json.loads((Path.home() / '.local/share/docsys-dev/credentials.json').read_text())
@@ -295,18 +284,18 @@ def main():
             report['remainingChats'] = list(chats)
             save()
             api('/agent/permission/mode', {'sessionId': chat, 'mode': 'manual'}, True)
-        a_run, verified = round_run('A', chats[0], '先office_read读取Data A1:B2取得expected；只调用一次office_edit，'
+        a_run = round_run('A', chats[0], '先office_read读取Data A1:B2取得expected；只调用一次office_edit，'
             'ops仅一项set_range_values，range=A1:B2，values=[["基本信息","保留"],["报考动机","待删除"]]。', initial, 'set_range_values')
         a_finished = time.monotonic()
-        check_snapshot('after-A', sum(VALUES, []), verified)
-        b_run, verified = round_run('B', chats[1], '立刻office_read读取Data A1:B2确认刚写入的两行，'
+        check_snapshot('after-A', sum(VALUES, []))
+        b_run = round_run('B', chats[1], '立刻office_read读取Data A1:B2确认刚写入的两行，'
             '再office_read精确读取A2:B2取得rangeExpected；只调用一次office_edit，ops仅一项clear_range，'
             'sheetId来自读取结果，range=A2:B2，仅清空内容保留格式。', sum(VALUES, []), 'clear_range')
         a, b = report['runs'][:2]
         report['instanceReused'] = (len(set(a['workersAfter']) - set(report['workersInitially'])) == 1
             and a['workersAfter'] == b['workersBefore'] == b['workersAtFirstRead'] == b['workersAfter'])
         require(report['instanceReused'], 'Worker PID sets do not prove cross-chat instance reuse')
-        check_snapshot('after-B', ['基本信息', '保留', '', ''], verified)
+        check_snapshot('after-B', ['基本信息', '保留', '', ''])
         for label, chat, run_id, expected in [('undo-B', chats[1], b_run, sum(VALUES, [])),
                                                ('undo-A-reclaim', chats[0], a_run, initial)]:
             rounds = api('/agent/sessions/' + chat + '/office/undo')
@@ -317,9 +306,9 @@ def main():
                                     'undoneBatches': receipt.get('undoneBatches'), 'workerPids': workers()})
             save()
             require(receipt.get('success') is True and receipt.get('undoneBatches') == 1, 'Unknown/failed undo receipt; no retry')
-            _, verified = round_run(label, chat, '本轮只读核验，不允许office_edit或其他写工具。'
-                '先office_read读取Data A1:B2，再office_verify相同区域使撤销后的内容保存。', expected)
-            check_snapshot(label, expected, verified)
+            round_run(label, chat, '本轮只读核验，不允许office_edit或其他写工具。'
+                '用office_read读取Data A1:B2，核对撤销后的内容。', expected)
+            check_snapshot(label, expected)
         report['modelConfigurationUnchanged'] = model_before == api('/agent/models/list')
         require(report['modelConfigurationUnchanged'], 'Model configuration changed during acceptance')
         for chat in list(chats):

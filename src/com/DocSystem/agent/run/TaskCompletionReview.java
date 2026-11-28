@@ -37,7 +37,7 @@ public final class TaskCompletionReview {
         }
         JSONArray steps = run.getJSONArray("steps");
         for (int i = 0; steps != null && i < steps.size(); i++) {
-            if (AgentRunService.isRecoveredVerification(steps, i) || AgentRunService.isOptionalReadFailure(steps.getJSONObject(i)) || AgentRunService.isRecoveredOfficeWrite(steps.getJSONObject(i))
+            if (AgentRunService.isOptionalReadFailure(steps.getJSONObject(i)) || AgentRunService.isRecoveredOfficeWrite(steps.getJSONObject(i))
                     || AgentRunService.isOfficeValidationRejection(steps.getJSONObject(i))) continue;
             JSONObject step = steps.getJSONObject(i);
             Object data = step.get("data");
@@ -221,7 +221,7 @@ public final class TaskCompletionReview {
                     + "Cross-check totals, counts, eligibility, exclusions, responsible people and dates against the source evidence and against other statements in the same output. "
                     + "For workbook claims, start with the exact file and sheet in officeFiles.spreadsheetSheets. The listed regions point to observations after the last edit that could change cell contents or formula results. "
                     + "Read the newest observation covering the exact cells in the claim. Check row labels or identifying values after sorting, the formula, raw value and displayed text. The current sheet structure has its own latestStructureStep, even when the observed cell range is narrow. "
-                    + "If formulaValuesNeedReadback is true, use the newest covering live read or verified snapshot after the sort and the last cell-changing edit. The editor can return an old cached result in an edit receipt after sorting. "
+                    + "If formulaValuesNeedReadback is true, use the newest covering office_read after the sort and the last cell-changing edit. The editor can return an old cached result in an edit receipt after sorting. "
                     + "For claims that a table includes a row such as a total, look for the actual row in the final observed range. A standalone calculation or a table in the chat cannot establish a written row or a workbook formula. "
                     + "Use exact cell coverage: a missing cell outside a returned or truncated range is unobserved. wholeUsedRange marks an untruncated read of the used range. "
                     + "Classify contradictions or unconfirmed workbook claims by the rules below. Give the corrected fact when the final observation establishes it. "
@@ -252,8 +252,7 @@ public final class TaskCompletionReview {
                     + "A read before a write shows the earlier state of the same address; judge current content from the latest observation after the final relevant write. "
                     + "Text tool requests have already been consumed and need not reappear in the final answer. "
                     + "Bodies are hashed in arguments; VERIFIED readback can support their persistence. Office edits verified with scope LIVE_EDITOR establish live document changes; automatic saving and version creation are handled by the editor. Do not require a manual save or commit unless explicitly requested or a save failure was reported. "
-                    + "Keep Office persistence sources separate: get_doc REPOSITORY_FILE or REPOSITORY_REVISION reads exported bytes, not the live editor. A successful office_verify with source COLLABORATIVE_SNAPSHOT and saveAcknowledged=true checks a file generated from server-persisted collaborative changes. "
-                    + "Its repositoryUpdated=false means export to the repository is pending; an older get_doc value does not contradict that saved snapshot. Do not claim repository export already happened. Explicit export/close/reopen requirements and actual save/conversion failures still need their own evidence. "
+                    + "Keep Office persistence sources separate: get_doc REPOSITORY_FILE or REPOSITORY_REVISION reads exported bytes, not the live editor. Use office_read to check the current editor result when requested. Explicit repository export or reopen requirements and save or conversion failures need their own evidence. "
                     + "If any requested output, action, source reading, or verification is missing or cannot be established, "
                     + "complete must be false and missing must list the exact gap. If all requirements have evidence, "
                     + "complete must be true and missing must be empty. Do not invent new requirements or infer approval.");
@@ -555,7 +554,7 @@ public final class TaskCompletionReview {
 
     /** Keep the evidence shown to the acting model, not the 300-character UI card. */
     public static JSONObject evidence(com.DocSystem.agent.tool.ToolCall call, com.DocSystem.agent.tool.ToolResult result) {
-        boolean officeTool = java.util.Arrays.asList("office_read", "office_edit", "office_verify", "office_screenshot").contains(call.name);
+        boolean officeTool = java.util.Arrays.asList("office_read", "office_edit", "office_screenshot").contains(call.name);
         boolean knownPartial = "office_edit".equals(call.name) && result.data instanceof JSONObject
                 && knownIncompleteOfficeReceipt(call.arguments, (JSONObject) result.data, result.verification);
         JSONObject item = new ReviewEvidence(result.success ? result.imageDataUrl : null,
@@ -576,7 +575,7 @@ public final class TaskCompletionReview {
                     fullDataRemoved = true; break;
                 }
             }
-            if (!fullDataRemoved && result.data instanceof JSONObject && java.util.Arrays.asList("office_read", "office_edit", "office_verify").contains(call.name)) {
+            if (!fullDataRemoved && result.data instanceof JSONObject && java.util.Arrays.asList("office_read", "office_edit").contains(call.name)) {
                 JSONObject compactDocument = "office_read".equals(call.name)
                         ? com.DocSystem.agent.tool.OfficeToolFactory.documentForModel((JSONObject) result.data)
                         : com.DocSystem.agent.tool.OfficeToolFactory.receiptForModel((JSONObject) result.data);

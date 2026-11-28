@@ -12,7 +12,6 @@
 .office-result-group summary, .decision-search summary { cursor: pointer; }
 .office-change { border-top: 1px solid #e4eaf0; margin-top: 5px; padding-top: 6px; }
 .office-change-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.office-change-head span { font-size: 11px; color: #475b73; }
 .office-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 5px 0; }
 .office-comparison div { padding: 6px; border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .office-comparison small { display: block; color: #42526b; font-weight: 600; }

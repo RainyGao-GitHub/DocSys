@@ -224,9 +224,6 @@ def main(argv=None):
             raise ValueError("此入口首版仅验证 macOS 单机；不隐式切换运行环境")
         libs = ROOT / "WebRoot/WEB-INF/lib"
         verify_dependencies(libs)
-        from office.build_verifier import build as build_verifier, verify_dependencies as verify_verifier_dependencies
-        verifier_libs = ROOT / "WebRoot/WEB-INF/office-verifier/lib"
-        verify_verifier_dependencies(verifier_libs)
         java_home = Path(subprocess.check_output(["/usr/libexec/java_home", "-v", "1.8"], text=True).strip())
         tomcat = Path.home() / ".local/share/docsys-dev/apache-tomcat-9.0.123"
         if not (tomcat / "lib/servlet-api.jar").is_file():
@@ -239,7 +236,6 @@ def main(argv=None):
         # Same co-edit sources `dev.py build` compiles; DocSys imports classes absent from the release jar.
         from office.websocket_overlay import source_root, stage
         stage(source_root(ROOT), sources)
-        build_verifier(sources, output / "office-verifier", java_home, dependency_dir=verifier_libs)
         classes = output / "classes"
         classes.mkdir()
         home, tmp = output / "home", output / "tmp"
@@ -264,7 +260,6 @@ def main(argv=None):
         (output / "source-sha256.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         report = {"scope": "offline-agent-java", "source_root": str(ROOT), "selected": selected,
                   "java_home": str(java_home), "timeout": args.timeout,
-                  "office_verifier_runtime": str(output / "office-verifier"),
                   "dependency_classpath": dependency_cp, "vavr_sha256": VAVR_SHA256, "results": []}
         report_file = output / "report.json"
         print("从当前源码快照编译 " + str(len(java_sources)) + " 个文件（不使用运行 classes）", flush=True)

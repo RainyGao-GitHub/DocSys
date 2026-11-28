@@ -592,18 +592,13 @@ window.docsysAI.spreadsheetCommand = function () {
         }
         function readCell(target, cell, formatOnly) {
             var raw = cell.Zh;
-            // The render layer adds table, pivot and conditional formats to the stored cell style.
-            var defaults = sdk.u1b, stored = request.formatMode === 'stored';
-            // iWa(table styles, stored cell style, conditional styles).
-            var effective = stored ? raw.iWa(false, true, false) || defaults.Rd : raw.Owd();
-            var font = stored ? effective.font || defaults.an : raw.zM();
-            var alignment = stored ? effective.align || defaults.jf : raw.JHa(), align = alignment.Lz;
+            var effective = raw.Owd(), font = raw.zM(), alignment = raw.JHa(), align = alignment.Lz;
             var numberFormat = effective && effective.Mj;
-            var fill = stored ? effective.fill || defaults.vb : raw.vY(), pattern = fill.Uv, fillTypes = window.Asc.c_oAscPatternType;
-            var fillColor = stored ? fill.L4() : raw.Lyc();
+            var fill = raw.vY(), pattern = fill.Uv, fillTypes = window.Asc.c_oAscPatternType;
+            var fillColor = raw.Lyc();
             var fillType = fill.mF ? 'gradient' : !pattern || pattern.Ey === fillTypes.None ? 'none'
                 : pattern.Ey === fillTypes.Solid ? 'solid' : 'pattern';
-            var vertical = window.Asc.aH, borders = {}, nativeBorder = stored ? effective.border || defaults.hp : raw.b0(raw.Gb.ya, raw.Gb.za);
+            var vertical = window.Asc.aH, borders = {}, nativeBorder = raw.b0(raw.Gb.ya, raw.Gb.za);
             Object.keys(borderSides).forEach(function (side) {
                 var edge = nativeBorder[borderSides[side]], style = edge ? borderStyles[edge.jl] : 'none';
                 var colorKind = !edge || edge.jl === 0 ? null : edge.docsysColorSource === -1 ? 'automatic'
@@ -613,8 +608,8 @@ window.docsysAI.spreadsheetCommand = function () {
                     color: colorKind === 'explicit' ? hex(edge.c) : null,
                     colorSource: colorKind === 'explicit' ? colorSource(edge.c) : null };
             });
-            var format = { locked:(stored ? effective.zUa() : raw.zUa()) !== false, bold: font.rCa(), italic: font.Ewa(), font: font.Si(), size: font.eB(),
-                    color: hex(font.z2()), fill: hex(fillColor), fillType: fillType, numberFormat: stored ? (numberFormat || defaults.Sh).yN() : raw.eha(),
+            var format = { locked:raw.zUa() !== false, bold: font.rCa(), italic: font.Ewa(), font: font.Si(), size: font.eB(),
+                    color: hex(font.z2()), fill: hex(fillColor), fillType: fillType, numberFormat: raw.eha(),
                     numberFormatId:numberFormat && numberFormat.id != null ? numberFormat.id : null,
                     colorSource: colorSource(font.z2()), fillSource: colorSource(fillColor),
                     wrapText: alignment.wrap === true,

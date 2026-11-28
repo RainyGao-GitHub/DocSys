@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {execFileSync, spawnSync} from 'node:child_process';
+import {spawnSync} from 'node:child_process';
 import {live} from './word-handoff-live.mjs';
 
 const output = process.argv[2];
@@ -28,18 +28,6 @@ async function check(label, original = false) {
     console.log('PASS',label);
 }
 async function reopen() { await editor.page.close(); await run.waitClosed(); editor = await run.open(); }
-async function verifySummary(label, range) {
-    const saved = await run.snapshot(label, editor);
-    const observation = await editor.command({action:'read',sheet:summary,range,formatMode:'stored'});
-    await run.save(label+'-observation.json',observation);
-    const java = path.join(execFileSync('/usr/libexec/java_home',['-v','1.8'],{encoding:'utf8'}).trim(),'bin/java');
-    const report = path.join(run.evidence,label+'-verification.json');
-    execFileSync(java,['-cp','WebRoot/WEB-INF/office-verifier/classes:WebRoot/WEB-INF/office-verifier/lib/*',
-        'com.DocSystem.agent.office.OfficeVerificationWorker','xlsx',path.join(run.evidence,label+'-observation.json'),saved,report]);
-    const result = JSON.parse(await fs.readFile(report,'utf8'));
-    assert.equal(result.verification?.status,'VERIFIED',JSON.stringify(result));
-    return saved;
-}
 try {
     py('scripts/acceptance/office_round_fixtures.py','purchase-orders',source);
     await run.upload(source); editor = await run.open();
@@ -105,7 +93,7 @@ try {
     const dest = await read(summary,'A1');
     const pivotCreate = {op:'create_pivot_table',sheetId:dest.sheet.id,anchor:'A1',
         rowFields:['供应商'],columnFields:['品类'],valueFields:[{field:'金额',function:'sum'}],expected:dest.structure.expected};
-    const plain = await verifySummary('before-rejection','A1:E7');
+    const plain = await run.snapshot('before-rejection', editor);
     for (const [source,code] of [
         [{sourceTable:'采购表',dataRange:'A1:G19',dataSheetId:state.sheet.id},'PIVOT_SOURCE_AMBIGUOUS'],
         [{dataRange:'A1:H19',dataSheetId:state.sheet.id},'PIVOT_SOURCE_HEADERS']
@@ -113,7 +101,7 @@ try {
         const result = await editor.command({action:'exec',ops:[{...pivotCreate,...source}]});
         assert.equal(result.results[0].code,code,JSON.stringify(result.results));
     }
-    const rejected = await verifySummary('after-rejection','A1:E7');
+    const rejected = await run.snapshot('after-rejection', editor);
     // The force-save updates the package modification timestamp even when it stores no changes.
     py('-c', 'from zipfile import ZipFile; from lxml import etree; import sys; a,b=map(ZipFile,sys.argv[1:]); assert set(a.namelist()) == set(b.namelist()); core="docProps/core.xml"; assert all(a.read(n)==b.read(n) for n in a.namelist() if n!=core); roots=[etree.fromstring(z.read(core)) for z in (a,b)]; [r.remove(r.find("{http://purl.org/dc/terms/}modified")) for r in roots]; assert etree.tostring(roots[0])==etree.tostring(roots[1])',plain,rejected);
     await edit([{...pivotCreate,dataRange:'A1:G19',dataSheetId:state.sheet.id}]);
@@ -131,7 +119,6 @@ try {
     const priorPivot = summaryBeforeRefresh.structure.pivots[0];
     await edit([{op:'refresh_pivot_table',sheetId:summaryBeforeRefresh.sheet.id,pivotName:priorPivot.name,expected:priorPivot.expected}]);
     await check('saved');
-    await verifySummary('pivot-verification','A3:E9');
     await reopen(); await check('reopened');
     let pivot = (await read(summary,'A1:E12')).structure.pivots[0];
     const pivotOp = (op, fields = {}) => ({op,sheetId:pivotSheet,pivotName:pivot.name,expected:pivot.expected,...fields});

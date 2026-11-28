@@ -252,7 +252,7 @@ public class DocSysToolFactory {
                         + "，上限 " + DOC_TEXT_MAX + "）"));
         JSONObject schema = objSchema(props, new String[]{"vid", "path", "name"});
         return ToolDefinition.builder("get_doc",
-                "读取持久化文档文本或 Office 结构。Office 返回仓库导出文件，不含仍在协同编辑中的新增量，可能早于已保存的协同快照；不能用它代替 office_read/office_verify 核对当前编辑结果。定位用 path+name：path 是它所在目录的相对路径（以 / 结尾，根目录空串），"
+                "读取持久化文档文本或 Office 结构。Office 返回仓库导出文件，不含仍在协同编辑中的新增量，可能早于已保存的协同快照；不能用它代替 office_read 核对当前编辑结果。定位用 path+name：path 是它所在目录的相对路径（以 / 结尾，根目录空串），"
                 + "name 是文件名，两者都从 list_docs 结果里取。不要传 docId。"
                 + "读取历史版本时先用 get_doc_history 找到完整 commitId，再将它传给本工具；"
                 + "历史正文支持文件管理型仓库，仓库须保存版本快照，只有操作日志无法读取。"
@@ -277,7 +277,7 @@ public class DocSysToolFactory {
                     String sourceNote = !office ? "" : commitId != null
                             ? "数据来源：指定历史版本，不代表当前仓库或活动编辑器。\n"
                             : "数据来源：仓库导出文件，不含仍在协同编辑中的新增量。"
-                            + (OfficeFormat.ofFile(name).writable ? "当前编辑结果以 office_read/office_verify 为准。" : "此旧版格式为只读。") + "\n";
+                            + (OfficeFormat.ofFile(name).writable ? "当前编辑结果以 office_read 为准。" : "此旧版格式为只读。") + "\n";
                     if ("structure".equals(view)) {
                         Map<String, Object> structure = client.getDocStructure(vid, path, name, commitId,
                                 args.getInteger("offset"), args.getInteger("limit"));

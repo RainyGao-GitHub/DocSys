@@ -21,7 +21,7 @@ if len(sys.argv) > 1 and sys.argv[1] == "install-browser":
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument(
-    "command", choices=["build", "install-office", "install-office-verifier", "install-browser", "install-test-deps", "deploy", "run", "test"]
+    "command", choices=["build", "install-office", "install-browser", "install-test-deps", "deploy", "run", "test"]
 )
 args = parser.parse_args()
 
@@ -36,13 +36,6 @@ tomcat = runtime / "apache-tomcat-9.0.123"
 classes = root / "WebRoot/WEB-INF/classes"
 libs = root / "WebRoot/WEB-INF/lib"
 app = tomcat / "webapps/DocSystem"
-if args.command == "install-office-verifier":
-    from office.build_verifier import install
-    try:
-        install(root)
-    except (OSError, ValueError) as error:
-        raise SystemExit(str(error))
-    sys.exit(0)
 if args.command == "install-test-deps":
     from test_agent import install_dependency
     try:
@@ -57,9 +50,7 @@ classpath = os.pathsep.join([str(classes), str(libs / "*"), str(tomcat / "lib/*"
 
 if args.command == "build":
     from test_agent import verify_dependencies
-    from office.build_verifier import build as build_verifier, verify_dependencies as verify_verifier_dependencies
     verify_dependencies(libs)
-    verify_verifier_dependencies(root / "WebRoot/WEB-INF/office-verifier/lib")
     sources = sorted(
         p for p in (root / "src").rglob("*.java")
         if "test" not in p.relative_to(root / "src").parts
@@ -84,7 +75,6 @@ if args.command == "build":
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(p, target)
     print(f"Compiled {len(sources)} production sources and copied resources.")
-    build_verifier(root, root / "WebRoot/WEB-INF/office-verifier", java_home)
 
 elif args.command == "install-office":
     office = root / "WebRoot/web/static/office-editor"
@@ -124,14 +114,12 @@ elif args.command == "install-office":
 
 elif args.command == "deploy":
     from test_agent import verify_dependencies
-    from office.build_verifier import verify_runtime
     from office.patch_sdk import patched_cell_sdk
     from office.patch_sdk_structure import patched_sheet_tabs, patched_structure_sdk
     from office.build_backend import patched_presentation_sdk
     from office.patch_word_sdk import patched_word_sdk
     from office.patch_spreadsheet_engine import patch as patch_spreadsheet_engine
     verify_dependencies(libs)
-    verify_runtime(root, root / "WebRoot/WEB-INF/office-verifier")
     cell_sdk = Path("web/static/office-editor/sdkjs/cell/sdk-all.js")
     cell_ui_sdk = cell_sdk.with_name("sdk-all-min.js")
     patched_sdk = patched_structure_sdk(patched_cell_sdk((root / "WebRoot" / cell_sdk).read_bytes()))

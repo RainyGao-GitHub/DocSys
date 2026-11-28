@@ -154,7 +154,7 @@ public class TestRunFinalizationController {
                         });
                     }
                     if (Arrays.asList("fatal-tool", "fatal-write", "fatal-persistence", "fatal-tool-detach").contains(fault)) {
-                        String name = "fatal-write".equals(fault) ? "write_file" : "office_verify";
+                        String name = "fatal-write".equals(fault) ? "write_file" : "office_read";
                         registry.register(ToolDefinition.builder(name, "Synthetic fatal tool", args -> {
                             if ("fatal-persistence".equals(fault)) failPersistence.set(true);
                             throw fatal;

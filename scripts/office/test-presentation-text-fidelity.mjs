@@ -24,8 +24,6 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const report = { target:{ ...target }, sourceSHA256: createHash('sha256').update(source).digest('hex'),
     scope: 'REAL_EDITOR_EXACT_UNICODE_SNAPSHOT_COLLABORATION_REOPEN', passed: false };
-const javaHome = spawnSync('/usr/libexec/java_home', ['-v', '1.8'], { encoding: 'utf8' }).stdout.trim();
-const verifier = path.join(root, 'WebRoot/WEB-INF/office-verifier');
 async function save(label, data) { await fs.writeFile(path.join(evidence, label + '.json'), JSON.stringify(data, null, 2)); }
 async function api(route, form) {
     const body = await (await context.request.post(base + route, { form })).json();
@@ -90,12 +88,6 @@ async function snapshot(peer, label) {
     assert.equal(createHash('sha256').update(bytes).digest('hex'), receipt.sha256);
     await fs.writeFile(path.join(evidence, label + '.pptx'), bytes); delete receipt.snapshotBase64;
     await save(label + '-receipt', receipt);
-    const result = spawnSync(path.join(javaHome, 'bin/java'), ['-Xmx512m', '-cp', verifier + '/classes:' + verifier + '/lib/*',
-        'com.DocSystem.agent.office.OfficeVerificationWorker', 'pptx', path.join(evidence, label + '.json'),
-        path.join(evidence, label + '.pptx'), path.join(evidence, label + '-verification.json')], { encoding: 'utf8', timeout: 30000 });
-    assert.equal(result.status, 0, result.stderr);
-    const verified = JSON.parse(await fs.readFile(path.join(evidence, label + '-verification.json')));
-    assert.equal(verified.verification?.status, 'VERIFIED', JSON.stringify(verified));
     return document;
 }
 try {

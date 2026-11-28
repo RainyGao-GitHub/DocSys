@@ -10,7 +10,7 @@ description: Create and edit Excel XLSX workbooks in the live editor - values, f
 ## 工作方式
 
 - 先用 office_read 按 sheet/sheetId 和 A1 range 一次读取整块明细（含表头）。省略 range 会读取当前工作表的已用区域。每次最多 1000 格；只有超限时才按连续行块拆读。直接使用返回的 cells、rows 与 rangeExpected，避免逐格调用。
-- 回执逐项为 applied 即已在编辑器生效并自动保存：直接报告实际改动并结束。普通编辑不需要 office_verify、重复读取或截图；用户要求核对保存结果或其他区域时再用 office_verify。
+- 回执逐项为 applied 即已在编辑器生效并自动保存：直接报告实际改动并结束。普通编辑不需要重复读取或截图；用户要求核对保存结果或其他区域时再用 office_read 回读。
 - 回执里的 document 只是该操作附近的最新区域，不代表整张表；同一目标的后续修改用其中最新的 expected。
 - failed、skipped、unknown 都不算完成。unknown 先读取核对，只补做缺的项，不重放整批。
 

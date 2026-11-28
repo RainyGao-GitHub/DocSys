@@ -33,7 +33,6 @@ public class TestToolUseLoopOfficeMemory {
         testBeforeEditFacts();
         testOfficePrompt();
         testFeedbackDoesNotMutateAuditResult();
-        testPersistenceExplanationReachesModel();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed != 0) System.exit(1);
     }
@@ -170,12 +169,6 @@ public class TestToolUseLoopOfficeMemory {
             JSONObject doc = args.containsKey("slide") ? document(false, "PART_", args.getIntValue("slide")) : document(true, "FULL_", 0, 1);
             return ToolResult.ok(doc.toJSONString(), doc);
         }).build());
-        AtomicInteger verifications = new AtomicInteger();
-        registry.register(ToolDefinition.builder("office_verify", "verify", args -> {
-            JSONObject data = new JSONObject();
-            data.put("document", document(true, "VERIFIED_", 0, 1));
-            return verifications.incrementAndGet() == 1 ? ToolResult.error("Verification failed", data) : ToolResult.ok("Verified", data);
-        }).build());
         AtomicInteger edits = new AtomicInteger();
         registry.register(ToolDefinition.builder("office_edit", "edit", args -> {
             JSONObject receipt = new JSONObject();
@@ -216,20 +209,10 @@ public class TestToolUseLoopOfficeMemory {
                 check("missing edit snapshot invalidates all editable references", state.contains("INVALIDATED") && !entry.containsKey("document"));
                 return call("office_read", args);
             }
-            if (turn == 7) {
-                check("read restores valid complete state", state.contains("FULL_1") && state.contains("CURRENT"));
-                return call("office_verify", args);
-            }
-            if (turn == 8) {
-                check("failed verification still supplies fresh observed document", state.contains("VERIFIED_1") && !state.contains("FULL_1"));
-                return call("office_verify", args);
-            }
-            check("successful verification refreshes canonical full document", state.contains("VERIFIED_1") && !state.contains("FULL_1"));
-            check("verification snapshot is sent once, in its receipt", !rawWorkspace(messages).toJSONString().contains("VERIFIED_")
-                    && JSON.toJSONString(messages.subList(0, messages.size() - 1)).contains("VERIFIED_1"));
+            check("read restores valid complete state", state.contains("FULL_1") && state.contains("CURRENT"));
             return LlmTurnResult.text("Done");
         }).run("Edit");
-        check("partition and edit flow completes", result.success && result.toolCalls == 8);
+        check("partition and edit flow completes", result.success && result.toolCalls == 6);
     }
 
     private static void testDocumentIdentityAndRequestIsolation() {
@@ -349,9 +332,9 @@ public class TestToolUseLoopOfficeMemory {
         check("XLSX coverage uses returned stable identity and range", "stable-id".equals(partition.getString("sheetId"))
                 && "B2".equals(partition.getString("range")) && Boolean.FALSE.equals(partition.get("truncated")));
         args.put("sheet", "Request name"); args.put("sheetId", "old-request-id"); args.put("range", "Z99");
-        set.observe("office_verify", args, receipt(cells("new-id", "C3:C1003", true, "TRUNCATED_TOKEN"), true));
+        set.observe("office_read", args, ToolResult.ok("Read", cells("new-id", "C3:C1003", true, "TRUNCATED_TOKEN")));
         entry = current(set); partition = entry.getJSONObject("partition");
-        check("XLSX verification coverage follows receipt rather than request", "new-id".equals(partition.getString("sheetId"))
+        check("XLSX read coverage follows receipt rather than request", "new-id".equals(partition.getString("sheetId"))
                 && "C3:C1003".equals(partition.getString("range")) && Boolean.TRUE.equals(partition.get("truncated")));
         check("truncated region preserves only returned cells as current", !entry.getJSONObject("document").toJSONString().contains("B2_TOKEN")
                 && !entry.getJSONObject("document").containsKey("rangeExpected") && entry.getString("reason").contains("only returned items"));
@@ -378,11 +361,9 @@ public class TestToolUseLoopOfficeMemory {
             for (JSONObject malformed : new JSONObject[]{new JSONObject(), JSON.parseObject("{document:'bad'}"),
                     JSON.parseObject("{full:true,slides:'bad',elements:'bad',sheet:'bad',cells:'bad'}")}) {
                 set.observe("office_read", args, ToolResult.ok("Malformed read", malformed));
-                set.observe("office_verify", args, receipt(malformed, true));
             }
             set.observe("office_read", args, ToolResult.error("Read failed", valid[i]));
-            set.observe("office_verify", args, receipt(null, false));
-            check(filenames[i] + " failed/malformed reads and verification preserve known state", before.equals(set.modelContext()));
+            check(filenames[i] + " failed/malformed reads preserve known state", before.equals(set.modelContext()));
         }
         TranscriptCompactor.OfficeWorkingSet set = new TranscriptCompactor.OfficeWorkingSet();
         JSONObject args = target("deck.pptx"), ppt = document(true, "KEEP", 0);
@@ -412,24 +393,22 @@ public class TestToolUseLoopOfficeMemory {
         String[] filenames = {"deck.pptx", "report.docx", "book.xlsx"};
         JSONObject[] docs = {document(true, "FRESH", 0), word("FRESH"), cells("s1", "A1", false, "FRESH")};
         for (int i = 0; i < filenames.length; i++) {
-            for (String tool : new String[]{"office_edit", "office_verify"}) {
-                TranscriptCompactor.OfficeWorkingSet set = new TranscriptCompactor.OfficeWorkingSet();
-                JSONObject args = target(filenames[i]);
-                ToolResult failed = receipt(docs[i], false);
-                failed.withVerification(JSON.parseObject("{status:'UNVERIFIED'}"));
-                String original = JSON.toJSONString(failed.data);
-                set.observe(tool, args, failed);
-                String context = set.modelContext();
-                check(tool + " " + filenames[i] + " failure with document refreshes references", current(set) != null
-                        && !"INVALIDATED".equals(current(set).getString("state")) && context.contains("FRESH"));
-                check("context serialization does not mutate " + tool + " " + filenames[i], original.equals(JSON.toJSONString(failed.data))
-                        && context.equals(set.modelContext()));
-                set.observe("office_edit", args, receipt(null, true));
-                check("write acknowledgement alone invalidates " + filenames[i], "INVALIDATED".equals(current(set).getString("state"))
-                        && !current(set).containsKey("document"));
-                set.observe(tool, args, receipt(docs[i], true));
-                check("fresh receipt restores invalidated " + filenames[i], current(set).getJSONObject("document") != null);
-            }
+            TranscriptCompactor.OfficeWorkingSet set = new TranscriptCompactor.OfficeWorkingSet();
+            JSONObject args = target(filenames[i]);
+            ToolResult failed = receipt(docs[i], false);
+            failed.withVerification(JSON.parseObject("{status:'UNVERIFIED'}"));
+            String original = JSON.toJSONString(failed.data);
+            set.observe("office_edit", args, failed);
+            String context = set.modelContext();
+            check(filenames[i] + " failure with document refreshes references", current(set) != null
+                    && !"INVALIDATED".equals(current(set).getString("state")) && context.contains("FRESH"));
+            check("context serialization does not mutate " + filenames[i], original.equals(JSON.toJSONString(failed.data))
+                    && context.equals(set.modelContext()));
+            set.observe("office_edit", args, receipt(null, true));
+            check("write acknowledgement alone invalidates " + filenames[i], "INVALIDATED".equals(current(set).getString("state"))
+                    && !current(set).containsKey("document"));
+            set.observe("office_edit", args, receipt(docs[i], true));
+            check("fresh receipt restores invalidated " + filenames[i], current(set).getJSONObject("document") != null);
         }
     }
 
@@ -439,13 +418,11 @@ public class TestToolUseLoopOfficeMemory {
             ToolRegistry registry = new ToolRegistry();
             AtomicInteger reads = new AtomicInteger(), turns = new AtomicInteger();
             registry.register(ToolDefinition.builder("office_read", "read", args -> {
-                reads.incrementAndGet();
-                return ToolResult.ok("Read", spreadsheet ? cells("s1", "B2", false, "BEFORE") : word("BEFORE"));
+                String token = reads.incrementAndGet() == 1 ? "BEFORE" : "READBACK";
+                return ToolResult.ok("Read", spreadsheet ? cells("s1", "B2", false, token) : word(token));
             }).build());
             registry.register(ToolDefinition.builder("office_edit", "edit", args -> receipt(
                     spreadsheet ? cells("s1", "B2", false, "AFTER") : word("AFTER"), false)).build());
-            registry.register(ToolDefinition.builder("office_verify", "verify", args -> receipt(
-                    spreadsheet ? cells("s1", "B2", false, "VERIFIED") : word("VERIFIED"), true)).build());
             ToolUseResult result = loop(registry, messages -> {
                 int turn = turns.incrementAndGet();
                 if (turn == 1) return call("office_read", target(filename));
@@ -454,13 +431,13 @@ public class TestToolUseLoopOfficeMemory {
                 if (turn == 3) {
                     check(filename + " loop keeps partial batch fresh document", entry.toJSONString().contains("AFTER")
                             && !entry.getJSONObject("document").toJSONString().contains("BEFORE") && !"INVALIDATED".equals(entry.getString("state")));
-                    return call("office_verify", target(filename));
+                    return call("office_read", target(filename));
                 }
-                check(filename + " verify preserves format coverage", entry.toJSONString().contains("VERIFIED")
+                check(filename + " readback preserves format coverage", entry.toJSONString().contains("READBACK")
                         && (spreadsheet ? "PARTITION_ONLY" : "FULL").equals(entry.getString("coverage")));
                 return LlmTurnResult.text("Done");
-            }).run("Edit and verify");
-            check(filename + " loop completes with one read", result.success && result.toolCalls == 3 && reads.get() == 1);
+            }).run("Edit and read back");
+            check(filename + " loop completes with readback", result.success && result.toolCalls == 3 && reads.get() == 2);
         }
     }
 
@@ -545,24 +522,17 @@ public class TestToolUseLoopOfficeMemory {
         check("prior formatting facts exclude every write token and capability", !facts.toJSONString().contains("WRITE_TOKEN")
                 && !facts.toJSONString().contains("expected") && !facts.containsKey("deleteRows") && !facts.containsKey("capabilities"));
         check("retaining planning facts does not mutate audit source", original.equals(detail.toJSONString()));
-        ToolResult verified = receipt(detail, true);
-        ((JSONObject) verified.data).put("verification", JSON.parseObject("{status:'VERIFIED',scope:'OBSERVED_RANGE',sheet:'Details',range:'A1'}"));
-        set.observe("office_verify", args, verified);
         set.observe("office_read", args, ToolResult.ok("Read", cells("Summary", "B2", false, "CURRENT_SUMMARY")));
         facts = current(set).getJSONObject("observedRegions").getJSONObject("Details:A1");
-        check("prior successful verification retains exact scope as historical evidence", facts.getJSONObject("verificationAtObservation") != null
-                && "A1".equals(facts.getJSONObject("verificationAtObservation").getString("range")));
-        check("current observation is ordered after prior verification without promoting its coverage",
+        check("current observation is ordered after prior read without promoting its coverage",
                 current(set).getLongValue("observationSequence") > facts.getLongValue("observationSequence")
                 && "PARTITION_ONLY".equals(current(set).getString("coverage")));
         set.observe("office_edit", args, receipt(cells("Details", "A1", false, "AFTER_WRITE"), true));
-        check("successful edit also clears prior region verification", !current(set).containsKey("observedRegions")
-                && !current(set).containsKey("verificationAtObservation"));
+        check("successful edit also clears prior region facts", !current(set).containsKey("observedRegions"));
         set.observe("office_read", args, ToolResult.ok("Read", cells("Summary", "B2", false, "CURRENT_SUMMARY")));
         ToolResult uncertain = ToolResult.error("Unknown write outcome");
         set.observe("office_edit", args, uncertain);
-        check("unknown edit removes all prior facts and verification", !current(set).containsKey("observedRegions")
-                && !current(set).containsKey("verificationAtObservation"));
+        check("unknown edit removes all prior facts", !current(set).containsKey("observedRegions"));
         for (int i=0;i<6;i++) {
             JSONObject large = cells("Details", "B"+(i+1), false, "TOKEN");
             large.getJSONArray("cells").getJSONObject(0).put("value", String.join("", Collections.nCopies(24000, "X")));
@@ -633,70 +603,33 @@ public class TestToolUseLoopOfficeMemory {
         }
     }
 
-    private static void testPersistenceExplanationReachesModel() {
-        for (boolean nativeCalls : new boolean[]{false,true}) {
-            JSONObject data = JSON.parseObject("{source:'COLLABORATIVE_SNAPSHOT',repositoryUpdated:false,saveAcknowledged:true,verification:{status:'VERIFIED',unverified:[],excludedProperties:['单元格边框和表格背景'],coverageMeaning:'Observed scope only'}}");
-            data.put("document", document(true, "PERSISTENCE_DOCUMENT", 0));
-            com.DocSystem.agent.office.OfficeCoEditService service = new com.DocSystem.agent.office.OfficeCoEditService(null, "") {
-                @Override public JSONObject verifyDocument(String username, String chat, com.DocSystem.agent.client.DocSysClient client, JSONObject args) {
-                    JSONObject result = new JSONObject(); result.put("success",true);result.put("data",data);return result;
-                }
-            };
-            ToolRegistry registry = new ToolRegistry();
-            registry.registerAll(com.DocSystem.agent.tool.OfficeToolFactory.createTools("alice","chat",null,service,"/DocSystem"));
-            AtomicInteger turns = new AtomicInteger();
-            ToolUseResult result = loop(registry, messages -> {
-                if (turns.incrementAndGet()==1) {
-                    if (nativeCalls) return call("office_verify",target(1,""));
-                    return LlmTurnResult.text("<tool_call>{\"name\":\"office_verify\",\"arguments\":"+target(1,"").toJSONString()+"}</tool_call>");
-                }
-                String feedback = JSON.toJSONString(messages.subList(0,messages.size()-1));
-                check("actual tool persistence explanation reaches model "+nativeCalls, feedback.contains("仓库导出文件尚未更新")
-                        && feedback.contains("协作结束后系统自动导出"));
-                check("scope exclusions reach model even when nothing is unresolved "+nativeCalls,
-                        feedback.contains("本次核验不覆盖：单元格边框和表格背景") && feedback.contains("unverified为空不表示覆盖所有属性"));
-                JSONObject verification = workspace(messages).getJSONObject(0).getJSONObject("verificationAtObservation");
-                check("working set keeps verification exclusions "+nativeCalls,
-                        verification.getJSONArray("excludedProperties").contains("单元格边框和表格背景")
-                        && "Observed scope only".equals(verification.getString("coverageMeaning")));
-                check("explained receipt carries its document once "+nativeCalls, feedback.contains("PERSISTENCE_DOCUMENT")
-                        && !rawWorkspace(messages).toJSONString().contains("PERSISTENCE_DOCUMENT")
-                        && workspace(messages).toJSONString().contains("PERSISTENCE_DOCUMENT"));
-                return LlmTurnResult.text("Collaborative changes saved; repository export pending");
-            }).run("Verify save state");
-            check("persistence feedback loop completes "+nativeCalls,result.success);
-        }
-    }
-
     private static void testFeedbackDoesNotMutateAuditResult() {
-        for (String tool : new String[]{"office_edit", "office_verify"}) {
-            for (boolean success : new boolean[]{false, true}) {
-                for (boolean nativeCalls : new boolean[]{false, true}) {
-                    ToolResult original = receipt(document(true, "AUDIT_DOCUMENT", 0), success);
-                    String before = JSON.toJSONString(original.data);
-                    ToolResult[] audited = new ToolResult[1];
-                    AtomicInteger turns = new AtomicInteger();
-                    ToolRegistry registry = new ToolRegistry();
-                    registry.register(ToolDefinition.builder(tool, "receipt", args -> original).build());
-                    ToolUseLoop loop = loop(registry, messages -> {
-                        if (turns.incrementAndGet() == 1) {
-                            if (nativeCalls) return call(tool, target(1, ""));
-                            return LlmTurnResult.text("<tool_call>{\"name\":\"" + tool + "\",\"arguments\":"
-                                    + target(1, "").toJSONString() + "}</tool_call>");
-                        }
-                        check("audit reference preserved " + tool + "/" + success + "/" + nativeCalls,
-                                audited[0] == original && before.equals(JSON.toJSONString(audited[0].data)));
-                        check("receipt document is sent once, in its own feedback " + tool + "/" + success + "/" + nativeCalls,
-                                workspace(messages).toJSONString().contains("AUDIT_DOCUMENT")
-                                && !rawWorkspace(messages).toJSONString().contains("AUDIT_DOCUMENT")
-                                && JSON.toJSONString(messages.subList(0, messages.size() - 1)).contains("AUDIT_DOCUMENT"));
-                        return LlmTurnResult.text("Done");
-                    });
-                    loop.setStepAuditSink((turn, invocation, result, duration) -> audited[0] = result);
-                    ToolUseResult result = loop.run("Inspect receipt");
-                    check("source receipt unchanged after loop " + tool + "/" + success + "/" + nativeCalls,
-                            result.success && before.equals(JSON.toJSONString(original.data)));
-                }
+        for (boolean success : new boolean[]{false, true}) {
+            for (boolean nativeCalls : new boolean[]{false, true}) {
+                ToolResult original = receipt(document(true, "AUDIT_DOCUMENT", 0), success);
+                String before = JSON.toJSONString(original.data);
+                ToolResult[] audited = new ToolResult[1];
+                AtomicInteger turns = new AtomicInteger();
+                ToolRegistry registry = new ToolRegistry();
+                registry.register(ToolDefinition.builder("office_edit", "receipt", args -> original).build());
+                ToolUseLoop loop = loop(registry, messages -> {
+                    if (turns.incrementAndGet() == 1) {
+                        if (nativeCalls) return call("office_edit", target(1, ""));
+                        return LlmTurnResult.text("<tool_call>{\"name\":\"office_edit\",\"arguments\":"
+                                + target(1, "").toJSONString() + "}</tool_call>");
+                    }
+                    check("audit reference preserved " + success + "/" + nativeCalls,
+                            audited[0] == original && before.equals(JSON.toJSONString(audited[0].data)));
+                    check("receipt document is sent once, in its own feedback " + success + "/" + nativeCalls,
+                            workspace(messages).toJSONString().contains("AUDIT_DOCUMENT")
+                            && !rawWorkspace(messages).toJSONString().contains("AUDIT_DOCUMENT")
+                            && JSON.toJSONString(messages.subList(0, messages.size() - 1)).contains("AUDIT_DOCUMENT"));
+                    return LlmTurnResult.text("Done");
+                });
+                loop.setStepAuditSink((turn, invocation, result, duration) -> audited[0] = result);
+                ToolUseResult result = loop.run("Inspect receipt");
+                check("source receipt unchanged after loop " + success + "/" + nativeCalls,
+                        result.success && before.equals(JSON.toJSONString(original.data)));
             }
         }
     }
