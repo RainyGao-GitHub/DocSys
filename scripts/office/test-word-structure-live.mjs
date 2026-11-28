@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { live, python } from './word-handoff-live.mjs';
 
 const [output, mode] = process.argv.slice(2);
-const adapter = await fs.readFile(new URL('./docsys-ai/plugin.js', import.meta.url), 'utf8');
+const adapter = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/plugin.js', import.meta.url), 'utf8');
 assert.ok(!adapter.includes(String.fromCharCode(92)), 'Serialized Word command must contain no backslashes');
 const run = await live(output, 'docx', mode === 'local' ? adapter : undefined);
 const fixture = path.join(run.evidence, 'source.docx');

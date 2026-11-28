@@ -32,7 +32,7 @@ try {
         'sdkjs/cell/sdk-all-min.js',
         'sdkjs/cell/sdk-all.js'
     ]) await page.addScriptTag({ path: path.join(office, asset) });
-    await page.addScriptTag({ path: fileURLToPath(new URL('./docsys-ai/spreadsheet.js', import.meta.url)) });
+    await page.addScriptTag({ path: fileURLToPath(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/spreadsheet.js', import.meta.url)) });
     assert.deepEqual(pageErrors, [], 'SDK must load completely');
     const report = await page.evaluate(() => {
         const sdk = AscCommonExcel, history = AscCommon.History;

@@ -7,7 +7,7 @@ import { live, python } from './word-handoff-live.mjs';
 // quantity restrictions and cost highlights must follow their records without changing untouched entries.
 const output = process.argv[2];
 assert.ok(output, 'Usage: node scripts/office/test-xlsx-lifted-refusals-live.mjs OUTPUT');
-const adapter = await fs.readFile(new URL('./docsys-ai/spreadsheet.js', import.meta.url), 'utf8');
+const adapter = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/spreadsheet.js', import.meta.url), 'utf8');
 await fs.mkdir(output, {recursive:true});
 const run = await live(output, 'xlsx', adapter);
 const root = run.evidence;

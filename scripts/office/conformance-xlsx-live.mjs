@@ -88,7 +88,7 @@ const entries = {
 };
 const schema = await fs.readFile(new URL('../../src/com/DocSystem/agent/tool/OfficeToolFactory.java', import.meta.url),'utf8');
 const catalog = [...schema.matchAll(/"xlsx:([a-z_]+)\|/g)].map(match => match[1]).sort();
-const adapterSource = await fs.readFile(new URL('./docsys-ai/spreadsheet.js', import.meta.url), 'utf8');
+const adapterSource = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/spreadsheet.js', import.meta.url), 'utf8');
 const conflictTable = adapterSource.match(/var conflictExpectedFields = \{([^}]+)\};/u);
 assert.ok(conflictTable, 'XLSX adapter is missing its CONFLICT-message table');
 const conflictOps = new Set([...conflictTable[1].matchAll(/\b([a-z_]+):\s*'([^']+)'/g)]

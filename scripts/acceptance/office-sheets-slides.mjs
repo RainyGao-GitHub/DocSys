@@ -41,7 +41,7 @@ const report = { scope: 'PRODUCT_WORKER_AND_INDEPENDENT_HUMAN_KEYBOARD_NO_MODEL'
     timingDefinition: 'From before worker call (including SDK lock/operation) until independent human read and two animation frames; hard limit 2000 ms',
     samples: ['xlsx', 'pptx'].map(format => ({ format, name: 'coedit-' + stamp + '.' + format, checks: {}, timings: [], receipts: [] })),
     evidenceDirectory: path.basename(evidence), startedAt: new Date().toISOString(), passed: false };
-const deployedPlugin = path.join(instance, 'runtime/tomcat/webapps/DocSystem/web/static/office-editor/sdkjs-plugins/docsys-ai');
+const deployedPlugin = path.join(instance, 'runtime/tomcat/webapps/DocSystem/web/static/sdkjs-plugins/docsys-ai');
 report.runtimeSha256 = {};
 for (const [name, file] of [['worker.jar', path.join(runtime, 'worker.jar')],
     ...['plugin.js', 'spreadsheet.js', 'presentation.js', 'config.json', 'index.html'].map(name => [name, path.join(deployedPlugin, name)])]) {

@@ -18,11 +18,11 @@ const home = path.join(os.homedir(), '.local/share/docsys-dev');
 const runtime = path.join(home, 'browser-runtime');
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
 const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
-const source = await fs.readFile(new URL('./docsys-ai/presentation.js', import.meta.url), 'utf8');
-const pluginSource = await fs.readFile(new URL('./docsys-ai/plugin.js', import.meta.url), 'utf8');
+const source = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/presentation.js', import.meta.url), 'utf8');
+const pluginSource = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/plugin.js', import.meta.url), 'utf8');
 const sdk = replayOffice && await fs.readFile(path.join(replayOffice, 'sdkjs/slide/sdk-all.js'));
 const base = 'http://127.0.0.1:8100/DocSystem';
-const pluginRoot = base + '/web/static/office-editor/sdkjs-plugins/docsys-ai/';
+const pluginRoot = base + '/web/static/sdkjs-plugins/docsys-ai/';
 const guid = 'asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}';
 const target = { reposId: 1, path: '', name: 'disposable-ppt-collaboration-' + Date.now() + '.pptx' };
 const browser = await chromium.launch({ headless: true });
@@ -60,7 +60,7 @@ async function open(ai = false) {
         if (file === 'config.json') return route.fulfill({ json:{ name:'PPT collaboration test', guid, variations:[{
             description:'PPT collaboration test', url:'index.html', icons:[], EditorsSupport:['slide'], isVisual:false,
             isViewer:false, isModal:false, isInsideMode:false, initDataType:'none', initData:'', buttons:[] }] } });
-        if (file === 'index.html') return route.fulfill({ contentType:'text/html', body:'<script src="../v1/plugins.js"></script><script src="plugin.js"></script><script src="presentation.js"></script>' });
+        if (file === 'index.html') return route.fulfill({ contentType:'text/html', body:'<script src="../../office-editor/sdkjs-plugins/v1/plugins.js"></script><script src="plugin.js"></script><script src="presentation.js"></script>' });
         return route.continue();
     });
     const config = { documentType:'slide', type:'desktop', width:'100%', height:'100%',

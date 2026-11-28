@@ -14,11 +14,11 @@ const runtime = path.join(os.homedir(), '.local/share/docsys-dev/browser-runtime
 await fs.mkdir(path.resolve(output), { recursive: true });
 const evidence = await fs.mkdtemp(path.join(path.resolve(output), 'xlsx-structure-'));
 const base = process.env.DOCSYS_BASE || 'http://127.0.0.1:8100/DocSystem';
-const pluginRoot = base + '/web/static/office-editor/sdkjs-plugins/docsys-ai/';
+const pluginRoot = base + '/web/static/sdkjs-plugins/docsys-ai/';
 const guid = 'asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}';
 const target = { reposId: 1, path: '', name: 'disposable-xlsx-structure-' + Date.now() + '.xlsx' };
-const source = await fs.readFile(new URL('./docsys-ai/spreadsheet.js', import.meta.url), 'utf8');
-const bridge = await fs.readFile(new URL('./docsys-ai/plugin.js', import.meta.url), 'utf8');
+const source = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/spreadsheet.js', import.meta.url), 'utf8');
+const bridge = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/plugin.js', import.meta.url), 'utf8');
 const report = { target, evidence, scope: 'REAL_TWO_EDITOR_LOCAL_ADAPTER_NO_MODEL', sourceSha256: createHash('sha256').update(source).digest('hex'), checks: [], passed: false };
 function check(name) { report.checks.push(name); console.log('PASS', name); }
 const fixture = path.join(evidence, 'source.xlsx');
@@ -56,7 +56,7 @@ async function open(ai) {
         if (file === 'spreadsheet.js') return route.fulfill({ contentType: 'text/javascript', body: source });
         if (file === 'plugin.js') return route.fulfill({ contentType: 'text/javascript', body: bridge });
         if (file === 'config.json') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ name: 'XLSX structure test', guid, variations: [{ description: 'XLSX structure test', url: 'index.html', icons: [], EditorsSupport: ['cell'], isVisual: false, isViewer: false, isModal: false, isInsideMode: false, initDataType: 'none', initData: '', buttons: [] }] }) });
-        if (file === 'index.html') return route.fulfill({ contentType: 'text/html', body: '<script src="../v1/plugins.js"></script><script src="plugin.js"></script><script src="spreadsheet.js"></script>' });
+        if (file === 'index.html') return route.fulfill({ contentType: 'text/html', body: '<script src="../../office-editor/sdkjs-plugins/v1/plugins.js"></script><script src="plugin.js"></script><script src="spreadsheet.js"></script>' });
         return route.continue();
     });
     const config = { documentType: 'cell', type: 'desktop', width: '100%', height: '100%',

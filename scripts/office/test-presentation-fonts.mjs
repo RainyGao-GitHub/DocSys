@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 
-const source = await fs.readFile(new URL('./docsys-ai/presentation.js', import.meta.url), 'utf8');
+const source = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/presentation.js', import.meta.url), 'utf8');
 const font = 'Droid Sans Fallback';
 const plain = value => JSON.parse(JSON.stringify(value));
 

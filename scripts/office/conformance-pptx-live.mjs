@@ -7,7 +7,7 @@ import { live, python } from './word-handoff-live.mjs';
 
 const catalog = await fs.readFile(new URL('../../src/com/DocSystem/agent/tool/OfficeToolFactory.java', import.meta.url), 'utf8');
 const catalogNames = Array.from(catalog.matchAll(/"pptx:([a-z_]+)\|/g), match => match[1]);
-const adapterSource = await fs.readFile(new URL('./docsys-ai/presentation.js', import.meta.url), 'utf8');
+const adapterSource = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/presentation.js', import.meta.url), 'utf8');
 const conflictTable = adapterSource.match(/var conflictExpectedFields = \{([^}]+)\};/u);
 assert.ok(conflictTable, 'PPTX adapter is missing its CONFLICT-message table');
 const conflictOps = new Set([...conflictTable[1].matchAll(/\b([a-z_]+):\s*'([^']+)'/g)]
@@ -28,7 +28,7 @@ console.log('PPTX failure-message table: ' + failureCodes.size + '/' + failureCo
 if (process.argv[2] === '--check-conflict-table') process.exit(0);
 assert.ok(process.env.DOCSYS_HOME && process.env.DOCSYS_BASE, 'Export variables for the PPTX dev instance');
 const output = process.argv[2] || path.join(process.env.DOCSYS_HOME, 'evidence/c1/matrix');
-const pluginSource = await fs.readFile(new URL('./docsys-ai/plugin.js', import.meta.url), 'utf8');
+const pluginSource = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/plugin.js', import.meta.url), 'utf8');
 // Load the working-tree PPTX command last in the plugin frame, leaving Tomcat running.
 const localAdapter = pluginSource + '\nwindow.addEventListener("DOMContentLoaded", function () {\n' + adapterSource + '\n});';
 

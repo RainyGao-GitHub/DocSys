@@ -282,7 +282,7 @@ public final class OfficeWorker extends WorkerLoop {
             link = body.getAsJsonObject().getAsJsonObject("data");
             if (!jsString(link.get("userId")).startsWith("ai:")) throw new WorkerError("AI_IDENTITY_REQUIRED");
         }
-        String pluginRoot = baseUrl + "/web/static/office-editor/sdkjs-plugins/docsys-ai/";
+        String pluginRoot = baseUrl + "/web/static/sdkjs-plugins/docsys-ai/";
         URI documentUrl = resolve(jsString(link.get("fileLink")));
         URI callback = readOnly ? null : resolve(jsString(link.get("saveFileLink")));
         if (!insideBase(documentUrl) || (callback != null && !insideBase(callback))) {

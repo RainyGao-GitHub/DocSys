@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 
-const source = await fs.readFile(new URL('../office/docsys-ai/plugin.js', import.meta.url), 'utf8');
+const source = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/plugin.js', import.meta.url), 'utf8');
 const sdk = await fs.readFile(new URL('../../WebRoot/web/static/office-editor/sdkjs/word/sdk-all.js', import.meta.url), 'utf8');
 for (const entry of ['Version: 7.0.1 (build:37)', 'Tb.prototype.SetPageSize=Tb.prototype.FZa',
     'Tb.prototype.SetPageMargins=Tb.prototype.wya', 'Za.prototype.AddRow=Za.prototype.NAc',

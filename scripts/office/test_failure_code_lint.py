@@ -41,7 +41,7 @@ class FailureCodeLint(unittest.TestCase):
         common = messages(section(factory, 'private static String officeFailure', 'private static final java.util.List<String> RANGE_EDITS'))
         failures = []
         for name in ('plugin.js', 'spreadsheet.js', 'presentation.js'):
-            source = (ROOT / 'scripts/office/docsys-ai' / name).read_text()
+            source = (ROOT / 'WebRoot/web/static/sdkjs-plugins/docsys-ai' / name).read_text()
             if name == 'plugin.js':
                 mapping = messages(section(factory, 'if (docx && "failed"', 'results.add(receipt)'))
             elif name == 'spreadsheet.js':

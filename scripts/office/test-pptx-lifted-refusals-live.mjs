@@ -9,7 +9,7 @@ assert.ok(output && process.env.DOCSYS_BASE, 'Set DOCSYS_BASE and supply an evid
 await fs.mkdir(output, { recursive:true });
 process.env.PYTHONPATH = fileURLToPath(new URL('../acceptance/', import.meta.url));
 const [plugin, adapter] = await Promise.all(['plugin.js','presentation.js'].map(name =>
-    fs.readFile(new URL('./docsys-ai/' + name, import.meta.url), 'utf8')));
+    fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/' + name, import.meta.url), 'utf8')));
 const run = await live(output, 'pptx', plugin + '\nwindow.addEventListener("DOMContentLoaded", function () {\n' + adapter + '\n});');
 const source = path.join(run.evidence, 'source.pptx');
 const replacement = path.join(run.evidence, 'replacement.png');

@@ -8,7 +8,7 @@ process.env.DOCSYS_ACCEPTANCE_PYTHON ||= path.join(os.homedir(), '.local/share/d
 
 const catalog = await fs.readFile(new URL('../../src/com/DocSystem/agent/tool/OfficeToolFactory.java', import.meta.url), 'utf8');
 const catalogNames = [...catalog.matchAll(/"docx:([a-z_]+)\|/g)].map(match => match[1]);
-const adapterSource = await fs.readFile(new URL('./docsys-ai/plugin.js', import.meta.url), 'utf8');
+const adapterSource = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/plugin.js', import.meta.url), 'utf8');
 const conflictTable = adapterSource.match(/var conflictReadFields = \{([^}]+)\};/u);
 assert.ok(conflictTable, 'DOCX adapter is missing its CONFLICT-message table');
 const conflictOps = new Set([...conflictTable[1].matchAll(/\b([a-z_]+):\s*'([^']+)'/g)]

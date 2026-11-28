@@ -15,9 +15,9 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
 const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 await fs.mkdir(output, { recursive: true });
 const evidence = await fs.mkdtemp(path.join(path.resolve(output), 'xlsx-finance-'));
-const source = await fs.readFile(adapter || new URL('./docsys-ai/spreadsheet.js', import.meta.url), 'utf8');
+const source = await fs.readFile(adapter || new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/spreadsheet.js', import.meta.url), 'utf8');
 const base = 'http://127.0.0.1:8100/DocSystem';
-const pluginRoot = base + '/web/static/office-editor/sdkjs-plugins/docsys-ai/';
+const pluginRoot = base + '/web/static/sdkjs-plugins/docsys-ai/';
 const guid = 'asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}';
 const target = { reposId: 1, path: '', name: 'disposable-finance-' + Date.now() + '.xlsx' };
 const browser = await chromium.launch({ headless: true });
@@ -43,7 +43,7 @@ async function open() {
         const file = new URL(route.request().url()).pathname.split('/').pop();
         if (file === 'spreadsheet.js') return route.fulfill({ contentType: 'text/javascript', body: source });
         if (file === 'config.json') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ name: 'Finance test', guid, variations: [{ description: 'Finance test', url: 'index.html', icons: [], EditorsSupport: ['cell'], isVisual: false, isViewer: false, isModal: false, isInsideMode: false, initDataType: 'none', initData: '', buttons: [] }] }) });
-        if (file === 'index.html') return route.fulfill({ contentType: 'text/html', body: '<script src="../v1/plugins.js"></script><script src="plugin.js"></script><script src="spreadsheet.js"></script>' });
+        if (file === 'index.html') return route.fulfill({ contentType: 'text/html', body: '<script src="../../office-editor/sdkjs-plugins/v1/plugins.js"></script><script src="plugin.js"></script><script src="spreadsheet.js"></script>' });
         return route.continue();
     });
     const config = { documentType: 'cell', type: 'desktop', width: '100%', height: '100%',

@@ -6,7 +6,7 @@ import {live} from './word-handoff-live.mjs';
 
 const output = process.argv[2];
 await fs.mkdir(output, {recursive:true});
-const adapter = process.env.DOCSYS_X7_ADAPTER && await fs.readFile(new URL('./docsys-ai/spreadsheet.js',import.meta.url),'utf8');
+const adapter = process.env.DOCSYS_X7_ADAPTER && await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/spreadsheet.js',import.meta.url),'utf8');
 const run = await live(output,'xlsx',adapter);
 const source = path.join(run.evidence,'source.xlsx');
 const python = process.env.DOCSYS_ACCEPTANCE_PYTHON || 'python3';

@@ -16,7 +16,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
 const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'docsys-presentation-'));
 const base = info.base_url;
-const pluginRoot = base + '/web/static/office-editor/sdkjs-plugins/docsys-ai/';
+const pluginRoot = base + '/web/static/sdkjs-plugins/docsys-ai/';
 const guid = 'asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}';
 const name = 'presentation-focused-' + Date.now() + '.pptx';
 const browser = await chromium.launch({ headless: true });
@@ -51,10 +51,10 @@ async function open(asAI = false) {
     await page.route(pluginRoot + '**', async route => {
         const file = new URL(route.request().url()).pathname.split('/').pop();
         if (file === 'config.json') return route.fulfill({ contentType:'application/json', body:JSON.stringify({ name: 'Presentation test', guid, variations: [{ description: 'Presentation test', url: 'index.html', icons:[], EditorsSupport: ['slide'], isVisual: false, isViewer: false, isModal: false, isInsideMode: false, initDataType: 'none', initData: '', buttons: [] }] }) });
-        if (file === 'index.html') return route.fulfill({ contentType: 'text/html', body: '<script src="../v1/plugins.js"></script><script src="plugin.js"></script><script src="presentation.js"></script>' });
-        if (file === 'plugin.js') return route.fulfill({ contentType: 'text/javascript', body: await fs.readFile(new URL('./docsys-ai/plugin.js', import.meta.url), 'utf8') });
+        if (file === 'index.html') return route.fulfill({ contentType: 'text/html', body: '<script src="../../office-editor/sdkjs-plugins/v1/plugins.js"></script><script src="plugin.js"></script><script src="presentation.js"></script>' });
+        if (file === 'plugin.js') return route.fulfill({ contentType: 'text/javascript', body: await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/plugin.js', import.meta.url), 'utf8') });
         if (file === 'presentation.js') {
-            let source = await fs.readFile(new URL('./docsys-ai/presentation.js', import.meta.url), 'utf8');
+            let source = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/presentation.js', import.meta.url), 'utf8');
             return route.fulfill({ contentType:'text/javascript',body:source });
         }
         return route.continue();
@@ -79,7 +79,7 @@ async function lockCases() {
     human.editor=page.frames().find(frame=>frame.url().includes('/presentationeditor/main/index.html'));
     await open(true);
     const ai = {page,plugin,editor:page.frames().find(frame=>frame.url().includes('/presentationeditor/main/index.html'))};
-    const report = { sourceHash:createHash('sha256').update(await fs.readFile(new URL('./docsys-ai/presentation.js',import.meta.url))).digest('hex'), cases:[] };
+    const report = { sourceHash:createHash('sha256').update(await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/presentation.js',import.meta.url))).digest('hex'), cases:[] };
     async function invoke(peer, request) {
         try { return {result:await peer.plugin.evaluate(request=>window.docsysAI.command(request),{documentType:'slide',...request}),receiptAt:Date.now()}; }
         catch(error) {return {error:error.message,receiptAt:Date.now()};}
@@ -286,7 +286,7 @@ try {
         const reopened = (await read())[0];
         console.log('Reopen identity:',JSON.stringify({before:fresh.results[0].shapeId,after:reopened.id}));
         assert.equal(reopened.text,'Before reopen');
-        await fs.writeFile(path.join(tmp,'result.json'),JSON.stringify({passed:true,sourceHash:createHash('sha256').update(await fs.readFile(new URL('./docsys-ai/presentation.js',import.meta.url))).digest('hex'),checks:['Unicode and mixed run formatting','all format fields','unsupported shape','POI saved before reopen and 26s leave','preserved unrelated changes','stale conflict','stop first failure','second POI saved text before reopen']},null,2));
+        await fs.writeFile(path.join(tmp,'result.json'),JSON.stringify({passed:true,sourceHash:createHash('sha256').update(await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/presentation.js',import.meta.url))).digest('hex'),checks:['Unicode and mixed run formatting','all format fields','unsupported shape','POI saved before reopen and 26s leave','preserved unrelated changes','stale conflict','stop first failure','second POI saved text before reopen']},null,2));
         console.log('Focused result:',path.join(tmp,'result.json'));
         console.log('PASS: real SDK Unicode read/text/format/unsupported shape/stale conflict/preserved unrelated text/stop first failure/save and reopen');
     }

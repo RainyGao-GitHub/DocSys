@@ -19,7 +19,7 @@ export async function live(output, format, adapter) {
     const context = await browser.newContext({ viewport: { width:1440, height:1000 } });
     context.setDefaultTimeout(30000);
     const base = process.env.DOCSYS_BASE || 'http://127.0.0.1:8100/DocSystem';
-    const root = base + '/web/static/office-editor/sdkjs-plugins/docsys-ai/';
+    const root = base + '/web/static/sdkjs-plugins/docsys-ai/';
     const guid = 'asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}';
     const type = { docx:'word', xlsx:'cell', pptx:'slide' }[format];
     const editorPath = { word:'documenteditor', cell:'spreadsheeteditor', slide:'presentationeditor' }[type];

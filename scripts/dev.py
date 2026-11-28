@@ -109,7 +109,6 @@ elif args.command == "install-office":
             raise SystemExit(f"Missing Office artifact: {artifact}")
     if not any((office / "fonts").iterdir()):
         raise SystemExit("Office web fonts are empty.")
-    shutil.copytree(root / "scripts/office/docsys-ai", office / "sdkjs-plugins/docsys-ai", dirs_exist_ok=True)
     print(f"Office {revision} and fonts are ready. Run deploy after stopping Tomcat.")
 
 elif args.command == "deploy":
@@ -146,8 +145,7 @@ elif args.command == "deploy":
         root / "WebRoot", app, dirs_exist_ok=True,
         ignore=shutil.ignore_patterns(".git", ".DS_Store"),
     )
-    shutil.copytree(root / "scripts/office/docsys-ai",
-                    app / "web/static/office-editor/sdkjs-plugins/docsys-ai", dirs_exist_ok=True)
+    shutil.rmtree(app / "web/static/office-editor/sdkjs-plugins/docsys-ai", ignore_errors=True)  # pre-2026-11-28 location
     # The pinned editor merges both catalogs after loading. Its 404 handler skips
     # the merge, so an absent server catalog makes startup order-dependent.
     plugin_catalog = app / "web/static/office-editor/plugins.json"

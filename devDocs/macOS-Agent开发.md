@@ -127,7 +127,7 @@ lsof -nP -iTCP:8100 -sTCP:LISTEN
 
 `deploy` 把 WebRoot 复制到运行目录，并恢复外部目录中的系统和数据库配置。数据库不在部署目录内。为避免覆盖运行中的类，端口 8100 被占用时部署会停止。脚本会清除旧 `.class`，但不自动删除已从源码移除的其他资源；删除或改名资源文件时，需要同步检查部署副本。
 
-部署输入为主仓库 `WebRoot/WEB-INF/classes`（需先用当前源码 `build`）、`WebRoot/WEB-INF/lib/mxsdoc.jar`、独立安装的 `WebRoot/web/static/office-editor` 和 `scripts/office/docsys-ai` 插件。当前实时 Office 后端 jar 应使用上节的源码构建产物，不能将初始 DocSys-Libs jar 视为等价版本。`deploy` 不下载或构建这些组件，也不从测试目录部署；协同服务与 rPr 源码仍由相邻仓库提供。
+部署输入为主仓库 `WebRoot/WEB-INF/classes`（需先用当前源码 `build`）、`WebRoot/WEB-INF/lib/mxsdoc.jar`、独立安装的 `WebRoot/web/static/office-editor` 和 `WebRoot/web/static/sdkjs-plugins/docsys-ai` 插件。当前实时 Office 后端 jar 应使用上节的源码构建产物，不能将初始 DocSys-Libs jar 视为等价版本。`deploy` 不下载或构建这些组件，也不从测试目录部署；协同服务与 rPr 源码仍由相邻仓库提供。
 
 改前端页面可直接执行 `deploy`；此简化流程同样要求先停服。改 Java 或 Mapper/XML 后先 `build`，再 `deploy`、`run`。
 

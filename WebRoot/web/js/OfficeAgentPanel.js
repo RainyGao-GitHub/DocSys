@@ -1,7 +1,7 @@
 var OfficeAgentPanel = (function () {
     'use strict';
     var root = '/DocSystem/web/';
-    var pluginRoot = window.location.origin + root + 'static/office-editor/sdkjs-plugins/docsys-ai/';
+    var pluginRoot = window.location.origin + root + 'static/sdkjs-plugins/docsys-ai/';
     var resolvePlugin;
     var locatorKey = 'docsys.office.change';
     var documentType, target, host, chat, partner, ready, current, removed, readOnly, mobileDialog;

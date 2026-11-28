@@ -43,7 +43,7 @@ python3 scripts/office/build_backend.py \
   --output /empty/build/directory
 ~~~
 
-安装时须同时更新生成的 mxsdoc.jar、业务 classes/、scripts/office/docsys-ai/ 全目录和浏览器 runtime 中的 office-worker.mjs。不能只部署主仓库 Java 或只替换插件。固定编辑器为 OnlyOffice 7.0.1 build37；内部接口绑定该版本，升级 SDK 后须重跑验收。
+安装时须同时更新生成的 mxsdoc.jar、业务 classes/、WebRoot/web/static/sdkjs-plugins/docsys-ai/ 全目录和浏览器 runtime 中的 office-worker.mjs。不能只部署主仓库 Java 或只替换插件。固定编辑器为 OnlyOffice 7.0.1 build37；内部接口绑定该版本，升级 SDK 后须重跑验收。
 
 ## 复跑
 

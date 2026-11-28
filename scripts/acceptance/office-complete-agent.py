@@ -355,8 +355,8 @@ def main():
         model_before = copy.deepcopy(model)
         deployed = {}
         for name in {'plugin.js', {'docx': 'plugin.js', 'xlsx': 'spreadsheet.js', 'pptx': 'presentation.js'}[args.format]}:
-            content = raw('/web/static/office-editor/sdkjs-plugins/docsys-ai/' + name, binary=True)
-            require(content == (ROOT / 'scripts/office/docsys-ai' / name).read_bytes(), 'Deployed Office adapter differs from checkout; wait for deployment')
+            content = raw('/web/static/sdkjs-plugins/docsys-ai/' + name, binary=True)
+            require(content == (ROOT / 'WebRoot/web/static/sdkjs-plugins/docsys-ai' / name).read_bytes(), 'Deployed Office adapter differs from checkout; wait for deployment')
             deployed[name] = digest(content)
         if args.base.endswith(':8100/DocSystem'):
             installed = Path.home() / '.local/share/docsys-dev/browser-runtime/worker-sources.json'

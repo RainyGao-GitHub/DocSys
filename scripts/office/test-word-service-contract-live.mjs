@@ -4,7 +4,7 @@ import path from 'node:path';
 import { live, python } from './word-handoff-live.mjs';
 
 const adapter = process.argv[3] === 'local'
-    ? await fs.readFile(new URL('./docsys-ai/plugin.js', import.meta.url), 'utf8') : undefined;
+    ? await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/plugin.js', import.meta.url), 'utf8') : undefined;
 const run = await live(process.argv[2], 'docx', adapter);
 const acceptance = new URL('../acceptance/', import.meta.url).pathname;
 const fixture = path.join(run.evidence, 'source.docx');

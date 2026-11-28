@@ -271,7 +271,7 @@ try {
   report.checkoutCommit = (await command('git', ['rev-parse', 'HEAD'])).trim();
   report.deployedHashes = {};
   for (const file of ['plugin.js', 'presentation.js', 'spreadsheet.js']) {
-    const response = await context.request.get(base + '/web/static/office-editor/sdkjs-plugins/docsys-ai/' + file);
+    const response = await context.request.get(base + '/web/static/sdkjs-plugins/docsys-ai/' + file);
     assert.ok(response.ok(), 'Cannot identify deployed adapter: ' + file);
     report.deployedHashes[file] = hash(await response.body());
   }

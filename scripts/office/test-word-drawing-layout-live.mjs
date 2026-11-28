@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { live, python } from './word-handoff-live.mjs';
 
-const run = await live(process.argv[2], 'docx', process.argv[3] === 'local' ? await fs.readFile(new URL('./docsys-ai/plugin.js', import.meta.url), 'utf8') : undefined);
+const run = await live(process.argv[2], 'docx', process.argv[3] === 'local' ? await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/plugin.js', import.meta.url), 'utf8') : undefined);
 const fixture = path.join(run.evidence, 'source.docx');
 let session;
 async function edit(ops) {

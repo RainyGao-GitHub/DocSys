@@ -175,7 +175,7 @@ def clean_env(home, tmp, java_home):
 def snapshot(root, destination):
     shutil.copytree(root / "src", destination / "src", ignore=shutil.ignore_patterns("*.class", ".DS_Store"))
     # Only source-lint fixtures; no deployed classes, credentials, databases or Office bundle.
-    for relative in ["devDocs", "WebRoot/web/agent", "WebRoot/WEB-INF/skills", "scripts/browser", "scripts/office/docsys-ai"]:
+    for relative in ["devDocs", "WebRoot/web/agent", "WebRoot/WEB-INF/skills", "scripts/browser", "WebRoot/web/static/sdkjs-plugins/docsys-ai"]:
         source = root / relative
         if source.exists():
             shutil.copytree(source, destination / relative,

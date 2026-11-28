@@ -344,7 +344,7 @@ Agent 随 DocSys 的 Web 应用加载，沿用应用的 Spring 环境。
 
 ## 编辑器与脚本 · 怎样执行和核验
 
-### scripts/office/docsys-ai/
+### WebRoot/web/static/sdkjs-plugins/docsys-ai/
 
 同一个插件装在桌面用户编辑器和服务端 AI 编辑器内。它将选区和定位请求映射到编辑器对象，也能在服务端执行成批编辑。
 
@@ -400,13 +400,13 @@ Office worker 的查看模式使用查看链接，编辑模式使用编辑票据
 
 ### scripts/acceptance/office-coedit-p0/
 
-- `p0.js` 是早期协作探针插件，与同目录的清单和页面一起由 P0 验收加载。产品的插件命令维护在 `scripts/office/docsys-ai/`。
+- `p0.js` 是早期协作探针插件，与同目录的清单和页面一起由 P0 验收加载。产品的插件命令维护在 `WebRoot/web/static/sdkjs-plugins/docsys-ai/`。
 
 ## 常见改动去哪里
 
 | 要改什么 | 先从哪里改 | 一起核对什么 |
 | --- | --- | --- |
-| 新增 Office 操作 | `tool/OfficeToolFactory.java` 和 `scripts/office/docsys-ai/` 下对应格式脚本 | 能力声明、选区限制、逐项回执和对应 `SKILL.md` |
+| 新增 Office 操作 | `tool/OfficeToolFactory.java` 和 `WebRoot/web/static/sdkjs-plugins/docsys-ai/` 下对应格式脚本 | 能力声明、选区限制、逐项回执和对应 `SKILL.md` |
 | 改权限 | 工具确认看 `permission/PermissionPolicy.java`，文件读写看 `controller/OfficeDocumentController.java` | 调用处的 `writing` 值、当前用户对每个目标的真实权限、面板只读提示 |
 | 加格式 | 后端先看 `office/OfficeFormat.java`，再看 `tool/OfficeToolFactory.java` 的读取和写入分支 | 编辑器能否原格式保存与重开、前端面板和轮询的后缀判断 |
 | 改面板 UI | 编辑器外框看 `OfficeAgentPanel.js` 与 `office-agent-panel.css`，聊天内容看 `index.html` 与 `office-collaboration.js` | 桌面分屏、手机全屏、弹窗宿主、改动定位与移除选区 |

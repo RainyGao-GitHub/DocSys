@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { live, python } from './word-handoff-live.mjs';
 
 const [output, mode] = process.argv.slice(2);
-const run = await live(output, 'docx', mode === 'local' ? await fs.readFile(new URL('./docsys-ai/plugin.js', import.meta.url), 'utf8') : undefined);
+const run = await live(output, 'docx', mode === 'local' ? await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/plugin.js', import.meta.url), 'utf8') : undefined);
 const fixture = path.join(run.evidence, 'source.docx');
 const checker = new URL('../acceptance/', import.meta.url).pathname;
 let author;

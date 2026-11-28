@@ -29,7 +29,7 @@ public class RevalidateStaticFilter implements Filter {
             throws IOException, ServletException {
         HttpServletRequest http = (HttpServletRequest) request;
         String path = http.getRequestURI().substring(http.getContextPath().length());
-        boolean own = !path.startsWith("/web/static/") || path.startsWith("/web/static/office-editor/sdkjs-plugins/docsys-ai/")
+        boolean own = !path.startsWith("/web/static/") || path.startsWith("/web/static/sdkjs-plugins/docsys-ai/")
                 || path.startsWith("/web/static/office-editor/sdkjs/") || path.equals("/web/static/office-editor/plugins.json");
         if (own && path.matches(".*\\.(html?|js|css|json)")) {
             ((HttpServletResponse) response).setHeader("Cache-Control", "no-cache");

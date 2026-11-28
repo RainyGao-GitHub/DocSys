@@ -20,7 +20,7 @@ const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/packa
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
 const base = info.base_url;
-const root = base + '/web/static/office-editor/sdkjs-plugins/docsys-ai/';
+const root = base + '/web/static/sdkjs-plugins/docsys-ai/';
 const guid = 'asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}';
 async function api(route, form) {
     const reply = await context.request.post(base + route, { form });
@@ -48,9 +48,9 @@ sys.stdout.buffer.write(b.getvalue())
     const ticket = await api('/Bussiness/getAIOfficeTicket.do', { reposId: repositoryId, path: '', name });
     const link = await api('/Bussiness/getDocOfficeLink.do', { reposId: repositoryId, path: '', name, preview: 'office', urlStyle: 'REST', aiTicket: ticket.ticket });
     let config = { documentType: 'cell', type: 'desktop', document: { fileType: 'xlsx', title: name, key: String(link.key), url: new URL(link.fileLink, base + '/').href, permissions: { edit: true } }, editorConfig: { mode: 'edit', lang: 'en', user: { id: String(link.userId), name: link.realName }, callbackUrl: new URL(link.saveFileLink, base + '/').href, coEditing: { mode: 'fast', change: false }, plugins: { pluginsData: [root + 'config.json*'], autostart: [guid] } } };
-    await context.route(root + 'config.json*', async route => route.fulfill({ contentType: 'application/json', body: await fs.readFile(new URL('../office/docsys-ai/config.json', import.meta.url), 'utf8') }));
-    await context.route(root + 'index.html*', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><script src="../v1/plugins.js"></script><script src="spreadsheet.js"></script><script>Asc.plugin.init=function(){window.ready=true;};window.addEventListener("message",function(e){if(e.source===parent && e.origin===location.origin && e.data.type==="docsys-ai-result")window.reply=e.data;});</script>' }));
-    await context.route(root + 'spreadsheet.js*', async route => route.fulfill({ contentType: 'text/javascript', body: await fs.readFile(new URL('../office/docsys-ai/spreadsheet.js', import.meta.url), 'utf8') }));
+    await context.route(root + 'config.json*', async route => route.fulfill({ contentType: 'application/json', body: await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/config.json', import.meta.url), 'utf8') }));
+    await context.route(root + 'index.html*', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><script src="../../office-editor/sdkjs-plugins/v1/plugins.js"></script><script src="spreadsheet.js"></script><script>Asc.plugin.init=function(){window.ready=true;};window.addEventListener("message",function(e){if(e.source===parent && e.origin===location.origin && e.data.type==="docsys-ai-result")window.reply=e.data;});</script>' }));
+    await context.route(root + 'spreadsheet.js*', async route => route.fulfill({ contentType: 'text/javascript', body: await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/spreadsheet.js', import.meta.url), 'utf8') }));
     let page = await context.newPage();
     page.on('pageerror', error => console.error(error.message));
     await context.route('**/spreadsheet-test.html', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"></head><body style="height:100vh;margin:0"><div id="editor" style="height:100%"></div><script src="' + base + '/web/static/office-editor/web-apps/apps/api/documents/api.js"></script><script>var config=' + JSON.stringify(config).replaceAll('<', '\u003c') + ';config.events={onDocumentReady:function(){window.ready=true;}};window.editor=new DocsAPI.DocEditor("editor",config);</script></body></html>' }));

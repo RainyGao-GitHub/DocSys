@@ -12,9 +12,9 @@ const runtime = path.join(os.homedir(), '.local/share/docsys-dev/browser-runtime
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
 const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const evidence = await fs.mkdtemp(path.join(path.resolve(output), 'word-collaboration-'));
-const source = await fs.readFile(new URL('./docsys-ai/plugin.js', import.meta.url), 'utf8');
+const source = await fs.readFile(new URL('../../WebRoot/web/static/sdkjs-plugins/docsys-ai/plugin.js', import.meta.url), 'utf8');
 const base = process.env.DOCSYS_BASE || 'http://127.0.0.1:8100/DocSystem';
-const pluginRoot = base + '/web/static/office-editor/sdkjs-plugins/docsys-ai/';
+const pluginRoot = base + '/web/static/sdkjs-plugins/docsys-ai/';
 const guid = 'asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}';
 const target = { reposId: 1, path: '', name: 'qinghe-word-collaboration-' + Date.now() + '.docx' };
 const browser = await chromium.launch({ headless: true });
@@ -36,7 +36,7 @@ async function open(participant = 'human') {
         const file = new URL(route.request().url()).pathname.split('/').pop();
         if (file === 'plugin.js') return route.fulfill({ contentType: 'text/javascript', body: source });
         if (file === 'config.json') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ name: 'Word collaboration test', guid, variations: [{ description: 'Word collaboration test', url: 'index.html', icons: [], EditorsSupport: ['word'], isVisual: false, isViewer: false, isModal: false, isInsideMode: false, initDataType: 'none', initData: '', buttons: [] }] }) });
-        if (file === 'index.html') return route.fulfill({ contentType: 'text/html', body: '<script src="../v1/plugins.js"></script><script src="plugin.js"></script>' });
+        if (file === 'index.html') return route.fulfill({ contentType: 'text/html', body: '<script src="../../office-editor/sdkjs-plugins/v1/plugins.js"></script><script src="plugin.js"></script>' });
         return route.continue();
     });
     const config = { documentType: 'word', type: 'desktop', width: '100%', height: '100%',
