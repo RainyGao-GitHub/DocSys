@@ -2395,7 +2395,8 @@ window.docsysAI.presentationCommand = function () {
                 ARROW_SIZE_NEEDS_TYPE:'先设置箭头类型，再设置大小。',
                 INVALID_ROTATION:'指定旋转角度或至少一个翻转方向。',
                 LAYOUT_NOT_FOUND:'重新读取 layouts，并使用当前文稿的版式 ID。',
-                INVALID_LAYOUT_CONTENT:'先读取版式的占位符。bodyColumns 按正文占位符顺序填写，不与 body 一起传。',
+                LAYOUT_HAS_NO_TITLE:'该版式没有标题占位符。要写标题请按 layouts 的 placeholders 换一个含 title 的版式。',
+                INVALID_LAYOUT_CONTENT:'正文份数多于该版式的正文占位符。按 layouts 的 placeholders 选版式；单栏内容用 body，栏内换行分段。',
                 FONT_NOT_AVAILABLE:'请选择 fonts 中的已安装字体或本文稿已有的字体。保留原样式时可省略对应字体字段。',
                 SLIDE_SIZE_UNMEASURABLE:'存在无法测量的对象。先检查对象位置和尺寸，再调整幻灯片尺寸。',
                 THEME_COLORS_NOT_FOUND:'从 themeColors.available 选择配色名称。',
@@ -2701,7 +2702,8 @@ window.docsysAI.presentationCommand = function () {
                 var title = slots.find(function (shape) { return ['title','centered-title'].includes(placeholder(shape).kind); });
                 var columns = slots.filter(function (shape) { return shape !== title && content(shape); });
                 var values = op.bodyColumns || (op.body ? [op.body] : []);
-                if (op.title && !title || values.length > columns.length) fail('INVALID_LAYOUT_CONTENT');
+                if (op.title && !title) fail('LAYOUT_HAS_NO_TITLE');
+                if (values.length > columns.length) fail('INVALID_LAYOUT_CONTENT');
                 slide.Slide.cD(layout);
                 slots.forEach(function (template) {
                     var shape = template.Xn();
