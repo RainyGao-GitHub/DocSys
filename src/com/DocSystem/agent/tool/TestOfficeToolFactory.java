@@ -2,6 +2,7 @@ package com.DocSystem.agent.tool;
 
 import com.DocSystem.agent.client.DocSysClient;
 import com.DocSystem.agent.office.OfficeCoEditService;
+import com.DocSystem.agent.office.OfficeFormat;
 import com.DocSystem.agent.orchestrator.ToolUseLoop;
 import com.DocSystem.agent.permission.PermissionContext;
 import com.DocSystem.agent.permission.PermissionMode;
@@ -33,6 +34,7 @@ public class TestOfficeToolFactory {
         testDeleteRowsContract();
         testValidationAndPreview();
         testReadOnlyRoundTrip();
+        testLegacyOfficeReadOnly();
         testSpreadsheetAndPresentation();
         testProfessionalFormatting();
         testWordStructure();
@@ -55,6 +57,32 @@ public class TestOfficeToolFactory {
         testExtendedCapabilities();
         testNoReplay();
         System.out.println("TestOfficeToolFactory: " + passed + " passed, 0 failed");
+    }
+
+    private static void testLegacyOfficeReadOnly() throws Exception {
+        Worker worker = new Worker();
+        Client client = new Client() {
+            @Override public java.util.Map<String, Object> getDoc(Integer vid, Long docId, String path, String name) {
+                return JSON.parseObject("{status:'ok',data:{docText:'Review date: November 16'}}");
+            }
+        };
+        ToolRegistry registry = registry(worker, client);
+        registry.setConfirmGate((tool, args) -> { throw new AssertionError("Read-only formats cannot request write confirmation"); });
+        for (String extension : Arrays.asList("DOC", "xls", "ppt")) {
+            JSONObject source = target();
+            source.put("name", "report." + extension);
+            ToolResult read = registry.execute("office_read", source, false);
+            check("legacy read uses the saved repository text: " + extension, read.success
+                    && read.summary.contains("Review date: November 16")
+                    && "REPOSITORY_FILE".equals(((JSONObject) read.data).getString("source")));
+            ToolResult verify = registry.execute("office_verify", source, false);
+            check("legacy save verification is unavailable: " + extension, !verify.success && verify.error.contains(OfficeFormat.READ_ONLY_CODE));
+            source.put("ops", new JSONArray(Arrays.asList(op("set_paragraph_text", "paragraph", 0, "text", "new"))));
+            ToolResult edit = registry.execute("office_edit", source, false);
+            check("legacy edit is refused before opening an editor: " + extension,
+                    !edit.success && edit.error.contains(OfficeFormat.READ_ONLY_CODE) && worker.calls == 0);
+        }
+        check("legacy extensions cannot enable an edit schema", !registry.noteOfficeFormats("a.doc b.XLS c.ppt") && registry.officeFormats().isEmpty());
     }
 
     private static void testReadOnlyRoundTrip() {

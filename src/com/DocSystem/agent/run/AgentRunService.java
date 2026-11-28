@@ -1,5 +1,6 @@
 package com.DocSystem.agent.run;
 
+import com.DocSystem.agent.office.OfficeFormat;
 import com.DocSystem.agent.core.AgentResponse;
 import com.DocSystem.agent.session.ContinuationStore;
 import com.DocSystem.agent.session.SessionEntity;
@@ -1315,14 +1316,14 @@ public class AgentRunService {
         }
         if (!"office_edit".equals(tool) || !"操作与 Office 文档类型不匹配".equals(error) || args == null
                 || args.getString("name") == null || !(args.get("ops") instanceof JSONArray)) return false;
-        String name = args.getString("name").toLowerCase(java.util.Locale.ROOT);
-        if (!name.matches(".+\\.(docx|xlsx|pptx)")) return false;
+        OfficeFormat format = OfficeFormat.ofFile(args.getString("name"));
+        if (!format.writable) return false;
         for (Object value : args.getJSONArray("ops")) {
             if (!(value instanceof JSONObject)) continue;
             String op = ((JSONObject) value).getString("op");
             boolean cell = op != null && op.startsWith("set_cell_");
             boolean shape = op != null && (op.startsWith("set_shape_") || "insert_slide".equals(op) || "delete_slide".equals(op));
-            if (cell != name.endsWith(".xlsx") || shape != name.endsWith(".pptx")) return true;
+            if (cell != (format == OfficeFormat.XLSX) || shape != (format == OfficeFormat.PPTX)) return true;
         }
         return false;
     }

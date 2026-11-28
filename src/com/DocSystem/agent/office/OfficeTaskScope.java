@@ -32,7 +32,8 @@ public final class OfficeTaskScope {
             JSONObject doc = item.getJSONObject("document");
             if (doc.size() != 3 || !(doc.get("vid") instanceof Number) || doc.getIntValue("vid") <= 0
                     || doc.getDoubleValue("vid") != doc.getIntValue("vid") || !(doc.get("path") instanceof String)
-                    || !(doc.get("name") instanceof String) || !doc.getString("name").matches("(?i)[^/]+\\.(docx|pptx|xlsx)")
+                    || !(doc.get("name") instanceof String) || !OfficeFormat.ofFile(doc.getString("name")).readable
+                    || doc.getString("name").indexOf('/') >= 0
                     || invalidPathCharacters(doc.getString("name")) || doc.getString("path").startsWith("/")
                     || invalidPathCharacters(doc.getString("path")))
                 throw invalidSelection();

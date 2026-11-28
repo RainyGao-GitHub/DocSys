@@ -17,6 +17,11 @@ public final class TestOfficeTaskScope {
                 parsed.getJSONObject(0).getJSONObject("document")).size() == 1);
         check("ordinary edit inside selected document stays scoped",
                 !OfficeTaskScope.outsideSelection(parsed, "office_edit", parsed.getJSONObject(0).getJSONObject("document")));
+        for (String extension : new String[]{"DOC", "xls", "ppt"}) {
+            JSONArray legacy = JSON.parseArray(valid.toJSONString());
+            legacy.getJSONObject(0).getJSONObject("document").put("name", "report." + extension);
+            check("legacy selection accepted: " + extension, OfficeTaskScope.parse(legacy).size() == 1);
+        }
         JSONObject beyond = JSON.parseObject("{vid:1,path:'docs/',name:'report.docx',beyondSelection:true}");
         check("explicit beyondSelection is outside", OfficeTaskScope.outsideSelection(parsed, "office_edit", beyond));
         check("other write is outside", OfficeTaskScope.outsideSelection(parsed, "write_office", beyond));

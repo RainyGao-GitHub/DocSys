@@ -209,9 +209,11 @@ public class TestOfficeCoEditLifecycle {
                 JSONObject invalid = target("document.docx"); invalid.put("path", path);
                 expect(IllegalArgumentException.class, () -> f.execute("chat-a", "read", invalid), "reject unsafe repository path");
             }
-            for (String name : Arrays.asList("../document.docx", "folder/document.docx", "folder\\document.docx", "document.xls", "bad\u0000.docx")) {
+            for (String name : Arrays.asList("../document.docx", "folder/document.docx", "folder\\document.docx", "document.txt", "bad\u0000.docx")) {
                 expect(IllegalArgumentException.class, () -> f.execute("chat-a", "read", target(name)), "reject unsafe or unsupported file name");
             }
+            check(OfficeFormat.READ_ONLY_CODE.equals(f.execute("chat-a", "read", target("document.xls")).getString("code")),
+                    "Legacy reads never open an editing worker");
             JSONObject stringOps = target("document.docx"); stringOps.put("ops", "[]");
             expect(IllegalArgumentException.class, () -> f.execute("chat-a", "exec", stringOps), "reject stringified ops");
             expect(SecurityException.class, () -> f.service.execute("bob", "chat-a", f.client, "read", target), "check chat ownership before authorization");

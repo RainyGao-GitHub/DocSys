@@ -1,5 +1,6 @@
 package com.DocSystem.agent.run;
 
+import com.DocSystem.agent.office.OfficeFormat;
 import com.DocSystem.agent.focus.AgentFocusSupport;
 import com.DocSystem.agent.office.WordBodyLength;
 import com.DocSystem.agent.tool.OfficeToolFactory;
@@ -159,8 +160,8 @@ final class OfficeCompletionEvidence {
 
     private static JSONObject target(JSONObject arguments) {
         if (arguments == null || arguments.getString("name") == null) return null;
-        String name = arguments.getString("name"), lowerCase = name.toLowerCase(Locale.ROOT);
-        if (!(lowerCase.endsWith(".docx") || lowerCase.endsWith(".pptx") || lowerCase.endsWith(".xlsx"))) return null;
+        String name = arguments.getString("name");
+        if (!OfficeFormat.ofFile(name).writable) return null;
         JSONObject target = new JSONObject(true);
         target.put("vid", arguments.getIntValue("vid"));
         target.put("path", AgentFocusSupport.normalizePath(arguments.getString("path")));

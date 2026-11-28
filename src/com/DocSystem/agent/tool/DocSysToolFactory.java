@@ -1,5 +1,6 @@
 package com.DocSystem.agent.tool;
 
+import com.DocSystem.agent.office.OfficeFormat;
 import com.DocSystem.agent.client.DocSysClient;
 import com.DocSystem.agent.memory.UserMemoryStore;
 import com.DocSystem.agent.office.OfficeCoEditService;
@@ -267,7 +268,7 @@ public class DocSysToolFactory {
                     String commitId = args.getString("commitId");
                     String view = args.getString("view");
                     JSONObject provenance = new JSONObject(true);
-                    boolean office = name != null && name.toLowerCase(java.util.Locale.ROOT).matches(".*\\.(docx|xlsx|pptx)");
+                    boolean office = OfficeFormat.ofFile(name).readable;
                     if (office) {
                         provenance.put("source", commitId == null ? "REPOSITORY_FILE" : "REPOSITORY_REVISION");
                         provenance.put("liveEditorObserved", false);
@@ -275,7 +276,8 @@ public class DocSysToolFactory {
                     }
                     String sourceNote = !office ? "" : commitId != null
                             ? "数据来源：指定历史版本，不代表当前仓库或活动编辑器。\n"
-                            : "数据来源：仓库导出文件，不含仍在协同编辑中的新增量；此读取不核对活动编辑器或协同保存状态。当前编辑结果以 office_read/office_verify 为准。\n";
+                            : "数据来源：仓库导出文件，不含仍在协同编辑中的新增量。"
+                            + (OfficeFormat.ofFile(name).writable ? "当前编辑结果以 office_read/office_verify 为准。" : "此旧版格式为只读。") + "\n";
                     if ("structure".equals(view)) {
                         Map<String, Object> structure = client.getDocStructure(vid, path, name, commitId,
                                 args.getInteger("offset"), args.getInteger("limit"));
@@ -349,7 +351,7 @@ public class DocSysToolFactory {
                     Integer vid = args.getInteger("vid");
                     String path = normalizeDocPath(args.getString("path")), name = args.getString("name");
                     boolean closedWorker = false;
-                    if (office != null && chatSessionId != null && name.toLowerCase(java.util.Locale.ROOT).matches(".+\\.(docx|xlsx|pptx)")) {
+                    if (office != null && chatSessionId != null && OfficeFormat.ofFile(name).writable) {
                         JSONObject location = new JSONObject();
                         location.put("vid", vid); location.put("path", path); location.put("name", name);
                         JSONObject closed = office.execute(username, chatSessionId, client, "close", location);
