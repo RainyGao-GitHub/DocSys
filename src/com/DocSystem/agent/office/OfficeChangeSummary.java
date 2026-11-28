@@ -59,7 +59,6 @@ public final class OfficeChangeSummary {
             if (changes != null) {
                 for (Object value : changes) {
                     JSONObject change = new JSONObject(new java.util.LinkedHashMap<>((JSONObject) value));
-                    if (!change.containsKey("save")) change.put("save", "unconfirmed");
                     // Consolidate a repeated edit to the same location when the intermediate value is known.
                     int previous = -1;
                     for (int j = entries.size() - 1; j >= 0; j--) {
@@ -116,73 +115,5 @@ public final class OfficeChangeSummary {
         if (x == null || y == null) return false;
         if (x.get("ranges") != null) return Objects.equals(x.get("sheetName"), y.get("sheetName")) && Objects.equals(x.get("ranges"), y.get("ranges"));
         return x.equals(y);
-    }
-
-    /** Stamp only actual postconditions proved by this saved version of the document. */
-    public static void recordVerification(JSONArray steps, JSONObject saved) {
-        if (!"office_verify".equals(saved.getString("name")) || !"success".equals(saved.getString("status"))) return;
-        JSONObject verify = saved.getJSONObject("verification"), receipt = saved.getJSONObject("data"), doc = saved.getJSONObject("arguments");
-        String evidenceId = saved.getString("id");
-        if (verify == null || receipt == null || doc == null || evidenceId == null
-                || !"VERIFIED".equals(verify.getString("status")) || !receipt.getBooleanValue("saveAcknowledged")) return;
-        boolean repository = "REPOSITORY_FILE".equals(receipt.getString("source")) && receipt.getBooleanValue("repositoryUpdated");
-        if (!repository && !"COLLABORATIVE_SNAPSHOT".equals(receipt.getString("source"))) return;
-        boolean spreadsheet = doc.getString("name").toLowerCase(java.util.Locale.ROOT).endsWith(".xlsx");
-        for (int i = 0; i < steps.size() - 1; i++) {
-            JSONObject step = steps.getJSONObject(i);
-            if (!"office_edit".equals(step.getString("name")) || "undone".equals(step.getString("status"))
-                    || !OfficeTaskScope.sameDocument(doc, step.getJSONObject("arguments"))
-                    || !(step.get("data") instanceof JSONObject)) continue;
-            JSONObject data = step.getJSONObject("data"), resolution = step.getJSONObject("resolution");
-            if (resolution == null || !evidenceId.equals(resolution.getString("evidenceStep"))) continue;
-            JSONArray changes = data.getJSONArray("changes"), checks = resolution.getJSONArray("operations");
-            if (changes == null || checks == null || checks.isEmpty()) continue;
-            // A later edit may supersede an earlier desired value. Only stamp the comparison
-            // if this verification proves the original write, not a substituted postcondition.
-            JSONArray ops = step.getJSONObject("arguments").getJSONArray("ops");
-            boolean proved = ops != null && ops.size() == checks.size();
-            for (int j = 0; proved && j < checks.size(); j++) {
-                JSONObject check = checks.getJSONObject(j), original = ops.getJSONObject(j), desired = check.getJSONObject("postcondition");
-                proved = "SATISFIED".equals(check.getString("status")) && evidenceId.equals(check.getString("evidenceStep"))
-                        && !check.getBooleanValue("historical") && desired != null
-                        && original.entrySet().stream().allMatch(field -> Objects.equals(field.getValue(), desired.get(field.getKey())))
-                        && java.util.Arrays.asList("cellOverrides", "paragraphOverrides").stream().noneMatch(key ->
-                            desired.get(key) instanceof JSONObject && !desired.getJSONObject(key).isEmpty());
-            }
-            if (!proved) continue;
-            for (Object value : changes) {
-                JSONObject change = (JSONObject) value;
-                if (spreadsheet && !coversSheet(verify, change)) continue;
-                if (repository || !"repository".equals(change.get("save"))) change.put("save", repository ? "repository" : "snapshot");
-            }
-        }
-    }
-
-    private static boolean coversSheet(JSONObject verified, JSONObject change) {
-        JSONObject anchor = change.getJSONObject("anchor");
-        JSONArray regions = anchor == null ? null : anchor.getJSONArray("ranges");
-        if (regions == null || regions.isEmpty() || !Objects.equals(verified.get("sheet"), anchor.get("sheetName"))) return false;
-        int[] box = bounds(verified.getString("range"));
-        if (box == null) return false;
-        for (Object value : regions) {
-            int[] part = bounds(String.valueOf(value));
-            if (part == null || box[0] > part[0] || box[1] > part[1] || box[2] < part[2] || box[3] < part[3]) return false;
-        }
-        return true;
-    }
-
-    private static int[] bounds(String value) {
-        if (value == null) return null;
-        String[] endpoints = value.replace("$", "").split(":", -1);
-        if (endpoints.length > 2) return null;
-        List<Integer> coordinates = new ArrayList<>(4);
-        for (String address : new String[]{endpoints[0], endpoints[endpoints.length - 1]}) {
-            java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("([A-Z]{1,3})([1-9][0-9]{0,6})").matcher(address);
-            if (!matcher.matches()) return null;
-            int col = 0;
-            for (char ch : matcher.group(1).toCharArray()) col = col * 26 + ch - 'A' + 1;
-            coordinates.add(Integer.parseInt(matcher.group(2))); coordinates.add(col);
-        }
-        return coordinates.stream().mapToInt(Integer::intValue).toArray();
     }
 }

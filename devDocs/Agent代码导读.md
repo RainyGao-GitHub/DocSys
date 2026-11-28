@@ -14,13 +14,13 @@ flowchart TD
     D --> E[MainAgent 和 ToolUseLoop 调模型、选工具]
     E --> F[OfficeToolFactory 检查动作与格式]
     F -->|旧格式读正文| R[走仓库读取]
-    F -->|旧格式编辑或保存核验| X[返回 OFFICE_FORMAT_READ_ONLY]
+    F -->|旧格式编辑| X[返回 OFFICE_FORMAT_READ_ONLY]
     F --> G[服务端核对目标文件的当前权限]
     G -->|用户仅可读且请求写入| Y[拒绝写这个文件]
     G -->|允许编辑| H[OfficeCoEditService 启动或复用 AI 编辑器]
     H --> I[服务端无头 Chromium 调插件 exec]
     I --> J[逐项回执与协同保存]
-    J -->|需要核对保存结果| K[flush 后冻结快照并独立解析]
+    J -->|需要核对保存结果| K[office_read 回读受影响范围]
     J -->|普通编辑按回执报告| L[面板列出改动与未完成项]
     K --> L
     L -->|桌面点定位| N[用户编辑器里的插件跳到锚点]
@@ -100,7 +100,7 @@ Agent 随 DocSys 的 Web 应用加载，沿用应用的 Spring 环境。
 工具层把模型给出的名称和参数翻译成可执行动作，将结果或失败原因交回编排器。
 
 - `ToolRegistry.java` 注册、查找工具并按当前上下文提供可用定义。
-- `OfficeToolFactory.java` 定义 Office 读取、编辑、截图、保存核验，检查参数并整理回执。
+- `OfficeToolFactory.java` 定义 Office 读取、编辑和截图，检查参数并整理回执。
 - `DocSysToolFactory.java` 提供仓库、目录、文件等操作，也处理新建 Office 文件。
 - `ToolSchemaBuilder.java` 把工具参数定义转成模型使用的结构化说明。
 - `AuditWriteConfirmGate.java` 在需要确认的动作执行前等待用户决定，并留下审计记录。
@@ -128,13 +128,8 @@ Agent 随 DocSys 的 Web 应用加载，沿用应用的 Spring 环境。
 - `OfficeCoEditService.java` 创建或复用文档对应的 worker，串行发送命令，保存本轮修改前的版本供撤销。
 - `OfficeChangeSummary.java` 将 Office 改动整理成面板可呈现的摘要。
 - `OfficeSnapshotConversion.java` 在独立进程中处理快照转换。
-- `OfficeVerificationProcess.java` 调度受容量与时间限制的快照核验进程。
-- `OfficeVerificationWorker.java` 接收核验任务，再按文件格式分派。
-- `DocumentSnapshotVerifier.java` 核对 Word 保存内容与实时观察中的段落、表格等结构。
-- `SpreadsheetSnapshotVerifier.java` 核对 Excel 工作表、单元格及相关对象。
-- `PresentationSnapshotVerifier.java` 核对 PPT 页面和对象的保存结果。
 
-核验时服务先读实时状态，向 worker 请求 `flush`，再取冻结快照并核对长度和哈希。协作层确认接收改动时，仓库文件可能仍在生成。撤销按对话轮次恢复修改前的文件，恢复时还要检查冲突。
+普通编辑以逐项生效的回执为准，由编辑器自动保存。需要核对时用 `office_read` 回读。协作层确认接收改动时，仓库文件可能仍在生成。撤销按对话轮次恢复修改前的文件，恢复时还要检查冲突。
 
 ### run/
 
@@ -400,11 +395,10 @@ Office worker 的查看模式使用查看链接，编辑模式使用编辑票据
 
 ### scripts/office/ · 与 Agent 相关的支持脚本
 
-插件、固定编辑器版本与独立核验进程使用不同的部署产物，排查“源码已改、编辑器行为仍旧”时分别核对。
+插件与固定编辑器版本使用不同的部署产物，排查“源码已改、编辑器行为仍旧”时分别核对。
 
 - `build_backend.py` 为协作与格式保真处理生成匹配固定版本的引擎和 SDK 补丁产物。
 - `patch_sdk.py` 处理编辑器 SDK 补丁，与 Word 和表格等专用补丁配合。
-- `build_verifier.py` 单独打包核验器，并按依赖清单检查版本与哈希。
 - `websocket_overlay.py` 从 DocSys-websocket 的固定提交提取协作类，补入发行版引擎。
 - `conformance-docx-live.mjs` 对接文档编辑器检查 Word 操作，另两种格式有对应的 conformance 入口。
 
@@ -432,8 +426,8 @@ Office worker 的查看模式使用查看链接，编辑模式使用编辑票据
 
 | 要改什么 | 先从哪里改 | 一起核对什么 |
 | --- | --- | --- |
-| 新增 Office 操作 | `tool/OfficeToolFactory.java` 和 `scripts/office/docsys-ai/` 下对应格式脚本 | 能力声明、选区限制、逐项回执、保存快照核验和对应 `SKILL.md` |
+| 新增 Office 操作 | `tool/OfficeToolFactory.java` 和 `scripts/office/docsys-ai/` 下对应格式脚本 | 能力声明、选区限制、逐项回执和对应 `SKILL.md` |
 | 改权限 | 工具确认看 `permission/PermissionPolicy.java`，文件读写看 `controller/OfficeDocumentController.java` | 调用处的 `writing` 值、当前用户对每个目标的真实权限、面板只读提示 |
-| 加格式 | 后端先看 `office/OfficeFormat.java`，再看 `tool/OfficeToolFactory.java` 的读取和写入分支 | 编辑器能否原格式保存与重开、对应核验器、前端面板和轮询的后缀判断 |
+| 加格式 | 后端先看 `office/OfficeFormat.java`，再看 `tool/OfficeToolFactory.java` 的读取和写入分支 | 编辑器能否原格式保存与重开、前端面板和轮询的后缀判断 |
 | 改面板 UI | 编辑器外框看 `OfficeAgentPanel.js` 与 `office-agent-panel.css`，聊天内容看 `index.html` 与 `office-collaboration.js` | 桌面分屏、手机全屏、弹窗宿主、改动定位与移除选区 |
 | 加验收用例 | `scripts/acceptance/office-journey.mjs` 注册场景，配套 fixture 和独立 checks | 任务副本、保存重开、未改内容、截图及受影响的撤销或协作行为 |

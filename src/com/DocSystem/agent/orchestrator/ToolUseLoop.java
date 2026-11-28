@@ -1125,7 +1125,7 @@ public class ToolUseLoop {
             feedback = ToolResult.error(result.error + (result.data == null ? "" : "\n"
                     + com.alibaba.fastjson.JSON.toJSONString(result.data))
                     + "\nRejected before execution; existing document references remain available.", result.data);
-        } else if (!decisionBlocked && documentTarget && ("office_edit".equals(call.name) || "office_verify".equals(call.name))) {
+        } else if (!decisionBlocked && documentTarget && "office_edit".equals(call.name)) {
             JSONObject receipt = new JSONObject(true);
             if (result.data instanceof Map) receipt.putAll((Map) result.data);
             receipt.remove("document");

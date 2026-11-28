@@ -308,7 +308,7 @@ public final class TranscriptCompactor {
          * The caller tags the tool result carrying that document with {@link #marker(long)}.
          */
         long observe(String tool, JSONObject args, ToolResult result) {
-            if (!("office_read".equals(tool) || "office_edit".equals(tool) || "office_verify".equals(tool)) || args == null
+            if (!("office_read".equals(tool) || "office_edit".equals(tool)) || args == null
                     || !args.containsKey("vid") || !args.containsKey("name") || result == null) return 0L;
             if (isDefinitiveRejection(tool, args, result)) return 0L;
             JSONObject data = result.data instanceof Map ? (JSONObject) JSON.toJSON(result.data) : null;
@@ -317,7 +317,7 @@ public final class TranscriptCompactor {
             JSONObject document = "office_read".equals(tool) ? data
                     : data != null && data.get("document") instanceof JSONObject ? data.getJSONObject("document") : null;
             JSONObject coverage = coverage(args.getString("name"), document);
-            // A malformed read or verification cannot erase known state. A write can have changed it.
+            // A malformed read cannot erase known state. A write can have changed it.
             if (coverage == null && !"office_edit".equals(tool)) return 0L;
             JSONObject entry = new JSONObject(true);
             entry.put("vid", args.get("vid"));
@@ -332,14 +332,6 @@ public final class TranscriptCompactor {
                 entry.put("document", JSON.parseObject(JSON.toJSONString(document, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue)));
                 entry.put("observationSequence", ++observationSequence);
                 entry.put("observedBy", tool);
-                if ("office_verify".equals(tool) && data.get("verification") instanceof JSONObject) {
-                    JSONObject verification = new JSONObject(true);
-                    JSONObject source = data.getJSONObject("verification");
-                    for (String field : new String[]{"status", "scope", "sheet", "range", "checkedCells", "workbookContentVerified",
-                            "formulaScope", "formatScope", "visualReview", "failures", "unverified", "coverageMeaning", "excludedProperties"})
-                        if (source.containsKey(field)) verification.put(field, source.get(field));
-                    entry.put("verificationAtObservation", JSON.parseObject(verification.toJSONString()));
-                }
             }
             // Keep prior region facts for planning, without making their write references current.
             JSONObject previous = documents.get(key);
@@ -352,7 +344,7 @@ public final class TranscriptCompactor {
                     JSONObject facts = new JSONObject(true);
                     facts.put("sheet", old.get("sheet")); facts.put("range", old.get("range"));
                     facts.put("truncated", old.get("truncated"));
-                    for (String field : new String[]{"observationSequence", "observedBy", "verificationAtObservation"})
+                    for (String field : new String[]{"observationSequence", "observedBy"})
                         if (previous.containsKey(field)) facts.put(field, previous.get(field));
                     for (String field : new String[]{"totalCells", "date1904", "pageSetup", "sheetFormat", "dimensionsTruncated"})
                         if (old.containsKey(field)) facts.put(field, old.get(field));
@@ -388,7 +380,7 @@ public final class TranscriptCompactor {
                     entry.put("observedRegionsScope", "READ_ONLY_PAST_OBSERVATIONS: up to four previously read regions (64,000 characters total). "
                             + "Values, formulas, formats, dimensions and page settings were read successfully, not invented. "
                             + "observationSequence orders receipts; it is not a document revision. Later observations supersede overlapping older facts. "
-                            + "verificationAtObservation records only that receipt's scope and status, not current verification. They may have changed concurrently. "
+                            + "Previously observed regions may have changed concurrently. "
                             + "Use them to plan across sheets; re-read the target region before writing. Any attempted edit clears them.");
                 }
             }
@@ -399,7 +391,7 @@ public final class TranscriptCompactor {
                     "READ_ONLY_BEFORE_FIRST_EDIT: up to four prior regions (64,000 characters), not current state or write references. "
                     + "These values were read before the first attempted edit in this run; later reads/writes do not replace them. "
                     + "Use them only for before/after comparison and factual reporting. Empty or omitted regions are unavailable, not unchanged. "
-                    + "They do not prove the edit succeeded or that content was preserved; compare with later observations and verification.");
+                    + "They do not prove the edit succeeded or that content was preserved; compare with later observations.");
             documents.put(key, entry);
             return coverage == null ? 0L : observationSequence;
         }

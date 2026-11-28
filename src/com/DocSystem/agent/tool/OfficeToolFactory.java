@@ -208,42 +208,6 @@ public final class OfficeToolFactory {
                     .riskClass(ToolRisk.NORMAL)
                     .confirmDetail(editing ? OfficeToolFactory::opsPreview : null).build());
         }
-        JSONObject verificationProperties = targetProperties();
-        verificationProperties.put("sheet", property("string", "XLSX 可选工作表名称"));
-        verificationProperties.put("sheetId", property("string", "XLSX 工作表 ID，来自 office_read"));
-        verificationProperties.put("range", property("string", "XLSX 要核验的精确 A1 区域，最多1000格；每个修改区域分别核验，不代表整个工作簿"));
-        tools.add(ToolDefinition.builder("office_verify",
-                "核验 DOCX、XLSX、PPTX 的当前协同快照。等待编辑器的增量保存确认，生成快照并独立解析比较已读取的内容和格式；不关闭用户编辑器、不覆盖原文件。"
-                + "XLSX 使用 sheet/sheetId/range 指定区域，最多1000格，结果只证明所列区域和属性；省略核验范围时核对本轮更新的对象和属性，并列出无法核对的改动。"
-                + "用户明确要求核验其他区域或工作表时，编辑前读取所需基线，编辑后逐区读取并核验这些内容；只核验改动单元格不能据此宣称其他表已核对。未取得前后证据的范围须明确说明，不得只因没有提交写入就声称保存后已确认保留。"
-                + "用户要求独立核对，或在使用选区修改后需要确认保存时调用。其他普通编辑以逐项生效回执完成，由编辑器自动保存。", args -> {
-            try {
-                validateTarget(args);
-                if (!OfficeFormat.ofFile(args.getString("name")).writable) return readOnlyFormat();
-                for (String key : args.keySet()) if (!verificationProperties.containsKey(key)) throw new IllegalArgumentException("不支持的核验参数：" + key);
-                validateSpreadsheetSelectors(args);
-                JSONObject reply = service.verifyDocument(username, chatSessionId, client, args);
-                JSONObject data = reply != null && reply.get("data") instanceof JSONObject ? reply.getJSONObject("data") : null;
-                if (data != null && data.getJSONObject("document") != null)
-                    data.getJSONObject("document").put("capabilities", capabilities(args.getString("name")));
-                String code = reply == null ? null : reply.getString("code");
-                if (reply == null || !Boolean.TRUE.equals(reply.get("success")) || data == null) return ToolResult.error("Office 快照尚未通过核验："
-                        + (Arrays.asList("DOCUMENT_BUSY", "WORKER_CLOSING", "WORKER_CLOSE_TIMEOUT", "WORKER_LIMIT").contains(code)
-                            ? officeFailure(code)
-                            : code + "。" + (reply == null || reply.getString("message") == null ? "" : reply.getString("message") + "。"))
-                        + "请依据当前实时状态核对，不能以旧磁盘文件代替；核验失败不代表此前编辑失败，不要重放已成功的编辑。"
-                        + (data == null ? "" : "\n" + JSON.toJSONString(receiptForModel(data), com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue)), data);
-                String persistence = "COLLABORATIVE_SNAPSHOT".equals(data.getString("source"))
-                        ? "本次核验的是服务器已保存增量生成的快照；repositoryUpdated=false仅表示仓库导出文件尚未更新，不表示协同增量丢失或未保存。get_doc可能仍返回旧仓库内容，不能代替本快照或据此重做编辑。协作结束后系统自动导出；实际保存/转换错误仍须报告。" : "";
-                JSONObject verification = data.getJSONObject("verification");
-                String coverage = verification == null || verification.getJSONArray("excludedProperties") == null ? ""
-                        : "本次核验不覆盖：" + String.join("；", verification.getJSONArray("excludedProperties").toJavaList(String.class)) + "。";
-                return ToolResult.ok("当前 Office 快照在回执所列范围内已独立核对；协同增量已保存。" + persistence
-                        + "unverified为空不表示覆盖所有属性，不能说没有未覆盖项。" + coverage + "核验范围及仓库版本状态见回执，视觉质量需另行检查。\n"
-                        + JSON.toJSONString(receiptForModel(data), com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue), data).withVerification(data.getJSONObject("verification"));
-            } catch (CancellationException cancelled) { throw cancelled; }
-            catch (Exception failure) { return ToolResult.error("Office 快照核验失败，未确认交付文件：" + failure.getMessage()); }
-        }).parameters(objectSchema(verificationProperties, new JSONArray(Arrays.asList("vid", "path", "name")))).build());
         return tools;
     }
 
@@ -282,20 +246,7 @@ public final class OfficeToolFactory {
             case "SERVICE_STOPPED":
                 guidance = "Office 服务已停止，请联系管理员恢复服务；恢复前停止重复调用。"; break;
             case "SAVE_FAILED":
-            case "SAVE_NOT_ACKNOWLEDGED":
                 guidance = "编辑器尚未确认保存成功，不能宣称文件已保存。停止重复调用并报告保存未确认，请检查服务保存状态，不要重放已执行的编辑或要求用户关闭人工网页编辑器。"; break;
-            case "VERIFIER_BUSY":
-                guidance = "已有文档正在独立核验，请等待当前核验完成；当前停止重复调用，不要重放编辑。"; break;
-            case "SCOPE_VIOLATION":
-                guidance = "整批未执行：包含固定选区之外的操作。请仅对原目标提交范围内的修改。"; break;
-            case "SCOPE_TARGET_EXPIRED":
-                guidance = "整批未执行：原选区已变化或无法消歧，请用户重新选择，不得改到其他位置。"; break;
-            case "INVALID_SCOPE":
-            case "SCOPE_UNSUPPORTED_TARGET":
-            case "SCOPE_UNSUPPORTED_OPERATION":
-            case "SCOPE_UNSUPPORTED_CONTENT":
-            case "SCOPE_MULTIPLE_TEXT_EDITS":
-                guidance = "整批未执行：目标选区或编辑类型不受支持。请在原目标中重新选择一段连续文字、单一区域或可编辑对象，并为同一段只提交一项文字编辑。"; break;
             default:
                 guidance = "未取得成功回执，不能据此判断文档状态或宣称操作成功。停止重复调用并报告失败；不要重放此前编辑。";
         }

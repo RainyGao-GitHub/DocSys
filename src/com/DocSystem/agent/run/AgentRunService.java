@@ -410,28 +410,6 @@ public class AgentRunService {
 
     public static Run current() { return CURRENT.get(); }
 
-    /** Only receipts from this round may supply the default verification scope. */
-    public static JSONArray officeVerificationEdits(JSONObject target) {
-        Run run = CURRENT.get();
-        JSONArray edits = new JSONArray();
-        if (run == null) return edits;
-        for (Object value : run.state.getJSONArray("steps")) {
-            JSONObject step = (JSONObject) value;
-            if (!"office_edit".equals(step.getString("name")) || "undone".equals(step.getString("status"))
-                    || !sameDocument(target, step.getJSONObject("arguments"))) continue;
-            JSONArray operations = step.getJSONObject("arguments").getJSONArray("ops");
-            for (int i = 0; operations != null && i < operations.size(); i++) {
-                JSONObject receipt = operationReceipt(step, i);
-                if (receipt == null || !"applied".equals(receipt.getString("status"))) continue;
-                JSONObject edit = new JSONObject();
-                edit.put("operation", operations.getJSONObject(i));
-                edit.put("receipt", receipt);
-                edits.add(edit);
-            }
-        }
-        return edits;
-    }
-
     public JSONArray businessDecisions(Run run) {
         if (decisions == null) return new JSONArray();
         String taskId;
@@ -877,7 +855,6 @@ public class AgentRunService {
                 if (!steps.isEmpty()) {
                     JSONObject latest = steps.getJSONObject(steps.size() - 1);
                     reconcileOffice(run.state, latest);
-                    com.DocSystem.agent.office.OfficeChangeSummary.recordVerification(steps, latest);
                     refreshOfficeReplayState(run);
                 }
                 run.state.remove("confirmation");
@@ -948,7 +925,6 @@ public class AgentRunService {
                         JSONObject step = steps.getJSONObject(i);
                         if ("not_executed".equals(step.getString("status")) && step.get("data") instanceof JSONObject
                                 && step.getJSONObject("data").getBooleanValue("steered")) continue;
-                        if (isRecoveredVerification(steps, i)) continue;
                         if (isOptionalReadFailure(step)) { readFailed = true; continue; }
                         if (isRecoveredOfficeWrite(step)) {
                             succeeded = true; wrote = true;
@@ -978,10 +954,6 @@ public class AgentRunService {
                         boolean officeEdit = "office_edit".equals(step.getString("name")) && !isOfficeValidationRejection(step);
                         String reason = verification == null ? null : verification.getString("reason");
                         boolean mismatch = pendingCheck && ("CONTENT_MISMATCH".equals(reason) || "TARGET_MISMATCH".equals(reason));
-                        if ("office_verify".equals(step.getString("name")) && step.get("data") instanceof JSONObject) {
-                            JSONObject snapshot = step.getJSONObject("data").getJSONObject("verification");
-                            mismatch |= snapshot != null && "MISMATCH".equals(snapshot.getString("status"));
-                        }
                         if (officeEdit) {
                             boolean unknownReceipt = officeReceiptUnknown(step);
                             uncertainWrite |= unknownReceipt && (!success || "WRITE_RECEIPT_UNKNOWN".equals(reason));
@@ -1227,29 +1199,8 @@ public class AgentRunService {
     /** Optional read failures remain in the audit trail and do not veto a later outcome. */
     static boolean isOptionalReadFailure(JSONObject step) {
         return !step.getBooleanValue("isWrite") && "failed".equals(step.getString("status"))
-                && !step.getBooleanValue("rejectedByUser") && !"office_verify".equals(step.getString("name"))
+                && !step.getBooleanValue("rejectedByUser")
                 && step.getJSONObject("verification") == null;
-    }
-
-    /** An explicit saved-file verification still requires successful verification of the same request. */
-    static boolean isRecoveredVerification(JSONArray steps, int index) {
-        JSONObject step = steps.getJSONObject(index);
-        if (!"office_verify".equals(step.getString("name")) || !"failed".equals(step.getString("status"))
-                || step.getBooleanValue("rejectedByUser") || step.getJSONObject("arguments") == null) return false;
-        JSONObject arguments = normalizedVerificationTarget(step);
-        for (int i = index + 1; i < steps.size(); i++) {
-            JSONObject later = steps.getJSONObject(i), verification = later.getJSONObject("verification");
-            if ("office_verify".equals(later.getString("name")) && "success".equals(later.getString("status"))
-                    && verification != null && "VERIFIED".equals(verification.getString("status"))
-                    && later.getJSONObject("arguments") != null && arguments.equals(normalizedVerificationTarget(later))) return true;
-        }
-        return false;
-    }
-
-    private static JSONObject normalizedVerificationTarget(JSONObject step) {
-        JSONObject args = new JSONObject(new java.util.LinkedHashMap<>(step.getJSONObject("arguments")));
-        args.put("path", com.DocSystem.agent.focus.AgentFocusSupport.normalizePath(args.getString("path")));
-        return args;
     }
 
     private SessionEntity requireOwner(String sessionId, String username) {
@@ -1309,7 +1260,7 @@ public class AgentRunService {
     /** These exact pre-dispatch rejections carry no editor receipt or side effect. */
     static boolean isOfficeValidationRejection(JSONObject step) {
         String tool = step.getString("name");
-        if (!java.util.Arrays.asList("office_edit", "office_read", "office_screenshot", "office_verify").contains(tool)
+        if (!java.util.Arrays.asList("office_edit", "office_read", "office_screenshot").contains(tool)
                 || !"failed".equals(step.getString("status"))
                 || step.getBooleanValue("rejectedByUser") || step.get("verification") != null) return false;
         if (step.get("data") != null) {
@@ -1460,16 +1411,15 @@ public class AgentRunService {
     /** Keep audit receipts unchanged. Only postconditions from a later live snapshot settle an old edit. */
     static void reconcileOffice(JSONObject state, JSONObject source) {
         String tool = source.getString("name");
-        if (!java.util.Arrays.asList("office_read", "office_edit", "office_verify").contains(tool)
+        if (!java.util.Arrays.asList("office_read", "office_edit").contains(tool)
                 || (!(source.get("data") instanceof JSONObject) && !"office_edit".equals(tool))) return;
         if (source.getBooleanValue("rejectedByUser") || "not_executed".equals(source.getString("status"))
                 || isOfficeValidationRejection(source)) return;
         JSONObject data = source.getJSONObject("data");
         JSONObject document = "office_read".equals(tool) && "success".equals(source.getString("status")) ? data
-                : ("office_edit".equals(tool) || "office_verify".equals(tool))
+                : "office_edit".equals(tool)
                         && data != null ? data.getJSONObject("document") : null;
         JSONObject verification = source.getJSONObject("verification");
-        if ("office_verify".equals(tool) && !"success".equals(source.getString("status"))) verification = null;
         if ("office_read".equals(tool) && verification != null
                 && "UNVERIFIED".equals(verification.getString("status"))) return;
         JSONObject target = source.getJSONObject("arguments");
@@ -1492,7 +1442,6 @@ public class AgentRunService {
         saved.put("evidenceStep", source.getString("id"));
         saved.put("scope", verification == null ? "LIVE_EDITOR" : verification.get("scope"));
         documents.add(saved);
-        if ("office_verify".equals(tool) && !"success".equals(source.getString("status"))) return;
         JSONArray steps = allSteps(state);
         for (int i = 0; i < steps.size(); i++) {
             JSONObject step = steps.getJSONObject(i);
@@ -1889,7 +1838,6 @@ public class AgentRunService {
             }
             documents.add(saved);
         }
-        if ("office_verify".equals(source.getString("name")) && !"success".equals(source.getString("status"))) return;
         if (!observed && !"office_edit".equals(source.getString("name"))) return;
         if (!observed && officeEditOutcome(source) != EditOutcome.NO_EFFECT) {
             JSONArray documents = state.getJSONArray("officeDocuments");
@@ -3818,7 +3766,7 @@ public class AgentRunService {
         JSONArray steps = allSteps(state);
         for (int i = 0; i < steps.size(); i++) {
             JSONObject step = steps.getJSONObject(i);
-            boolean resolved = isRecoveredOfficeWrite(step) || isRecoveredVerification(steps, i);
+            boolean resolved = isRecoveredOfficeWrite(step);
             boolean optionalReadFailed = isOptionalReadFailure(step);
             JSONObject verification = step.getJSONObject("verification");
             String status = step.getString("status");

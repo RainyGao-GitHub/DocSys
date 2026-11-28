@@ -54,10 +54,8 @@ var OfficeCollaboration = (function () {
                     + escapeHtml(name) + ' · ' + items.length + ' 处</summary>';
                 items.forEach(function (item) {
                     var change = item.change, locator = [index, groupIndex, item.index].join(':');
-                    var save = change.save === 'repository' ? '保存已核验 · 仓库已更新'
-                        : change.save === 'snapshot' ? '保存已核验 · 协作快照' : '保存未核验';
                     html += '<div class="office-change"><div class="office-change-head"><b>' + escapeHtml(change.label || name)
-                        + '</b><span>' + save + '</span>' + (change.anchor && !office?.mobile ? '<button type="button" class="office-change-locate" data-office-locate="'
+                        + '</b>' + (change.anchor && !office?.mobile ? '<button type="button" class="office-change-locate" data-office-locate="'
                             + locator + '">定位改动</button>' : '') + '</div><div class="office-comparison">'
                         + '<div class="office-before"><small>修改前</small>' + escapeHtml(change.before === '' ? '（空白）' : change.before || '—') + '</div>'
                         + '<div class="office-after"><small>修改后</small>' + escapeHtml(change.after === '' ? '（空白）' : change.after || '—') + '</div>'

@@ -323,10 +323,6 @@ public class TestRequestCost {
             JSONObject receipt = new JSONObject(true); receipt.put("complete", true); receipt.put("document", current[0]);
             return ToolResult.ok("Edited", receipt);
         }).isWrite(true).build());
-        registry.register(ToolDefinition.builder("office_verify", "verify", args -> {
-            JSONObject receipt = new JSONObject(true); receipt.put("document", current[0]);
-            return ToolResult.ok("Verified", receipt);
-        }).build());
         JSONObject target = JSON.parseObject("{vid:1,path:'',name:'deck.pptx'}");
         AtomicInteger turns = new AtomicInteger();
         String body = "Slide body s4 " + String.join("", Collections.nCopies(300, "x"));
@@ -338,18 +334,18 @@ public class TestRequestCost {
             if (turn == 3) {
                 check("edit receipt carries only the changes", request.contains("Progress updated") && request.contains("deltaFrom")
                         && count(request, body) == 1);
-                return LlmTurnResult.toolCalls("", Collections.singletonList(new ToolCall("v", "office_verify", target, null)));
+                return LlmTurnResult.toolCalls("", Collections.singletonList(new ToolCall("r2", "office_read", target, null)));
             }
-            check("unchanged verification adds no slide content", count(request, body) == 1 && count(request, "Progress updated") == 1);
+            check("unchanged read adds no slide content", count(request, body) == 1 && count(request, "Progress updated") == 1);
             String workingSet = "";
             for (Map<String, Object> message : messages) {
                 String content = String.valueOf(message.get("content"));
                 if (content.startsWith("[OFFICE_WORKING_SET]")) workingSet = content;
             }
-            // read #1 (full), edit #2 (changes over #1), verify #3 (identical to #2): the working set points at #2 and #1.
+            // read #1 (full), edit #2 (changes over #1), read #3 (identical to #2): the working set points at #2 and #1.
             check("working set names the change and its base", workingSet.contains("[/OFFICE_OBSERVATION #2]")
                     && workingSet.contains("[/OFFICE_OBSERVATION #1]") && !workingSet.contains("Slide body"));
-            check("identical verification is a one-line reference", request.contains("{\\\"identicalTo\\\":2}"));
+            check("identical read is a one-line reference", request.contains("{\\\"identicalTo\\\":2}"));
             JSONObject resolved = TestToolUseLoopOfficeMemory.observation(messages, "[/OFFICE_OBSERVATION #3]");
             check("current deck resolves from base plus changes", sameDocument(TranscriptCompactor.OfficeWorkingSet.comparable(
                     OfficeToolFactory.documentForModel(current[0])), resolved, "slides", "id", true));

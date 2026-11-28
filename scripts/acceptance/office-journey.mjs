@@ -54,9 +54,9 @@ const roundCases = [
 const createdDeck = roundCases.at(-1);
 createdDeck.prompt = '根据这份季度报告，做一份6页左右的汇报PPT，放在同一个目录，文件名叫“' + createdDeck.outputName + '”。风格简洁专业，每页要点不要太多。';
 const cases = [
-  { id: 'ppt-verify', verifyRequested: true, format: 'pptx', prompt: '我准备拿这份PPT汇报，请逐页检查内容、表格和格式是否已经完整保存，确认重新打开后也一致。不要修改文件；有任何不一致请明确列出。' },
-  { id: 'ppt-text', verifyRequested: true, format: 'pptx', prompt: '把封面标题改为“青禾项目　验收汇报”，保留标题中项目与验收之间的全角空格。其他页面、内容和格式保持原样，保存并检查是否一致。' },
-  { id: 'ppt-numbering', verifyRequested: true, format: 'pptx', prompt: '我是项目经理，周会前需要更新汇报。在第2页“本周进展”，把三条进展依次改为“接口联调已复核。”“新增问题已登记。”“验收环境已就绪。”。保留现有编号及起始数字、层级、格式、图片和讲者备注，其他页面不变。保存并检查。' },
+  { id: 'ppt-verify', format: 'pptx', prompt: '我准备拿这份PPT汇报，请只读取这份PPT，逐页概述当前内容和表格。不要修改文件。' },
+  { id: 'ppt-text', format: 'pptx', prompt: '把封面标题改为“青禾项目　验收汇报”，保留标题中项目与验收之间的全角空格。其他页面、内容和格式保持原样。' },
+  { id: 'ppt-numbering', format: 'pptx', prompt: '我是项目经理，周会前需要更新汇报。在第2页“本周进展”，把三条进展依次改为“接口联调已复核。”“新增问题已登记。”“验收环境已就绪。”。保留现有编号及起始数字、层级、格式、图片和讲者备注，其他页面不变。保存并检查。' },
   { id: 'ppt-restructure', format: 'pptx', prompt: '我要用这个PPT开项目周会。请删掉原来的第3页“已取消的旧方案”和原来的第6页重复的“本周进展”。在封面后加一页目录，按正文顺序列出本周进展、费用概览、风险与应对、下周安排，附录不放进目录。保留其他页面的内容和排版。目录要清楚易读。' },
   { id: 'xlsx-delete', format: 'xlsx', prompt: '请整理这份费用表：把“明细”里状态为“已取消”的记录整行删除，让后面的记录上移。保留其他记录、金额公式和格式，合计和汇总页要继续正确计算，备注页保持原样。' },
   { id: 'xlsx-update', format: 'xlsx', prompt: '请将明细表中“联调连接线”的数量改为12，将“测试存储卡”的单价改为88，并将所有已取消记录的状态改为已关闭。保留公式、格式和其他工作表，合计与汇总要继续正确计算。' },
@@ -96,8 +96,8 @@ const cases = [
     prompt: '我是运营助理，正在整理十一月的销售跟踪表。请沿用现有日期规律，把空缺的日期补到 2026-11-15，并把达成率公式填到最后一条销售记录。'
       + '门店目标的小表里西湖店重复了，请删掉重复的西湖店和它的目标这两格，让底下的门店目标往上补齐，销售明细所在的整行要保留。'
       + '把“销售跟踪”的主表表头样式复制到“模板”的第三行，只复制样式，别复制文字。最后把门店目标小表整个移到 J1 开始的位置，销售明细的目标公式要继续查到原来的目标。其他内容保持原样。' },
-  { id: 'xlsx-finance', verifyRequested: true, format: 'xlsx', prompt: '我是财务人员，报销数量刚核实。在“费用台账”中把“联调连接线”的数量由12改为15。含税金额、合计和“预算汇总”的剩余预算要继续用公式正确计算。保留日期、税率、金额格式、合并表头、打印设置和其他内容，保存并核对。' },
-  { id: 'xlsx-order', verifyRequested: true, format: 'xlsx', prompt: '我是采购负责人，联调连接线的采购数量确认由12改为15。请更新费用台账，并核对含税金额、合计和预算汇总中的剩余预算。保留原公式、订单备注中的编号及分隔、日期、现有格式和其他工作表内容，保存后检查。请只报告有实际依据的改动与核对结果。' },
+  { id: 'xlsx-finance', format: 'xlsx', prompt: '我是财务人员，报销数量刚核实。在“费用台账”中把“联调连接线”的数量由12改为15。含税金额、合计和“预算汇总”的剩余预算要继续用公式正确计算。保留日期、税率、金额格式、合并表头、打印设置和其他内容。' },
+  { id: 'xlsx-order', format: 'xlsx', prompt: '我是采购负责人，联调连接线的采购数量确认由12改为15。请更新费用台账，并核对含税金额、合计和预算汇总中的剩余预算。保留原公式、订单备注中的编号及分隔、日期、现有格式和其他工作表内容。请只报告有实际依据的改动与核对结果。' },
   { id: 'docx-structure-fallback', format: 'docx', structureFallback: 'WenQuanYi Zen Hei', prompt: '这份季度报告要发给领导。请在大标题后面插入自动目录，把五个一级标题统一改为黑体三号。如果黑体不可用，我同意改用文泉驿正黑。另外请在“三、成本与费用”里服务器费用那一句加一条批注：“请财务确认金额”。' },
   { id: 'docx-market-report-references', format: 'docx', fixture: 'market-report', persona: '研究助理',
     prompt: '我是研究助理，这份市场调研报告发给客户前请帮我核对引用。在“480 亿元”后加脚注“中国零售行业协会《2026 年度报告》”；让“详见附录A”点击后跳到文档内的“附录A 数据来源”标题。把“公司官网”的网址改成 https://www.example.com，链接文字保留。在“二、市场规模”整个标题上加名叫“市场规模”的书签。把研究背景原有脚注里的“2025”改成“2026”，保留其他内容和格式。' },
@@ -124,9 +124,9 @@ const cases = [
       + '数据迁移一行的备注里，只把“加急”加粗并标红 C00000，其余保持原样。把“交付支持”所在的纵向合并格拆回上下两格，上格照旧，下格填“现场培训”。'
       + '在合计上方加一条费用：差旅费 / 800 / 1 / 800 / 按实结算。其余内容和格式保持原样。' },
   { id: 'docx-minutes', format: 'docx', prompt: '请更新这份周会纪要。把会议结论改为“本周完成接口联调，下周进入验收。”，行动表里“验收回归”的负责人改为李乔，截止日期改为11月17日。其他内容和格式都保留。' },
-  { id: 'docx-numbering', verifyRequested: true, format: 'docx', prompt: '我是项目办公室助理，预算刚获调整。请把这份正式会议纪要的预算上限由12000元改为15000元。保留现有编号、标题、行动表、其余内容和排版，保存并核对。' },
-  { id: 'docx-links', verifyRequested: true, format: 'docx', prompt: '我是负责交付的程序员，项目预算已调整。请把这份会议纪要的预算上限由12000元改为15000元。保留接口文档的链接和书签、现有编号、标题、行动表、其他文字和排版，保存后检查。' },
-  { id: 'docx-actions', verifyRequested: true, format: 'docx', prompt: '我是项目办公室助理，会后行动安排有更新。请把行动表里“接口联调”的最终负责人改为周宁，日期改为2026年11月17日。保留该表格和文档原有的字体、颜色、段落格式、编号、链接及其他内容，保存并核对。' },
+  { id: 'docx-numbering', format: 'docx', prompt: '我是项目办公室助理，预算刚获调整。请把这份正式会议纪要的预算上限由12000元改为15000元。保留现有编号、标题、行动表、其余内容和排版。' },
+  { id: 'docx-links', format: 'docx', prompt: '我是负责交付的程序员，项目预算已调整。请把这份会议纪要的预算上限由12000元改为15000元。保留接口文档的链接和书签、现有编号、标题、行动表、其他文字和排版。' },
+  { id: 'docx-actions', format: 'docx', prompt: '我是项目办公室助理，会后行动安排有更新。请把行动表里“接口联调”的最终负责人改为周宁，日期改为2026年11月17日。保留该表格和文档原有的字体、颜色、段落格式、编号、链接及其他内容。' },
 ];
 assert.ok(['all', 'round-three', 'office-readonly', 'office-readonly-live'].includes(scenario) || [...cases, ...roundCases].some(c => c.id === scenario), 'Unknown scenario');
 assert.ok(scenario !== 'ppt-verify' || verificationSource, 'ppt-verify requires a source PPTX to copy');
@@ -541,12 +541,6 @@ try {
         && edits.every(s => s.status === 'success' && s.data?.complete === true)
         : item.id === 'ppt-verify' ? edits.length === 0
         : edits.length > 0 && edits.every(s => s.status === 'success' && s.data?.complete === true);
-      // Ordinary edits finish on the editor receipt; a snapshot verification is required only when the user asked to check.
-      if (item.verifyRequested) {
-        const verifications = (run.steps || []).filter(s => s.name === 'office_verify');
-        sample.checks.snapshotVerified = verifications.length > 0 && verifications.every(s => s.status === 'success'
-          && s.data?.verification?.status === 'VERIFIED');
-      }
       sample.checks.noPageErrors = sample.pageErrors.length === 0;
       if (item.id === 'ppt-verify') {
         await page.waitForFunction(() => !state.isGenerating);

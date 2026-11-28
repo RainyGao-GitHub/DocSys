@@ -51,17 +51,17 @@ REQUIRED = {
 }
 PROMPTS = {
     'docx': '在唯一的2行2列表格最后插入一列空列，原两列文字顺序不变；将三列宽度依次设为2000、3000、2500 twips。'
-            '删除正文中唯一的蓝色图片，保留图片所在段落与所有其他段落、文字。最后office_verify核验并office_screenshot查看第1页。',
+            '删除正文中唯一的蓝色图片，保留图片所在段落与所有其他段落、文字。最后用office_screenshot查看第1页。',
     'xlsx': '在Data工作表用范围批量写入A1:B2，values为[["WRAP-TEXT-ACCEPTANCE",42],["Second row",true]]，'
             '这4格全部启用wrapText、verticalAlignment=top，四边边框都用thin、颜色#123456；'
             '第1行高度42磅，第1列宽27字符。保留A1:B2以外所有单元格、所有工作表。'
-            '最后office_verify必须指定Data工作表和精确区域A1:B2，office_screenshot也必须定向Data的A1:B2。',
+            '最后用office_read回读Data的A1:B2，确认行高和列宽，并用office_screenshot查看同一区域。',
     'pptx': '在第1页将文字为SOURCE-SHAPE的矩形复制一份，复制件放在x=350,y=60（磅），'
             '复制件顺时针旋转25度，原矩形保持不变。'
             '在第1页x=40,y=250,width=600,height=140磅处插入2行2列原生可编辑表格，初始文字为'
             '[["Metric","Value"],["Score","0"]]；用表格单元格编辑将第2行第2列改为42、加粗、20磅、文字颜色#123456。'
             '所有对象添加完后，将复制的矩形调到本页最顶层（对象最终层级从0起）。'
-            '保留原有两页、原矩形以及第2页全部内容。最后office_verify核验并office_screenshot查看第1页。',
+            '保留原有两页、原矩形以及第2页全部内容。最后用office_screenshot查看第1页。',
 }
 
 
@@ -254,7 +254,7 @@ def approval_problem(step, steps, target, ext):
     if not isinstance(ops, list) or not 1 <= len(ops) <= 50:
         return 'Missing edit operations'
     docs = [s['data'].get('document', s['data']) for s in steps[:-1]
-            if isinstance(s.get('data'), dict) and s.get('name') in ('office_read', 'office_edit', 'office_verify')]
+            if isinstance(s.get('data'), dict) and s.get('name') in ('office_read', 'office_edit')]
     field = 'elements' if ext == 'docx' else 'sheet' if ext == 'xlsx' else 'slides'
     first = next((d for d in docs if field in d), {})
     created = {r.get('shapeId') for s in steps[:-1] if s.get('name') == 'office_edit'
@@ -452,17 +452,15 @@ def main():
         edits = [s for s in steps if s['name'] == 'office_edit']
         executed = {op.get('op') for s in edits if (s.get('data') or {}).get('complete') for op in s['arguments']['ops']}
         last_edit = max((i for i, s in enumerate(steps) if s['name'] == 'office_edit'), default=-1)
-        verified = [s for i, s in enumerate(steps) if i > last_edit and s['name'] == 'office_verify' and s.get('status') == 'success'
-                    and (s.get('data') or {}).get('saveAcknowledged') is True
-                    and (s.get('data') or {}).get('verification', {}).get('status') == 'VERIFIED'
-                    and all(s.get('arguments', {}).get(k) == v for k, v in target.items())]
+        document = {}
         if args.format == 'xlsx':
-            verified = [s for s in verified if s['arguments'].get('range', '').replace('$', '').upper() == 'A1:B2'
-                        and s['data'].get('document', {}).get('sheet', {}).get('name') == 'Data'
-                        and s['data']['verification'].get('range', '').replace('$', '').upper() == 'A1:B2'
-                        and not s['data']['document'].get('truncated', True)]
-        document = verified[-1]['data'].get('document', {}) if verified else {}
-        save(evidence / 'verified-document.json', document)
+            document = next((s['data'] for i, s in reversed(list(enumerate(steps)))
+                             if i > last_edit and s['name'] == 'office_read' and s.get('status') == 'success'
+                             and all(s.get('arguments', {}).get(k) == v for k, v in target.items())
+                             and (s.get('data') or {}).get('sheet', {}).get('name') == 'Data'
+                             and s['data'].get('range', '').replace('$', '').upper() == 'A1:B2'
+                             and not s['data'].get('truncated', True)), {})
+            save(evidence / 'readback-document.json', document)
         shots = [s for i, s in enumerate(steps) if i > last_edit and s['name'] == 'office_screenshot' and s.get('status') == 'success'
                  and all(s.get('arguments', {}).get(k) == v for k, v in target.items())]
         if args.format == 'xlsx':
@@ -497,11 +495,6 @@ def main():
                       and len(s['data'].get('results', [])) == len(s['arguments']['ops'])
                       and all(r.get('status') == 'applied' for r in s['data']['results']) for s in edits),
                   'requiredOperationsUsed': REQUIRED[args.format] <= executed,
-                  'independentToolVerificationAfterLastEdit': bool(verified),
-                  'snapshotUsesVerifiedSaveWatermark': bool(verified)
-                      and verified[-1]['data'].get('documentKey') is not None
-                      and verified[-1]['data'].get('changesIndex') is not None
-                      and all(verified[-1]['data'].get(k) == snapshot.get(k) for k in ('documentKey', 'changesIndex')),
                   'targetedScreenshotAfterLastEdit': bool(screenshots)}
         checks.update(snapshot_checks(args.format, before, after, document))
         report.update(checks=checks, executedOperations=sorted(executed), runId=run_id, status=run['status'],

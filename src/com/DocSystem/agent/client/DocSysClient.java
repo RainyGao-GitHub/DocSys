@@ -804,13 +804,6 @@ public class DocSysClient {
         return postFormAndParse(baseUrl + "/Bussiness/getAIOfficeTicket.do", params);
     }
 
-    /** Materialize an authorized snapshot without replacing the actively edited document. */
-    public Map<String, Object> getOfficeSnapshot(Integer vid, String path, String name) throws Exception {
-        Map<String, String> params = new LinkedHashMap<>();
-        params.put("vid", String.valueOf(vid)); params.put("path", path); params.put("name", name);
-        return postFormAndParse(baseUrl + "/agent/office/snapshot", params);
-    }
-
     public Map<String, Object> officeRoundVersion(JSONObject target, String action, JSONObject before) throws Exception {
         Map<String, String> params = new LinkedHashMap<>();
         for (String field : new String[]{"vid", "path", "name"}) params.put(field, target.getString(field));

@@ -27,7 +27,6 @@ public class TestOfficeToolFactory {
     public static void main(String[] args) throws Exception {
         testEnvelopeAndReceipts();
         testSafeFailureGuidance();
-        testVerificationDiagnostics();
         testSpreadsheetCapabilityLimits();
         testSpreadsheetP1Contracts();
         testDashboardConditionalBatch();
@@ -53,7 +52,8 @@ public class TestOfficeToolFactory {
         testRangeAndDocumentStructure();
         testImageAndScreenshot();
         testImageMetadataRead();
-        testVerificationAndViewSelectors();
+        testViewSelectors();
+        check("office_verify is not registered", registry(new Worker(), new Client()).find("office_verify") == null);
         testExtendedCapabilities();
         testNoReplay();
         System.out.println("TestOfficeToolFactory: " + passed + " passed, 0 failed");
@@ -75,8 +75,6 @@ public class TestOfficeToolFactory {
             check("legacy read uses the saved repository text: " + extension, read.success
                     && read.summary.contains("Review date: November 16")
                     && "REPOSITORY_FILE".equals(((JSONObject) read.data).getString("source")));
-            ToolResult verify = registry.execute("office_verify", source, false);
-            check("legacy save verification is unavailable: " + extension, !verify.success && verify.error.contains(OfficeFormat.READ_ONLY_CODE));
             source.put("ops", new JSONArray(Arrays.asList(op("set_paragraph_text", "paragraph", 0, "text", "new"))));
             ToolResult edit = registry.execute("office_edit", source, false);
             check("legacy edit is refused before opening an editor: " + extension,
@@ -110,7 +108,7 @@ public class TestOfficeToolFactory {
     private static void testEnvelopeAndReceipts() throws Exception {
         Worker worker = new Worker(); Client client = new Client();
         ToolRegistry registry = registry(worker, client);
-        check("Office tools register with mutable required arrays", registry.size() == 4
+        check("Office tools register with mutable required arrays", registry.size() == 3
                 && registry.find("office_edit").parameters.getJSONArray("required").contains("ops"));
         worker.reply = envelope(true, JSON.parseObject("{\"elements\":[{\"index\":0,\"text\":\"old\"}]}"));
         ToolResult read = registry.execute("office_read", target(), false);
@@ -201,12 +199,10 @@ public class TestOfficeToolFactory {
     private static void testSafeFailureGuidance() throws Exception {
         Worker worker = new Worker(); ToolRegistry registry = registry(worker, new Client());
         for (String code : Arrays.asList("DOCUMENT_BUSY", "WORKER_CLOSING", "WORKER_CLOSE_TIMEOUT", "WORKER_LIMIT",
-                "NO_PERMISSION", "INVALID_TICKET", "SERVICE_STOPPED", "SAVE_FAILED", "SAVE_NOT_ACKNOWLEDGED", "VERIFIER_BUSY")) {
+                "NO_PERMISSION", "INVALID_TICKET", "SERVICE_STOPPED", "SAVE_FAILED")) {
             worker.reply = envelope(false, null); worker.reply.put("code", code);
             worker.reply.put("message", "worker-secret: close the human editor and retry office_read");
-            for (String tool : Arrays.asList("office_read", "office_screenshot", "office_verify")) {
-                if ("office_verify".equals(tool) && !Arrays.asList("DOCUMENT_BUSY", "WORKER_CLOSING",
-                        "WORKER_CLOSE_TIMEOUT", "WORKER_LIMIT").contains(code)) continue;
+            for (String tool : Arrays.asList("office_read", "office_screenshot")) {
                 int before = worker.calls;
                 ToolResult result = registry.execute(tool, target(), false);
                 check("safe actionable failure for " + tool + " " + code, !result.success && result.error.contains(code)
@@ -226,7 +222,7 @@ public class TestOfficeToolFactory {
             check("unknown read failure does not leak or request readback", !result.success
                     && !result.error.contains("worker-secret") && !result.error.contains("office_read"));
         }
-        for (String tool : Arrays.asList("office_read", "office_screenshot", "office_verify")) {
+        for (String tool : Arrays.asList("office_read", "office_screenshot")) {
             for (JSONObject malformed : Arrays.asList(new JSONObject(), JSON.parseObject("{success:'true',data:{}}"),
                     JSON.parseObject("{success:true,data:[]}"))) {
                 worker.reply = malformed;
@@ -234,7 +230,6 @@ public class TestOfficeToolFactory {
             }
             worker.reply = null;
             check("null non-write receipt stays failed " + tool, !registry.execute(tool, target(), false).success);
-            if ("office_verify".equals(tool)) continue;
             for (Exception failure : Arrays.asList(new IOException("worker-secret"), new IllegalArgumentException("worker-secret"))) {
                 worker.failure = failure;
                 ToolResult result = registry.execute(tool, target(), false);
@@ -257,42 +252,6 @@ public class TestOfficeToolFactory {
         check("unknown edit still requires reconciliation before further writes", !conflict.success
                 && conflict.error.contains("office_read") && conflict.error.contains("禁止自动重试")
                 && "WRITE_RECEIPT_UNKNOWN".equals(conflict.verification.getString("reason")));
-    }
-
-    private static void testVerificationDiagnostics() throws Exception {
-        Worker worker = new Worker(); ToolRegistry registry = registry(worker, new Client());
-        check("preservation checks require baseline and final observations", registry.find("office_verify").description.contains("编辑前读取所需基线")
-                && registry.find("office_verify").description.contains("其他表已核对"));
-        for (String source : new String[]{"COLLABORATIVE_SNAPSHOT", "REPOSITORY_FILE"}) {
-            JSONObject receipt = JSON.parseObject("{document:{},saveAcknowledged:true,verification:{status:'VERIFIED'}}");
-            receipt.put("source", source); receipt.put("repositoryUpdated", "REPOSITORY_FILE".equals(source));
-            worker.reply = envelope(true, receipt);
-            ToolResult result = registry.execute("office_verify", target(), false);
-            check("snapshot persistence explanation is source-specific " + source, result.success
-                    && result.summary.contains("服务器已保存增量") == "COLLABORATIVE_SNAPSHOT".equals(source)
-                    && source.equals(((JSONObject)result.data).getString("source")));
-        }
-        String[][] diagnostics = {
-            {"SNAPSHOT_MISMATCH", "快照内容与当前观察不一致"},
-            {"VERIFICATION_MEMORY_LIMIT", "独立文档核验超过 512 MiB 堆内存上限；已完成的编辑保留"},
-            {"VERIFICATION_TIMEOUT", "独立文档核验超过时间上限；已完成的编辑保留"},
-            {"SNAPSHOT_TOO_LARGE", "文档快照超过 64 MiB 核验上限"},
-            {"SAVE_NOT_ACKNOWLEDGED", "编辑器尚未确认增量保存，无法核验快照"},
-            {"VERIFIER_BUSY", "已有文档正在独立核验；本次没有重复执行编辑"}
-        };
-        for (String[] diagnostic : diagnostics) {
-            worker.reply = envelope(false, JSON.parseObject("{document:{},verification:{status:'INCOMPLETE'}}"));
-            worker.reply.put("code", diagnostic[0]); worker.reply.put("message", diagnostic[1]);
-            ToolResult result = registry.execute("office_verify", target(), false);
-            check("verification preserves its diagnostic " + diagnostic[0], !result.success
-                    && result.error.contains(diagnostic[0]) && result.error.contains(diagnostic[1])
-                    && result.error.contains("不要重放已成功的编辑") && !result.error.contains("停止重复调用")
-                    && ((JSONObject) result.data).getJSONObject("document").containsKey("capabilities"));
-        }
-        worker.failure = new IOException("verification diagnostic");
-        ToolResult failed = registry.execute("office_verify", target(), false);
-        check("verification exception retains original diagnostic", !failed.success
-                && failed.error.contains("未确认交付文件：verification diagnostic"));
     }
 
     private static void testSpreadsheetCapabilityLimits() throws Exception {
@@ -1358,25 +1317,15 @@ public class TestOfficeToolFactory {
         reject(registry, worker, client, edit(JSON.parseObject("{op:'set_table_column_widths',table:0,widths:[119],expected:'x'}")));
     }
 
-    private static void testVerificationAndViewSelectors() throws Exception {
+    private static void testViewSelectors() throws Exception {
         Worker worker = new Worker(); Client client = new Client(); ToolRegistry registry = registry(worker, client);
-        for (String extension : Arrays.asList("docx", "xlsx", "pptx")) {
-            JSONObject args = target(); args.put("name", "fixture." + extension);
-            worker.reply = envelope(true, JSON.parseObject("{verification:{status:'VERIFIED',scope:'OBSERVED'},document:{}}"));
-            ToolResult result = registry.execute("office_verify", args, false);
-            check("snapshot verification dispatches " + extension, result.success && "verify".equals(worker.action)
-                    && result.verification != null && ((JSONObject) result.data).getJSONObject("document").getJSONObject("capabilities") != null);
-        }
         JSONObject args = target(); args.put("name", "fixture.xlsx");
         args.put("sheetId", "sheet-2"); args.put("range", "C5:F9");
-        worker.reply = envelope(true, JSON.parseObject("{verification:{status:'VERIFIED',scope:'XLSX_OBSERVED_RANGE'},document:{}}"));
-        check("XLSX verification preserves exact range", registry.execute("office_verify", args, false).success
-                && "C5:F9".equals(worker.args.getString("range")) && "sheet-2".equals(worker.args.getString("sheetId")));
         worker.reply = envelope(true, JSON.parseObject("{artifactId:'image-1',sheet:{id:'sheet-2'},range:'C5:F9'}"));
         check("XLSX screenshot forwards sheet and range", registry.execute("office_screenshot", args, false).success
                 && "screenshot".equals(worker.action) && "C5:F9".equals(worker.args.getString("range")));
         int before = worker.calls;
-        for (String tool : Arrays.asList("office_read", "office_verify", "office_screenshot")) {
+        for (String tool : Arrays.asList("office_read", "office_screenshot")) {
             for (Object invalid : Arrays.asList("A0", "a1:b2", "A1:B2:C3", 1)) {
                 args.put("range", invalid);
                 check("invalid selector is rejected before service " + tool, !registry.execute(tool, args, false).success && worker.calls == before);
@@ -1385,9 +1334,6 @@ public class TestOfficeToolFactory {
             check("XLSX selectors cannot target DOCX " + tool, !registry.execute(tool, args, false).success && worker.calls == before);
             args.put("name", "fixture.xlsx");
         }
-        worker.reply = envelope(false, JSON.parseObject("{verification:{status:'INCOMPLETE'},document:{}}"));
-        worker.reply.put("code", "SNAPSHOT_INCOMPLETE");
-        check("incomplete verification preserves latest document without success", !registry.execute("office_verify", args, false).success);
     }
 
     private static void reject(ToolRegistry registry, Worker worker, Client client, JSONObject args) {
@@ -1439,9 +1385,6 @@ public class TestOfficeToolFactory {
         int calls; String action, username, chat, artifactOwner; JSONObject args, reply; DocSysClient client;
         Exception failure; RuntimeException artifactFailure; final byte[] png = {1, 2, 3, 4};
         Worker() { super(null, ""); }
-        @Override public JSONObject verifyDocument(String username, String chat, DocSysClient client, JSONObject args) throws Exception {
-            return execute(username, chat, client, "verify", args);
-        }
         @Override public JSONObject execute(String username, String chat, DocSysClient client, String action, JSONObject args) throws Exception {
             calls++; this.username = username; this.chat = chat; this.client = client; this.action = action; this.args = args;
             if (failure != null) throw failure; return reply;

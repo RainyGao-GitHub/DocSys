@@ -108,7 +108,7 @@ public class ToolPromptBuilder {
           .append("A document {identicalTo: n} is exactly observation #n. A document {deltaFrom: n, changes: [...]} is observation #n with only the listed changes applied; everything else, including write references, is identical to #n. ")
           .append("Each change's at is a path of field names, array positions and item selectors such as {address:\"E2\"}, {id:\"257\"} or {index:3}; value replaces that part (a new item is added), removed:true deletes it. A replaced spreadsheet cell carries its format inline. ")
           .append("Read the live target before editing when no current coverage exists; never invent expected tokens or reuse older snapshots. ")
-          .append("A trustworthy document in an edit or verification receipt is the latest observed state, even when the batch or verification failed. ")
+          .append("A trustworthy document in an edit receipt is the latest observed state, even when the batch failed. ")
           .append("Use that document directly without a redundant read of unchanged covered targets; inspect per-operation outcomes and finish only the unmet requirements. ")
           .append("A receipt without a trustworthy document requires readback before another write.\n")
           .append("12. Respect returned coverage: PPTX full covers the deck; partial slides cover only returned pages. ")
@@ -119,8 +119,8 @@ public class ToolPromptBuilder {
           .append("observedRegions preserves previously read values, formulas, formats and page settings for planning across regions and sheets; these are real observations, not missing data or invented facts. ")
           .append("A cell.formatRef indexes the formats array in its own region. observationSequence orders receipts, not document revisions; later observations supersede overlapping earlier facts. ")
           .append("They are not current write preconditions: re-read only the region you are about to edit, and do not repeatedly cycle through all sheets. ")
-          .append("If the user asks to preserve formulas or formatting and check the result, inspect the relevant formula and format ranges before the change as well. Verify those ranges after the change, including any required ranges outside the selected cells, without writing there. Prefer a single bounded range covering both the edits and the requirements when possible. Do not claim unobserved areas were checked. ")
-          .append("When the user explicitly requests saving or checking the saved Office file, obtain a successful office_verify receipt for the changed range before claiming that saving was confirmed. For a continued task, the original save request still applies. An ordinary edit needs no follow-up verification call.\n");
+          .append("If the user asks to preserve formulas or formatting and check the result, inspect the relevant formula and format ranges before the change as well. Read those ranges with office_read after the change, including any required ranges outside the selected cells, without writing there. Prefer a single bounded range covering both the edits and the requirements when possible. Do not claim unobserved areas were checked. ")
+          .append("The editor automatically saves applied Office edits. When the user asks to check the saved result, read back the affected range with office_read. An ordinary edit needs no follow-up call.\n");
 
         return sb.toString();
     }

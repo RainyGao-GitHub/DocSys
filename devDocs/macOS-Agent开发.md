@@ -27,14 +27,6 @@ Agent 源码来自主仓库；当前实时 Office 后端按“协同服务源码
 
 ## 日常开发
 
-首次构建或测试独立 Office 核验进程前，显式安装固定依赖：
-
-```bash
-python3 scripts/dev.py install-office-verifier
-```
-
-依赖只安装到 `WebRoot/WEB-INF/office-verifier/lib`，不替换旧业务依赖。`build` 和 `test` 从当前源码编译独立运行时，`deploy` 校验依赖及构建哈希；缺包或构建过期直接报错，不自动下载或回退到服务内解析。
-
 在项目根目录执行：
 
 ```bash

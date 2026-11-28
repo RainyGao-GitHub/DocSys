@@ -77,7 +77,7 @@ def main():
             'beautify': '帮我把这个PPT改得好看一点。然后加个目录。',
             'delete': '帮我把第一页删掉，直接保留目录页作为第一页就可以了。',
             'vision': '只查看这个PPT第1页中的图片，读取六位字符并数出蓝色正方形、红色圆形数量。不要编辑文件。最后用JSON给出code、blue_squares、red_circles三个字段。',
-            'capabilities': '请在这个PPT第一页添加一个独立文本框，文字为 CAPABILITY-ACCEPTANCE，位置为 x=40、y=350、宽=400、高=50（单位磅）；再添加一个蓝色矩形，文字为 NEW-SHAPE，位置 x=470、y=350、宽=200、高=60；将第一页背景改为 #F0F4F8。完成后复制这张第一页，把复制页移到整稿最后。保留所有原有页面、文字和它们之间的顺序。最后核验快照，并截图查看最后一页。'
+            'capabilities': '请在这个PPT第一页添加一个独立文本框，文字为 CAPABILITY-ACCEPTANCE，位置为 x=40、y=350、宽=400、高=50（单位磅）；再添加一个蓝色矩形，文字为 NEW-SHAPE，位置 x=470、y=350、宽=200、高=60；将第一页背景改为 #F0F4F8。完成后复制这张第一页，把复制页移到整稿最后。保留所有原有页面、文字和它们之间的顺序。最后截图查看最后一页。'
         }[args.scenario], 'passed': False}
     report_file = evidence / 'result.json'
     boundary = 'ppt-' + secrets.token_hex(16)
@@ -152,7 +152,7 @@ def main():
             toolCalls=len(run['steps']), toolCounts=dict(collections.Counter(s['name'] for s in run['steps'])), meta=run.get('meta'), answer=run.get('answer'))
         edits = [s for s in run['steps'] if s['name'] == 'office_edit']
         last = next((s.get('data', {}).get('document') or s.get('data') for s in reversed(run['steps'])
-            if s['name'] in ('office_read', 'office_edit', 'office_verify') and isinstance(s.get('data'), dict)
+            if s['name'] in ('office_read', 'office_edit') and isinstance(s.get('data'), dict)
             and ('document' in s['data'] or 'slides' in s['data'])), None)
         report['checks'] = {'completed': run['status'] == 'completed', 'editsApplied': bool(edits) and all(s.get('data', {}).get('complete') or s.get('resolution', {}).get('status') == 'RESOLVED' for s in edits),
             'insertedSlide': bool(last) and last.get('slideCount', len(last.get('slides', []))) == 14,
@@ -177,7 +177,6 @@ def main():
                     return slides
             before, after = slide_texts(args.source), slide_texts(saved)
             checks = {'completed': run['status'] == 'completed',
-                'snapshotVerified': any(s['name'] == 'office_verify' and s['status'] == 'success' for s in run['steps']),
                 'sourceUnchanged': hashlib.sha256(args.source.read_bytes()).hexdigest() == report['sourceSha256']}
             if args.scenario == 'delete':
                 checks.update(onlyCoverRemoved=after == before[1:], contentsFirst=bool(after) and after[0][0] == before[1][0])

@@ -97,7 +97,7 @@ public class OfficeCoEditService {
         requireOwner(username, chatSessionId);
         RunCancellation.checkCurrent();
         if (!("read".equals(action) || "exec".equals(action) || "screenshot".equals(action)
-                || "flush".equals(action) || "close".equals(action))) {
+                || "close".equals(action))) {
             throw new IllegalArgumentException("不支持的 Office 操作");
         }
         if (client == null || args == null) throw new IllegalArgumentException("缺少 Office 文档参数");
@@ -201,8 +201,7 @@ public class OfficeCoEditService {
             }
             // Acquire the old chat's run lock before the worker monitor, as undo does.
             if (previous != null && !owner.equals(previousOwner) && username.equals(previous.username)
-                    && runs != null && ("read".equals(action) || "screenshot".equals(action)
-                        || "flush".equals(action))) {
+                    && runs != null && ("read".equals(action) || "screenshot".equals(action))) {
                 runs.handoffOfficeIfIdle(previousChat, username, () -> {
                     synchronized (workers) {
                         if (shuttingDown || cancelled.get() || workers.get(document) != previous
@@ -295,7 +294,6 @@ public class OfficeCoEditService {
             if ("read".equals(action)) for (String field : new String[]{"sheet", "sheetId", "range", "slide", "find", "bodyRange"}) {
                 if (args.containsKey(field)) params.put(field, args.get(field));
             }
-            if ("read".equals(action) && "stored".equals(args.getString("formatMode"))) params.put("formatMode", "stored");
             if ("exec".equals(action)) {
                 if (run != null) rememberParticipant(run, worker);
                 params.put("ops", args.get("ops"));
@@ -363,100 +361,6 @@ public class OfficeCoEditService {
         worker.target = new JSONObject(true);
         worker.target.put("vid", vid); worker.target.put("path", path); worker.target.put("name", name);
         return worker;
-    }
-
-    /** Verify a frozen snapshot against live observations without ending collaboration. */
-    public JSONObject verifyDocument(String username, String chatSessionId, DocSysClient client, JSONObject args) throws Exception {
-        RunCancellation.checkCurrent();
-        if (!OfficeVerificationProcess.acquireCapacity(60000))
-            return failure("VERIFIER_BUSY", "等待独立文档核验容量超过 60 秒；本次没有重复执行编辑");
-        try {
-            return verifySnapshot(username, chatSessionId, client, args);
-        } finally {
-            OfficeVerificationProcess.CAPACITY.release();
-        }
-    }
-
-    private JSONObject verifySnapshot(String username, String chatSessionId, DocSysClient client, JSONObject args) throws Exception {
-        JSONObject target = new JSONObject(true);
-        for (String key : new String[]{"vid", "path", "name"}) target.put(key, args.get(key));
-        OfficeFormat format = OfficeFormat.ofFile(target.getString("name"));
-        JSONObject readTarget = new JSONObject(true); readTarget.putAll(target);
-        if (format == OfficeFormat.XLSX) for (String key : new String[]{"sheet", "sheetId", "range"}) {
-            if (args.containsKey(key)) readTarget.put(key, args.get(key));
-        }
-        if (format == OfficeFormat.XLSX) readTarget.put("formatMode", "stored");
-        JSONObject flushed = execute(username, chatSessionId, client, "flush", target);
-        if (!flushed.getBooleanValue("success")) return flushed;
-        if (flushed.getJSONObject("data") == null
-                || !flushed.getJSONObject("data").getBooleanValue("saveAcknowledged"))
-            return failure("SAVE_NOT_ACKNOWLEDGED", "编辑器尚未确认增量保存，无法核验快照");
-        JSONObject read = execute(username, chatSessionId, client, "read", readTarget);
-        if (!read.getBooleanValue("success")) return read;
-        Map<String, Object> response = client.getOfficeSnapshot(target.getInteger("vid"), target.getString("path"), target.getString("name"));
-        if (response == null || !(Boolean.TRUE.equals(response.get("success")) || "ok".equals(response.get("status")))
-                || !(response.get("data") instanceof Map)) {
-            String code = response != null && response.get("errorCode") instanceof String ? (String) response.get("errorCode") : "SNAPSHOT_UNAVAILABLE";
-            String message = response != null && response.get("message") instanceof String ? (String) response.get("message") : "未取得已授权的文档快照，不能用旧仓库文件代替";
-            JSONObject reply = failure(code, message);
-            JSONObject data = new JSONObject(true); data.put("document", read.getJSONObject("data"));
-            data.put("saveAcknowledged", true); data.put("code", code); reply.put("data", data);
-            return reply;
-        }
-        JSONObject snapshot = new JSONObject((Map<String, Object>) response.get("data"));
-        String encoded = snapshot.getString("snapshotBase64");
-        if (encoded == null || encoded.length() > ((64L * 1024 * 1024 + 2) / 3) * 4)
-            return failure("SNAPSHOT_INVALID", "文档快照缺失或超过 64 MiB 核验上限");
-        byte[] bytes = Base64.getDecoder().decode(encoded);
-        snapshot.remove("snapshotBase64");
-        encoded = null;
-        byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes);
-        StringBuilder hash = new StringBuilder();
-        for (byte value : digest) hash.append(String.format("%02x", value & 255));
-        if (!hash.toString().equals(snapshot.getString("sha256")) || bytes.length != snapshot.getIntValue("bytes"))
-            return failure("SNAPSHOT_INVALID", "文档快照校验和不匹配");
-        JSONObject latest = execute(username, chatSessionId, client, "read", readTarget);
-        if (!latest.getBooleanValue("success")) return latest;
-        if (!read.getJSONObject("data").equals(latest.getJSONObject("data"))) {
-            JSONObject changed = failure("DOCUMENT_CHANGED_DURING_VERIFICATION", "核验期间文档已被修改，请依据最新状态核对");
-            JSONObject current = new JSONObject(true); current.put("document", latest.getJSONObject("data")); changed.put("data", current);
-            return changed;
-        }
-        JSONObject verification;
-        try {
-            JSONArray edits = args.containsKey("range") || args.containsKey("sheet") || args.containsKey("sheetId")
-                    ? null : AgentRunService.officeVerificationEdits(target);
-            verification = OfficeVerificationProcess.verify(format.extension(),
-                    read.getJSONObject("data"), bytes, edits == null || edits.isEmpty() ? null : edits);
-        } catch (OfficeVerificationProcess.Failure failed) {
-            JSONObject reply = failure(failed.code, failed.getMessage());
-            JSONObject data = new JSONObject(true);
-            data.put("document", latest.getJSONObject("data"));
-            data.put("saveAcknowledged", true);
-            data.put("code", failed.code);
-            for (String key : new String[]{"sha256", "bytes", "changesIndex", "documentKey", "source", "repositoryUpdated"})
-                if (snapshot.containsKey(key)) data.put(key, snapshot.get(key));
-            reply.put("data", data);
-            return reply;
-        }
-        JSONObject afterVerification = execute(username, chatSessionId, client, "read", readTarget);
-        if (!afterVerification.getBooleanValue("success")) return afterVerification;
-        if (!read.getJSONObject("data").equals(afterVerification.getJSONObject("data"))) {
-            JSONObject changed = failure("DOCUMENT_CHANGED_DURING_VERIFICATION", "独立解析期间文档已被修改，请依据最新状态核对");
-            JSONObject current = new JSONObject(true); current.put("document", afterVerification.getJSONObject("data")); changed.put("data", current);
-            return changed;
-        }
-        JSONObject result = new JSONObject(true);
-        result.put("verification", verification); result.put("document", read.getJSONObject("data"));
-        for (String key : new String[]{"sha256", "bytes", "changesIndex", "documentKey", "source", "repositoryUpdated"})
-            if (snapshot.containsKey(key)) result.put(key, snapshot.get(key));
-        result.put("saveAcknowledged", true);
-        JSONObject reply = new JSONObject(true);
-        reply.put("success", "VERIFIED".equals(verification.getString("status")));
-        reply.put("data", result);
-        if (!reply.getBooleanValue("success")) reply.put("code", "INCOMPLETE".equals(verification.getString("status"))
-                ? "SNAPSHOT_INCOMPLETE" : "SNAPSHOT_MISMATCH");
-        return reply;
     }
 
     private JSONObject versions(String chat) {

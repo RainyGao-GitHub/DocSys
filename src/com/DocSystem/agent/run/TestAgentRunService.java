@@ -150,7 +150,6 @@ public class TestAgentRunService {
         testOfficeInsertAndPartitions();
         testStructuredContinuation();
         testContinuationKeepsExplicitNulls();
-        testOfficeSnapshotVerification();
         testOfficeValidationRejections();
         testOfficeReconcileBoundaries();
         testOfficeGeometryAndListRecovery();
@@ -1602,12 +1601,12 @@ public class TestAgentRunService {
             JSONObject document = filename.endsWith("pptx") ? ppt(1, 0) : filename.endsWith("docx") ? word()
                     : workbook("A1", "[{address:'A1',value:42,formula:null}]");
             JSONObject state = JSON.parseObject("{officeDocuments:[],steps:[]}");
-            JSONObject source = JSON.parseObject("{id:'verify-failed',name:'office_verify',status:'failed',arguments:{vid:1,path:'',name:'target'},data:{},verification:{status:'UNVERIFIED',scope:'SNAPSHOT'}}");
-            source.getJSONObject("arguments").put("name", filename); source.getJSONObject("data").put("document", document);
+            JSONObject source = JSON.parseObject("{id:'read',name:'office_read',status:'success',arguments:{vid:1,path:'',name:'target'}}");
+            source.getJSONObject("arguments").put("name", filename); source.put("data", document);
             AgentRunService.reconcileOffice(state, source);
-            check("failed verification updates current observation " + filename, state.getJSONArray("officeDocuments").size() == 1
+            check("read updates current observation " + filename, state.getJSONArray("officeDocuments").size() == 1
                     && document.equals(state.getJSONArray("officeDocuments").getJSONObject(0).getJSONObject("document")));
-            if (!filename.endsWith("pptx")) check("failed verification does not upgrade observation scope", "LIVE_EDITOR".equals(
+            if (!filename.endsWith("pptx")) check("read records live observation scope", "LIVE_EDITOR".equals(
                     state.getJSONArray("officeDocuments").getJSONObject(0).getString("scope")));
             if (filename.endsWith("pptx")) {
                 state.getJSONArray("officeDocuments").getJSONObject(0).put("stale", true);
@@ -1874,26 +1873,6 @@ public class TestAgentRunService {
         secondDoc.getJSONArray("slides").getJSONObject(0).put("id", "slide1");
         f.read(secondDoc); f.finish();
         check("partition reads retain separately proven postconditions", "completed".equals(f.state().getString("status")));
-    }
-
-    private static void testOfficeSnapshotVerification() throws Exception {
-        OfficeFixture f = new OfficeFixture(); f.edit(textOps(1), "f", null); f.finish(); f.next();
-        JSONObject args = JSON.parseObject("{vid:1,path:'',name:'deck.pptx'}");
-        JSONObject data = new JSONObject(); data.put("document", ppt(1, 1));
-        f.service.event(f.run, event("tool_call", "name", "office_verify", "arguments", args));
-        f.service.event(f.run, event("tool_result", "success", false, "data", data,
-                "verification", JSON.parseObject("{status:'UNVERIFIED',scope:'SNAPSHOT'}")));
-        check("failed snapshot comparison cannot settle Office failures", !AgentRunService.isRecoveredOfficeWrite(
-                f.state().getJSONArray("inheritedWriteReceipts").getJSONObject(0)));
-        f.service.event(f.run, event("tool_call", "name", "office_verify", "arguments", args));
-        f.service.event(f.run, event("tool_result", "success", true, "data", data,
-                "verification", JSON.parseObject("{status:'VERIFIED',scope:'SNAPSHOT'}")));
-        check("successful snapshot verification settles precise document postconditions", AgentRunService.isRecoveredOfficeWrite(
-                f.state().getJSONArray("inheritedWriteReceipts").getJSONObject(0)));
-        check("recovery records snapshot evidence scope", "SNAPSHOT".equals(f.state().getJSONArray("inheritedWriteReceipts")
-                .getJSONObject(0).getJSONObject("resolution").getString("scope")));
-        f.finish();
-        check("failed verification read is recoverable by later successful same request", "completed".equals(f.state().getString("status")));
     }
 
     private static void testContinuationKeepsExplicitNulls() throws Exception {

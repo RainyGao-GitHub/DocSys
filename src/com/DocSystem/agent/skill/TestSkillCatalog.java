@@ -87,11 +87,11 @@ public class TestSkillCatalog {
         expect(409, () -> catalog.requireExecutable("alice", "docx"));
         JSONObject pptx = catalog.describe(alice, "pptx");
         check(pptx.getBooleanValue("builtIn") && "instructions".equals(pptx.getString("type"))
-                && pptx.getString("instructions").contains("office_verify"), "PPT guide describes actual verification and editing tools");
+                && pptx.getString("instructions").contains("office_read"), "PPT guide describes actual reading and editing tools");
         expect(409, () -> catalog.requireExecutable("alice", "pptx"));
         JSONObject xlsx = catalog.describe(alice, "xlsx");
         check(xlsx.getBooleanValue("builtIn") && "instructions".equals(xlsx.getString("type"))
-                && xlsx.getString("instructions").contains("office_verify"), "XLSX guide is registered as instructions");
+                && xlsx.getString("instructions").contains("office_read"), "XLSX guide is registered as instructions");
         manager.registerSkill(skill("xlsx", "FORGED_XLSX"));
         check(!catalog.describe(alice, "xlsx").getString("instructions").contains("FORGED_XLSX"), "uploads cannot replace XLSX instructions");
         expect(409, () -> catalog.requireExecutable("alice", "xlsx"));

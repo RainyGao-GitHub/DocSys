@@ -10,7 +10,7 @@ description: Create, edit and restyle PowerPoint PPTX presentations in the live 
 ## 工作方式
 
 - 局部修改只读取目标页（office_read 的 slide 参数）；整体排版先了解整稿结构、页面尺寸和主题字体。
-- 回执逐项为 applied 即已在编辑器生效并自动保存：直接报告实际改动并结束。普通编辑不需要 office_verify、重复读取或截图；用户要求核对保存结果时再用 office_verify。
+- 回执逐项为 applied 即已在编辑器生效并自动保存：直接报告实际改动并结束。普通编辑不需要 重复读取或截图；用户要求核对保存结果时再用 office_read 回读。
 - 回执里的 document 是最新状态，下一步直接用其中的页 ID、对象 ID 和 expected；新增对象用回执给的 ID，不要猜。
 - 同一批使用各目标的批首 expected。母版、版式、主题引起的继承变化不影响批首签名。同一批目标在执行前锁定。移动了页或兄弟对象后，后续步骤仍指向原目标。连续编辑同一目标可复用批首值。下一批使用最新回执。只改点名的格式。
 - failed、skipped、unknown 都不算完成。unknown 先读取核对，只补做缺的项，不重放整批。

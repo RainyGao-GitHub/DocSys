@@ -447,9 +447,9 @@ public class TestTaskCompletionReview {
                 com.DocSystem.agent.tool.ToolResult.ok("Read", detail)));
         evidence.add(TaskCompletionReview.evidence(new com.DocSystem.agent.tool.ToolCall("office_edit", args, ""),
                 com.DocSystem.agent.tool.ToolResult.ok("Applied", JSON.parseObject("{applied:1,complete:true}"))));
-        JSONObject receipt = new JSONObject(true); receipt.put("source", "COLLABORATIVE_SNAPSHOT"); receipt.put("document", after);
-        evidence.add(TaskCompletionReview.evidence(new com.DocSystem.agent.tool.ToolCall("office_verify", args, ""),
-                com.DocSystem.agent.tool.ToolResult.ok("Verified", receipt)));
+        JSONObject receipt = new JSONObject(true); receipt.put("document", after);
+        evidence.add(TaskCompletionReview.evidence(new com.DocSystem.agent.tool.ToolCall("office_edit", args, ""),
+                com.DocSystem.agent.tool.ToolResult.ok("Edited", receipt)));
         evidence.add(TaskCompletionReview.evidence(new com.DocSystem.agent.tool.ToolCall("office_read", args, ""),
                 com.DocSystem.agent.tool.ToolResult.ok("Read", otherTool)));
         String stored = JSON.toJSONString(evidence, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue);
@@ -575,8 +575,8 @@ public class TestTaskCompletionReview {
             JSONObject receipt = new JSONObject(); receipt.put("document", document);
             evidence.add(TaskCompletionReview.evidence(new com.DocSystem.agent.tool.ToolCall("office_edit", new JSONObject(), ""),
                     com.DocSystem.agent.tool.ToolResult.ok("Edited", receipt)));
-            evidence.add(TaskCompletionReview.evidence(new com.DocSystem.agent.tool.ToolCall("office_verify", new JSONObject(), ""),
-                    com.DocSystem.agent.tool.ToolResult.ok("Verified", receipt)));
+            evidence.add(TaskCompletionReview.evidence(new com.DocSystem.agent.tool.ToolCall("office_read", new JSONObject(), ""),
+                    com.DocSystem.agent.tool.ToolResult.ok("Read", document)));
         }
         String before = JSON.toJSONString(evidence, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue);
         Stub llm = new Stub(); llm.answer = "{complete:false,missing:['A factual error in the answer']}";
@@ -585,9 +585,9 @@ public class TestTaskCompletionReview {
         com.alibaba.fastjson.JSONArray sent = payload.getJSONArray("successfulSteps");
         for (int i = 0; i < documents.size(); i++) {
             JSONObject edit = sent.getJSONObject(i * 2).getJSONObject("data").getJSONObject("document");
-            JSONObject verify = sent.getJSONObject(i * 2 + 1).getJSONObject("data").getJSONObject("document");
+            JSONObject read = sent.getJSONObject(i * 2 + 1).getJSONObject("data");
             check("presentation observations expand exactly " + i, documents.get(i).equals(expandPresentation(edit, payload)));
-            check("separate receipts share identical slides " + i, edit.equals(verify));
+            check("separate receipts share identical slides " + i, edit.equals(read));
             if (i > 0) check("changed evidence is not merged " + i, !edit.equals(sent.getJSONObject(0).getJSONObject("data").getJSONObject("document")));
         }
         check("presentation evidence remains immutable", before.equals(JSON.toJSONString(evidence, com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue)));
@@ -758,13 +758,11 @@ public class TestTaskCompletionReview {
                 && !evidence.getString("summary").contains("A1*2"));
         check("review retains original complete read data", original.equals(evidence.getJSONObject("data").toJSONString())
                 && original.equals(document.toJSONString()));
-        for(String tool:new String[]{"office_edit","office_verify"}) {
-            JSONObject receipt=new JSONObject();receipt.put("document",document);receipt.put("complete",true);
-            String serialized=JSON.toJSONString(com.DocSystem.agent.tool.OfficeToolFactory.receiptForModel(receipt),com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue);
-            JSONObject entry=TaskCompletionReview.evidence(new com.DocSystem.agent.tool.ToolCall(tool,new JSONObject(),""),com.DocSystem.agent.tool.ToolResult.ok("Receipt:\n"+serialized,receipt));
-            check("compact receipt is not repeated in review summary "+tool,!entry.getString("summary").contains("formatRef")&&!entry.getString("summary").contains("A1*2"));
-            check("compact receipt does not mutate stored data "+tool,receipt.equals(entry.getJSONObject("data")));
-        }
+        JSONObject receipt=new JSONObject();receipt.put("document",document);receipt.put("complete",true);
+        String serialized=JSON.toJSONString(com.DocSystem.agent.tool.OfficeToolFactory.receiptForModel(receipt),com.alibaba.fastjson.serializer.SerializerFeature.WriteMapNullValue);
+        JSONObject entry=TaskCompletionReview.evidence(new com.DocSystem.agent.tool.ToolCall("office_edit",new JSONObject(),""),com.DocSystem.agent.tool.ToolResult.ok("Receipt:\n"+serialized,receipt));
+        check("compact receipt is not repeated in review summary ",!entry.getString("summary").contains("formatRef")&&!entry.getString("summary").contains("A1*2"));
+        check("compact receipt does not mutate stored data ",receipt.equals(entry.getJSONObject("data")));
 
     }
 

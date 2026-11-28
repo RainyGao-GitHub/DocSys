@@ -39,18 +39,18 @@ final class OfficeCompletionEvidence {
         JSONObject target = target(item.getJSONObject("target"));
         if (target == null) return;
         boolean edit = "office_edit".equals(tool), create = "write_office".equals(tool);
-        boolean read = "office_read".equals(tool), verify = "office_verify".equals(tool);
-        if (!(edit || create || read || verify)) return;
+        boolean read = "office_read".equals(tool);
+        if (!(edit || create || read)) return;
         JSONObject data = item.get("data") instanceof JSONObject ? item.getJSONObject("data") : null;
         JSONObject verification = item.getJSONObject("verification");
         boolean success = item.getBooleanValue("success");
         if (!success && (!edit || !TaskCompletionReview.knownIncompleteOfficeReceipt(item.getJSONObject("arguments"), data, verification))) return;
-        if ((read || verify) && verification != null && !"VERIFIED".equals(verification.getString("status"))) return;
+        if (read && verification != null && !"VERIFIED".equals(verification.getString("status"))) return;
         JSONObject file = file(target);
         boolean wrote = create || edit && !noEffectEdit(tool, item.getJSONObject("arguments"), data, verification);
         if (wrote) file.put("lastWriteStep", step);
         JSONObject document = data == null ? null : read ? data
-                : (edit || verify) && data.get("document") instanceof JSONObject ? data.getJSONObject("document") : null;
+                : edit && data.get("document") instanceof JSONObject ? data.getJSONObject("document") : null;
         String name = target.getString("name").toLowerCase(Locale.ROOT);
         if (name.endsWith(".xlsx")) {
             observeSpreadsheet(file, item, document, step, wrote);

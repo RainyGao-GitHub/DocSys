@@ -136,20 +136,15 @@ async function flush(client) {
     await client.editor.waitForFunction(() => window.editor.P8 === true && !window.editor.isDocumentModified() && !window.AscCommon.History.L1(), undefined, { timeout:30000 });
     reportSave.completed = Date.now();
 }
-async function snapshot(client, label, javaHome) {
+async function snapshot(client, label) {
     const doc = await command(client, {action:'read'});
     const receipt = await api('/agent/office/snapshot', {vid:target.reposId,path:target.path,name:target.name});
     const bytes = Buffer.from(receipt.snapshotBase64, 'base64');
     assert.equal(createHash('sha256').update(bytes).digest('hex'), receipt.sha256);
     const file = path.join(evidence, label + '.pptx');
     const expected = path.join(evidence, label + '.json');
-    const result = path.join(evidence, label + '-verification.json');
     await fs.writeFile(file, bytes);
     await fs.writeFile(expected, JSON.stringify(doc));
-    const verifier = path.join(root, 'WebRoot/WEB-INF/office-verifier');
-    run(path.join(javaHome,'bin/java'), ['-Xmx512m','-cp',verifier+'/classes:'+verifier+'/lib/*',
-        'com.DocSystem.agent.office.OfficeVerificationWorker','pptx',expected,file,result]);
-    assert.equal(JSON.parse(await fs.readFile(result,'utf8')).verification?.status, 'VERIFIED');
     return file;
 }
 
@@ -273,7 +268,7 @@ async function collaborationCase(javaHome) {
     assert.equal(edited.document.slides[5].shapes[0].text, archive.shapes[0].text);
     assert.equal(edited.document.slides[5].shapes[2].text, archive.shapes[2].text);
     await flush(writer);
-    const saved = await snapshot(writer,'saved',javaHome);
+    const saved = await snapshot(writer,'saved');
     run('python3', ['-c', `from zipfile import ZipFile
 import sys, xml.etree.ElementTree as ET
 

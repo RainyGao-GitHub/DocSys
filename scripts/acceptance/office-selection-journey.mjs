@@ -359,16 +359,6 @@ async function locateChanges(office, item, sample) {
   verifyLocations(item, observations.map(e => e.selected));
 }
 
-async function checkSaveCard(office, sample) {
-  const card = office.chat.locator('.office-result');
-  const labels = card.locator('.office-change-head span');
-  await labels.first().waitFor();
-  const statuses = await labels.allTextContents();
-  await save(path.join(sample.folder, 'save-card.json'), statuses);
-  return statuses.every(status => status.trim() === '保存已核验 · 协作快照'
-    || status.trim() === '保存已核验 · 仓库已更新');
-}
-
 async function reopenForScreens(context, item, sample, target, label) {
   const office = await openOffice(context, target, sample, label);
   try {
@@ -473,13 +463,8 @@ async function runSample(context, api, item, sample, selector) {
     const edits = run?.steps?.filter(step => step.name === 'office_edit') ?? [];
     sample.checks.writeReceipts = edits.length > 0 && edits.every(step => step.status === 'success' && step.data?.complete === true
       && step.data?.applied > 0 && step.data.results?.every(result => result.status === 'applied'));
-    const verifications = run?.steps?.filter(step => step.name === 'office_verify') ?? [];
-    // Excel can verify several ranges; require a real acknowledged save, not the model's answer.
-    sample.checks.saveReceipt = verifications.some(step => step.status === 'success' && step.data?.saveAcknowledged === true
-      && step.verification?.status === 'VERIFIED');
     await stage('liveFile', () => snapshotCheck('live'));
     if (run) {
-      await stage('resultSaveLabels', () => checkSaveCard(office, sample));
       await stage('locate', () => locateChanges(office, item, sample));
     }
     const closed = await stage('closed', async () => {
@@ -606,7 +591,7 @@ export async function runOfficeSelection([output, scenario, selector = 'user:2']
   const uiOnly = scenario === 'selection-entry';
   const cases = selectionCases.filter(item => fixturesOnly || uiOnly || scenario === 'selection-all' || item.id === scenario)
     .map(item => item.id === 'selection-word' ? { ...item,
-      prompt: '按文档里的本期口径说明，更新我选中的提交提醒。历史记录和口径说明都不要改，保留原排版，保存后核对。' } : item);
+      prompt: '按文档里的本期口径说明，更新我选中的提交提醒。历史记录和口径说明都不要改，保留原排版。' } : item);
   assert.ok(cases.length, usage);
   if (uiOnly) return runEntryUI(output);
   await fs.mkdir(path.resolve(output), { recursive: true });
