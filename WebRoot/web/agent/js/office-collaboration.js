@@ -1,7 +1,8 @@
 /* global state, API_BASE, escapeHtml, showMessage, resolveProduct, openProduct, renderMessages, executeWithGeneration, base64_encode */
 var OfficeCollaboration = (function () {
     'use strict';
-    var panel = new URLSearchParams(location.search).get('officePanel') === '1' && window.parent.OfficeAgentPanel;
+    var office = window.frameElement?.officeAgent;
+    var panel = office?.panel;
     var decisions = [];
     var decisionSession = null;
     var decisionVersion = 0;
@@ -11,6 +12,7 @@ var OfficeCollaboration = (function () {
 
     function snapshot() { return panel ? panel.snapshot() : []; }
     function chips(items, editable) {
+        if (office?.mobile) return '';
         return (items || []).map(function (item, index) {
             return '<div class="office-selection-chip"><div class="office-selection-head"><b>选中内容</b> '
                 + escapeHtml(item.document.name) + ' · ' + escapeHtml(item.label)
@@ -55,7 +57,7 @@ var OfficeCollaboration = (function () {
                     var save = change.save === 'repository' ? '保存已核验 · 仓库已更新'
                         : change.save === 'snapshot' ? '保存已核验 · 协作快照' : '保存未核验';
                     html += '<div class="office-change"><div class="office-change-head"><b>' + escapeHtml(change.label || name)
-                        + '</b><span>' + save + '</span>' + (change.anchor ? '<button type="button" class="office-change-locate" data-office-locate="'
+                        + '</b><span>' + save + '</span>' + (change.anchor && !office?.mobile ? '<button type="button" class="office-change-locate" data-office-locate="'
                             + locator + '">定位改动</button>' : '') + '</div><div class="office-comparison">'
                         + '<div class="office-before"><small>修改前</small>' + escapeHtml(change.before === '' ? '（空白）' : change.before || '—') + '</div>'
                         + '<div class="office-after"><small>修改后</small>' + escapeHtml(change.after === '' ? '（空白）' : change.after || '—') + '</div>'
@@ -81,7 +83,6 @@ var OfficeCollaboration = (function () {
     }
 
     async function locate(change, doc) {
-        var panel = window.parent !== window && window.parent.OfficeAgentPanel;
         try {
             if (panel && panel.matches(doc)) { await panel.locate(doc, change.anchor); return; }
         } catch (error) { showMessage(error.message, 'error'); return; }

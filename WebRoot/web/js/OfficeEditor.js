@@ -348,7 +348,7 @@ var OfficeEditor = (function () {
                 "width": "100%",
     	};
 		console.log("showOffice() config:", config);
-        if (!isExternalOffice && type === 'desktop') OfficeAgentPanel.install(docInfo, documentType, config);
+        if (!isExternalOffice) OfficeAgentPanel.install(docInfo, documentType, config);
         docEditor = new DocsAPI.DocEditor("placeholder", config);
         if (!isExternalOffice && !docInfo.shareId && !docInfo.commitId && !docInfo.isZip
                 && /^(docx?|xlsx?|pptx?)$/i.test(fileType)) {

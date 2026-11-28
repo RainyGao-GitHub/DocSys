@@ -4,7 +4,7 @@ var OfficeAgentPanel = (function () {
     var pluginRoot = window.location.origin + root + 'static/office-editor/sdkjs-plugins/docsys-ai/';
     var resolvePlugin;
     var locatorKey = 'docsys.office.change';
-    var documentType, target, host, chat, partner, ready, current, removed, readOnly;
+    var documentType, target, host, chat, partner, ready, current, removed, readOnly, mobileDialog;
     var status = '';
 
     function normalized(document) {
@@ -41,11 +41,23 @@ var OfficeAgentPanel = (function () {
     }
 
     function toggle() {
+        if (mobileDialog) {
+            if (mobileDialog.open) mobileDialog.close();
+            else {
+                loadChat();
+                mobileDialog.showModal();
+            }
+            return mobileDialog.open;
+        }
         chat.hidden = !chat.hidden;
-        if (!chat.hidden && !chat.getAttribute('src')) chat.src = root + 'agent/index.html?' + new URLSearchParams({
+        if (!chat.hidden) loadChat();
+        return !chat.hidden;
+    }
+
+    function loadChat() {
+        if (!chat.hasAttribute('src')) chat.src = root + 'agent/index.html?' + new URLSearchParams({
             ctxKind: 'file', ctxVid: target.vid, ctxPath: target.path, ctxName: target.name, officePanel: '1'
         });
-        return !chat.hidden;
     }
 
     function connect(child, panel) {
@@ -70,6 +82,7 @@ var OfficeAgentPanel = (function () {
     }
 
     async function snapshot() {
+        if (mobileDialog) return [];
         try {
             var value = await withPlugin(function (plugin) { return plugin.selection(documentType); });
             update(value);
@@ -115,28 +128,50 @@ var OfficeAgentPanel = (function () {
         documentType = type;
         target = normalized(info);
         readOnly = config.editorConfig.mode === 'view' || /\.(doc|ppt|xls)$/i.test(info.name);
-        ready = new Promise(function (resolve) { resolvePlugin = resolve; });
-        config.editorConfig.plugins = { pluginsData: [pluginRoot + 'config.json'],
-            autostart: ['asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}'] };
         var wrapper = document.createElement('div');
         wrapper.className = 'office-agent-shell';
-        wrapper.innerHTML = '<div class="office-agent-document"></div>'
-            + '<iframe id="officeAgentChat" title="DocSys Agent 任务面板" hidden></iframe>';
+        wrapper.innerHTML = '<div class="office-agent-document"></div>';
         slot.before(wrapper);
         host = wrapper.querySelector('.office-agent-document');
         host.appendChild(slot);
-        chat = wrapper.querySelector('#officeAgentChat');
         current = null;
         removed = false;
         partner = null;
-        showStatus('编辑器正在加载…');
         var outer = window.frameElement || wrapper;
-        var owner = outer.ownerDocument.defaultView;
-        if (!owner.AIChatIcon?.registerOffice(outer, toggle)) window.AIChatIcon.createOffice(toggle);
+        var registered = outer.ownerDocument.defaultView.AIChatIcon?.registerOffice(outer, toggle);
+        var ownerDocument = registered ? outer.ownerDocument : document;
+        var mobile = config.type === 'mobile';
+        chat = (mobile ? ownerDocument : document).createElement('iframe');
+        chat.id = 'officeAgentChat';
+        chat.title = 'DocSys Agent 任务面板';
+        chat.officeAgent = { panel: OfficeAgentPanel, mobile: mobile };
+        mobileDialog = null;
+        if (mobile) {
+            // Use the viewport of the dialog host, not the smaller ArtDialog iframe.
+            mobileDialog = ownerDocument.createElement('dialog');
+            mobileDialog.className = 'office-agent-mobile';
+            mobileDialog.setAttribute('aria-label', chat.title);
+            mobileDialog.innerHTML = '<div class="office-agent-mobile-header"><button type="button">关闭面板</button></div>';
+            mobileDialog.appendChild(chat);
+            (registered && window.frameElement ? outer.parentElement : wrapper).appendChild(mobileDialog);
+            mobileDialog.querySelector('button').onclick = function () { mobileDialog.close(); };
+            mobileDialog.addEventListener('close', function () {
+                ownerDocument.getElementById('ai-chat-icon').setAttribute('aria-expanded', 'false');
+            });
+            showStatus('');
+        } else {
+            chat.hidden = true;
+            wrapper.appendChild(chat);
+            showStatus('编辑器正在加载…');
+            ready = new Promise(function (resolve) { resolvePlugin = resolve; });
+            config.editorConfig.plugins = { pluginsData: [pluginRoot + 'config.json'],
+                autostart: ['asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}'] };
+        }
+        if (!registered) window.AIChatIcon.createOffice(toggle);
 
         var pending = sessionStorage.getItem(locatorKey);
         sessionStorage.removeItem(locatorKey);
-        if (pending) {
+        if (!mobile && pending) {
             var selected = JSON.parse(pending);
             if (matches(selected.document)) {
                 config.events.onDocumentReady = function () {
