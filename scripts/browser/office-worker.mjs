@@ -238,7 +238,7 @@ async function execute(message) {
     return { png: png.toString('base64'), width: 1440, height: 1600, page: requestedPage,
       pageCount, view: 'fit-page' };
   }
-  const allowed = message.action === 'read' ? (documentType === 'cell' ? ['sheet', 'sheetId', 'range', 'formatMode', 'find'] : documentType === 'slide' ? ['slide'] : ['find', 'bodyRange'])
+  const allowed = message.action === 'read' ? (documentType === 'cell' ? ['sheet', 'sheetId', 'range', 'find'] : documentType === 'slide' ? ['slide'] : ['find', 'bodyRange'])
     : ['ops', 'targets'];
   if (Object.keys(p).some(key => !allowed.includes(key))
       || (message.action === 'exec' && (!Array.isArray(p.ops) || p.ops.length < 1 || p.ops.length > 50))) throw new Error('INVALID_ARGUMENTS');
