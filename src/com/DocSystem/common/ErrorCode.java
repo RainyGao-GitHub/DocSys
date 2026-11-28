@@ -25,6 +25,7 @@ public class ErrorCode {
 
     /** 权限不足（无访问/新增/删除/编辑/管理权限，或分享范围外访问） */
     public static final String NO_PERMISSION = "NO_PERMISSION";
+    public static final String NO_EDIT_PERMISSION = "NO_EDIT_PERMISSION";
 
     /** 目标文档/目录不存在（含 docId 已失效：被移动、重命名或删除） */
     public static final String DOC_NOT_FOUND = "DOC_NOT_FOUND";

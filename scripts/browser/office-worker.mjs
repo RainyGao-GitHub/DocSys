@@ -7,6 +7,7 @@ const GUID = 'asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}';
 const TIMEOUT = 45000;
 let browser, context, page, plugin, base, documentType;
 let closing = false;
+let readOnly = false;
 
 function localBase(value) {
   const url = new URL(value);
@@ -22,7 +23,7 @@ async function close() {
   closing = true;
   const deadline = setTimeout(() => process.exit(1), 7000);
   try {
-    if (page && !page.isClosed()) {
+    if (!readOnly && page && !page.isClosed()) {
       const editor = page.frames().find(frame => /\/(documenteditor|spreadsheeteditor|presentationeditor)\/main\/index.html/.test(frame.url()));
       if (editor) {
         await editor.locator(documentType === 'cell' ? '#ws-canvas' : '#area_id').focus({ timeout: 1000 });
@@ -48,8 +49,8 @@ async function execute(message) {
   if (message.action === 'close') return { closed: true, persistence: 'save-on-leave' };
   if (message.action === 'open') {
     if (browser) throw new Error('ALREADY_OPEN');
-    if (Object.keys(p).some(key => !['baseUrl', 'reposId', 'path', 'name', 'ticket'].includes(key))
-        || !Number.isInteger(p.reposId) || typeof p.ticket !== 'string' || typeof p.path !== 'string'
+    if (Object.keys(p).some(key => !['baseUrl', 'reposId', 'path', 'name', 'ticket', 'viewLink'].includes(key))
+        || !Number.isInteger(p.reposId) || (typeof p.ticket === 'string') === Boolean(p.viewLink) || typeof p.path !== 'string'
         || typeof p.name !== 'string' || !/\.(docx|xlsx|pptx)$/i.test(p.name) || /[\\/]/.test(p.name)) throw new Error('INVALID_ARGUMENTS');
     const fileType = p.name.slice(p.name.lastIndexOf('.') + 1).toLowerCase();
     documentType = { docx: 'word', xlsx: 'cell', pptx: 'slide' }[fileType];
@@ -62,26 +63,32 @@ async function execute(message) {
       return url.origin === new URL(base).origin && url.pathname.startsWith(new URL(base).pathname + '/')
         ? route.continue() : route.abort();
     });
-    const response = await context.request.post(base + '/Bussiness/getDocOfficeLink.do', {
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      form: { reposId: p.reposId, path: p.path, name: p.name, preview: 'office', urlStyle: 'REST', aiTicket: p.ticket }
-    });
-    const body = await response.json();
-    if (!response.ok() || body.status !== 'ok') throw new Error('OPEN_PERMISSION_DENIED');
-    const link = body.data;
-    if (!String(link.userId).startsWith('ai:')) throw new Error('AI_IDENTITY_REQUIRED');
+    readOnly = Boolean(p.viewLink);
+    let link = p.viewLink;
+    if (readOnly) {
+      if (link.editEn !== 0) throw new Error('OPEN_PERMISSION_DENIED');
+    } else {
+      const response = await context.request.post(base + '/Bussiness/getDocOfficeLink.do', {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        form: { reposId: p.reposId, path: p.path, name: p.name, preview: 'office', urlStyle: 'REST', aiTicket: p.ticket }
+      });
+      const body = await response.json();
+      if (!response.ok() || body.status !== 'ok') throw new Error('OPEN_PERMISSION_DENIED');
+      link = body.data;
+      if (!String(link.userId).startsWith('ai:')) throw new Error('AI_IDENTITY_REQUIRED');
+    }
     const pluginRoot = base + '/web/static/office-editor/sdkjs-plugins/docsys-ai/';
     const documentUrl = new URL(link.fileLink, base + '/');
-    const callback = new URL(link.saveFileLink, base + '/');
-    if ([documentUrl, callback].some(url => url.origin !== new URL(base).origin
+    const callback = readOnly ? null : new URL(link.saveFileLink, base + '/');
+    if ([documentUrl, ...(callback ? [callback] : [])].some(url => url.origin !== new URL(base).origin
         || !url.pathname.startsWith(new URL(base).pathname + '/'))) throw new Error('URL_NOT_ALLOWED');
     const config = {
       documentType, type: 'desktop', width: '100%', height: '100%',
-      document: { fileType, title: p.name, key: String(link.key), url: documentUrl.href, permissions: { edit: true } },
-      editorConfig: { mode: 'edit', lang: 'zh-CN', callbackUrl: callback.href,
+      document: { fileType, title: p.name, key: String(link.key), url: documentUrl.href, permissions: { edit: !readOnly, download: link.downloadEn === 1 } },
+      editorConfig: { mode: readOnly ? 'view' : 'edit', lang: 'zh-CN', ...(callback ? { callbackUrl: callback.href } : {}),
         user: { id: String(link.userId), name: link.realName }, coEditing: { mode: 'fast', change: false },
         plugins: { pluginsData: [pluginRoot + 'config.json'], autostart: [GUID] },
-        customization: { autosave: true, compactHeader: true } }
+        customization: { autosave: !readOnly, compactHeader: true } }
     };
     page = await context.newPage();
     context.on('page', popup => { if (popup !== page) popup.close().catch(() => {}); });

@@ -248,7 +248,7 @@ public class TestToolOnboarding {
         List<String> missing = missingEndpoints(clientSrc, sources);
         if (!new File("src/com/DocSystem/websocket/BussinessController.java").isFile()) {
             for (String endpoint : new String[]{"/Bussiness/addDocShare.do", "/Bussiness/deleteDocShare.do",
-                    "/Bussiness/getAIOfficeTicket.do"}) {
+                    "/Bussiness/getAIOfficeTicket.do", "/Bussiness/getDocOfficeLink.do"}) {
                 if (missing.remove(endpoint)) {
                     System.out.println("[SKIP] Static route " + endpoint
                             + " requires private websocket/BussinessController.java");

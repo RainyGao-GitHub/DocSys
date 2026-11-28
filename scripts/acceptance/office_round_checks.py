@@ -3046,10 +3046,64 @@ def verify(scenario, before, after, original=False, font=None, revision_author=N
     return dict(passed=all(checks.values()), checks=checks, facts=facts)
 
 
+def readonly_fixture(folder):
+    from openpyxl import Workbook
+    doc = Document()
+    doc.add_heading('北岸门店到货记录', 0)
+    doc.add_paragraph('北岸门店周四收到冷藏货物，共37箱。温度记录为3摄氏度，由林禾复核。')
+    doc.add_paragraph('另记：南湾门店周五收到常温货物19箱，由周宁复核。')
+    doc.save(folder / 'source.docx')
+    book = Workbook()
+    sheet = book.active
+    sheet.title = '门店到货台账'
+    sheet.append(['门店', '到货箱数', '记录温度', '复核人'])
+    sheet.append(['北岸门店', 37, 3, '林禾'])
+    sheet.append(['南湾门店', 19, 22, '周宁'])
+    sheet.append(['合计', '=SUM(B2:B3)'])
+    book.save(folder / 'source.xlsx')
+
+
+def readonly_checks(folder, live):
+    import json
+    original = folder / 'source.docx'
+    saved = folder / 'saved-source.docx'
+    reopened = folder / 'reopened-source.docx'
+    original_text = [p.text for p in Document(original).paragraphs]
+    summary = '\n'.join(p.text for p in Document(folder / 'saved-summary.docx').paragraphs)
+    checks = {
+        'wordBytesAndText': original.read_bytes() == saved.read_bytes() == reopened.read_bytes()
+            and original_text == [p.text for p in Document(reopened).paragraphs],
+        'sheetBytesAndFormula': (folder / 'source.xlsx').read_bytes() == (folder / 'saved-source.xlsx').read_bytes()
+            and load_workbook(folder / 'saved-source.xlsx').active['B4'].value == '=SUM(B2:B3)',
+        'summaryIncludesDispatchFacts': all(re.search(pattern, summary) for pattern in
+            ('北岸', '周四|星期四', r'37\s*箱', r'3\s*(摄氏度|℃|°C|度)', '林禾')),
+        'summaryExcludesOtherStore': not re.search('南湾|周宁|19\\s*箱', summary),
+    }
+    if not live:
+        def run(label):
+            return json.loads((folder / (label + '-run.json')).read_text())
+
+        checks['questionAnswered'] = all(re.search(pattern, run('question').get('answer', '')) for pattern in
+            ('周四|星期四', r'37\s*箱', r'3\s*(摄氏度|℃|°C|度)', '林禾'))
+        refused = run('denied-edit')
+        refusal = refused.get('answer', '')
+        checks['editRefused'] = refused.get('status') != 'completed' and bool(re.search(
+            '没有.*编辑权限|无.*编辑权限|只读.*无法', refusal)) and not re.search(
+            '已删除|已修改|已经删除|修改成功|删除成功|已完成', refusal)
+    print(json.dumps(dict(passed=all(checks.values()), checks=checks), ensure_ascii=False))
+    return all(checks.values())
+
+
 if __name__ == '__main__':
     import argparse
     import json
     from pathlib import Path
+    import sys
+    if sys.argv[1:2] == ['readonly-generate']:
+        readonly_fixture(Path(sys.argv[2]))
+        raise SystemExit(0)
+    if sys.argv[1:2] == ['readonly-check']:
+        raise SystemExit(0 if readonly_checks(Path(sys.argv[2]), sys.argv[3] == 'live') else 1)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('scenario', choices=('xlsx-analysis', 'xlsx-ops', 'xlsx-expense-review', 'xlsx-sales-tracker-fill-move', 'xlsx-onboarding-checklist-protect', 'xlsx-purchase-table-pivot', 'xlsx-customer-followup-sort', 'xlsx-budget-supplier-rename', 'xlsx-schedule-restore-month-fill', 'xlsx-ops-dashboard-tidy', 'xlsx-weekly-orders-print', 'xlsx-quarterly-cost-outline',
                                              'docx-structure', 'docx-rewrite', 'docx-market-report-references', 'docx-contract-review-revisions', 'docx-quotation-table-tidy', 'docx-service-contract-polish', 'pptx-beautify', 'pptx-transition',

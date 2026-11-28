@@ -220,7 +220,9 @@ public class TestOfficeDocumentController {
             failed(call(mvc, endpoint, alice, 7, "", "deck.pptx"), 403, "NO_PERMISSION");
             c.read = true;
             c.download = false;
-            failed(call(mvc, endpoint, alice, 7, "", "deck.pptx"), 403, "NO_PERMISSION");
+            if ("snapshot".equals(endpoint)) failed(call(mvc, endpoint, alice, 7, "", "deck.pptx"), 403, "NO_PERMISSION");
+            else check(call(mvc, endpoint, alice, 7, "", "deck.pptx").getResponse().getStatus() == 200,
+                    "document state only requires access");
             c.download = true;
             c.hidden = false;
             failed(call(mvc, endpoint, alice, 7, "", "deck.pptx"), 403, "NO_PERMISSION");

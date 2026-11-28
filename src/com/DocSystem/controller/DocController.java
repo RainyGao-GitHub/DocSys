@@ -489,7 +489,8 @@ public class DocController extends BaseController{
 		}
 		String commitUser = reposAccess.getAccessUser().getName();
 		Doc srcDoc = buildBasicDoc(reposId, docId, pid, reposPath, path, name, null, type, true, localRootPath, localVRootPath, null, null);
-		if(checkUserAccessPwd(repos, srcDoc, session, rt) == false)
+		if(!checkUserEditRight(repos, reposAccess.getAccessUser().getId(), srcDoc, reposAccess.getAuthMask(), rt)
+				|| !checkUserAccessPwd(repos, srcDoc, session, rt))
 		{
 			writeJson(rt, response);	
 			addSystemLog(request, reposAccess.getAccessUser(), "renameDoc", "renameDoc", "重命名", taskId, "失败", repos, srcDoc, null, buildSystemLogDetailContent(rt));			
@@ -639,7 +640,8 @@ public class DocController extends BaseController{
 		}
 		String commitUser = reposAccess.getAccessUser().getName();
 		Doc srcDoc = buildBasicDoc(reposId, docId, srcPid, reposPath, srcPath, srcName, null, type, true, localRootPath, localVRootPath, null, null);
-		if(checkUserAccessPwd(repos, srcDoc, session, rt) == false)
+		if(!checkUserEditRight(repos, reposAccess.getAccessUser().getId(), srcDoc, reposAccess.getAuthMask(), rt)
+				|| !checkUserAccessPwd(repos, srcDoc, session, rt))
 		{
 			writeJson(rt, response);	
 			addSystemLog(request, reposAccess.getAccessUser(), "moveDoc", "moveDoc", "移动", taskId, "失败", repos, srcDoc, null, buildSystemLogDetailContent(rt));	

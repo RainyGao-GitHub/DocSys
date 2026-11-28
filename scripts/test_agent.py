@@ -236,6 +236,9 @@ def main(argv=None):
         print("范围：Agent Java 离线测试及自建本机 HTTP 替身；不运行真实 HTTP 脚本或真实模型。", flush=True)
         sources = output / "source"
         snapshot(ROOT, sources)
+        # Same co-edit sources as dev.py build. DocSys imports classes absent from the release jar.
+        from office.websocket_overlay import source_root, stage
+        stage(source_root(ROOT), sources)
         build_verifier(sources, output / "office-verifier", java_home, dependency_dir=verifier_libs)
         classes = output / "classes"
         classes.mkdir()

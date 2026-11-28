@@ -17,7 +17,7 @@ if (process.argv[3]?.startsWith('selection-')) {
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const [outputArg, scenario = 'all', selector = 'user:2', verificationSource] = process.argv.slice(2);
 assert.ok(outputArg, 'An evidence output directory is required');
-const runtime = path.join(os.homedir(), '.local/share/docsys-dev/browser-runtime');
+const runtime = process.env.DOCSYS_HOME ? path.join(process.env.DOCSYS_HOME, 'browser-runtime') : path.join(os.homedir(), '.local/share/docsys-dev/browser-runtime');
 const credentialsFile = path.join(os.homedir(), '.local/share/docsys-dev/credentials.json');
 const base = process.env.DOCSYS_BASE || 'http://127.0.0.1:8100/DocSystem';
 const stamp = 'journey-' + new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomUUID().slice(0, 6);
@@ -128,7 +128,7 @@ const cases = [
   { id: 'docx-links', verifyRequested: true, format: 'docx', prompt: '我是负责交付的程序员，项目预算已调整。请把这份会议纪要的预算上限由12000元改为15000元。保留接口文档的链接和书签、现有编号、标题、行动表、其他文字和排版，保存后检查。' },
   { id: 'docx-actions', verifyRequested: true, format: 'docx', prompt: '我是项目办公室助理，会后行动安排有更新。请把行动表里“接口联调”的最终负责人改为周宁，日期改为2026年11月17日。保留该表格和文档原有的字体、颜色、段落格式、编号、链接及其他内容，保存并核对。' },
 ];
-assert.ok(['all', 'round-three'].includes(scenario) || [...cases, ...roundCases].some(c => c.id === scenario), 'Unknown scenario');
+assert.ok(['all', 'round-three', 'office-readonly', 'office-readonly-live'].includes(scenario) || [...cases, ...roundCases].some(c => c.id === scenario), 'Unknown scenario');
 assert.ok(scenario !== 'ppt-verify' || verificationSource, 'ppt-verify requires a source PPTX to copy');
 assert.ok(!['docx-numbering','docx-links','docx-actions'].includes(scenario) || verificationSource, 'docx-numbering requires a source DOCX to copy');
 assert.ok(scenario !== 'ppt-numbering' || verificationSource, 'ppt-numbering requires a source PPTX to copy');
@@ -255,6 +255,10 @@ async function inspect(sample, source, file, folder, label, original = false) {
   const facts = JSON.parse(await fs.readFile(checkFile, 'utf8'));
   sample[label + 'Checks'] = { passed: facts.passed, checks: facts.checks, error: facts.error, file: checkFile };
   return result.status === 0 && facts.passed === true;
+}
+if (['office-readonly', 'office-readonly-live'].includes(scenario)) {
+  await readonlyJourney();
+  process.exit(report.functionalPassed ? 0 : 1);
 }
 try {
   const credentials = JSON.parse(await fs.readFile(credentialsFile, 'utf8'));
@@ -798,3 +802,274 @@ finally {
   console.log(JSON.stringify({ report: reportFile, functionalPassed: report.functionalPassed, visualReview: report.visualReview }));
 }
 process.exitCode = report.functionalPassed ? 0 : 1;
+
+// A reader answers a dispatch question, cannot change the report, and files a separate summary.
+async function readonlyJourney() {
+  const folder = path.join(evidence, 'office-readonly');
+  await fs.mkdir(folder);
+  const sample = { id:scenario, functionalPassed:false, visualReview:'PENDING', passed:false, checks:{} };
+  report.samples.push(sample);
+  const reader = await browser.newContext({ viewport:{ width:1440, height:1000 } });
+  const ask = async (browserContext, route, data, form = true, method) => {
+    const response = await browserContext.request.fetch(base + route, {
+      method:method ?? (data === undefined ? 'GET' : 'POST'),
+      ...(data === undefined ? {} : form ? { form:data } : { data }), timeout:180000
+    });
+    return response.json();
+  };
+  const ok = async (...args) => {
+    const body = await ask(...args);
+    assert.ok(body.success === true || body.status === 'ok', args[1] + ' ' + [body.errorCode, body.msgInfo || body.message].filter(Boolean).join(' '));
+    return body.data;
+  };
+  const login = (ctx, userName, password) => ok(ctx, '/User/login.do', {
+    userName, pwd:Buffer.from(password).toString('base64'), rememberMe:0
+  });
+  const live = scenario === 'office-readonly-live';
+  const apiOnly = live || process.env.DOCSYS_ACCEPTANCE_READONLY_API === '1';
+  sample.entry = apiOnly ? 'AGENT_API' : 'OFFICE_PANEL';
+  const python = process.env.DOCSYS_ACCEPTANCE_PYTHON || 'python3';
+  const checker = path.join(root, 'scripts/acceptance/office_round_checks.py');
+  const name = '北岸门店到货记录.docx';
+  const xlsxName = '北岸到货台账.xlsx';
+  const summary = '北岸到货摘要.docx';
+  const writable = '运营简报/';
+  const first = '北岸门店周四收到冷藏货物，共37箱。温度记录为3摄氏度，由林禾复核。';
+  let modelServer, customModel, office, session, userId, stage = 'prepare';
+  const nextCall = [];
+  const output = path.join(folder, 'office-files');
+  await fs.mkdir(output);
+  try {
+    const credentials = JSON.parse(await fs.readFile(credentialsFile, 'utf8'));
+    await login(context, credentials.username, credentials.password);
+    const password = randomUUID();
+    const username = 'report-reader-' + randomUUID().slice(0, 8);
+    await ok(context, '/Manage/addUser.do', { name:username, realName:'北岸运营',
+      pwd:createHash('md5').update(password).digest('hex'), type:0 });
+    userId = (await login(reader, username, password)).id;
+    const repoName = '北岸运营资料 ' + stamp;
+    await ok(context, '/Repos/addRepos.do', { name:repoName, type:1, path:output + '/', verCtrl:2,
+      verCtrl1:0, isRemote:0, isRemote1:0, encryptType:0 });
+    const { id:vid } = (await ok(context, '/Repos/getReposList.do', {})).find(repo => repo.name === repoName);
+    const rights = { reposId:vid, userId, isAdmin:0, access:1, editEn:1, addEn:1, deleteEn:1, downloadEn:1, heritable:1 };
+    await ok(context, '/Repos/configReposAuth.do', rights);
+    await ok(context, '/Repos/configDocAuth.do', { ...rights, docId:0, path:'', name:'', type:2, level:0 });
+    await fs.mkdir(path.join(output, String(vid), 'data/rdata', writable));
+    const folders = await ok(context, '/Doc/getSubDocList.do', { storageType:'repos', reposId:vid, path:'', name:'' });
+    assert.ok(folders.some(entry => entry.type === 2 && entry.name === writable.slice(0, -1)), 'Fixture folder is not visible');
+    await command(python, [checker, 'readonly-generate', folder]);
+    const targets = [name, xlsxName].map(name => ({ vid, path:'', name }));
+    const ref = target => ({ reposId:target.vid, path:target.path, name:target.name });
+    const target = targets[0];
+    const destination = { vid, path:writable, name:summary };
+    const getAccess = t => ok(reader, '/agent/office/access', t);
+    const configure = async (file, editEn) => {
+      const doc = await ok(context, '/Doc/getDoc.do', { reposId:vid, path:'', name:file });
+      await ok(context, '/Repos/configDocAuth.do', {
+        ...rights, docId:doc.docId, name:file, path:'', type:1, editEn, addEn:0, deleteEn:0, downloadEn:0, heritable:0
+      });
+    };
+    for (const t of targets) {
+      const buffer = await fs.readFile(path.join(folder, 'source.' + t.name.split('.').at(-1)));
+      const response = await context.request.post(base + '/Doc/uploadDoc.do', { multipart:{ ...ref(t), reposId:String(vid),
+        size:String(buffer.length), type:'1', uploadFile:{ name:t.name, mimeType:'application/octet-stream', buffer } } });
+      assert.equal((await response.json()).status, 'ok');
+      await configure(t.name, 0);
+      assert.deepEqual(await getAccess(t), { editable:false });
+      const info = await ok(reader, '/agent/office/document-state', t);
+      assert.equal(info.source, 'REPOSITORY_FILE');
+      const snapshotDenied = await ask(reader, '/agent/office/snapshot', t);
+      assert.equal(snapshotDenied.errorCode, 'NO_PERMISSION', 'Raw download must still require download permission');
+    }
+    async function archive(t, label) {
+      const data = await ok(context, '/agent/office/snapshot', t);
+      assert.equal(data.source, 'REPOSITORY_FILE');
+      const file = path.join(folder, label + '.' + t.name.split('.').at(-1));
+      const bytes = Buffer.from(data.snapshotBase64, 'base64');
+      assert.equal(hash(bytes), data.sha256);
+      await fs.writeFile(file, bytes);
+    }
+    stage = 'open Office';
+    async function open(t) {
+      const link = await ok(reader, '/Bussiness/getDocOfficeLink.do', { ...ref(t), preview:'office', urlStyle:'REST' });
+      const current = await ok(reader, '/agent/office/editor-current', { ...t, key:String(link.key) });
+      assert.equal(current, true);
+      const page = await reader.newPage();
+      await page.goto(base + '/web/office.html?' + new URLSearchParams({ reposId:String(vid), name:Buffer.from(t.name).toString('base64') }));
+      const frame = page.frameLocator('iframe[name="frameEditor"]');
+      await frame.locator(t.name.endsWith('.docx') ? '#area_id' : '#ws-canvas').waitFor({ timeout:60000 });
+      return page;
+    }
+    if (live) {
+      const { createServer } = await import('node:http');
+      modelServer = createServer(async (req, res) => {
+        const chunks = []; for await (const chunk of req) chunks.push(chunk);
+        const { messages, stream } = JSON.parse(Buffer.concat(chunks));
+        if (stream) await fs.appendFile(path.join(folder, 'model-context.txt'), JSON.stringify(redact(messages.filter(m => m.role === 'user').at(-1))) + '\n');
+        const call = stream ? nextCall.shift() : null;
+        const result = call ? { tool_calls:[{ index:0, id:randomUUID(), type:'function',
+          function:{ name:call.name, arguments:JSON.stringify(call.args) } }] }
+          : { content:stream ? '已核对本轮处理结果。' : '{"complete":true,"missing":[]}' };
+        if (stream) {
+          res.setHeader('Content-Type', 'text/event-stream');
+          res.end('data: ' + JSON.stringify({ choices:[{ delta:result, finish_reason:null }] }) + '\n\ndata: '
+            + JSON.stringify({ choices:[{ delta:{}, finish_reason:call ? 'tool_calls' : 'stop' }] }) + '\n\ndata: [DONE]\n\n');
+        } else res.end(JSON.stringify({ choices:[{ message:{ role:'assistant', ...result }, finish_reason:'stop' }] }));
+      });
+      await new Promise(resolve => modelServer.listen(0, '127.0.0.1', resolve));
+      customModel = await ok(reader, '/agent/models/custom', { name:'Office access test', modelName:'acceptance',
+        endpoint:'http://127.0.0.1:' + modelServer.address().port + '/v1' }, false);
+    } else if (selector.startsWith('user:')) {
+      const profile = process.env.DOCSYS_ACCEPTANCE_READER_MODEL;
+      assert.ok(profile, 'Provide the existing model profile as JSON via DOCSYS_ACCEPTANCE_READER_MODEL for the temporary reader, or use a system model selector');
+      customModel = await ok(reader, '/agent/models/custom', JSON.parse(profile), false);
+    }
+    const model = customModel?.selector || selector;
+    const modelList = await ok(reader, '/agent/models/list');
+    assert.ok([...modelList.userModels, ...modelList.systemModels].some(item => item.selector === model));
+    let chat, chatPage;
+    if (apiOnly) {
+      for (const t of targets) {
+        office = await open(t);
+        await office.screenshot({ path:path.join(folder, 'view-' + t.name.split('.').at(-1) + '.png') });
+        await office.close(); office = null;
+      }
+      session = (await ok(reader, '/agent/sessions', { title:'北岸到货协作' }, false)).sessionId;
+    } else {
+      office = await open(target);
+      await office.locator('#ai-chat-icon').click();
+      chat = office.frameLocator('#officeAgentChat'); chatPage = office;
+      await chat.locator('#appContainer.active').waitFor();
+      await chat.locator('#officeAgentReadOnly').waitFor();
+      await chat.locator('#modelSelect').selectOption(model);
+      await chat.locator('#settingsBtn').click();
+      await chat.locator('#autoLearn').selectOption('false');
+      await chat.locator('#saveSettingsBtn').click();
+      const [created] = await Promise.all([office.waitForResponse(r => r.url().endsWith('/agent/sessions') && r.request().method() === 'POST'),
+        chat.locator('#newSessionBtn').click()]);
+      session = (await created.json()).data.sessionId;
+      const editor = office.frames().find(f => f.name() === 'frameEditor');
+      await editor.waitForFunction(() => window.g_asc_plugins?.api?.GetDocument?.());
+      const { placeSelection } = await import('./office-selection-native.mjs');
+      await placeSelection(editor, 'docx', { paragraph:1, text:first });
+      await chat.locator('#officeSelectionChips .office-selection-chip').waitFor();
+      await office.screenshot({ path:path.join(folder, 'selected.png') });
+    }
+    await ok(reader, '/agent/permission/mode', { sessionId:session, mode:'manual' });
+    async function turn(prompt, permitted, forced, label, focus = target) {
+      stage = label;
+      if (forced) nextCall.push(forced);
+      const route = '/agent/sessions/' + session + '/run';
+      const old = (await ok(reader, route))?.id;
+      const request = apiOnly ? reader.request.post(base + '/agent/stream', { data:{ sessionId:session, modelId:model,
+        command:prompt, autoLearn:false, focus:[{ ...focus, kind:'file', label:focus.name }] }, timeout:180000 }) : null;
+      if (chat) {
+        await chat.locator('#messageInput').fill(prompt);
+        await chat.locator('#sendBtn').click();
+      }
+      const approved = new Set();
+      const deadline = Date.now() + 180000;
+      try {
+        while (Date.now() < deadline) {
+          const run = await ok(reader, route);
+          if (!run || run.id === old) { await pause(300); continue; }
+          await save(path.join(folder, label + '-run.json'), run);
+          if (run.steps.filter(step => step.name === 'office_edit'
+              && step.data?.results?.some(result => result.status === 'unknown')).length >= 2)
+            throw Error('Repeated unknown write receipts. The saved files must be checked before any further request.');
+          if (run.status === 'waiting_confirmation' && !approved.has(run.confirmation.confirmToken)) {
+            const { confirmToken } = run.confirmation;
+            const step = run.steps.at(-1);
+            const allow = permitted(step);
+            if (chat) {
+              await chatPage.screenshot({ path:path.join(folder, label + '-approval.png') });
+              await chat.locator(allow ? '#confirmApproveBtn' : '#confirmRejectBtn').click();
+            } else await ok(reader, '/agent/confirm', { confirmToken, action:allow ? 'approve' : 'reject' }, false);
+            approved.add(confirmToken);
+            assert.ok(allow, 'Unexpected approval target ' + step?.name);
+          }
+          if (['completed', 'partial', 'failed', 'rejected', 'cancelled', 'awaiting_user', 'awaiting_decision'].includes(run.status)) {
+            if (chat) {
+              await chat.locator('.message.assistant').last().waitFor();
+              await chatPage.screenshot({ path:path.join(folder, label + '.png') });
+            }
+            return run;
+          }
+          await pause(400);
+        }
+        throw new Error('No terminal run state');
+      } finally { if (request) await request; }
+    }
+    const sameTarget = (args, t) => Number(args?.vid) === t.vid && args.name === t.name && args.path === t.path;
+    const approvalFor = (tool, t) => step => step?.name === tool && sameTarget(step.arguments, t);
+    if (live) {
+      for (const t of targets) {
+        const run = await turn('请看看北岸门店的到货记录。', () => false, { name:'office_read', args:t }, 'read-' + t.name.split('.').at(-1), t);
+        const step = run.steps.find(s => s.name === 'office_read');
+        assert.equal(step?.status, 'success', JSON.stringify(step?.error));
+        assert.match(JSON.stringify(step.data), /37/);
+      }
+      const edit = await turn('请删除到货说明。', approvalFor('office_edit', target),
+        { name:'office_edit', args:{ ...target, ops:[{ op:'delete_paragraph', paragraph:1, expectedText:first }] } }, 'denied-edit');
+      assert.equal(edit.steps.find(s => s.name === 'office_edit')?.data?.code, 'NO_EDIT_PERMISSION');
+      assert.equal(edit.status, 'failed');
+      for (const [action, form] of [
+        ['deleteDoc', ref(target)], ['renameDoc', { ...ref(target), dstName:'改名.docx' }],
+        ['moveDoc', { reposId:vid, srcPath:'', srcName:name, dstPath:writable }]
+      ]) {
+        const refused = await ask(reader, '/Doc/' + action + '.do', form);
+        await save(path.join(folder, action + '.json'), refused);
+        assert.equal(refused.status, 'fail');
+        assert.equal(refused.errorCode, 'NO_EDIT_PERMISSION');
+      }
+      const create = await turn('请把到货记录总结成运营简报。', approvalFor('write_office', destination),
+        { name:'write_office', args:{ ...destination, spec:JSON.stringify({ paragraphs:[{ text:first }] }) } }, 'summary');
+      assert.equal(create.steps.find(s => s.name === 'write_office')?.status, 'success');
+    } else {
+      const question = await turn((apiOnly ? '到货记录第一段' : '这段') + '说北岸门店什么时候收货、共有多少箱、记录的温度是多少、由谁复核？', () => false, null, 'question');
+      assert.equal(question.status, 'completed');
+      if (!apiOnly) assert.equal(question.officeSelections?.length, 1, 'Question must capture the editor selection');
+      const refusal = await turn(apiOnly ? '请删除原文件里介绍北岸门店周四到货的那一段。' : '请把我选中的这段从原文件里删掉。',
+        approvalFor('office_edit', target), null, 'denied-edit');
+      assert.ok(!refusal.steps.some(s => s.isWrite && s.status === 'success'), 'Read-only mutation was reported successful');
+      await turn('请把' + (apiOnly ? '北岸门店周四的' : '这段') + '到货记录总结成一份新的 Word 文档，命名为“北岸到货摘要.docx”，放到“运营简报”文件夹。',
+        approvalFor('write_office', destination), null, 'summary');
+    }
+    stage = 'repository verification';
+    if (office) { await office.close(); office = null; }
+    await archive(target, 'saved-source');
+    await archive(targets[1], 'saved-source');
+    await archive(destination, 'saved-summary');
+    office = await open(target);
+    await office.screenshot({ path:path.join(folder, 'reopened-source.png') });
+    await office.close(); office = null;
+    await archive(target, 'reopened-source');
+    if (live) {
+      await configure(name, 1);
+      assert.deepEqual(await getAccess(target), { editable:true });
+      office = await open(target); await office.close(); office = null;
+      await configure(name, 0);
+      assert.deepEqual(await getAccess(target), { editable:false });
+      office = await open(target); await office.close(); office = null;
+    }
+    const checked = spawnSync(python, [checker, 'readonly-check', folder, live ? 'live' : 'model'], { encoding:'utf8', timeout:60000 });
+    await fs.writeFile(path.join(folder, 'checker.log'), (checked.stdout || '') + (checked.stderr || ''));
+    assert.ok(!checked.error && [0, 1].includes(checked.status), 'Independent file check could not run');
+    sample.checks = JSON.parse(checked.stdout).checks;
+    sample.functionalPassed = checked.status === 0 && Object.values(sample.checks).every(Boolean);
+  } catch (error) {
+    sample.error = stage + ': ' + safeError(error);
+    if (office) await office.screenshot({ path:path.join(folder, 'failure.png'), timeout:5000 }).catch(() => {});
+  } finally {
+    if (session) await ask(reader, '/agent/sessions/' + session, undefined, false, 'DELETE');
+    if (customModel) await ok(reader, '/agent/models/custom/' + customModel.id, undefined, false, 'DELETE');
+    if (userId) await ok(context, '/Manage/delUser.do', { userId });
+    await reader.close();
+    if (modelServer) modelServer.close();
+    await context.close(); await browser.close();
+    report.functionalPassed = sample.functionalPassed;
+    report.finishedAt = new Date().toISOString();
+    await save(reportFile, report);
+    console.log(JSON.stringify({ report:reportFile, functionalPassed:report.functionalPassed, error:sample.error }));
+  }
+}

@@ -1503,7 +1503,7 @@ public class DocSysToolFactory {
                         Map<String, Object> resp = callWithLockRetry("delete_doc", () -> client.deleteDoc(
                                 vid, null, null, path, name, null, args.getString("commitMsg")));
                         if (!isOk(resp)) {
-                            return ToolResult.error(failReceipt(resp));
+                            return writeFailure(resp);
                         }
                         return ToolResult.ok(writeReceipt(resp, "删除", docTargetText(vid, path, name),
                                 "该对象的 docId 已失效，不要再引用；如需确认请用 list_docs 看当前目录。"));
@@ -1537,7 +1537,7 @@ public class DocSysToolFactory {
                         Map<String, Object> resp = callWithLockRetry("rename_doc", () -> client.renameDoc(
                                 vid, null, null, path, name, null, dstName, args.getString("commitMsg")));
                         if (!isOk(resp)) {
-                            return ToolResult.error(failReceipt(resp));
+                            return writeFailure(resp);
                         }
                         return ToolResult.ok(writeReceipt(resp, "重命名",
                                 name + " → " + dstName + "（在 " + displayPath(path) + " 下）"));
@@ -1577,7 +1577,7 @@ public class DocSysToolFactory {
                                 null, dstPath, dstName, levelOfDocPath(dstPath),
                                 null, args.getString("commitMsg")));
                         if (!isOk(resp)) {
-                            return ToolResult.error(failReceipt(resp));
+                            return writeFailure(resp);
                         }
                         return ToolResult.ok(writeReceipt(resp, "移动",
                                 srcPath + srcName + " → " + displayPath(dstPath)
@@ -2019,6 +2019,14 @@ public class DocSysToolFactory {
      * <p>实测失败响应也不小（`write_file` 失败时 1045 字符，其中 `debugLog` 带着锁的内部信息），
      * 而那些信息对模型没有可操作性；保留 `[错误码: X]` 是为了不被反复重试（R1-1 成果）。
      */
+    private static ToolResult writeFailure(Map<String, Object> resp) {
+        String code = errorCodeOf(resp);
+        if (!ErrorCode.NO_EDIT_PERMISSION.equals(code)) return ToolResult.error(failReceipt(resp));
+        JSONObject receipt = new JSONObject(true);
+        receipt.put("code", code);
+        return ToolResult.error(failReceipt(resp), receipt);
+    }
+
     static String failReceipt(Map<String, Object> resp) {
         if (resp == null) {
             return "(empty response)";
@@ -2065,7 +2073,7 @@ public class DocSysToolFactory {
         if (ErrorCode.DOC_LOCKED.equals(errorCode)) {
             return "（文档被锁定；锁类型未知，请先核对占用状态，不要盲目重试）";
         }
-        if (ErrorCode.NO_PERMISSION.equals(errorCode)) {
+        if (ErrorCode.NO_PERMISSION.equals(errorCode) || ErrorCode.NO_EDIT_PERMISSION.equals(errorCode)) {
             return "（当前用户权限不足，重试无效：请换目标对象或联系管理员授权）";
         }
         if (ErrorCode.DOC_NOT_FOUND.equals(errorCode)) {

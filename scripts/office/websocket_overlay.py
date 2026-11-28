@@ -11,7 +11,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-REVISION = "390b0e4a0cd73fcecb7982ebd60821bfe2964217"
+REVISION = "655e9acf5274e249fcf6795a9bf50b4e79226ae1"
 SOURCES = ("OfficeBase.java", "MyWebSocketHandler.java",
            "RestoreAwareOfficeSocket.java", "RestoreAwareOfficeConfig.java")
 
