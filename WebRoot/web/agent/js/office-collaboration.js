@@ -1,7 +1,7 @@
 /* global state, API_BASE, escapeHtml, showMessage, resolveProduct, openProduct, renderMessages, executeWithGeneration, base64_encode */
 var OfficeCollaboration = (function () {
     'use strict';
-    var drafts = [];
+    var panel = new URLSearchParams(location.search).get('officePanel') === '1' && window.parent.OfficeAgentPanel;
     var decisions = [];
     var decisionSession = null;
     var decisionVersion = 0;
@@ -9,7 +9,7 @@ var OfficeCollaboration = (function () {
     var locateKey = 'docsys.office.change';
     var composer = document.getElementById('officeSelectionChips');
 
-    function snapshot() { return JSON.parse(JSON.stringify(drafts)); }
+    function snapshot() { return panel ? panel.snapshot() : []; }
     function chips(items, editable) {
         return (items || []).map(function (item, index) {
             return '<div class="office-selection-chip"><div class="office-selection-head"><b>选中内容</b> '
@@ -19,28 +19,9 @@ var OfficeCollaboration = (function () {
         }).join('');
     }
 
-    function refreshDraft() {
-        composer.hidden = drafts.length === 0;
-        composer.innerHTML = chips(drafts, true);
-    }
-
-    function add(item) {
-        if (state.isGenerating) {
-            showMessage('本次任务范围已固定；请待当前任务结束后再加入新选区。', 'info');
-            return false;
-        }
-        if (drafts.length >= 8) { showMessage('每次任务最多加入 8 个 Office 选区。', 'info'); return false; }
-        var selection = JSON.parse(JSON.stringify(item));
-        if (!drafts.some(function(other) { return JSON.stringify(other) === JSON.stringify(selection); })) drafts.push(selection);
-        refreshDraft();
-        return true;
-    }
-
-    function consume(items) {
-        drafts = drafts.filter(function (item) {
-            return !items.some(function (sent) { return JSON.stringify(sent) === JSON.stringify(item); });
-        });
-        refreshDraft();
+    function showSelection(item) {
+        composer.hidden = !item;
+        composer.innerHTML = chips(item ? [item] : [], true);
     }
 
     var ops = {
@@ -183,7 +164,7 @@ var OfficeCollaboration = (function () {
         var button = event.target.closest('button');
         if (!button) return;
         if (button.hasAttribute('data-office-remove')) {
-            drafts.splice(Number(button.dataset.officeRemove), 1); refreshDraft(); return;
+            panel.removeSelection(); return;
         }
         if (button.hasAttribute('data-office-locate')) {
             var indexes = button.dataset.officeLocate.split(':').map(Number);
@@ -224,11 +205,15 @@ var OfficeCollaboration = (function () {
         finally { decisionSaving.delete(id); }
     });
 
-    window.DocSysOfficeChat = { add: add };
-    if (new URLSearchParams(location.search).get('officePanel') === '1' && window.parent !== window) {
+    if (panel) {
         document.documentElement.classList.add('office-agent-embedded');
-        if (window.parent.OfficeAgentPanel) window.parent.OfficeAgentPanel.connect(window);
+        var status = document.getElementById('officeAgentStatus');
+        panel.connect(window, {
+            selection: showSelection,
+            status: function (text) { status.textContent = text; status.hidden = !text; },
+            readOnly: function (value) { document.getElementById('officeAgentReadOnly').hidden = !value; }
+        });
     }
-    return { snapshot: snapshot, consume: consume, chips: chips, changesHtml: changesHtml,
+    return { snapshot: snapshot, chips: chips, changesHtml: changesHtml,
         observeDecision: observeDecision, loadDecisions: loadDecisions, decisionState: decisionState, decisionHtml: decisionHtml };
 })();

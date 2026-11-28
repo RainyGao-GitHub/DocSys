@@ -164,7 +164,7 @@
 	<script src="static/artDialog/dist/dialog-plus.js"></script>
 	<script src="js/artDialog.js?v=20261120"></script>
 	<!-- AI floating icon: dragging / position memory / Agent dialog top z-index constant -->
-	<script src="js/aiChatIcon.js?v=20261123"></script>
+	<script src="js/aiChatIcon.js?v=20261128"></script>
 
 	<!-- DocSys class -->
 	<script type="text/javascript" src="js/common.js"></script>
@@ -191,6 +191,7 @@
 			$("#imgPreview").attr('src',"images/file_icon/icon_file/file.png");
 		}
     </script>
+<link rel="stylesheet" href="css/office-agent-panel.css?v=20261128">
 </head>
 <body class="-webkit-overflow-scrolling:touch;">							
 <div class="m-manual manual-reader">
@@ -453,49 +454,12 @@
 	</form>
 </div>
 <!-- AI Agent entry: opens in an ArtDialog popup (right docked, no page jump, keeps the current repository/file view) -->
-<style>
-    #ai-chat-icon {
-        position: fixed;
-        bottom: 30px;
-        left: 30px;
-        width: 60px;
-        height: 60px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #00CED1, #9370DB);
-        cursor: pointer;
-        box-shadow: 0 4px 15px rgba(0, 206, 209, 0.3);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        z-index: 9999;
-    }
-
-    #ai-chat-icon:hover {
-        transform: scale(1.12) rotate(5deg);
-        box-shadow: 0 6px 20px rgba(147, 112, 219, 0.4);
-        background: linear-gradient(135deg, #20B2AA, #7B68EE);
-    }
-
-    #ai-chat-icon svg {
-        width: 24px;
-        height: 24px;
-    }
-
-    #ai-chat-icon:active {
-        transform: scale(0.95);
-        transition: transform 0.1s ease;
-    }
-</style>
-<div id="ai-chat-icon" title="AI" style="display:none" onclick="openAiChat();">
-    <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-        <text x="50%" y="60%" text-anchor="middle" font-weight="bold" font-size="12" fill="white">AI</text>
-    </svg>
-</div>
+<button type="button" id="ai-chat-icon" aria-label="AI" style="display:none" onclick="openAiChat();"></button>
 <script>
     // Open the AI Agent page in an ArtDialog popup (right docked, no page jump, keeps the current repository/file view)
     function openAiChat()
     {
+		if (AIChatIcon.toggleOffice()) return;
     	var dialogId = "ArtDialogAiChat";
     	// Focus the existing popup if it is already open, to avoid creating duplicates
     	var existing = artDialog.list && artDialog.list[dialogId];
@@ -574,21 +538,8 @@
     }
 
     // Check both system and personal models after session authentication.
-    function getAiModelList()
-    {
-    	$.ajax({
-            url : "/DocSystem/agent/models/list",
-            type : "get",
-            dataType : "json",
-            data : {},
-            success : function (ret) {
-                $('#ai-chat-icon').toggle(ret.success &&
-                    (ret.data.systemModels.length > 0 || ret.data.userModels.length > 0));
-            },
-            error : function () {
-                $('#ai-chat-icon').hide();
-            }
-        });
+    function getAiModelList() {
+        AIChatIcon.showWithModels(document.getElementById('ai-chat-icon'));
     }
 </script>
 <script type="text/javascript" src="js/UsageActivityReporter.js"></script>

@@ -1,18 +1,37 @@
-.office-agent-shell { display: flex; flex-direction: column; height: 100%; }
-.office-agent-toolbar {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
-    padding: 6px 12px; border-bottom: 1px solid #dae2e9;
-    color: #174163; background: #f4f8fb; font: 13px system-ui, sans-serif;
+#ai-chat-icon {
+    position: fixed;
+    bottom: 30px;
+    left: 30px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00CED1, #9370DB);
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0, 206, 209, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    z-index: 9999;
 }
-.office-agent-toolbar button {
-    border: 1px solid #c3d4e2; color: #174163; background: #fff;
-    padding: 4px 9px; border-radius: 5px; cursor: pointer; font: inherit;
+
+#ai-chat-icon:hover {
+    transform: scale(1.12) rotate(5deg);
+    box-shadow: 0 6px 20px rgba(147, 112, 219, 0.4);
+    background: linear-gradient(135deg, #20B2AA, #7B68EE);
 }
-.office-agent-toolbar button:hover { border-color: #1370ac; background: #eaf5fd; }
-#officeAgentStatus { flex: 1; color: #485b70; }
-.office-agent-workspace { flex: 1; min-height: 0; display: flex; position: relative; }
+
+#ai-chat-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+#ai-chat-icon:active {
+    transform: scale(0.95);
+    transition: transform 0.1s ease;
+}
+
+button#ai-chat-icon { border: 0; padding: 0; }
+.office-agent-shell { display: flex; height: 100%; }
 .office-agent-document { flex: 1; min-width: 0; }
-#officeAgentChat { width: min(45vw, 490px); min-width: 330px; height: 100%; border: 0; border-left: 1px solid #dae2e9; }
-@media (max-width: 760px) {
-    #officeAgentChat { position: absolute; right: 0; width: min(100%, 490px); min-width: 0; }
-}
+#officeAgentChat { width: min(44%, 490px); height: 100%; border: 0; border-left: 1px solid #dae2e9; }

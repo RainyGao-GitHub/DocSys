@@ -1832,27 +1832,23 @@ window.docsysAI.presentationCommand = function () {
             var controller = native.qC();
             if (!controller) fail('NO_SELECTION');
             var active = controller.selection;
-            if (active.Ae || active.Zc || active.og || active.DL || active.gra) {
-                var doc = controller.vj(false, true);
-                // The drawing selection list still contains the shape while its text caret is active.
-                if (!active.Zc && !active.og && !active.DL && !active.gra && (!doc || doc.zm())) fail('NO_SELECTION');
-                fail('UNSUPPORTED_SELECTION');
-            }
+            if (active.Zc || active.og || active.DL || active.gra) fail('UNSUPPORTED_SELECTION');
+            var selectedText = active.Ae ? Api.asc_GetSelectedText() : '';
+            if (active.Ae && !selectedText) fail('NO_SELECTION');
             if (!controller.dd.length) fail('NO_SELECTION');
-            if (native.PY || controller.dd.some(function (shape) {
-                return !slide.rg.Kc.includes(shape) || !['shape','image','table'].includes(shapeKind(shape));
-            })) fail('UNSUPPORTED_SELECTION');
+            if (native.PY || controller.dd.some(function (shape) { return !slide.rg.Kc.includes(shape); })) fail('UNSUPPORTED_SELECTION');
             var shapes = slide.rg.Kc.filter(function (shape) { return controller.dd.includes(shape); });
             var labels = shapes.map(function (shape) { return objectLabel(slide, shape); });
             var parts;
             try { parts = shapes.map(function (shape) { return objectText(shape) || '［' + objectLabel(slide, shape) + '］'; }); }
             catch (error) { if (error.message !== 'UNSUPPORTED_CONTENT') throw error; fail('UNSUPPORTED_SELECTION'); }
             var anchor = collaborationAnchor(slide, shapes, 'objects');
+            if (selectedText) anchor.text = selectedText;
             // A duplicate at capture time must not become a valid fallback if one copy is later deleted.
             var keys = pageKeys();
             stampCollaborationAnchor(anchor, slide, keys, signature(Array.from(keys.values())));
             return { label:pageLabel(native.jc) + ' · ' + (labels.length === 1 ? labels[0] : labels.length + ' 个对象'),
-                preview:preview(parts.join(String.fromCharCode(10)), 480), anchor:anchor };
+                preview:preview(selectedText || parts.join(String.fromCharCode(10)), 480), anchor:anchor };
         }
         function locateCollaborationAnchor(saved) {
             var resolved = resolveCollaborationAnchor(saved), index = native.Le.indexOf(resolved.slide);
@@ -1868,11 +1864,11 @@ window.docsysAI.presentationCommand = function () {
         }
         function assertScope(saved, ops, locked) {
             if (!Array.isArray(saved) || !saved.length) fail('INVALID_SCOPE');
-            var allowed = new Set();
+            var allowed = new Map();
             saved.forEach(function (entry) {
                 if (!entry || entry.kind !== 'objects') fail('SCOPE_VIOLATION');
                 try {
-                    resolveCollaborationAnchor(entry).shapes.forEach(function (shape) { allowed.add(shape); });
+                    resolveCollaborationAnchor(entry).shapes.forEach(function (shape) { allowed.set(shape, entry.text); });
                 } catch (error) { if (error.message !== 'ANCHOR_EXPIRED') throw error; fail('SCOPE_TARGET_EXPIRED'); }
             });
             ops.forEach(function (op, index) {
@@ -1883,6 +1879,20 @@ window.docsysAI.presentationCommand = function () {
                 catch (error) { fail('SCOPE_VIOLATION'); }
                 if (!allowed.has(target.shape) || locked && (!locked[index]
                     || locked[index].slide !== target.slide || locked[index].shape !== target.shape)) fail('SCOPE_VIOLATION');
+                var selected = allowed.get(target.shape);
+                if (!selected) return;
+                var before = objectText(target.shape);
+                var start = before.indexOf(selected), end = start + selected.length;
+                // Repeated or changed text cannot prove which characters the user selected.
+                if (start < 0 || before.lastIndexOf(selected) !== start) fail('SCOPE_TARGET_EXPIRED');
+                if (op.op !== 'set_shape_text' || typeof op.text !== 'string'
+                        || op.text.length < before.length - selected.length
+                        || !op.text.startsWith(before.slice(0, start)) || !op.text.endsWith(before.slice(end))
+                        || runFields.concat(paragraphFields, ['alignment', 'list', 'textRange']).some(function (key) { return op[key] !== undefined; }))
+                    fail('SCOPE_VIOLATION');
+                // set_shape_text rewrites the changed paragraph's runs. Allow it only
+                // when those runs are wholly inside the selection.
+                if (selected !== before) fail('SCOPE_UNSUPPORTED_TARGET');
             });
         }
         function shortValue(value) { return value == null ? '默认' : value === 'none' ? '无' : String(value); }

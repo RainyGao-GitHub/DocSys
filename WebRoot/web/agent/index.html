@@ -2109,6 +2109,7 @@
                             </div>
                         </div>
                     </div>
+                    <span id="officeAgentReadOnly" class="badge" style="margin-inline-start:auto;color:#563900;background:#fff0bc;padding:4px 8px;border-radius:4px" hidden>只读</span>
                     <div class="top-bar-right">
                         <button class="soul-chip" id="soulChipBtn" title="进化状态与技能市场">
                             <span class="health-dot healthy" id="healthDot"></span>
@@ -2125,6 +2126,7 @@
                         </button>
                     </div>
                 </div>
+                <div id="officeAgentStatus" role="status" style="padding:4px 12px;color:#485b70" hidden></div>
                 <div class="messages-area" id="messagesArea">
                     <div class="empty-state" id="emptyState">
                         <h3>开始新对话</h3>
@@ -4963,10 +4965,6 @@
                 var requestMessage = state.messages[state.messages.indexOf(msg) - 1];
                 if (requestMessage && requestMessage.role === 'user') requestMessage.officeSelections = event.officeSelections;
             }
-            if (stream.officeSelections && stream.officeSelections.length) {
-                OfficeCollaboration.consume(stream.officeSelections);
-                stream.officeSelections = null;
-            }
             state.runId = event.runId;
             state.isGenerating = true;
             msg.isGenerating = true;
@@ -5236,7 +5234,9 @@
     // ==================== Actions ====================
 
     // Claude Code style: streaming + interruptable generation
+    var readingOfficeScope = false;
     async function sendMessage() {
+        if (readingOfficeScope) return;
         if (state.isSessionChanging) { showMessage('正在切换会话，请稍候再发送', 'info'); return; }
         var input = document.getElementById('messageInput');
         var content = messageSlotText().trim();   // P1.6：正文取【消息】槽（不是当前可见的对象说明）
@@ -5263,7 +5263,14 @@
             return;
         }
 
-        await executeWithGeneration(content, input);
+        var officeSnapshot;
+        var sessionVersion = state.sessionSelectionVersion;
+        readingOfficeScope = true;
+        try { officeSnapshot = await OfficeCollaboration.snapshot(); }
+        catch (error) { showMessage(error.message, 'error'); return; }
+        finally { readingOfficeScope = false; }
+        if (sessionVersion !== state.sessionSelectionVersion) return;
+        await executeWithGeneration(content, input, null, officeSnapshot);
     }
 
     /**
@@ -5281,7 +5288,7 @@
                 + '」可能只能基于通用知识回答', 'info');
     }
 
-    async function executeWithGeneration(content, input, resumeRunId) {
+    async function executeWithGeneration(content, input, resumeRunId, officeSnapshot = []) {
         var selectionVersion = ++state.sessionSelectionVersion;
         clearTimeout(runPollTimer);
         state.runId = null;
@@ -5290,7 +5297,6 @@
         state.runMaterials = runMaterialSnapshot();
         var focusSnapshot = snapshotFocus();
         var attSnapshot = snapshotAttachments();
-        var officeSnapshot = resumeRunId ? [] : OfficeCollaboration.snapshot();
         var modelSnapshot = state.selectedModelId;
         var operationSnapshot = state.operation && state.operation.id;
         var streamSessionId = state.sessionId;
@@ -5343,7 +5349,7 @@
         state.isGenerating = true;
         updateSendButton(); // Show stop button
 
-        var stream = { sessionId: streamSessionId, message: assistantMessage, controller: state.abortController, officeSelections: officeSnapshot };
+        var stream = { sessionId: streamSessionId, message: assistantMessage, controller: state.abortController };
 
         try {
             // T5.2a：无会话时自动创建一个（续接入口的基础）
@@ -6623,7 +6629,8 @@
         try {
             // 1) 首选：同源父页（project 页）直给上下文对象列表 —— 支持树里 Ctrl/Shift 多选
             //    （用户 2026-09-24：多选时必须全部 @ 上，之前只 @ 到一个）
-            var fromParent = readParentContextItems();
+            var sp = new URLSearchParams(window.location.search || '');
+            var fromParent = sp.get('officePanel') === '1' ? [] : readParentContextItems();
             if (fromParent.length) {
                 addFocusItems(fromParent);
                 backfillRootLabels(fromParent);
@@ -6631,7 +6638,6 @@
             }
 
             // 2) 回落：URL 参数（project 页首屏/直达链接；projects.html 入口不带 ctx）
-            var sp = new URLSearchParams(window.location.search || '');
             var vid = parseInt(sp.get('ctxVid'), 10);
             if (!vid) return;
             var path = sp.get('ctxPath') || '';
@@ -7793,6 +7799,6 @@
 
     window.addEventListener('DOMContentLoaded', checkDocSysLogin);
     </script>
-    <script src="/DocSystem/web/agent/js/office-collaboration.js"></script>
+    <script src="/DocSystem/web/agent/js/office-collaboration.js?v=20261128"></script>
 </body>
 </html>

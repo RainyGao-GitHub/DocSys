@@ -9,12 +9,12 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { selectionCases, nativeSelection, placeSelection, showSavedPage, verifyLocations } from './office-selection-native.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const base = 'http://127.0.0.1:8100/DocSystem';
+const base = process.env.DOCSYS_BASE || 'http://127.0.0.1:8100/DocSystem';
 const dev = path.join(os.homedir(), '.local/share/docsys-dev');
 const runtime = path.join(dev, 'browser-runtime');
 const terminal = new Set(['completed', 'partial', 'failed', 'interrupted', 'cancelled', 'rejected', 'undone', 'awaiting_decision']);
 const snapshotBusy = new Set(['OFFICE_BUSY', 'OFFICE_SAVING', 'OFFICE_CONVERSION_BUSY', 'OFFICE_SAVE_INCOMPLETE']);
-const usage = 'node scripts/acceptance/office-journey.mjs OUTPUT selection-all|selection-word|selection-word-beyond|selection-ppt|selection-excel|selection-fixtures [MODEL_SELECTOR]';
+const usage = 'node scripts/acceptance/office-journey.mjs OUTPUT selection-entry|selection-all|selection-word|selection-word-beyond|selection-ppt|selection-excel|selection-fixtures [MODEL_SELECTOR]';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 function redact(key, value) {
@@ -74,7 +74,7 @@ function createApi(context) {
     const response = await context.request.fetch(base + route, { timeout: 30000, maxRedirects: 0, ...options });
     const body = await response.json();
     if (!response.ok() || !(body.success === true || body.status === 'ok')) {
-      const error = new Error(route + ': ' + (body.errorCode || body.code || response.status()));
+      const error = new Error(route + ': ' + (body.errorCode || body.code || body.msgInfo || response.status()));
       error.code = body.errorCode || body.code;
       throw error;
     }
@@ -133,16 +133,25 @@ function capturePageErrors(page, sample, label) {
   page.on('pageerror', error => sample.pageErrors.push({ page: label, message: error.message, stack: error.stack }));
 }
 
-async function openOffice(context, target, sample, label) {
+async function openOffice(context, target, sample, label, dialog = false) {
   const page = await context.newPage();
   capturePageErrors(page, sample, label);
   const name = encodeURIComponent(Buffer.from(target.name, 'utf8').toString('base64'));
   try {
-    await page.goto(base + '/web/office.html?reposId=1&name=' + name);
-    await page.locator('#officeAgentAdd').waitFor({ timeout: 60000 });
+    let host = page;
+    if (dialog) {
+      await page.goto(base + '/web/project.html?vid=' + target.vid);
+      await page.getByText(target.name, { exact: true }).first().dblclick();
+      await page.locator('.artDialog .aui-max:visible').last().click();
+      const dialogFrame = page.locator('iframe[src*="officeForArt.html"]');
+      await dialogFrame.waitFor({ timeout: 60000 });
+      host = await (await dialogFrame.elementHandle()).contentFrame();
+    } else await page.goto(base + '/web/office.html?reposId=' + target.vid + '&name=' + name);
+    const ball = page.locator('#ai-chat-icon');
+    await ball.waitFor({ timeout: 60000 });
     const selector = 'iframe[name="frameEditor"]';
-    await page.locator(selector).waitFor({ timeout: 60000 });
-    const editor = await (await page.locator(selector).elementHandle()).contentFrame();
+    await host.locator(selector).waitFor({ timeout: 60000 });
+    const editor = await (await host.locator(selector).elementHandle()).contentFrame();
     await editor.waitForFunction(format => {
       const api = window.g_asc_plugins?.api;
       const ready = Array.from(document.querySelectorAll('iframe')).some(frame =>
@@ -152,7 +161,8 @@ async function openOffice(context, target, sample, label) {
       if (format === 'pptx') return api.GetPresentation().$D.Le.length > 0;
       return api.GetActiveSheet() != null;
     }, sample.format, { timeout: 60000 });
-    return { page, editor, chat: page.frameLocator('#officeAgentChat') };
+    assert.equal(await host.locator('.office-agent-toolbar, #ai-chat-icon').count(), dialog ? 0 : 1);
+    return { page, host, editor, ball, chat: host.frameLocator('#officeAgentChat') };
   } catch (error) {
     await page.screenshot({ path: path.join(sample.folder, label + '-open-failure.png'), timeout: 5000 }).catch(() => {});
     await page.close();
@@ -172,45 +182,57 @@ async function readChips(chat) {
     descriptions: Array.from(node.querySelectorAll('[title]'), child => child.getAttribute('title')) })));
 }
 
+async function clearSelection(editor, item) {
+  await editor.evaluate(format => {
+    const api = window.g_asc_plugins.api;
+    if (format === 'docx') {
+      const doc = api.GetDocument();
+      doc.RemoveSelection();
+      doc.Document.ph();
+    } else if (format === 'pptx') {
+      const native = api.GetPresentation().$D;
+      native.qC().Xh();
+      native.mf();
+    } else api.GetActiveSheet().GetRange('B2').Select();
+  }, item.format);
+}
+
 async function captureSelections(office, item, sample) {
-  const { page, editor, chat } = office;
-  const observations = { target: await placeSelection(editor, item.format, item.target) };
-  const initialTarget = item.selectionOnly === 'reference' ? item.reference : item.target;
-  await placeSelection(editor, item.format, initialTarget);
-  await page.locator('#officeAgentAdd').click();
-  await page.locator('#officeAgentChat').waitFor();
-  await chat.locator('#appContainer.active').waitFor();
-  const chips = chat.locator('#officeSelectionChips .office-selection-chip');
-  await chips.first().waitFor();
-  const targetChips = await readChips(chat);
-  assert.equal(targetChips.length, 1);
-  assert.match(JSON.stringify(targetChips[0]), /选中内容/);
-  assert.doesNotMatch(JSON.stringify(targetChips[0]), /修改目标|参考资料/);
-  if (item.format === 'xlsx') assert.match(JSON.stringify(targetChips[0]), /当期费用/);
+  const { page, host, editor, ball, chat } = office;
+  const initial = item.selectionOnly === 'reference' ? item.reference : item.target;
   const initialPreview = item.selectionOnly === 'reference' ? item.reference.text : item.before;
-  assert.ok(JSON.stringify(targetChips[0]).includes(initialPreview), 'The selected preview does not include the selected content');
-  if (item.reference) {
-    observations.reference = await placeSelection(editor, item.format, item.reference);
-    if (item.selectionOnly !== 'reference') {
-      await page.locator('#officeAgentAdd').click();
-      await chips.nth(1).waitFor();
-    }
-  }
+  const observations = { target: await placeSelection(editor, item.format, initial) };
+  const chips = chat.locator('#officeSelectionChips .office-selection-chip');
+  await ball.click();
+  await host.locator('#officeAgentChat').waitFor();
+  await chat.locator('#appContainer.active').waitFor();
+  await chips.filter({ hasText: initialPreview }).waitFor();
   observations.chips = await readChips(chat);
-  assert.equal(observations.chips.length, item.selectionOnly === 'reference' ? 1 : item.reference ? 2 : 1);
-  assert.deepEqual(observations.chips[0], targetChips[0]);
-  if (item.reference && item.selectionOnly !== 'reference') {
-    const preview = JSON.stringify(observations.chips[1]);
-    assert.match(preview, /选中内容/);
-    assert.doesNotMatch(preview, /修改目标|参考资料/);
-    assert.ok(preview.includes(item.reference.text), 'The reference preview does not identify the selected paragraph');
-  }
+  assert.equal(observations.chips.length, 1);
   await shot(page, sample, 'selection-chips');
-  observations.distractor = await placeSelection(editor, item.format, item.distractor);
-  observations.afterSwitch = await readChips(chat);
-  await save(path.join(sample.folder, 'selections.json'), observations);
+  await chips.getByRole('button', { name: '移除该选区' }).click();
+  await chips.waitFor({ state: 'hidden' });
+  observations.distractor = await placeSelection(editor, item.format, item.reference && !item.selectionOnly ? item.reference : item.distractor);
+  const previous = observations.chips[0].text;
+  await chips.waitFor();
+  const replacement = await readChips(chat);
+  assert.equal(replacement.length, 1);
+  assert.notEqual(replacement[0].text, previous, 'Switching selection did not replace the chip');
   await shot(page, sample, 'selection-chips-after-switch');
-  assert.deepEqual(observations.afterSwitch, observations.chips, 'Changing the live editor selection changed the fixed chat chips');
+  await clearSelection(editor, item);
+  await chips.waitFor({ state: 'hidden' });
+  await shot(page, sample, 'selection-cleared');
+  if (item.format === 'xlsx') {
+    await placeSelection(editor, item.format, { sheet: item.target.sheet, range: 'B2:C2' });
+    await chips.filter({ hasText: 'B2:C2' }).waitFor();
+    await shot(page, sample, 'two-cells');
+  }
+  await ball.click();
+  await host.locator('#officeAgentChat').waitFor({ state: 'hidden' });
+  await placeSelection(editor, item.format, initial);
+  await ball.click();
+  await chips.filter({ hasText: initialPreview }).waitFor();
+  await save(path.join(sample.folder, 'selections.json'), { ...observations, replacement });
   return observations.chips;
 }
 
@@ -273,6 +295,8 @@ async function monitorRun(office, api, session, target, sample, dispatch) {
 }
 
 async function sendPrompt(office, item, selector, session, target, sample) {
+  const response = office.page.waitForResponse(response => response.url() === base + '/agent/stream'
+    && response.request().method() === 'POST', { timeout: 15000 });
   const dispatch = {};
   // Observe the real request without supplying any scope, anchor, preview or content payload.
   await office.page.route(base + '/agent/stream', async route => {
@@ -284,8 +308,7 @@ async function sendPrompt(office, item, selector, session, target, sample) {
       return;
     }
     const selections = payload.officeSelections;
-    const previews = item.selectionOnly === 'reference' ? [item.reference.text]
-      : item.reference ? [item.before, item.reference.text] : [item.before];
+    const previews = [item.selectionOnly === 'reference' ? item.reference.text : item.before];
     if (!Array.isArray(selections) || selections.length !== previews.length || selections.some((selection, index) =>
       Object.keys(selection).sort().join(',') !== 'anchor,document,label,preview' || !selection.preview?.includes(previews[index]) || !selection.anchor
       || !Object.entries(target).every(([key, value]) => selection.document?.[key] === value))) {
@@ -298,6 +321,14 @@ async function sendPrompt(office, item, selector, session, target, sample) {
   });
   await office.chat.locator('#messageInput').fill(item.prompt);
   await office.chat.locator('#sendBtn').click();
+  void response.then(async reply => {
+    const body = await reply.text();
+    const events = body.split('\n').filter(line => line.startsWith('data:')).map(line => JSON.parse(line.slice(5)));
+    if (!events.some(event => event.runId)) {
+      dispatch.error = events.find(event => event.type === 'error')?.message || 'Stream ended without a run';
+      await save(path.join(sample.folder, 'stream-error.json'), { status: reply.status(), error: dispatch.error });
+    }
+  }).catch(error => { dispatch.error ||= error.message; });
   return dispatch;
 }
 
@@ -316,7 +347,7 @@ async function locateChanges(office, item, sample) {
     const deadline = Date.now() + 12000;
     do {
       selected = await nativeSelection(editor, item.format);
-      status = await page.locator('#officeAgentStatus').innerText();
+      status = await chat.locator('#officeAgentStatus').textContent();
       if (status === '已定位到改动' && JSON.stringify(selected) !== JSON.stringify(prior)) break;
       await pause(100);
     } while (Date.now() < deadline);
@@ -410,21 +441,23 @@ async function runSample(context, api, item, sample, selector) {
     sample.checks.uploadedOriginal = await snapshotCheck('uploaded', true, true);
     assert.ok(sample.checks.uploadedOriginal, 'Uploaded copy differs from the source');
     office = await openOffice(context, target, sample, 'open');
-    await office.page.locator('#officeAgentToggle').click();
-    const session = await newChat(office, api, sample, selector);
     const chips = await captureSelections(office, item, sample);
-    sample.checks.fixedNativeChips = true;
+    const session = await newChat(office, api, sample, selector);
+    sample.checks.currentNativeChip = true;
     const beforeSend = await readChips(office.chat);
     await save(path.join(folder, 'chips-before-send.json'), beforeSend);
-    assert.deepEqual(beforeSend, chips, 'The fixed chips changed before the message was sent');
+    assert.deepEqual(beforeSend, chips, 'The current chip changed before the message was sent');
     const dispatch = await sendPrompt(office, item, selector, session, target, sample);
     await stage('changedSelectionAfterSend', async () => {
       const submitted = office.chat.locator('.message.user').last();
       await submitted.locator('.office-selection-chip').first().waitFor();
-      await office.chat.locator('#officeSelectionChips').waitFor({state: 'hidden'});
       const frozen = await submitted.locator('.office-selection-chip').allTextContents();
-      const next = await placeSelection(office.editor, item.format, item.target);
-      await placeSelection(office.editor, item.format, item.distractor);
+      const next = await placeSelection(office.editor, item.format, item.distractor);
+      const draft = office.chat.locator('#officeSelectionChips .office-selection-chip');
+      await draft.waitFor();
+      await draft.locator('[data-office-remove]').waitFor();
+      const nextChip = await draft.evaluate(node => node.textContent.replace('×', ''));
+      assert.notEqual(nextChip, frozen[0]);
       assert.deepEqual(await submitted.locator('.office-selection-chip').allTextContents(), frozen);
       await save(path.join(folder, 'after-send-selection.json'), {frozen, next});
     });
@@ -492,11 +525,90 @@ async function runSample(context, api, item, sample, selector) {
   }
 }
 
+async function runEntryUI(output) {
+  await fs.mkdir(path.resolve(output), { recursive: true });
+  const evidence = await fs.mkdtemp(path.join(path.resolve(output), 'entry-ui-'));
+  const cases = selectionCases.filter(item => !item.selectionOnly);
+  const samples = cases.map(item => ({ id: item.id, format: item.format, prompt: item.prompt,
+    folder: path.join(evidence, item.id), checks: {} }));
+  await generate(evidence, samples);
+  process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
+  const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+  const browser = await chromium.launch();
+  const admin = await browser.newContext({ viewport: { width: 1600, height: 1080 } });
+  const reader = await browser.newContext({ viewport: { width: 1600, height: 1080 } });
+  admin.setDefaultTimeout(12000);
+  reader.setDefaultTimeout(12000);
+  const api = createApi(admin), readApi = createApi(reader);
+  const results = [];
+  const credentials = JSON.parse(await fs.readFile(path.join(dev, 'credentials.json'), 'utf8'));
+  const login = (client, username, password) => client('/User/login.do', { method: 'POST',
+    form: { userName: username, pwd: Buffer.from(password).toString('base64'), rememberMe: 0 } });
+  try {
+    await login(api, credentials.username, credentials.password);
+    const repoName = '青禾 Office 入口验收 ' + path.basename(evidence);
+    const directory = await fs.mkdir(path.join(evidence, 'repository'), { recursive: true });
+    await api('/Repos/addRepos.do', { method: 'POST', form: { name: repoName, type: 1, path: directory + '/',
+      verCtrl: 0, verCtrl1: 0, isRemote: 0, isRemote1: 0, encryptType: 0 } });
+    const { id: reposId } = (await api('/Repos/getReposList.do', { method: 'POST' })).find(repo => repo.name === repoName);
+    for (const sample of samples) {
+      const buffer = await fs.readFile(path.join(sample.folder, 'source.' + sample.format));
+      const name = path.basename(evidence) + '.' + sample.format;
+      await api('/Doc/uploadDoc.do', { method: 'POST', multipart: { reposId: String(reposId), path: '', name, type: '1',
+        size: String(buffer.length), uploadFile: { name, buffer, mimeType: 'application/octet-stream' } } });
+    }
+    let readError;
+    try {
+      const username = 'entryReader' + Date.now();
+      const password = createHash('sha256').update(username).digest('hex');
+      await api('/Manage/addUser', { method: 'POST', form: { name: username, pwd: createHash('md5').update(password).digest('hex'), type: 0 } });
+      const user = await login(readApi, username, password);
+      const rights = { userId: user.id, reposId, isAdmin: 0, access: 1, addEn: 0, deleteEn: 0, downloadEn: 1, heritable: 1 };
+      await api('/Repos/configReposAuth.do', { method: 'POST', form: { ...rights, editEn: 1 } });
+      await api('/Repos/configDocAuth.do', { method: 'POST', form: {
+        ...rights, editEn: 0, docId: 0, pid: 0, path: '', name: '', level: 0, type: 2 } });
+      // A model entry is required to show the ball. This UI-only test never sends a message.
+      await readApi('/agent/models/custom', { method: 'POST', data: { name: '入口验收',
+        modelName: 'entry-ui', endpoint: 'http://127.0.0.1:1' } });
+    } catch (error) { readError = error.message; }
+    for (const [index, item] of cases.entries()) for (const mode of ['edit', 'view']) for (const dialog of [false, true]) {
+      const sample = { ...samples[index], screenshots: [], pageErrors: [] };
+      const label = mode + '-' + (dialog ? 'dialog' : 'tab');
+      sample.folder = path.join(sample.folder, label);
+      await fs.mkdir(sample.folder);
+      let office;
+      try {
+        if (mode === 'view' && readError) throw new Error(readError);
+        office = await openOffice(mode === 'view' ? reader : admin, { vid: reposId, path: '',
+          name: path.basename(evidence) + '.' + item.format }, sample, label, dialog);
+        const { chat, host } = office;
+        const frame = host.locator('iframe[name="frameEditor"]');
+        const width = (await frame.boundingBox()).width;
+        await captureSelections(office, item, sample);
+        assert.ok((await frame.boundingBox()).width < width, 'Opening the panel did not narrow the editor');
+        assert.equal(await chat.locator('#officeAgentReadOnly').isVisible(), mode === 'view');
+        await shot(office.page, sample, label + '-final');
+      } catch (error) {
+        sample.error = error.message;
+        if (office) await shot(office.page, sample, label + '-failure').catch(() => {});
+      } finally { await office?.page.close(); }
+      results.push({ ...sample, mode, dialog });
+      console.log(item.format, label, sample.error?.split('\n')[0] || 'pass');
+      await save(path.join(evidence, 'report.json'), results);
+    }
+  } finally { await browser.close(); }
+  return results.every(sample => !sample.error) ? 0 : 1;
+}
+
 export async function runOfficeSelection([output, scenario, selector = 'user:2']) {
   assert.ok(output, usage);
   const fixturesOnly = scenario === 'selection-fixtures';
-  const cases = selectionCases.filter(item => fixturesOnly || scenario === 'selection-all' || item.id === scenario);
+  const uiOnly = scenario === 'selection-entry';
+  const cases = selectionCases.filter(item => fixturesOnly || uiOnly || scenario === 'selection-all' || item.id === scenario)
+    .map(item => item.id === 'selection-word' ? { ...item,
+      prompt: '按文档里的本期口径说明，更新我选中的提交提醒。历史记录和口径说明都不要改，保留原排版，保存后核对。' } : item);
   assert.ok(cases.length, usage);
+  if (uiOnly) return runEntryUI(output);
   await fs.mkdir(path.resolve(output), { recursive: true });
   const evidence = await fs.mkdtemp(path.join(path.resolve(output), 'office-selection-'));
   const reportPath = path.join(evidence, 'report.json');

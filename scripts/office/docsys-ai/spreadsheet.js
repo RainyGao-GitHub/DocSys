@@ -149,7 +149,9 @@ window.docsysAI.spreadsheetCommand = function () {
             if (!view || view.model !== target.Hb || Api.zc.y2() || Api.zc.hgd || view.xhb || view.Yg.bNa()) fail('UNSUPPORTED_SELECTION');
             // GetSelection() drops all but the last area of a Ctrl-selection.
             var active = target.Hb.Fj, areas = active && active.Lf;
-            if (!areas || !areas.length) fail('NO_SELECTION');
+            if (!areas || !areas.length || areas.every(function (b) {
+                return b.ya === b.Wa && b.za === b.Za && b.ya === areas[0].ya && b.za === areas[0].za;
+            })) fail('NO_SELECTION');
             if (areas.length > 64) fail('UNSUPPORTED_SELECTION');
             if (Api.GetSheets().filter(function (item) { return item.GetName() === target.GetName(); }).length !== 1) fail('UNSUPPORTED_SELECTION');
             var ranges = [], preview = [], total = 0, visited = new Set();

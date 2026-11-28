@@ -1,6 +1,54 @@
 /* Trusted operations for the pinned OnlyOffice 7.0.1 build 37. */
 window.docsysAI = { ready: false, pending: null };
-Asc.plugin.init = function () { window.docsysAI.ready = true; };
+Asc.plugin.init = function () {
+    window.docsysAI.ready = true;
+    window.parent.parent.OfficeAgentPanel?.pluginReady(window.frameElement);
+};
+
+var selectionQueue = Promise.resolve();
+window.docsysAI.selection = function (documentType) {
+    return enqueueSelection(async function () {
+        try { return await window.docsysAI.command({ action:'selection', documentType:documentType }); }
+        catch (error) { if (error.message === 'NO_SELECTION') return null; throw error; }
+    });
+};
+window.docsysAI.locate = function (documentType, anchor) {
+    return enqueueSelection(function () { return window.docsysAI.command({ action:'locate', documentType:documentType, anchor:anchor }); });
+};
+function enqueueSelection(action) {
+    var result = selectionQueue.then(action);
+    selectionQueue = result.catch(function () {});
+    return result;
+}
+window.docsysAI.watchSelection = function (documentType, report) {
+    var api = window.parent.g_asc_plugins.api;
+    var events = documentType === 'cell' ? ['asc_onSelectionEnd', 'asc_onActiveSheetChanged']
+        : ['asc_onSelectionEnd', 'asc_onFocusObject', 'asc_onCurrentPage'];
+    var queued = false;
+    function changed() {
+        if (queued) return;
+        queued = true;
+        window.parent.requestAnimationFrame(function () {
+            window.docsysAI.selection(documentType).then(function (value) {
+                report(null, value);
+            }, report);
+            queued = false;
+        });
+    }
+    events.forEach(function (event) { api.asc_registerCallback(event, changed); });
+    // Native API edits bypass the public selection callbacks in 7.0.1.
+    if (documentType === 'cell') api.GetActiveSheet().Hb.Qb.Td.add('updateSelection', changed);
+    if (documentType === 'word') {
+        var document = api.GetDocument().Document;
+        var update = document.ph;
+        document.ph = function () {
+            var result = update.apply(this, arguments);
+            changed();
+            return result;
+        };
+    }
+    changed();
+};
 window.addEventListener('message', function (event) {
     if (event.source !== window.parent || event.origin !== window.location.origin
             || event.data?.type !== 'docsys-ai-result' || window.docsysAI.pending?.id !== event.data.id) return;
@@ -1820,24 +1868,44 @@ function runCommand(request) {
                     return range;
                 }
                 function selectedRange() {
-                    if (!doc.Document.FO()) fail('NO_SELECTION');
-                    var state = doc.Document.jI(false), a = state.ta, b = state.sa;
-                    if (doc.Document.aj !== doc.Document.$xa || state.Selection.vg !== 0 || !a.length || !b.length
-                            || a[0].Ba !== doc.Document || b[0].Ba !== doc.Document || a[0].nd !== b[0].nd)
-                        fail('UNSUPPORTED_SELECTION');
-                    var index = a[0].nd, element = doc.GetElement(index);
-                    if (element?.GetClassType() !== 'paragraph') fail('UNSUPPORTED_SELECTION');
-                    var map = plainRuns(element);
-                    function offset(path) {
-                        if (!map || path.length !== 3 || path[1].Ba !== element.Ia) fail('UNSUPPORTED_SELECTION');
+                    var native = doc.Document;
+                    if (native.cc.dd.length && !native.cc.vj()) {
+                        var drawings = native.cc.dd.map(function (shape) {
+                            return { id:shape.Ya, type:shape.Yb() };
+                        });
+                        return { label:drawings.length === 1 ? '正文 · 选中对象' : '正文 · ' + drawings.length + ' 个对象',
+                            preview:drawings.map(function (drawing) { return drawing.type === AscDFH.uT ? '［图片］' : '［对象］'; }).join(''),
+                            anchor:{ type:'word-drawings', epoch:editorEpoch(), drawings:drawings } };
+                    }
+                    if (!native.FO()) fail('NO_SELECTION');
+                    var state = native.jI(false), a = state.ta, b = state.sa;
+                    if (native.aj !== native.$xa || state.Selection.vg !== 0 || !a.length || !b.length
+                            || a[0].Ba !== native || b[0].Ba !== native) fail('UNSUPPORTED_SELECTION');
+                    if (a[0].nd > b[0].nd) { var first = a; a = b; b = first; }
+                    var ranges = [], parts = [];
+                    function offset(element, map, path) {
+                        if (path.length !== 3 || path[1].Ba !== element.Ia) fail('UNSUPPORTED_SELECTION');
                         var run = map.runs[path[1].nd], last = path[2];
                         if (run?.raw !== last.Ba || run.offsets[last.nd] === undefined) fail('UNSUPPORTED_SELECTION');
                         return run.offsets[last.nd];
                     }
-                    var x = offset(a), y = offset(b), start = Math.min(x, y), end = Math.max(x, y);
-                    if (start === end) fail('NO_SELECTION');
-                    return { label:positionLabel('body', 'paragraph', index), preview:preview(map.text.slice(start, end)),
-                        anchor:locationAnchor('body', doc, index, start, end) };
+                    for (var index = a[0].nd; index <= b[0].nd; index++) {
+                        var element = doc.GetElement(index);
+                        if (element?.GetClassType() !== 'paragraph') fail('UNSUPPORTED_SELECTION');
+                        var map = plainRuns(element);
+                        if (!map) fail('UNSUPPORTED_SELECTION');
+                        var start = index === a[0].nd ? offset(element, map, a) : 0;
+                        var end = index === b[0].nd ? offset(element, map, b) : map.text.length;
+                        if (start > end) { var swap = start; start = end; end = swap; }
+                        if (start === end) continue;
+                        parts.push(map.text.slice(start, end));
+                        ranges.push(locationAnchor('body', doc, index, start, end));
+                        if (ranges.length > 32) fail('UNSUPPORTED_SELECTION');
+                    }
+                    if (!ranges.length) fail('NO_SELECTION');
+                    return { label:ranges.length === 1 ? positionLabel('body', 'paragraph', ranges[0].index)
+                        : '正文 · ' + ranges.length + ' 个段落', preview:preview(parts.join(String.fromCharCode(10))),
+                        anchor:ranges.length === 1 ? ranges[0] : { type:'word-ranges', ranges:ranges } };
                 }
                 function locate(value) {
                     if (value?.type === 'word-page-layout') {
@@ -2234,7 +2302,9 @@ function runCommand(request) {
                 function scopedBatch() {
                     if (!Array.isArray(request.targets) || !request.targets.length || request.targets.length > 8) fail('INVALID_SCOPE');
                     if (!Array.isArray(request.ops) || !request.ops.length || request.ops.length > 50) fail('INVALID_OPS');
-                    var targets = request.targets.map(function (value) {
+                    var targets = request.targets.flatMap(function (value) {
+                        return value?.type === 'word-ranges' && Array.isArray(value.ranges) ? value.ranges : [value];
+                    }).map(function (value) {
                         if (value?.section !== 'body' || value.object !== 'paragraph') fail('SCOPE_UNSUPPORTED_TARGET');
                         // The HUMAN and AI participants have distinct native IDs. Cross-editor edits
                         // require unique matching content and neighbours at the original body index.

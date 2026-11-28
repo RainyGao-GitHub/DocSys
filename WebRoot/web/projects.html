@@ -38,42 +38,8 @@
             height: 20px;
         }
 </style>
-<style>
-    #ai-chat-icon {
-        position: fixed;
-        bottom: 30px;
-        left: 30px; /* Changed to left side */
-        width: 60px;
-        height: 60px;
-        border-radius: 50%;
-        /* Updated to vibrant gradient */
-        background: linear-gradient(135deg, #00CED1, #9370DB);
-        cursor: pointer;
-        box-shadow: 0 4px 15px rgba(0, 206, 209, 0.3);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        z-index: 9999;
-    }
-    
-    #ai-chat-icon:hover {
-        transform: scale(1.12) rotate(5deg);
-        box-shadow: 0 6px 20px rgba(147, 112, 219, 0.4);
-        background: linear-gradient(135deg, #20B2AA, #7B68EE);
-    }
-    
-    #ai-chat-icon svg {
-        width: 24px;
-        height: 24px;
-    }
-    
-    #ai-chat-icon:active {
-        transform: scale(0.95);
-        transition: transform 0.1s ease;
-    }
-</style>
 
+<link rel="stylesheet" href="css/office-agent-panel.css?v=20261128">
 </head>
 <body>
 <div class="manual-reader">
@@ -190,17 +156,13 @@
     <div id="visibleOnSmall" class="visible-xs"></div>
 </div>
 <!-- 新增AI聊天机器人图标 -->
-<div id="ai-chat-icon" title="AI" onclick="openAiChat();" style="display:none">
-    <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-        <text x="50%" y="60%" text-anchor="middle" font-weight="bold" font-size="12" fill="white">AI</text>
-    </svg>
-</div>
+<button type="button" id="ai-chat-icon" aria-label="AI" style="display:none" onclick="openAiChat();"></button>
 <!-- artDialog：用于在弹层中打开AI Agent页面 -->
 <script src="static/artDialog/dist/dialog.js"></script>
 <script src="static/artDialog/dist/dialog-plus.js"></script>
 <script src="js/artDialog.js?v=20261120"></script>
 <!-- AI 悬浮图标：拖动/位置记忆/Agent 弹窗置顶层级常量 -->
-<script src="js/aiChatIcon.js?v=20261123"></script>
+<script src="js/aiChatIcon.js?v=20261128"></script>
 <script>
     // 在ArtDialog弹层中打开AI Agent页面（右侧停靠，不跳转页面，保留当前仓库/文件视图）
     function openAiChat()
