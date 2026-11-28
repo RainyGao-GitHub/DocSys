@@ -69,11 +69,15 @@ if args.command == "build":
     classes.mkdir(parents=True, exist_ok=True)
     for p in classes.rglob("*.class"):
         p.unlink()
-    subprocess.run([
-        str(java_home / "bin/javac"), "-g", "-encoding", "UTF-8",
-        "-source", "8", "-target", "8", "-cp", classpath,
-        "-d", str(classes), *map(str, sources),
-    ], check=True, cwd=root)
+    from office.websocket_overlay import source_root, stage
+    with tempfile.TemporaryDirectory(prefix="docsys-websocket-") as folder:
+        # DocSys imports co-edit classes that only exist in DocSys-websocket source, not the release jar.
+        websocket_sources = stage(source_root(root), folder)
+        subprocess.run([
+            str(java_home / "bin/javac"), "-g", "-encoding", "UTF-8",
+            "-source", "8", "-target", "8", "-cp", classpath,
+            "-d", str(classes), *map(str, sources + websocket_sources),
+        ], check=True, cwd=root)
     for p in (root / "src").rglob("*"):
         if p.is_file() and p.suffix not in {".java", ".class"} and p.name != ".DS_Store":
             target = classes / p.relative_to(root / "src")
