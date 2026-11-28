@@ -13,6 +13,7 @@
     justify-content: center;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
     z-index: 9999;
+    touch-action: none;
 }
 
 #ai-chat-icon:hover {
@@ -35,3 +36,21 @@ button#ai-chat-icon { border: 0; padding: 0; }
 .office-agent-shell { display: flex; height: 100%; }
 .office-agent-document { flex: 1; min-width: 0; }
 #officeAgentChat { width: min(44%, 490px); height: 100%; border: 0; border-left: 1px solid #dae2e9; }
+
+.office-agent-mobile {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    border: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    box-sizing: border-box;
+    background: #fff;
+}
+.office-agent-mobile[open] { display: flex; flex-direction: column; }
+.office-agent-mobile-header { padding: 4px 12px; text-align: right; border-bottom: 1px solid #dae2e9; }
+.office-agent-mobile button { min-height: 44px; padding: 0 12px; color: #253d53; background: #f2f6fa; border: 0; border-radius: 6px; }
+.office-agent-mobile #officeAgentChat { flex: 1; min-height: 0; width: 100%; border: 0; }

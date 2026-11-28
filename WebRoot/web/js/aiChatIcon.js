@@ -33,7 +33,7 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
 			}
 		} catch(e) {}
 
-		var started = false, dragging = false, lastUpWasDrag = false;
+		var pointer = null, dragging = false, lastUpWasDrag = false;
 		var startX = 0, startY = 0, origX = 0, origY = 0, iconW = 60, iconH = 60;
 		var dragMasks = [];
 
@@ -55,9 +55,9 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
 			return masks;
 		}
 
-		icon.addEventListener("mousedown", function(e) {
-			if(e.button !== 0) return;
-			started = true;
+		icon.addEventListener("pointerdown", function(e) {
+			if(!e.isPrimary || e.button !== 0) return;
+			pointer = e.pointerId;
 			dragging = false;
 			lastUpWasDrag = false;	//新一轮按下，清除上一次的抑制标记
 			startX = e.clientX;
@@ -75,8 +75,8 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
 			e.preventDefault();	//避免拖动时选中页面文本
 		});
 
-		document.addEventListener("mousemove", function(e) {
-			if(!started) return;
+		document.addEventListener("pointermove", function(e) {
+			if(e.pointerId !== pointer) return;
 			var dx = e.clientX - startX, dy = e.clientY - startY;
 			if(!dragging) {
 				if(dx*dx + dy*dy < DRAG_SQUARE) return;
@@ -91,18 +91,19 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
 			icon.style.transform = "translate(" + (nx - origX) + "px," + (ny - origY) + "px)";
 		});
 
-		document.addEventListener("mouseup", function() {
-			if(!started) return;
-			endDrag();
-		});
+		function finishPointer(e) {
+			if(e.pointerId === pointer) endDrag();
+		}
+		document.addEventListener("pointerup", finishPointer);
+		document.addEventListener("pointercancel", finishPointer);
 
 		//兜底：鼠标移出窗口（Alt+Tab 等）时 mouseup 丢失，同样要结束拖动并还原样式
 		window.addEventListener("blur", function() {
-			if(started && dragging) endDrag();
+			if(pointer !== null) endDrag();
 		});
 
 		function endDrag() {
-			started = false;
+			pointer = null;
 			for(var i = 0; i < dragMasks.length; i++) { dragMasks[i].remove(); }
 			dragMasks = [];
 			if(dragging) {
