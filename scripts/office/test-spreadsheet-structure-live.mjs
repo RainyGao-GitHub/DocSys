@@ -38,7 +38,7 @@ for m in range(1, 7):
 wb.save(sys.argv[1])`, fixture], { encoding: 'utf8' });
 assert.equal(python.status, 0, python.stderr);
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 async function api(route, form) {

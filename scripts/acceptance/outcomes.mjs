@@ -10,7 +10,7 @@ if (info.base_url !== 'http://127.0.0.1:8102/DocSystem' || !path.basename(instan
 const users = JSON.parse(await fs.readFile(path.join(instance, 'private/credentials.json')));
 const models = JSON.parse(await fs.readFile(path.join(instance, 'private/test-models.json')));
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const report = { modelKind: 'SCRIPTED_FAKE_OPENAI', scenarios: [], passed: false };

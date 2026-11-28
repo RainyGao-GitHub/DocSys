@@ -182,7 +182,7 @@ async function deterministic() {
 async function browserTest() {
     const runtime = path.join(os.homedir(), '.local/share/docsys-dev/browser-runtime');
     process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-    const { chromium } = require(path.join(runtime, 'node_modules/playwright-core'));
+    const { chromium } = require(path.join(runtime, 'driver/package'));
     const evidence = process.argv[3] || fs.mkdtempSync(path.join(os.tmpdir(), 'docsys-session-selection-'));
     fs.mkdirSync(evidence, { recursive: true });
     const browser = await chromium.launch({ headless: true });

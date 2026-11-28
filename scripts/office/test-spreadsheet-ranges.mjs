@@ -156,7 +156,7 @@ try { repositoryId = JSON.parse(await fs.readFile(path.join(instance, 'evidence/
 // Run serially on an existing isolated instance; never starts or deploys a server.
 const users = JSON.parse(await fs.readFile(path.join(instance, 'private/credentials.json'), 'utf8'));
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
 const base = info.base_url;

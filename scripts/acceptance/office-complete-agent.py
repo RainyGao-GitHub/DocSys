@@ -359,8 +359,10 @@ def main():
             require(content == (ROOT / 'scripts/office/docsys-ai' / name).read_bytes(), 'Deployed Office adapter differs from checkout; wait for deployment')
             deployed[name] = digest(content)
         if args.base.endswith(':8100/DocSystem'):
-            installed = Path.home() / '.local/share/docsys-dev/browser-runtime/office-worker.mjs'
-            require(installed.read_bytes() == (ROOT / 'scripts/browser/office-worker.mjs').read_bytes(), 'Deployed worker differs from checkout; wait for deployment')
+            installed = Path.home() / '.local/share/docsys-dev/browser-runtime/worker-sources.json'
+            checkout = {p.name: digest(p.read_bytes()) for p in
+                        (ROOT / 'scripts/browser/java/com/DocSystem/agent/browser/worker').glob('*.java')}
+            require(json.loads(installed.read_text()) == checkout, 'Deployed worker differs from checkout; wait for deployment')
             deployed['worker'] = digest(installed.read_bytes())
         report['deployedSourceHashes'] = deployed
         source = fixture(args.format, private)

@@ -10,7 +10,7 @@ const base = process.env.DOCSYS_BASE;
 assert.match(base, /^http:\/\/127\.0\.0\.1:810[13]\/DocSystem$/);
 const runtime = path.join(process.env.DOCSYS_HOME, 'browser-runtime');
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(path.join(runtime, 'node_modules/playwright-core/index.mjs'));
+const { chromium } = await import(path.join(runtime, 'driver/package/index.mjs'));
 const output = path.resolve(process.argv[2]);
 await fs.mkdir(output, { recursive: true });
 const resume = process.argv[4];

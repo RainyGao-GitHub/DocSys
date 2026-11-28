@@ -1,5 +1,6 @@
 package com.DocSystem.agent.office;
 
+import com.DocSystem.agent.browser.BrowserRuntime;
 import com.DocSystem.agent.client.DocSysClient;
 import com.DocSystem.agent.run.AgentRunService;
 import com.DocSystem.agent.run.RunCancellation;
@@ -240,10 +241,7 @@ public class OfficeCoEditService {
                         return result;
                     }
                     if (workers.size() >= MAX_WORKERS) return failure("WORKER_LIMIT", "Office 并发已达 4 个文档");
-                    if (runtime == null || !Files.isExecutable(runtime.resolve("bin/node"))
-                            || !Files.isRegularFile(runtime.resolve("office-worker.mjs"))
-                            || !Files.isDirectory(runtime.resolve("node_modules/playwright-core"))
-                            || !Files.isDirectory(runtime.resolve("browsers"))) {
+                    if (BrowserRuntime.missing(runtime) != null) {
                         throw new IllegalStateException("Office 运行环境未安装，请联系管理员");
                     }
                     worker = startWorker(owner, username, chatSessionId, baseUrl, vid, path, name);
@@ -345,13 +343,7 @@ public class OfficeCoEditService {
 
     private Worker startWorker(String owner, String username, String chatSessionId, String baseUrl,
             Integer vid, String path, String name) throws IOException {
-        ProcessBuilder builder = new ProcessBuilder(runtime.resolve("bin/node").toString(),
-                runtime.resolve("office-worker.mjs").toString());
-        builder.directory(runtime.toFile());
-        Map<String, String> environment = builder.environment();
-        environment.clear();
-        environment.put("PATH", runtime.resolve("bin") + java.io.File.pathSeparator + "/usr/bin:/bin");
-        environment.put("PLAYWRIGHT_BROWSERS_PATH", runtime.resolve("browsers").toString());
+        ProcessBuilder builder = BrowserRuntime.worker(runtime, BrowserRuntime.OFFICE_WORKER);
         Worker worker = new Worker(owner, username, chatSessionId, processes.start(builder), idleClock.getAsLong());
         worker.openParams = new JSONObject();
         worker.openParams.put("baseUrl", baseUrl);

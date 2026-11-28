@@ -74,9 +74,10 @@ class OfficeAcceptance:
                 if len(p := line.strip().split(None, 2)) == 3}
 
     def workers(self):
-        prefix = str(self.runtime / "bin/node") + " " + str(self.runtime / "office-worker.mjs")
+        driver = "-Dplaywright.cli.dir=" + str(self.runtime / "driver")
         return {pid for pid, (parent, command) in self.processes().items()
-                if parent == self.info["tomcat_pid"] and command == prefix}
+                if parent == self.info["tomcat_pid"] and driver in command.split()
+                and command.endswith(" com.DocSystem.agent.browser.worker.OfficeWorker")}
 
     def family(self, roots):
         processes, found = self.processes(), set(roots)
@@ -585,7 +586,7 @@ def main():
     for relative in ("private", "evidence", "runtime/data", "runtime/tomcat"):
         folder = instance / relative
         require(folder.is_dir() and folder.resolve().is_relative_to(instance), "Instance directory escapes isolation")
-    require((runtime / "bin/node").is_file() and (runtime / "office-worker.mjs").is_file(), "Office runtime is missing")
+    require((runtime / "driver/package/cli.js").is_file() and (runtime / "worker.jar").is_file(), "Office runtime is missing")
     return OfficeAcceptance(instance, info, runtime).run()
 
 

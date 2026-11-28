@@ -1,3 +1,4 @@
+import { workerCommand } from '../browser/worker-command.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,7 +10,7 @@ import assert from 'node:assert/strict';
 const [base, runtime, credentialsFile, vid, directory, name, output] = process.argv.slice(2);
 assert.ok(['http://127.0.0.1:8100/DocSystem', 'http://127.0.0.1:8102/DocSystem'].includes(base));
 const credentials = JSON.parse(await fs.readFile(credentialsFile, 'utf8'));
-const { request } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')).href);
+const { request } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')).href);
 const client = await request.newContext();
 async function api(route, form) {
   const response = await client.post(base + route, { form, timeout: 60000 });
@@ -21,8 +22,8 @@ await api('/User/login.do', { userName: credentials.username,
   pwd: Buffer.from(credentials.password).toString('base64'), rememberMe: '0' });
 const target = { reposId: Number(vid), path: directory, name };
 const ticket = await api('/Bussiness/getAIOfficeTicket.do', target);
-const child = spawn(path.join(runtime, 'bin/node'), [path.join(runtime, 'office-worker.mjs')], {
-  env: { PATH: path.join(runtime, 'bin') + ':/usr/bin:/bin', PLAYWRIGHT_BROWSERS_PATH: path.join(runtime, 'browsers') }
+const child = spawn(workerCommand(runtime).command, workerCommand(runtime).args, {
+    env: workerCommand(runtime).env
 });
 const exited = once(child, 'exit');
 child.stderr.resume();

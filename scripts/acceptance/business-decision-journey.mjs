@@ -125,7 +125,7 @@ try {
   } else await inspect([], 'fixture');
   await save('report', report);
   process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-  const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')).href);
+  const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')).href);
   browser = await chromium.launch({ headless: true });
   context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const credentials = JSON.parse(await fs.readFile(path.join(os.homedir(), '.local/share/docsys-dev/credentials.json'), 'utf8'));

@@ -172,9 +172,11 @@ elif args.command == "deploy":
                        java_home)
     print(f"Co-edit server classes from DocSys-websocket {REVISION[:9]}: {len(overlaid)} overlaid")
     browser_runtime = runtime / "browser-runtime"
-    if browser_runtime.is_dir():
-        shutil.copy2(root / "scripts/browser/office-worker.mjs", browser_runtime / "office-worker.mjs")
-        print(f"Office worker source: {root / 'scripts/browser/office-worker.mjs'} -> {browser_runtime}")
+    if (browser_runtime / "lib").is_dir():
+        subprocess.run([sys.executable, str(root / "scripts/browser/install.py"), "--worker-only",
+                        "--runtime", str(browser_runtime), "--java-home", str(java_home)], check=True)
+    elif browser_runtime.is_dir():
+        print(f"Browser runtime {browser_runtime} predates the Java worker; run dev.py install-browser.")
     ini = tomcat / "webapps/docSys.ini"
     for name in ["docSysConfig.properties", "jdbc.properties"]:
         config = ini / name

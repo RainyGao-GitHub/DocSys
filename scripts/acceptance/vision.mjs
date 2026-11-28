@@ -8,7 +8,7 @@ const info = JSON.parse(await fs.readFile(path.join(instance, 'instance.json')))
 if (info.base_url !== 'http://127.0.0.1:8102/DocSystem' || !path.basename(instance).startsWith('docsys-acceptance-8102-')) throw new Error('Only isolated 8102 acceptance instances are allowed');
 const users = JSON.parse(await fs.readFile(path.join(instance, 'private/credentials.json')));
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const other = await browser.newContext();

@@ -1,5 +1,6 @@
 package com.DocSystem.agent.office;
 
+import com.DocSystem.agent.browser.BrowserRuntime;
 import com.DocSystem.agent.client.DocSysClient;
 import com.DocSystem.agent.run.AgentRunService;
 import com.DocSystem.agent.run.RunCancellation;
@@ -19,6 +20,7 @@ import java.io.PipedOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.attribute.FileTime;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
@@ -181,11 +183,15 @@ public class TestOfficeCoEditLifecycle {
                     "worker and authorization use the same normalized path");
             check(open.getIntValue("reposId") == 1 && "test-ticket-1".equals(open.getString("ticket")), "open receives the fresh ticket");
             check(process.requests.get(1).getJSONObject("params").isEmpty(), "read has empty params");
-            check(f.command.equals(Arrays.asList(f.root.resolve("bin/node").toString(), f.root.resolve("office-worker.mjs").toString())),
-                    "factory receives the dedicated Node and worker paths");
-            check(f.directory.equals(f.root.toFile()) && f.environment.size() == 2
-                    && f.environment.containsKey("PATH") && f.environment.containsKey("PLAYWRIGHT_BROWSERS_PATH"),
-                    "worker has a clean, explicit environment");
+            check(f.command.get(0).equals(Paths.get(System.getProperty("java.home"), "bin", "java").toString())
+                    && f.command.contains("-Dplaywright.cli.dir=" + f.root.resolve("driver"))
+                    && f.command.contains("-Dfile.encoding=UTF-8")
+                    && f.command.get(f.command.size() - 1).equals(BrowserRuntime.OFFICE_WORKER),
+                    "factory receives the service JVM, bundled driver and Office worker class");
+            check(f.directory.equals(f.root.toFile()) && f.environment.size() == 3
+                    && f.environment.containsKey("PATH") && f.environment.containsKey("PLAYWRIGHT_BROWSERS_PATH")
+                    && "1".equals(f.environment.get("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD")),
+                    "worker has a clean, explicit environment that never downloads");
 
             RunCancellation completed = new RunCancellation();
             completed.bind();
@@ -668,11 +674,13 @@ public class TestOfficeCoEditLifecycle {
             owned.put("chat-a", new SessionEntity("chat-a", "alice", null));
             owned.put("chat-b", new SessionEntity("chat-b", "alice", null));
             owned.put("chat-c", new SessionEntity("chat-c", "bob", null));
-            Files.createDirectories(root.resolve("bin"));
-            Files.write(root.resolve("bin/node"), "Fake binary; must never execute.".getBytes(StandardCharsets.UTF_8));
-            if (!root.resolve("bin/node").toFile().setExecutable(true)) throw new IOException("Cannot mark fake Node executable");
-            Files.write(root.resolve("office-worker.mjs"), new byte[0]);
-            Files.createDirectories(root.resolve("node_modules/playwright-core"));
+            Files.createDirectories(root.resolve("lib"));
+            Files.createDirectories(root.resolve("driver/package"));
+            Files.write(root.resolve("driver/node"), "Fake binary; must never execute.".getBytes(StandardCharsets.UTF_8));
+            if (!root.resolve("driver/node").toFile().setExecutable(true)) throw new IOException("Cannot mark fake driver executable");
+            Files.write(root.resolve("driver/package/cli.js"), new byte[0]);
+            Files.write(root.resolve("worker.jar"), new byte[0]);
+            for (String jar : new String[]{"playwright.jar", "driver.jar", "gson.jar"}) Files.write(root.resolve("lib").resolve(jar), new byte[0]);
             Files.createDirectories(root.resolve("browsers"));
             sessions = new SessionService() {
                 @Override public SessionEntity findBySessionId(String id) { return owned.get(id); }

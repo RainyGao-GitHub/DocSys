@@ -9,7 +9,7 @@ assert.ok(priorFile&&output);await fs.mkdir(output,{recursive:true});
 const prior=JSON.parse(await fs.readFile(priorFile));
 const runtime=path.join(os.homedir(),'.local/share/docsys-dev/browser-runtime');
 process.env.PLAYWRIGHT_BROWSERS_PATH=path.join(runtime,'browsers');
-const {chromium}=await import(pathToFileURL(path.join(runtime,'node_modules/playwright-core/index.mjs')));
+const {chromium}=await import(pathToFileURL(path.join(runtime,'driver/package/index.mjs')));
 const browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1440,height:1000}});if(process.argv.includes('--local-page'))await context.route('**/web/agent/index.html?**',async route=>route.fulfill({contentType:'text/html',body:await fs.readFile(new URL('../../WebRoot/web/agent/index.html',import.meta.url))}));
 const base='http://127.0.0.1:8100/DocSystem',results=[];
 const save=(name,value)=>fs.writeFile(path.join(output,name),JSON.stringify(value,null,2));

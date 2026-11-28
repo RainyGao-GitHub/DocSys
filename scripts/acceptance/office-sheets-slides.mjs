@@ -1,3 +1,4 @@
+import { workerCommand } from '../browser/worker-command.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import { createHash } from 'node:crypto';
 
 // Run only after deployment: node office-sheets-slides.mjs INSTANCE RUNTIME
 // Optional OFFICE_ACCEPTANCE_FORMAT=xlsx|pptx limits the run and is recorded in coverage.
-// RUNTIME owns office-worker.mjs; bin/node, node_modules and browsers may be read-only symlinks.
+// RUNTIME owns worker.jar; lib, driver and browsers may be read-only symlinks.
 // Read contract: XLSX cells[{address,value,formula,format,expected}], sheets[{name,id}];
 // PPTX slides[{index,shapes:[{id,text,expected,...}]}], with zero-based slide coordinates.
 // No private tickets, or expected signatures are written into the report.
@@ -42,7 +43,7 @@ const report = { scope: 'PRODUCT_WORKER_AND_INDEPENDENT_HUMAN_KEYBOARD_NO_MODEL'
     evidenceDirectory: path.basename(evidence), startedAt: new Date().toISOString(), passed: false };
 const deployedPlugin = path.join(instance, 'runtime/tomcat/webapps/DocSystem/web/static/office-editor/sdkjs-plugins/docsys-ai');
 report.runtimeSha256 = {};
-for (const [name, file] of [['office-worker.mjs', path.join(runtime, 'office-worker.mjs')],
+for (const [name, file] of [['worker.jar', path.join(runtime, 'worker.jar')],
     ...['plugin.js', 'spreadsheet.js', 'presentation.js', 'config.json', 'index.html'].map(name => [name, path.join(deployedPlugin, name)])]) {
     report.runtimeSha256[name] = createHash('sha256').update(await fs.readFile(file)).digest('hex');
 }
@@ -68,9 +69,8 @@ async function api(route, form) {
     return body.data;
 }
 function worker() {
-    const child = spawn(path.join(runtime, 'bin/node'), [path.join(runtime, 'office-worker.mjs')], {
-        env: { PATH: path.join(runtime, 'bin') + ':/usr/bin:/bin', HOME: process.env.HOME,
-            PLAYWRIGHT_BROWSERS_PATH: path.join(runtime, 'browsers') }, stdio: ['pipe', 'pipe', 'pipe']
+    const child = spawn(workerCommand(runtime).command, workerCommand(runtime).args, {
+    env: workerCommand(runtime).env, stdio: ['pipe', 'pipe', 'pipe']
     });
     let sequence = 0, stopped = false;
     const pending = new Map();
@@ -478,7 +478,7 @@ try {
     java('javac', ['-encoding', 'UTF-8', '-cp', cp, '-d', privateDir, fileURLToPath(new URL('./OfficeSheetsSlidesProbe.java', import.meta.url))]);
     java('java', ['-cp', privateDir + ':' + cp, 'OfficeSheetsSlidesProbe', 'create', privateDir]);
     process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-    const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+    const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
     browser = await chromium.launch({ headless: true, timeout: 15000 });
     context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     context.setDefaultTimeout(10000);

@@ -19,17 +19,21 @@ public class TestBrowserReadiness {
         BrowserService browser = new BrowserService(null, root.toString(), "");
         try {
             check(!browser.readiness().getBooleanValue("ready"), "empty directory is not ready");
-            Path node = root.resolve("bin/node");
-            Files.createDirectories(node.getParent());
-            Files.write(node, "This is intentionally not an executable binary.".getBytes(StandardCharsets.UTF_8));
-            check(!browser.readiness().getBooleanValue("ready"), "Node must be executable");
-            check(node.toFile().setExecutable(true), "fake Node executable flag set");
-            check(!browser.readiness().getBooleanValue("ready"), "missing worker is reported");
-            Files.write(root.resolve("worker.mjs"), "throw new Error('must never run');".getBytes(StandardCharsets.UTF_8));
-            check(!browser.readiness().getBooleanValue("ready"), "missing package is reported");
-            Path dependency = root.resolve("node_modules/playwright-core");
+            Files.write(root.resolve("worker.jar"), "Not a jar; must never run.".getBytes(StandardCharsets.UTF_8));
+            check(!browser.readiness().getBooleanValue("ready"), "missing Playwright jars are reported");
+            Files.createDirectories(root.resolve("lib"));
+            for (String jar : new String[]{"playwright.jar", "driver.jar", "gson.jar"}) {
+                Files.write(root.resolve("lib").resolve(jar), new byte[0]);
+            }
+            check(!browser.readiness().getBooleanValue("ready"), "missing driver is reported");
+            Path dependency = root.resolve("driver/package");
             Files.createDirectories(dependency);
-            Files.write(dependency.resolve("package.json"), "{}".getBytes(StandardCharsets.UTF_8));
+            Files.write(dependency.resolve("cli.js"), "throw new Error('must never run');".getBytes(StandardCharsets.UTF_8));
+            Path node = root.resolve("driver/node");
+            Files.write(node, "This is intentionally not an executable binary.".getBytes(StandardCharsets.UTF_8));
+            check(!browser.readiness().getBooleanValue("ready"), "driver Node must be executable");
+            check(node.toFile().setExecutable(true), "fake driver Node executable flag set");
+            Files.createDirectories(root.resolve("browsers"));
             check(!browser.readiness().getBooleanValue("ready"), "missing browser manifest is reported");
             Files.write(dependency.resolve("browsers.json"), "not-json".getBytes(StandardCharsets.UTF_8));
             check(!browser.readiness().getBooleanValue("ready"), "invalid manifest does not make health throw");

@@ -1,3 +1,4 @@
+import { workerCommand } from '../browser/worker-command.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -158,8 +159,8 @@ async function command(file, args, log) {
   return result.stdout;
 }
 function worker() {
-  const child = spawn(path.join(runtime, 'bin/node'), [path.join(runtime, 'office-worker.mjs')], {
-    env: { PATH: path.join(runtime, 'bin') + ':/usr/bin:/bin', HOME: os.homedir(), PLAYWRIGHT_BROWSERS_PATH: path.join(runtime, 'browsers') },
+  const child = spawn(workerCommand(runtime).command, workerCommand(runtime).args, {
+    env: workerCommand(runtime).env,
     stdio: ['pipe', 'pipe', 'pipe'] });
   const pending = new Map(); let sequence = 0;
   child.stderr.resume();
@@ -190,7 +191,7 @@ function worker() {
   } };
 }
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')).href);
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')).href);
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 context.setDefaultTimeout(30000);
@@ -274,7 +275,7 @@ try {
     assert.ok(response.ok(), 'Cannot identify deployed adapter: ' + file);
     report.deployedHashes[file] = hash(await response.body());
   }
-  report.deployedHashes.worker = hash(await fs.readFile(path.join(runtime, 'office-worker.mjs')));
+  report.deployedHashes.worker = hash(await fs.readFile(path.join(runtime, 'worker.jar')));
   const javaHome = (await command('/usr/libexec/java_home', ['-v', '1.8'])).trim();
   const classes = path.join(evidence, 'classes'); await fs.mkdir(classes);
   const classpath = path.join(root, 'WebRoot/WEB-INF/lib/*');

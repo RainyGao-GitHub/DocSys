@@ -13,7 +13,7 @@ assert.equal(info.base_url, 'http://127.0.0.1:8102/DocSystem');
 assert.ok(path.basename(instance).startsWith('docsys-acceptance-8102-'));
 const users = JSON.parse(await fs.readFile(path.join(instance, 'private/credentials.json'), 'utf8'));
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'docsys-presentation-'));
 const base = info.base_url;
 const pluginRoot = base + '/web/static/office-editor/sdkjs-plugins/docsys-ai/';

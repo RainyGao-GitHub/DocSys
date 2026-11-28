@@ -68,7 +68,7 @@ def main():
 
     def workers():
         processes = subprocess.check_output(['ps', '-axo', 'pid=,ppid=,command='], text=True)
-        worker = str(Path.home() / '.local/share/docsys-dev/browser-runtime/office-worker.mjs')
+        worker = 'com.DocSystem.agent.browser.worker.OfficeWorker'
         return sorted(int(parts[0]) for line in processes.splitlines()
                       if len(parts := line.strip().split(None, 2)) == 3
                       and int(parts[1]) == tomcat and parts[2].split()[-1:] == [worker])

@@ -18,12 +18,12 @@ const pluginSource = await fs.readFile(new URL('../office/docsys-ai/plugin.js', 
 assert.deepEqual(await fs.readFile(path.join(instance, 'runtime/tomcat/webapps/DocSystem/web/static/office-editor/sdkjs-plugins/docsys-ai/plugin.js')), pluginSource, 'Stale acceptance plugin');
 const users = JSON.parse(await fs.readFile(path.join(instance, 'private/credentials.json'), 'utf8'));
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { request, chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { request, chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const context = await request.newContext();
 const evidence = path.join(instance, 'evidence/docx-capabilities-' + Date.now());
 await fs.mkdir(evidence, { recursive: true });
 const workerPath=path.join(evidence,'office-worker.mjs');
-const workerSource=(await fs.readFile(new URL('../browser/office-worker.mjs',import.meta.url),'utf8')).replace("from 'playwright-core'", 'from '+JSON.stringify(pathToFileURL(path.join(runtime,'node_modules/playwright-core/index.mjs')).href));
+const workerSource=(await fs.readFile(new URL('../browser/office-worker.mjs',import.meta.url),'utf8')).replace("from 'playwright-core'", 'from '+JSON.stringify(pathToFileURL(path.join(runtime,'driver/package/index.mjs')).href));
 await fs.writeFile(workerPath,workerSource);
 const target = { reposId: 1, path: '', name: 'docx-capabilities-v2-' + Date.now() + '.docx' };
 const report = { scope: 'REAL_WORKER_PINNED_DOCX_SDK_NO_MODEL', target, checks: {}, receipts: [], passed: false,

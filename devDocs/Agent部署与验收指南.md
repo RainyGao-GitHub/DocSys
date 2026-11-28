@@ -10,7 +10,7 @@
 
 ## 1. 环境与路径约定
 
-本机核对环境为 macOS 27.2 / arm64、Zulu Java 8u492、Python 3.9.6、Tomcat 9.0.123、SQLite。浏览器运行环境固定 Node 22.22.3 与 playwright-core 1.65.0。源码仍使用 Java 8、Spring MVC 4.3.8 和 javax.servlet；不能将 Tomcat 10/11 当作直接替代品。本版不声明 Linux、Windows、容器或多节点部署已经验收。
+本机核对环境为 macOS 27.2 / arm64、Zulu Java 8u492、Python 3.9.6、Tomcat 9.0.123、SQLite。浏览器运行环境固定 Playwright for Java 1.65.0（自带驱动，不依赖系统 Node.js/npm）。源码仍使用 Java 8、Spring MVC 4.3.8 和 javax.servlet；不能将 Tomcat 10/11 当作直接替代品。本版不声明 Linux、Windows、容器或多节点部署已经验收。
 
 以下命令从仓库根目录运行；路径中的 ~ 指服务运行用户的主目录。
 
@@ -52,8 +52,7 @@
 | Java 框架与关键库 | Spring 4.3.8.RELEASE、sqlite-jdbc 3.41.2.2、Bucket4j 4.10.0、Micrometer 1.5.16 | 随固定 Libs 快照核对；相关开源组件保留其 Apache 2.0 许可证/NOTICE，SQLite 引擎与 JDBC 包的声明分别核对 |
 | 补充生产依赖 | io.vavr:vavr:0.10.2 | [Maven Central 固定 jar](https://repo.maven.apache.org/maven2/io/vavr/vavr/0.10.2/vavr-0.10.2.jar)，Apache 2.0；用于 resilience4j 1.7.1，并非仅测试需要 |
 | 网页 Office | 2a8be618d8c30b24b63e8383c4df6188c3361481 | [office-editor](https://gitee.com/RainyGao/office-editor)；保留编辑器、插件、字体各自版权与许可。已有包不能仅因公开下载就认定全部可按单一许可证再分发 |
-| Node | 22.22.3 | [官方固定发行目录](https://nodejs.org/dist/v22.22.3/)；官方校验和核对。安装器复制指定 Node，保留 NODE-LICENSE 中 Node 和第三方组件声明 |
-| Playwright | playwright-core 1.65.0 | [npm 固定包](https://registry.npmjs.org/playwright-core/1.65.0)；package-lock.json 锁版本和 integrity，Apache 2.0 |
+| Playwright | Playwright for Java 1.65.0（playwright、driver、driver-bundle）+ gson 2.15.0 | [Maven Central](https://repo1.maven.org/maven2/com/microsoft/playwright/)；install.py 固定 sha256，Apache 2.0。driver-bundle 只解压当前平台的驱动 Node，其 LICENSE 随 driver/ 保留 |
 | 专用浏览器 | Chromium Headless Shell 158.0.8127.18 / revision 1254；辅助 FFmpeg revision 1013 | 由匹配的 Playwright CLI 从官方分发地址安装。Chromium、FFmpeg 不适用 Node 或 Playwright 的单一许可，应随分发包保留上游版权和第三方声明 |
 
 vavr 固定 SHA-256：
@@ -80,7 +79,7 @@ python3 scripts/dev.py install-test-deps
 | python3 scripts/dev.py test | 对当前源码快照进行干净编译，运行 Agent 离线 Java 测试及自建本机 HTTP 替身 | report.json 中 FAIL/TIMEOUT 为 0，逐条核对 SKIP；不需要先 build，不访问真实模型或已部署数据库 |
 | python3 scripts/dev.py build | 编译生产 Java，复制 XML/properties 等资源到 WebRoot/WEB-INF/classes | 编译退出 0；这是部署输入，不代表运行服务已更新 |
 | python3 scripts/dev.py install-office | 安装固定 office-editor 并用项目 Java 工具生成字体 | API JS、AllFonts.js、font_selection.bin 和 fonts 非空；仍需部署 |
-| python3 scripts/dev.py install-browser | 转发专用 runtime 安装器，固定 Node/Playwright/浏览器 | manifest.json 和文件齐全，输出 JVM 配置行；不会修改 Tomcat、部署或重启 |
+| python3 scripts/dev.py install-browser | 转发专用 runtime 安装器，固定 Playwright for Java/驱动/浏览器，不需要系统 Node/npm | manifest.json 和文件齐全，输出 JVM 配置行；不会修改 Tomcat、部署或重启 |
 | python3 scripts/dev.py deploy | 清除部署副本旧 .class，复制 WebRoot，再恢复外部系统/数据库配置 | 端口 8100 必须停止监听；不会重新编译源码或下载组件，不自动清除所有旧非 class 资源 |
 | python3 scripts/dev.py run | 在固定 Tomcat 目录前台执行 catalina.sh run | 当前终端显示启动日志；Ctrl+C 正常停止；不等于 health 或业务验收通过 |
 
@@ -94,12 +93,12 @@ python3 scripts/dev.py install-office
 python3 scripts/dev.py install-browser
 ~~~
 
-install-office 依赖已准备的 Java 类和 Libs，因此先 build。Node 不符合 22.22.3 时浏览器安装器会失败；用 --node 指向确切的 Node 二进制，不切换整个系统环境：
+install-office 依赖已准备的 Java 类和 Libs，因此先 build。浏览器安装器需要 JDK 8 的 javac 编译 worker；默认取 JAVA_HOME 或 /usr/libexec/java_home -v 1.8，可用 --java-home 指定：
 
 ~~~sh
 python3 scripts/dev.py install-browser \
   --runtime "$HOME/.local/share/docsys-dev/browser-runtime" \
-  --node /absolute/path/to/node-22.22.3/bin/node
+  --java-home /absolute/path/to/jdk8
 ~~~
 
 在 Tomcat/bin/setenv.sh 中保留现有 JAVA_HOME/JRE_HOME/CATALINA_OPTS，加入安装器输出的配置行。当前本机路径无空格时示例为：
@@ -108,7 +107,7 @@ python3 scripts/dev.py install-browser \
 export CATALINA_OPTS="${CATALINA_OPTS:-} -Ddocsys.browser.runtime=$HOME/.local/share/docsys-dev/browser-runtime"
 ~~~
 
-自定义路径含空格时使用安装器生成的引用方式。不要重复添加多个 docsys.browser.runtime 值。需要独立截图目录时另加 -Ddocsys.browser.artifacts=/absolute/private/browser-artifacts；未设置则使用 runtime/artifacts。runtime 必须有 bin/node、worker.mjs、node_modules/playwright-core 和匹配浏览器文件。Java 默认不猜测安装位置，也不在请求期间下载。
+自定义路径含空格时使用安装器生成的引用方式。不要重复添加多个 docsys.browser.runtime 值。需要独立截图目录时另加 -Ddocsys.browser.artifacts=/absolute/private/browser-artifacts；未设置则使用 runtime/artifacts。runtime 必须有 worker.jar、lib/ 下的 Playwright jar、driver/ 驱动和匹配浏览器文件。Java 默认不猜测安装位置，也不在请求期间下载。
 
 设置只对下一次启动生效；文件已安装、setenv 已写入、当前 JVM 已加载，是三个不同状态。专用 macOS arm64 runtime 不能复制为 Linux/Windows 可运行包。
 
@@ -168,7 +167,7 @@ GET /DocSystem/agent/health 的返回体是 AgentResponse，重点读取 data.st
 | components.database = UP/DOWN | 执行会话表计数查询是否成功 | 所有表/schema、所有读写、备份恢复均正常 |
 | components.model = CONFIGURED_NOT_PROBED / NOT_CONFIGURED | 可解析的默认/本人模型是否有 endpoint 和 model | 密钥有效、网络可达、模型存在、流式/工具/视觉可用 |
 | components.office = INSTALLED_NOT_PROBED / NOT_INSTALLED | 编辑器 API、字体 JS、font_selection.bin 等文件存在 | 文件能正常打开、编辑保存或复杂格式保真 |
-| components.browser = INSTALLED_NOT_PROBED / NOT_INSTALLED | BrowserService.readiness 检查 runtime、Node/Chromium 可执行文件和配套清单 | Chromium 已启动、页面网络可达、操作成功 |
+| components.browser = INSTALLED_NOT_PROBED / NOT_INSTALLED | BrowserService.readiness 检查 runtime、worker/驱动/Chromium 可执行文件和配套清单 | Chromium 已启动、页面网络可达、操作成功 |
 | data.ready = true | 初始化完成及数据库、模型配置、Office 文件、浏览器文件条件同时满足 | R01–R16 已验收完成或生产 SLA 已满足 |
 | status = UP / DEGRADED / DOWN | ready 为 true 则 UP；数据库可查询但其他条件不足则 DEGRADED；数据库失败则 DOWN | HTTP 200 必然表示 ready |
 | deployment = single-server | 本版运行边界声明 | 多实例锁、任务路由或跨节点协调已实现 |
@@ -193,7 +192,7 @@ GET /DocSystem/agent/metrics 仅管理员可读：有效 login_user 且 User.typ
 | 用户记忆 | agent_user_memory | 按用户名隔离；用户主动管理，不适用截图 7 天清理 |
 | 文档、索引、系统日志 | MxsDocDataRoot 派生路径或单独配置 | 索引/日志与实际仓库文件分开核对；JDBC DB 位置另看 db.url |
 | 技能文件 | AgentSkillStorePath；未配置时默认仓库根目录下 skills/ | 默认包从 WEB-INF/skills 复制，目标同名存在时通常保留；升级不会自动覆盖所有运行期技能 |
-| 浏览器 runtime | docsys.browser.runtime | 固定可执行文件与 Node 包，不是用户 Chrome profile |
+| 浏览器 runtime | docsys.browser.runtime | 固定的 Playwright for Java、驱动与浏览器文件，不是用户 Chrome profile |
 | 浏览器截图 | docsys.browser.artifacts 或 runtime/artifacts；服务端 owner/chat 哈希目录、UUID PNG | 单图上限 10 MiB，当前截屏为 1280×800；没有全局截图数量/总字节配额 |
 | 临时附件 | java.io.tmpdir/DocSysAgentUpload/<user>/<chat>/ | 单文件 20 MiB、每聊天最多 10 个；不等同文档库长期保存 |
 
@@ -235,7 +234,7 @@ GET /DocSystem/agent/metrics 仅管理员可读：有效 login_user 且 User.typ
 ### 回滚顺序
 
 1. 停止本实例，保存失败版本日志、配置差异及部署副本到 webapps 外，记录升级后是否已经发生业务写入。
-2. 恢复上一个匹配版本的应用文件、Libs/Office、browser worker/runtime 与 JVM 路径；不要只降一份 Java class、单个 jar 或 Playwright 包。
+2. 恢复上一个匹配版本的应用文件、Libs/Office、browser worker/runtime 与 JVM 路径；不要只降一份 Java class、单个 jar 或 Playwright 驱动。
 3. **默认保留当前用户 DB 和数据。**确认旧代码兼容当前 schema 后再启动；禁止用 rm DocSystem.db、resetDatabase、安装新空库或测试库覆盖来完成“回滚”。
 4. 若 schema 或数据格式不向后兼容，不能直接让旧代码连接新库。保留当前完整数据副本，在独立目录恢复升级前的数据库与仓库一致快照，核对升级后新增写入的处理办法，经明确确认后再切换。
 5. 重新验证登录、历史会话、文档读写、截图权限和任务中断状态。浏览器 context 与正在执行的模型请求不会随文件备份复活；重启后按任务状态核对，不自动重放结果未知的写操作。
@@ -296,7 +295,7 @@ python3 scripts/browser/verify.py \
 - 只验单服务器 macOS 首版。浏览器 worker、限流桶、活动任务取消句柄和 metrics 是进程内状态，不提供跨节点一致性；不要在负载均衡后直接启动多个 Agent 实例。
 - BrowserContext 是 cookies/storage 隔离，不是网络沙箱。http(s) 页面具有服务主机网络可达范围；页面内容是不可信资料。固定工具不开放任意 JS/shell、file://、用户 profile/CDP，但这不等于任意外部网站都已验证可用。
 - Chromium 只操作独立 headless 页面；不继承用户网站登录。首版不承诺多 tab、下载/上传、复杂验证码、跨站登录和任意 iframe 工作流。
-- JVM heap 不包含所有 Chromium/Node 内存；每聊天独立进程会增加系统资源占用。30 分钟 idle 和 7 天文件清理不能替代全局容量控制。
+- Tomcat JVM heap 不包含 worker JVM、驱动和 Chromium 内存；每聊天独立进程会增加系统资源占用。30 分钟 idle 和 7 天文件清理不能替代全局容量控制。
 - Office 的既定操作、格式及渲染能力需按样例验证；旧格式写入、任意复杂 Office 保真编辑、无限自动续跑、现代多 Agent 并行、通用编程 Agent 不在本次已验收承诺内。
 - 用户主动停止不能撤销已经发送或已经生效的外部写操作。重启、失联、超时后的结果未知必须核对，不能自动重放。
 - 默认技能保留已有运行期目录，安装脚本不替代发布时的版本一致性检查；指标只覆盖当前进程，截图与附件有各自保留边界。

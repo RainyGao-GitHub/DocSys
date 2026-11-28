@@ -21,7 +21,9 @@ output.mkdir(parents=True, exist_ok=True)
 classes = output / 'classes'
 classes.mkdir(exist_ok=True)
 runtime = args.runtime.resolve()
-if (runtime / 'worker.mjs').read_bytes() != (root / 'scripts/browser/worker.mjs').read_bytes():
+checkout = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in (root / 'scripts/browser/java/com/DocSystem/agent/browser/worker').glob('*.java')}
+if json.loads((runtime / 'worker-sources.json').read_text()) != checkout:
     raise SystemExit('Installed worker differs from source; rerun the explicit install step first')
 lib = root / 'WebRoot/WEB-INF/lib'
 jars = [p for p in sorted(lib.glob('*.jar')) if not p.name.startswith(('servlet-api', 'slf4j-log4j', 'slf4j-api-1.7.5'))]

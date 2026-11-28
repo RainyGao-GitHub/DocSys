@@ -9,7 +9,7 @@ const output = path.resolve(process.argv[2]);
 await fs.mkdir(output, { recursive: true });
 const runtime = path.join(os.homedir(), '.local/share/docsys-dev/browser-runtime');
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const browser = await chromium.launch({ headless: true });
 try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });

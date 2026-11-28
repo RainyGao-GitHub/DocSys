@@ -13,7 +13,7 @@ const evidence = path.resolve(output);
 await fs.mkdir(evidence, { recursive: true });
 const runtime = path.join(os.homedir(), '.local/share/docsys-dev/browser-runtime');
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const base = 'http://127.0.0.1:8100/DocSystem';

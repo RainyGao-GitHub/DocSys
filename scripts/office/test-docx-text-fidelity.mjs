@@ -11,7 +11,7 @@ const [output, fixture, adapter] = process.argv.slice(2);
 assert.ok(output && fixture, 'Usage: node scripts/office/test-docx-text-fidelity.mjs OUTPUT SOURCE_DOCX [PLUGIN_JS]');
 const runtime = path.join(os.homedir(), '.local/share/docsys-dev/browser-runtime');
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const evidence = await fs.mkdtemp(path.join(path.resolve(output), 'docx-text-fidelity-'));
 const source = await fs.readFile(adapter || new URL('./docsys-ai/plugin.js', import.meta.url), 'utf8');
 const base = process.env.DOCSYS_BASE || 'http://127.0.0.1:8100/DocSystem';

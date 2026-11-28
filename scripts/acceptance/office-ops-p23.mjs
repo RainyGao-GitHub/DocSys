@@ -1,3 +1,4 @@
+import { workerCommand } from '../browser/worker-command.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -12,7 +13,7 @@ if (info.base_url !== 'http://127.0.0.1:8102/DocSystem' || !path.basename(instan
 const users = JSON.parse(await fs.readFile(path.join(instance, 'private/credentials.json'), 'utf8'));
 const prior = JSON.parse(await fs.readFile(path.join(instance, 'evidence/p1-identity.json'), 'utf8'));
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
 const base = info.base_url;
@@ -38,8 +39,8 @@ function call(action, params = {}) {
     });
 }
 function startWorker() {
-    worker = spawn(path.join(runtime, 'bin/node'), [path.join(runtime, 'office-worker.mjs')], {
-        env: { PATH: path.join(runtime, 'bin') + ':/usr/bin:/bin', PLAYWRIGHT_BROWSERS_PATH: path.join(runtime, 'browsers') }
+    worker = spawn(workerCommand(runtime).command, workerCommand(runtime).args, {
+    env: workerCommand(runtime).env
     });
     workerExit = once(worker, 'exit');
     readline.createInterface({ input: worker.stdout }).on('line', line => {

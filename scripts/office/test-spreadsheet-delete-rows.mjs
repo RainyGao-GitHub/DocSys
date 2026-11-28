@@ -17,7 +17,7 @@ assert.ok([
     '2d0a2d629e128f4f9b8230568c71b214045cf1a71be42c8709c1b129ce6b9d5f'
 ].includes(sdkSha256), 'Expected OnlyOffice 7.0.1 build 37, with or without the deployment row-history patch');
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const browser = await chromium.launch({ headless: true });
 try {
     const page = await browser.newPage();

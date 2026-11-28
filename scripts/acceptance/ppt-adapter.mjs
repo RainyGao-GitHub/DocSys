@@ -21,7 +21,7 @@ const evidence = path.join(instance, 'evidence/ppt-adapter-' + stamp);
 await fs.mkdir(privateDir, { recursive: true, mode: 0o700 });
 await fs.mkdir(evidence, { recursive: true });
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const playwrightUrl = pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')).href;
+const playwrightUrl = pathToFileURL(path.join(runtime, 'driver/package/index.mjs')).href;
 const { chromium } = await import(playwrightUrl);
 const source = await fs.readFile(new URL('../office/docsys-ai/presentation.js', import.meta.url), 'utf8');
 const bridge = await fs.readFile(new URL('../office/docsys-ai/plugin.js', import.meta.url), 'utf8');

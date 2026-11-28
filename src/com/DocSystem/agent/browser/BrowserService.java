@@ -4,7 +4,6 @@ import com.DocSystem.agent.run.RunCancellation;
 import com.DocSystem.agent.session.SessionEntity;
 import com.DocSystem.agent.session.SessionService;
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -61,50 +60,12 @@ public class BrowserService {
                 : Paths.get(artifactPath).toAbsolutePath().normalize();
     }
 
-    /** Filesystem-only readiness; does not launch Node/Chromium or disclose paths. */
+    /** Filesystem-only readiness; does not launch Java/Chromium or disclose paths. */
     public JSONObject readiness() {
-        boolean ready = false;
-        String reason;
-        if (runtime == null) {
-            reason = "未配置浏览器运行环境";
-        } else if (!Files.isRegularFile(runtime.resolve("bin/node"))
-                || !Files.isExecutable(runtime.resolve("bin/node"))) {
-            reason = "Node 可执行文件缺失或不可执行";
-        } else if (!Files.isRegularFile(runtime.resolve("worker.mjs"))) {
-            reason = "浏览器 worker 文件缺失";
-        } else if (!Files.isRegularFile(runtime.resolve("node_modules/playwright-core/package.json"))) {
-            reason = "Playwright 依赖未安装";
-        } else {
-            reason = "Chromium 可执行文件缺失或不可执行";
-            try {
-                JSONObject manifest = JSON.parseObject(new String(Files.readAllBytes(
-                        runtime.resolve("node_modules/playwright-core/browsers.json")), StandardCharsets.UTF_8));
-                JSONArray browsers = manifest == null ? null : manifest.getJSONArray("browsers");
-                String revision = null;
-                for (int i = 0; browsers != null && i < browsers.size(); i++) {
-                    JSONObject browser = browsers.getJSONObject(i);
-                    if (browser != null && "chromium-headless-shell".equals(browser.getString("name"))) {
-                        revision = browser.getString("revision");
-                    }
-                }
-                if (revision == null || !revision.matches("[0-9]+")) {
-                    reason = "Playwright 浏览器清单无效";
-                } else {
-                    Path directory = runtime.resolve("browsers/chromium_headless_shell-" + revision);
-                    if (Files.isDirectory(directory)) {
-                        try (Stream<Path> files = Files.walk(directory, 2)) {
-                            ready = files.anyMatch(file ->
-                                    ("chrome-headless-shell".equals(file.getFileName().toString())
-                                            || "chrome-headless-shell.exe".equals(file.getFileName().toString()))
-                                    && Files.isRegularFile(file) && Files.isExecutable(file));
-                        }
-                    }
-                }
-            } catch (IOException | com.alibaba.fastjson.JSONException e) {
-                reason = "Playwright 浏览器清单或文件无法读取";
-            }
-            if (ready) reason = "浏览器运行文件已就绪；未执行启动检查";
-        }
+        String reason = BrowserRuntime.missing(runtime);
+        if (reason == null) reason = BrowserRuntime.chromiumMissing(runtime);
+        boolean ready = reason == null;
+        if (ready) reason = "浏览器运行文件已就绪；未执行启动检查";
         JSONObject result = new JSONObject(true);
         result.put("ready", ready);
         result.put("reason", reason);
@@ -131,21 +92,10 @@ public class BrowserService {
             }
             if (worker == null) {
                 if (!"open".equals(action)) throw new IllegalStateException("浏览器未打开，请先调用 browser_open");
-                if (runtime == null || !Files.isExecutable(runtime.resolve("bin/node"))
-                        || !Files.isRegularFile(runtime.resolve("worker.mjs"))
-                        || !Files.isDirectory(runtime.resolve("node_modules/playwright-core"))
-                        || !Files.isDirectory(runtime.resolve("browsers"))) {
+                if (BrowserRuntime.missing(runtime) != null) {
                     throw new IllegalStateException("浏览器运行环境未安装，请由管理员运行安装脚本；请求不会自动下载依赖");
                 }
-                ProcessBuilder builder = new ProcessBuilder(runtime.resolve("bin/node").toString(),
-                        runtime.resolve("worker.mjs").toString());
-                builder.directory(runtime.toFile());
-                // Do not pass DocSys credentials, NODE_OPTIONS, profile paths or proxy secrets.
-                Map<String, String> environment = builder.environment();
-                environment.clear();
-                environment.put("PATH", runtime.resolve("bin") + java.io.File.pathSeparator + "/usr/bin:/bin");
-                environment.put("PLAYWRIGHT_BROWSERS_PATH", runtime.resolve("browsers").toString());
-                worker = new Worker(builder.start());
+                worker = new Worker(BrowserRuntime.worker(runtime, BrowserRuntime.BROWSER_WORKER).start());
                 workers.put(key, worker);
             }
         }

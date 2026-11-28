@@ -27,7 +27,7 @@ if (!users.admin?.name || !users.admin.password || !users.user?.name || !users.u
   throw new Error('Generated isolated accounts and model selector are required');
 }
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 const suffix = Date.now().toString(36) + '-' + randomBytes(3).toString('hex');
 const evidence = path.join(instance, 'evidence');
 const origin = new URL(info.base_url).origin;

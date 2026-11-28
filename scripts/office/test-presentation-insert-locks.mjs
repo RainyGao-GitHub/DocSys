@@ -18,7 +18,7 @@ info.java_home = spawnSync('/usr/libexec/java_home', ['-v', '1.8'], { encoding: 
 const credentials = JSON.parse(await fs.readFile(path.join(os.homedir(), '.local/share/docsys-dev/credentials.json'), 'utf8'));
 const users = { admin: { name: credentials.username, password: credentials.password } };
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 await fs.mkdir(path.resolve(outputArg),{recursive:true});
 const tmp = await fs.mkdtemp(path.join(path.resolve(outputArg), 'ppt-insert-locks-'));
 const base = info.base_url;
@@ -69,7 +69,7 @@ try {
         "function fail(code) { if(code === 'CONFLICT_OR_BUSY') console.error('PPT_BUSY',new Error().stack,JSON.stringify({editable:native.vL(),globalLock:AscCommon.Gd.Wra(),transport:Api.pl.lm.Nfb(),slides:native.Le.map(s=>({id:s.Ya,lock:s.Yna.cg.ea,shapes:s.rg.Kc.map(x=>({id:x.Ya,lock:x.cg.ea,held:Api.pl.lm.pM[x.Ya]}))}))})); throw new Error(code); }")
         .replace("if (!result || !result.lock || result.error) { finish('CONFLICT_OR_BUSY');", "console.error('PPT_GRANT',JSON.stringify({block:item.block,result:result})); if (!result || !result.lock || result.error) { finish('CONFLICT_OR_BUSY');");
     const workerSource=(await fs.readFile(new URL('../browser/office-worker.mjs',import.meta.url),'utf8'))
-        .replace("from 'playwright-core'",'from '+JSON.stringify(pathToFileURL(path.join(runtime,'node_modules/playwright-core/index.mjs')).href))
+        .replace("from 'playwright-core'",'from '+JSON.stringify(pathToFileURL(path.join(runtime,'driver/package/index.mjs')).href))
         .replace('page = await context.newPage();', 'page = await context.newPage(); page.on("console",msg=>process.stderr.write(msg.text()+"\\n"));')
         .replace('await page.goto(editorUrl);', () => 'await page.route(pluginRoot+"presentation.js*",route=>route.fulfill({contentType:"text/javascript",body:'+JSON.stringify(diagnosed)+'})); await page.goto(editorUrl);');
     const workerPath=path.join(tmp,'office-worker.mjs'); await fs.writeFile(workerPath,workerSource);

@@ -12,7 +12,7 @@ assert.ok(output && fixture, 'Usage: node test-spreadsheet-finance.mjs OUTPUT SO
 const root = path.resolve(new URL('../../', import.meta.url).pathname);
 const runtime = path.join(os.homedir(), '.local/share/docsys-dev/browser-runtime');
 process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
 await fs.mkdir(output, { recursive: true });
 const evidence = await fs.mkdtemp(path.join(path.resolve(output), 'xlsx-finance-'));
 const source = await fs.readFile(adapter || new URL('./docsys-ai/spreadsheet.js', import.meta.url), 'utf8');

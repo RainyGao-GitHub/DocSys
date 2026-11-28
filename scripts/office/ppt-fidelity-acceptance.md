@@ -47,7 +47,7 @@ python3 scripts/office/test_ppt_fidelity.py \
   --source /Users/freopen/.local/share/docsys-dev/journey-loop-20261112/journey-2026-11-12T03-32-45-699Z-1fb9d3/ppt-restructure/source.pptx \
   --output /tmp/docsys-ppt-fidelity-regression-new
 
-/Users/freopen/.local/share/docsys-dev/browser-runtime/bin/node \
+/Users/freopen/.local/share/docsys-dev/browser-runtime/driver/node \
   scripts/office/test-ppt-fidelity-adapter.mjs \
   /tmp/docsys-ppt-fidelity-build-20261112-final \
   /tmp/docsys-ppt-fidelity-regression-20261112-e/journey.pptx \

@@ -31,12 +31,12 @@ fixtures 仅建立生成测试账号的假模型、ID 1 的 Acceptance Repositor
 ~~~sh
 python3 -B scripts/acceptance/http_acceptance.py --instance "$INSTANCE" --exclusive-model-plan
 python3 -B scripts/acceptance/browser.py --instance "$INSTANCE"
-"$RUNTIME/bin/node" scripts/acceptance/ui.mjs "$INSTANCE" "$RUNTIME"
-"$RUNTIME/bin/node" scripts/acceptance/office-view.mjs "$INSTANCE" "$RUNTIME"
-"$RUNTIME/bin/node" scripts/acceptance/ui-boundaries.mjs "$INSTANCE" "$RUNTIME"
-"$RUNTIME/bin/node" scripts/acceptance/outcomes.mjs "$INSTANCE" "$RUNTIME"
-"$RUNTIME/bin/node" scripts/acceptance/vision.mjs "$INSTANCE" "$RUNTIME"
-"$RUNTIME/bin/node" scripts/acceptance/products.mjs "$INSTANCE" "$RUNTIME"
+"$RUNTIME/driver/node" scripts/acceptance/ui.mjs "$INSTANCE" "$RUNTIME"
+"$RUNTIME/driver/node" scripts/acceptance/office-view.mjs "$INSTANCE" "$RUNTIME"
+"$RUNTIME/driver/node" scripts/acceptance/ui-boundaries.mjs "$INSTANCE" "$RUNTIME"
+"$RUNTIME/driver/node" scripts/acceptance/outcomes.mjs "$INSTANCE" "$RUNTIME"
+"$RUNTIME/driver/node" scripts/acceptance/vision.mjs "$INSTANCE" "$RUNTIME"
+"$RUNTIME/driver/node" scripts/acceptance/products.mjs "$INSTANCE" "$RUNTIME"
 python3 -B scripts/acceptance/restart.py --instance "$INSTANCE"
 python3 -B scripts/acceptance/completion.py --instance "$INSTANCE"
 python3 -B scripts/acceptance/restore.py --instance "$INSTANCE"
@@ -75,7 +75,7 @@ python3 -B scripts/acceptance/isolated.py cleanup --instance "$UPGRADE_INSTANCE"
 在已 prepare、尚未 start 的独立实例中，用该产物替换 `runtime/tomcat/webapps/DocSystem/WEB-INF/lib/mxsdoc.jar`；删除该应用 `WEB-INF/classes` 下的旧 `.class` 后复制新的 `classes/`，保留实例自身的 properties/XML 资源。启动、initialize、fixtures 后执行：
 
 ~~~sh
-"$RUNTIME/bin/node" scripts/acceptance/office-coedit-p0.mjs "$INSTANCE" "$RUNTIME"
+"$RUNTIME/driver/node" scripts/acceptance/office-coedit-p0.mjs "$INSTANCE" "$RUNTIME"
 ~~~
 
 脚本安装的实验后台插件只写入临时实例的编辑器目录；两页均加载插件用于结构核对。新 DOCX 通过 POI 生成并走正常上传接口进入仓库。验证 autostart、≤2s 实时同步、真人页 AI 光标、键盘输入与 AI 不同段落并发、关闭保存、Office 历史及独立 POI 格式/正文回读。结果为 `evidence/p0-spike.json`，截图仍需目视检查。脚本不会验证产品票据、权限、工具注册、取消或空闲回收。

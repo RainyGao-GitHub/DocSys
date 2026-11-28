@@ -518,7 +518,7 @@ async function runEntryUI(output) {
     folder: path.join(evidence, item.id), checks: {} }));
   await generate(evidence, samples);
   process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-  const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+  const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
   const browser = await chromium.launch();
   const admin = await browser.newContext({ viewport: { width: 1600, height: 1080 } });
   const reader = await browser.newContext({ viewport: { width: 1600, height: 1080 } });
@@ -610,7 +610,7 @@ export async function runOfficeSelection([output, scenario, selector = 'user:2']
     report.fixturesPassed = true;
     if (!fixturesOnly) {
       process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-      const { chromium } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+      const { chromium } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
       browser = await chromium.launch({ headless: true });
       context = await browser.newContext({ viewport: { width: 1600, height: 1080 } });
       context.setDefaultTimeout(30000);

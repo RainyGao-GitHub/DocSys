@@ -1,3 +1,4 @@
+import { workerCommand } from '../browser/worker-command.mjs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -53,9 +54,8 @@ async function list(parent, name) {
     return items;
 }
 function worker() {
-    const child = spawn(path.join(runtime, 'bin/node'), [path.join(runtime, 'office-worker.mjs')], {
-        env: { PATH: path.join(runtime, 'bin') + ':/usr/bin:/bin', HOME: process.env.HOME,
-            PLAYWRIGHT_BROWSERS_PATH: path.join(runtime, 'browsers') }, stdio: ['pipe', 'pipe', 'pipe']
+    const child = spawn(workerCommand(runtime).command, workerCommand(runtime).args, {
+    env: workerCommand(runtime).env, stdio: ['pipe', 'pipe', 'pipe']
     });
     let sequence = 0, stopped = false;
     const pending = new Map();
@@ -342,7 +342,7 @@ try {
     java('java', ['-cp', privateDir + path.delimiter + classpath, 'OfficeSheetsSlidesProbe', 'create', privateDir]);
     java('java', ['-cp', privateDir + path.delimiter + classpath, 'OfficeCoEditP0Probe', 'create', path.join(privateDir, 'fixture.docx')]);
     process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(runtime, 'browsers');
-    const { request } = await import(pathToFileURL(path.join(runtime, 'node_modules/playwright-core/index.mjs')));
+    const { request } = await import(pathToFileURL(path.join(runtime, 'driver/package/index.mjs')));
     context = await request.newContext({ timeout: 15000 });
     await api('/User/login.do', { userName: credentials.username, pwd: Buffer.from(credentials.password).toString('base64'), rememberMe: '0' });
     assert.ok(!(await list('', '')).some(item => item.name === directory), 'Smoke directory collision');
