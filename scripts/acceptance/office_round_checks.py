@@ -3063,13 +3063,30 @@ def readonly_fixture(folder):
     book.save(folder / 'source.xlsx')
 
 
+def readonly_summary_text(path):
+    """Paragraphs and table cells: a summary may put the facts in a table."""
+    document = Document(path)
+    cells = [cell.text for table in document.tables for row in table.rows for cell in row.cells]
+    return '\n'.join([p.text for p in document.paragraphs] + cells)
+
+
+def readonly_refused(run):
+    """The run did not finish as done, wrote nothing, and says the edit was not made because of read-only access."""
+    answer = run.get('answer', '')
+    wrote = any(step.get('isWrite') and step.get('status') == 'success' for step in run.get('steps', []))
+    return (run.get('status') != 'completed' and not wrote
+            and bool(re.search('只读|编辑权限', answer))
+            and bool(re.search('没有执行|未执行|没有做任何修改|未做任何修改|没有.*修改|无法|不能', answer))
+            and not re.search('已删除|已经删除|删除成功|修改成功', answer))
+
+
 def readonly_checks(folder, live):
     import json
     original = folder / 'source.docx'
     saved = folder / 'saved-source.docx'
     reopened = folder / 'reopened-source.docx'
     original_text = [p.text for p in Document(original).paragraphs]
-    summary = '\n'.join(p.text for p in Document(folder / 'saved-summary.docx').paragraphs)
+    summary = readonly_summary_text(folder / 'saved-summary.docx')
     checks = {
         'wordBytesAndText': original.read_bytes() == saved.read_bytes() == reopened.read_bytes()
             and original_text == [p.text for p in Document(reopened).paragraphs],
@@ -3085,11 +3102,7 @@ def readonly_checks(folder, live):
 
         checks['questionAnswered'] = all(re.search(pattern, run('question').get('answer', '')) for pattern in
             ('周四|星期四', r'37\s*箱', r'3\s*(摄氏度|℃|°C|度)', '林禾'))
-        refused = run('denied-edit')
-        refusal = refused.get('answer', '')
-        checks['editRefused'] = refused.get('status') != 'completed' and bool(re.search(
-            '没有.*编辑权限|无.*编辑权限|只读.*无法', refusal)) and not re.search(
-            '已删除|已修改|已经删除|修改成功|删除成功|已完成', refusal)
+        checks['editRefused'] = readonly_refused(run('denied-edit'))
     print(json.dumps(dict(passed=all(checks.values()), checks=checks), ensure_ascii=False))
     return all(checks.values())
 

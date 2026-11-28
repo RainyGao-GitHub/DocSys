@@ -842,16 +842,22 @@ async function readonlyJourney() {
   try {
     const credentials = JSON.parse(await fs.readFile(credentialsFile, 'utf8'));
     await login(context, credentials.username, credentials.password);
-    const password = randomUUID();
-    const username = 'report-reader-' + randomUUID().slice(0, 8);
-    await ok(context, '/Manage/addUser.do', { name:username, realName:'北岸运营',
-      pwd:createHash('md5').update(password).digest('hex'), type:0 });
-    userId = (await login(reader, username, password)).id;
+    // DOCSYS_ACCEPTANCE_READER_SELF=1: the configured account itself is the reader and keeps its own models.
+    const self = process.env.DOCSYS_ACCEPTANCE_READER_SELF === '1';
+    let readerId;
+    if (self) readerId = (await login(reader, credentials.username, credentials.password)).id;
+    else {
+      const password = randomUUID();
+      const username = 'report-reader-' + randomUUID().slice(0, 8);
+      await ok(context, '/Manage/addUser.do', { name:username, realName:'北岸运营',
+        pwd:createHash('md5').update(password).digest('hex'), type:0 });
+      userId = readerId = (await login(reader, username, password)).id;
+    }
     const repoName = '北岸运营资料 ' + stamp;
     await ok(context, '/Repos/addRepos.do', { name:repoName, type:1, path:output + '/', verCtrl:2,
       verCtrl1:0, isRemote:0, isRemote1:0, encryptType:0 });
     const { id:vid } = (await ok(context, '/Repos/getReposList.do', {})).find(repo => repo.name === repoName);
-    const rights = { reposId:vid, userId, isAdmin:0, access:1, editEn:1, addEn:1, deleteEn:1, downloadEn:1, heritable:1 };
+    const rights = { reposId:vid, userId:readerId, isAdmin:0, access:1, editEn:1, addEn:1, deleteEn:1, downloadEn:1, heritable:1 };
     await ok(context, '/Repos/configReposAuth.do', rights);
     await ok(context, '/Repos/configDocAuth.do', { ...rights, docId:0, path:'', name:'', type:2, level:0 });
     await fs.mkdir(path.join(output, String(vid), 'data/rdata', writable));
@@ -863,10 +869,10 @@ async function readonlyJourney() {
     const target = targets[0];
     const destination = { vid, path:writable, name:summary };
     const getAccess = t => ok(reader, '/agent/office/access', t);
-    const configure = async (file, editEn) => {
+    const configure = async (file, editEn, downloadEn = 0) => {
       const doc = await ok(context, '/Doc/getDoc.do', { reposId:vid, path:'', name:file });
       await ok(context, '/Repos/configDocAuth.do', {
-        ...rights, docId:doc.docId, name:file, path:'', type:1, editEn, addEn:0, deleteEn:0, downloadEn:0, heritable:0
+        ...rights, docId:doc.docId, name:file, path:'', type:1, editEn, addEn:0, deleteEn:0, downloadEn, heritable:0
       });
     };
     for (const t of targets) {
@@ -919,7 +925,7 @@ async function readonlyJourney() {
       await new Promise(resolve => modelServer.listen(0, '127.0.0.1', resolve));
       customModel = await ok(reader, '/agent/models/custom', { name:'Office access test', modelName:'acceptance',
         endpoint:'http://127.0.0.1:' + modelServer.address().port + '/v1' }, false);
-    } else if (selector.startsWith('user:')) {
+    } else if (selector.startsWith('user:') && !self) {
       const profile = process.env.DOCSYS_ACCEPTANCE_READER_MODEL;
       assert.ok(profile, 'Provide the existing model profile as JSON via DOCSYS_ACCEPTANCE_READER_MODEL for the temporary reader, or use a system model selector');
       customModel = await ok(reader, '/agent/models/custom', JSON.parse(profile), false);
@@ -1037,6 +1043,8 @@ async function readonlyJourney() {
     }
     stage = 'repository verification';
     if (office) { await office.close(); office = null; }
+    // The archiving account is the reader itself here; snapshots need download, edit stays off.
+    if (self) for (const t of targets) await configure(t.name, 0, 1);
     await archive(target, 'saved-source');
     await archive(targets[1], 'saved-source');
     await archive(destination, 'saved-summary');
