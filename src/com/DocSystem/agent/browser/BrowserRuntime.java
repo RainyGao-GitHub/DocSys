@@ -46,18 +46,35 @@ public final class BrowserRuntime {
         return Paths.get(System.getProperty("user.home"), ".docsys", "browser-home").toAbsolutePath().normalize();
     }
 
-    /** The deployed webapp root, or null when classes are not running from WEB-INF/classes. */
+    /**
+     * The deployed webapp root. Container class loaders do not expose usable code-source
+     * locations (Tomcat reports jndi: URLs), so the root is derived from a located WEB-INF/lib
+     * jar; the code source only serves as a fallback for plain JVM runs.
+     */
     static Path webapp() {
+        for (String jar : LIB_JARS) {
+            Path located = locateJar(jar);
+            if (located != null) {
+                Path lib = located.getParent();
+                if (lib != null && "lib".equals(String.valueOf(lib.getFileName()))) {
+                    Path root = lib.getParent() == null ? null : lib.getParent().getParent();
+                    if (root != null && Files.isDirectory(root.resolve("WEB-INF").resolve("classes"))) {
+                        return root;
+                    }
+                }
+            }
+        }
         try {
             Path classes = Paths.get(BrowserRuntime.class.getProtectionDomain().getCodeSource()
                     .getLocation().toURI()).toAbsolutePath().normalize();
             Path webinf = classes.getParent();
-            if (webinf == null || !"WEB-INF".equals(webinf.getFileName().toString())) return null;
-            Path root = webinf.getParent();
-            return Files.isDirectory(root.resolve("WEB-INF").resolve("lib")) ? root : null;
-        } catch (Exception e) {
-            return null;
+            if (webinf != null && "WEB-INF".equals(webinf.getFileName().toString())) {
+                Path root = webinf.getParent();
+                if (Files.isDirectory(root.resolve("WEB-INF").resolve("lib"))) return root;
+            }
+        } catch (Exception ignored) {
         }
+        return null;
     }
 
     /** Chromium location: the installer-bundled directory first, then the per-user cache. */
@@ -87,17 +104,45 @@ public final class BrowserRuntime {
         return classpath.toString();
     }
 
-    /** Locates a pinned jar: WEB-INF/lib first, then entries of the current classpath. */
+    /** Unique classpath entry of each pinned jar, used to locate it through the class loader. */
+    private static final String[] DRIVER_PLATFORMS = {"win32_x64", "linux", "linux-arm64", "mac", "mac-arm64"};
+
+    private static String anchorOf(String jar) {
+        if (jar.endsWith("playwright-1.65.0.jar")) return "com/microsoft/playwright/Playwright.class";
+        if (jar.endsWith("driver-1.65.0.jar")) return "driver/package/browsers.json";
+        if (jar.endsWith("gson-2.15.0.jar")) return "com/google/gson/Gson.class";
+        return null; // driver-bundle: platform entries probed separately
+    }
+
+    /** Locates a pinned jar via class-loader resource anchors, then the current classpath. */
     private static Path locateJar(String name) {
-        Path webapp = webapp();
-        if (webapp != null) {
-            Path bundled = webapp.resolve("WEB-INF").resolve("lib").resolve(name);
-            if (Files.isRegularFile(bundled)) return bundled;
+        ClassLoader loader = BrowserRuntime.class.getClassLoader();
+        if (name.endsWith("driver-bundle-1.65.0.jar")) {
+            for (String platform : DRIVER_PLATFORMS) {
+                Path jar = jarOfResource(loader.getResource("driver/" + platform + "/node.exe"));
+                if (jar != null && jar.getFileName().toString().equals(name)) return jar;
+            }
+        } else {
+            Path jar = jarOfResource(loader.getResource(anchorOf(name)));
+            if (jar != null && jar.getFileName().toString().equals(name)) return jar;
         }
         for (String entry : System.getProperty("java.class.path", "").split(File.pathSeparator)) {
             if (entry.endsWith(name)) return Paths.get(entry);
         }
         return null;
+    }
+
+    /** Extracts the jar file path from a jar:file:...!/entry resource URL. */
+    private static Path jarOfResource(java.net.URL resource) {
+        if (resource == null || !"jar".equals(resource.getProtocol())) return null;
+        try {
+            String spec = resource.getFile();
+            int end = spec == null ? -1 : spec.indexOf("!/");
+            if (end <= 0) return null;
+            return Paths.get(new java.net.URI(spec.substring(0, end))).toAbsolutePath().normalize();
+        } catch (Exception unreadable) {
+            return null;
+        }
     }
 
     /** Null when the webapp can start a worker, otherwise the reason it cannot. */
@@ -106,7 +151,7 @@ public final class BrowserRuntime {
         String classpath = workerClasspath();
         if (classpath == null) return "非标准部署：无法定位 WEB-INF/classes";
         for (String jar : LIB_JARS) {
-            if (!classpath.contains(jar)) return "Playwright 依赖未安装：" + jar;
+            if (locateJar(jar) == null) return "Playwright 依赖未安装：" + jar;
         }
         try {
             Class.forName("com.microsoft.playwright.Playwright");
