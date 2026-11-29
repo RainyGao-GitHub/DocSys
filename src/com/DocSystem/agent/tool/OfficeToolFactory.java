@@ -201,6 +201,8 @@ public final class OfficeToolFactory {
                     }
                     return ToolResult.error(invalid.getMessage());
                 } catch (Exception failure) {
+                    com.DocSystem.common.Log.infoForOffice("office_" + action + " 异常:" + failure
+                            + (failure.getCause() != null ? " cause:" + failure.getCause() : ""));
                     if (editing && executionStarted) return editResult(args, null, false, null);
                     return ToolResult.error(officeFailure(null));
                 }

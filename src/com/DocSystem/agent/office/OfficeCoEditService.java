@@ -383,10 +383,13 @@ public class OfficeCoEditService {
         JSONObject file = new JSONObject(true);
         file.put("target", target);
         Path directory = versionDirectory(run.username, run.sessionId);
-        Files.createDirectories(directory, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
+        Files.createDirectories(directory);
+        boolean posix = Files.getFileStore(directory).supportsFileAttributeView("posix");
+        if (posix) Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwx------"));
         String id = UUID.randomUUID().toString();
-        Files.write(Files.createFile(directory.resolve(id), PosixFilePermissions.asFileAttribute(
-                PosixFilePermissions.fromString("rw-------"))), Base64.getDecoder().decode(before.getString("snapshotBase64")));
+        Path snapshotFile = Files.createFile(directory.resolve(id));
+        if (posix) Files.setPosixFilePermissions(snapshotFile, PosixFilePermissions.fromString("rw-------"));
+        Files.write(snapshotFile, Base64.getDecoder().decode(before.getString("snapshotBase64")));
         file.put("snapshot", id);
         file.put("before", before.getString("version"));
         file.put("start", before.getJSONObject("position"));
