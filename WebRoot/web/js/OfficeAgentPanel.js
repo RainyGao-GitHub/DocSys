@@ -4,7 +4,7 @@ var OfficeAgentPanel = (function () {
     var pluginRoot = window.location.origin + root + 'static/sdkjs-plugins/docsys-ai/';
     var resolvePlugin;
     var locatorKey = 'docsys.office.change';
-    var documentType, target, host, chat, partner, ready, current, removed, readOnly, mobileDialog;
+    var documentType, target, host, chat, chatPanel, icon, partner, ready, current, removed, readOnly, mobileDialog;
     var status = '';
 
     function normalized(document) {
@@ -40,6 +40,11 @@ var OfficeAgentPanel = (function () {
         if (partner) partner.status(text);
     }
 
+    function setIconVisible(visible) {
+        // 任务面板打开期间隐藏悬浮球、关闭后恢复；用 visibility 避免与 showWithModels 的 display 控制互相覆盖
+        if (icon) icon.style.visibility = visible ? '' : 'hidden';
+    }
+
     function toggle() {
         if (mobileDialog) {
             if (mobileDialog.open) mobileDialog.close();
@@ -47,11 +52,13 @@ var OfficeAgentPanel = (function () {
                 loadChat();
                 mobileDialog.showModal();
             }
+            setIconVisible(!mobileDialog.open);
             return mobileDialog.open;
         }
-        chat.hidden = !chat.hidden;
-        if (!chat.hidden) loadChat();
-        return !chat.hidden;
+        chatPanel.hidden = !chatPanel.hidden;
+        if (!chatPanel.hidden) loadChat();
+        setIconVisible(chatPanel.hidden);
+        return !chatPanel.hidden;
     }
 
     function loadChat() {
@@ -153,20 +160,29 @@ var OfficeAgentPanel = (function () {
             mobileDialog.querySelector('button').onclick = function () { mobileDialog.close(); };
             mobileDialog.addEventListener('close', function () {
                 document.getElementById('ai-chat-icon').setAttribute('aria-expanded', 'false');
+                setIconVisible(true);
             });
             showStatus('');
         } else {
-            chat.hidden = true;
-            wrapper.appendChild(chat);
+            chatPanel = document.createElement('div');
+            chatPanel.className = 'office-agent-chat';
+            chatPanel.hidden = true;
+            var bar = document.createElement('div');
+            bar.className = 'office-agent-chat-bar';
+            bar.innerHTML = '<button type="button" aria-label="关闭任务面板">×</button>';
+            bar.querySelector('button').onclick = toggle;
+            chatPanel.appendChild(bar);
+            chatPanel.appendChild(chat);
+            wrapper.appendChild(chatPanel);
             showStatus('编辑器正在加载…');
             ready = new Promise(function (resolve) { resolvePlugin = resolve; });
             config.editorConfig.plugins = { pluginsData: [pluginRoot + 'config.json'],
                 autostart: ['asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}'] };
         }
         // 编辑器页面拥有自己的悬浮球（内嵌弹窗场景下球位于编辑器页面内部），与宿主页面的 AI 图标互不关联；
-        // 球外观按文档类型区分（Word蓝/PPT红/Excel绿）
+        // 球外观按文档类型区分（Word蓝/PPT红/Excel绿），默认停靠右下角
         window.AIChatIcon?.createOffice(toggle);
-        var icon = document.getElementById('ai-chat-icon');
+        icon = document.getElementById('ai-chat-icon');
         if (icon) icon.setAttribute('data-doctype', documentType);
 
         var pending = sessionStorage.getItem(locatorKey);
@@ -177,7 +193,7 @@ var OfficeAgentPanel = (function () {
                 config.events.onDocumentReady = function () {
                     locate(selected.document, selected.anchor).catch(function (error) {
                         showStatus(error.message);
-                        if (chat.hidden) toggle();
+                        if (chatPanel.hidden) toggle();
                     });
                 };
             }

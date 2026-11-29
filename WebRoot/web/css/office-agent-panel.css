@@ -34,6 +34,7 @@
 
 /* Office 编辑器页的悬浮球：矩形并按文档类型着色（Word蓝/PPT红/Excel绿），
    与 project 页的圆形渐变球区分；project 页的球不带 data-doctype，保持默认外观 */
+#ai-chat-icon[data-doctype] { left: auto; right: 30px; }
 #ai-chat-icon[data-doctype="word"] { border-radius: 8px; background: #2B579A; }
 #ai-chat-icon[data-doctype="slide"] { border-radius: 8px; background: #D24726; }
 #ai-chat-icon[data-doctype="cell"] { border-radius: 8px; background: #217346; }
@@ -44,7 +45,13 @@
 button#ai-chat-icon { border: 0; padding: 0; }
 .office-agent-shell { display: flex; height: 100%; }
 .office-agent-document { flex: 1; min-width: 0; }
-#officeAgentChat { width: min(44%, 490px); height: 100%; border: 0; border-left: 1px solid #dae2e9; }
+/* 任务面板容器：顶部关闭条 + 聊天iframe；隐藏由容器上的 hidden 控制 */
+.office-agent-chat { display: flex; flex-direction: column; width: min(44%, 490px); height: 100%; border-left: 1px solid #dae2e9; background: #fff; }
+.office-agent-chat[hidden] { display: none; }
+.office-agent-chat-bar { display: flex; justify-content: flex-end; align-items: center; height: 28px; border-bottom: 1px solid #dae2e9; background: #f2f6fa; flex: none; }
+.office-agent-chat-bar button { border: 0; background: none; font-size: 20px; line-height: 1; padding: 2px 10px; cursor: pointer; color: #5a6b7b; }
+.office-agent-chat-bar button:hover { color: #1f3242; }
+.office-agent-chat > #officeAgentChat { flex: 1; min-height: 0; width: 100%; border: 0; }
 
 .office-agent-mobile {
     position: fixed;
