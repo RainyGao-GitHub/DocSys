@@ -950,7 +950,12 @@ public class Path {
 		String path = doc.getReposPath() + "data/OfficeEdit/" + doc.getDocId() + "/";
 		return path;
 	}
-	
+
+	public static String getAIOfficeEditRoundPath(Repos repos, String ownerKey) {
+		String path = repos.getPath() + repos.getId() + "/tmp/AIOfficeEdit/office-round-versions/" + ownerKey + "/";
+		return path;
+	}
+
 	public static String getOfficeEditTmpPath(String dockey, Doc doc) {
 		String path = doc.getReposPath() + "tmp/OfficeEdit/" + doc.getDocId() + "/" + dockey + "/";
 		return path;

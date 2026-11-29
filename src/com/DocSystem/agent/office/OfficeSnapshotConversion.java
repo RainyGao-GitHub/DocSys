@@ -39,7 +39,8 @@ public final class OfficeSnapshotConversion {
         } catch (Failure e) {
             throw e;
         } catch (Exception e) {
-            throw new Failure("OFFICE_CONVERSION_PROCESS_FAILED", "无法启动独立快照转换进程");
+            throw new Failure("OFFICE_CONVERSION_PROCESS_FAILED",
+                    "无法启动独立快照转换进程: " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 

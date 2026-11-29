@@ -3,6 +3,7 @@ package com.DocSystem.agent.controller;
 import com.DocSystem.agent.office.OfficeFormat;
 import com.DocSystem.agent.core.AgentResponse;
 import com.DocSystem.agent.office.OfficeSnapshotConversion;
+import com.DocSystem.common.FileUtil;
 import com.DocSystem.common.ActionContext;
 import com.DocSystem.common.EVENT;
 import com.DocSystem.common.Log;
@@ -138,12 +139,19 @@ public class OfficeDocumentController extends OfficeBase {
                 }
             }
             if (before) {
-                byte[] bytes = snapshotBytes(result.getJSONObject("state"), temporary, format(file.doc));
                 if (!roundFile(vid, path, name, request, response, true).downloadAllowed) {
                     throw new Failure(403, "NO_PERMISSION", "保存轮前副本需要文件下载权限");
                 }
-                result.put("snapshotBase64", Base64.getEncoder().encodeToString(bytes));
-                result.put("version", DigestUtils.sha256Hex(bytes));
+                // 引用式快照：只返回 dockey + changesIndex + docId，不转换 Office 文件
+                // position.key 和 position.changesIndex 在 live 会话时由 capture() 填入
+                JSONObject position = result.getJSONObject("position");
+                JSONObject reference = new JSONObject(true);
+                reference.put("docId", file.doc.getDocId());
+                if (position != null && position.containsKey("key")) {
+                    reference.put("dockey", position.getString("key"));
+                    reference.put("changesIndex", position.getIntValue("changesIndex"));
+                }
+                result.put("reference", reference);
                 result.remove("state");
             }
             return AgentResponse.ok(result);
@@ -264,9 +272,50 @@ public class OfficeDocumentController extends OfficeBase {
                         return AgentResponse.error("恢复会同时丢掉本轮期间或之后的其他编辑。请核对后再确认。", "CONFLICT").withData(data);
                     }
                     // Materialize every target before changing any repository file.
+                    // 引用式快照：从 Editor.bin + changes 现场转换（而非读取预转换文件）
                     for (RoundFile file : plan) {
-                        file.restoreBytes = file.saved.getBytes("bytes");
-                        if (file.restoreBytes == null) throw new Failure(409, "OFFICE_SNAPSHOT_UNAVAILABLE", "无法读取 AI 修改前的副本");
+                        Long docId = file.saved.getLong("docId");
+                        String dockey = file.saved.getString("dockey");
+                        Integer changesIndex = file.saved.getInteger("changesIndex");
+                        if (docId == null || dockey == null || changesIndex == null) {
+                            throw new Failure(409, "OFFICE_SNAPSHOT_UNAVAILABLE",
+                                    "快照引用缺失（docId/dockey/changesIndex），可能 OfficeEdit 数据已被清理");
+                        }
+                        java.nio.file.Path editDir = java.nio.file.Paths.get(
+                                Path.getOfficeEditPath(dockey, file.doc));
+                        java.nio.file.Path editorBin = editDir.resolve("data/Editor.bin");
+                        if (!java.nio.file.Files.isRegularFile(editorBin)) {
+                            throw new Failure(409, "OFFICE_SNAPSHOT_UNAVAILABLE",
+                                    "OfficeEdit 数据已被清理（" + editorBin + "），无法撤销到编辑前状态");
+                        }
+                        java.nio.file.Path temporary = java.nio.file.Files.createTempDirectory("docsys-office-restore-");
+                        try {
+                            // 拷贝 Editor.bin 和 changes 到临时目录（转换器需要的目录结构）
+                            java.nio.file.Files.createDirectories(temporary.resolve("data/changes"));
+                            java.nio.file.Files.copy(editorBin, temporary.resolve("data/Editor.bin"),
+                                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                            java.nio.file.Path changesDir = editDir.resolve("data/changes");
+                            if (java.nio.file.Files.isDirectory(changesDir)) {
+                                try (java.util.stream.Stream<java.nio.file.Path> entries = java.nio.file.Files.list(changesDir)) {
+                                    for (java.nio.file.Path entry : (Iterable<java.nio.file.Path>) entries::iterator) {
+                                        String fileName = entry.getFileName().toString();
+                                        if (!fileName.startsWith("changes") || !fileName.endsWith(".json")) continue;
+                                        java.nio.file.Files.copy(entry, temporary.resolve("data/changes").resolve(fileName),
+                                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                                    }
+                                }
+                            }
+                            // 转换
+                            String fmt = format(file.doc).toLowerCase();
+                            OfficeSnapshotConversion.convert(dockey, temporary, fmt, 0, changesIndex, getOfficeEditorPath());
+                            java.nio.file.Path snapshotFile = temporary.resolve("snapshot." + fmt);
+                            file.restoreBytes = java.nio.file.Files.readAllBytes(snapshotFile);
+                        } finally {
+                            FileUtil.delDir(temporary.toFile().getAbsolutePath());
+                        }
+                        if (file.restoreBytes == null || file.restoreBytes.length == 0) {
+                            throw new Failure(409, "OFFICE_SNAPSHOT_UNAVAILABLE", "快照转换结果为空");
+                        }
                     }
                     List<RoundFile> attempted = new ArrayList<>();
                     JSONArray restored = new JSONArray();
@@ -275,6 +324,8 @@ public class OfficeDocumentController extends OfficeBase {
                             restored.add(restoreFile(file, request, attempted));
                         }
                     } catch (Exception failure) {
+                        Log.infoForOffice("restoreFile 失败: " + failure.getClass().getName() + ": " + failure.getMessage()
+                                + (failure.getCause() != null ? " cause: " + failure.getCause() : ""));
                         for (int i = attempted.size() - 1; i >= 0; i--) {
                             RoundFile file = attempted.get(i);
                             try { saveRoundBytes(file, file.currentBytes, "恢复未完成，保留恢复前文件", request); }
@@ -444,7 +495,8 @@ public class OfficeDocumentController extends OfficeBase {
         JSONObject receipt = new JSONObject(true);
         receipt.put("target", file.saved.getJSONObject("target"));
         receipt.put("previousVersion", RestoreAwareOfficeSocket.fileVersion(fsGetDoc(file.repos, file.doc)));
-        receipt.put("restoredVersion", file.saved.getString("before"));
+        receipt.put("restoredVersion", file.saved.getString("before") != null
+                ? file.saved.getString("before") : "reference-based");
         attempted.add(file);
         receipt.put("newVersion", saveRoundBytes(file, file.restoreBytes, "恢复至 AI 本轮修改前", request));
         return receipt;

@@ -382,16 +382,13 @@ public class OfficeCoEditService {
         JSONObject before = version(client, target, "before", null);
         JSONObject file = new JSONObject(true);
         file.put("target", target);
-        Path directory = versionDirectory(run.username, run.sessionId);
-        Files.createDirectories(directory);
-        boolean posix = Files.getFileStore(directory).supportsFileAttributeView("posix");
-        if (posix) Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwx------"));
-        String id = UUID.randomUUID().toString();
-        Path snapshotFile = Files.createFile(directory.resolve(id));
-        if (posix) Files.setPosixFilePermissions(snapshotFile, PosixFilePermissions.fromString("rw-------"));
-        Files.write(snapshotFile, Base64.getDecoder().decode(before.getString("snapshotBase64")));
-        file.put("snapshot", id);
-        file.put("before", before.getString("version"));
+        // 引用式快照：只记录 docId + dockey + changesIndex，不拷贝/转换任何文件
+        JSONObject reference = before.getJSONObject("reference");
+        if (reference != null) {
+            file.put("docId", reference.getLongValue("docId"));
+            file.put("dockey", reference.getString("dockey"));
+            file.put("changesIndex", reference.getIntValue("changesIndex"));
+        }
         file.put("start", before.getJSONObject("position"));
         file.put("participants", new JSONArray());
         files.add(file);
@@ -448,7 +445,6 @@ public class OfficeCoEditService {
                     file.remove("start");
                     file.remove("participants");
                 } else {
-                    Files.delete(versionDirectory(run.username, run.sessionId).resolve(file.getString("snapshot")));
                     files.remove(i);
                 }
             }
@@ -486,10 +482,7 @@ public class OfficeCoEditService {
         requireOwner(username, chat);
         JSONObject round = versions(chat).getJSONObject(runId);
         if (round == null || !"ready".equals(round.getString("status"))) return round;
-        for (Object value : round.getJSONArray("files")) {
-            JSONObject file = (JSONObject) value;
-            file.put("bytes", Files.readAllBytes(versionDirectory(username, chat).resolve(file.getString("snapshot"))));
-        }
+        // 引用式快照：返回引用元数据（docId/dockey/changesIndex），由控制器负责转换
         return round;
     }
 
