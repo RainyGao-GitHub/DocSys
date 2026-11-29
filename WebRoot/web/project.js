@@ -4585,7 +4585,7 @@ function applyPaneLayout(leftWidth, midWidth)
 		return null;
 	}
 
-	var avail = paneAvailWidth();	//三栏可用总宽
+	var avail = document.documentElement.clientWidth - PANE_SPLITTER_WIDTH * 2;	//三栏可用总宽
 
 	//第一栏：0 ~ 「avail − 第二栏宽」（第二、三栏都可以被挤到 0）
 	leftWidth = Math.max(0, Math.min(leftWidth, avail - Math.max(midWidth, 0)));
@@ -4599,24 +4599,6 @@ function applyPaneLayout(leftWidth, midWidth)
 	$(".manual-right").css("left", (leftWidth + PANE_SPLITTER_WIDTH + midWidth + PANE_SPLITTER_WIDTH) + "px");	//宽度由 CSS 的 right:0 自适应
 	return { left: leftWidth, mid: midWidth };
 }
-
-//三栏可用总宽：AI 分栏打开时 body 是三栏的定位容器并让出右侧宽度，所以按 body 宽度算
-function paneAvailWidth()
-{
-	return document.body.clientWidth - PANE_SPLITTER_WIDTH * 2;
-}
-
-//AI 分栏打开/收起时按比例缩放第一、二栏，第三栏（预览）不会被挤没
-$(window).on("aiPagePanel", function(e, before)
-{
-	if(!isPaneLayoutAvailable())
-	{
-		return;
-	}
-	var k = paneAvailWidth() / (before - PANE_SPLITTER_WIDTH * 2);
-	var layout = readPaneLayout();
-	applyPaneLayout(Math.round(layout.left * k), Math.round(layout.mid * k));
-});
 
 //双击分隔条复位：恢复默认三栏宽度（与 CSS 初值一致）
 function resetPaneLayout()

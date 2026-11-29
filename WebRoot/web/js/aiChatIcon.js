@@ -6,9 +6,11 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
 (function() {
 	var ICON_ID = "ai-chat-icon";
 	var STORE_KEY = "aiChatIconPos";
+	var STORE_KEY_OFFICE = "aiChatIconPos.office";	//Office编辑器页面专用，避免与宿主页共享位置记忆
 	var DRAG_SQUARE = 25;	//位移平方阈值（5px），小于它视为点击
 
-	function init(icon) {
+	function init(icon, storeKey) {
+		storeKey = storeKey || STORE_KEY;
         icon.innerHTML = '<svg aria-hidden="true" viewBox="0 0 20 20"><text x="50%" y="60%" text-anchor="middle" font-weight="bold" font-size="12" fill="white">AI</text></svg>';
 
 		icon.style.cursor = "grab";
@@ -27,7 +29,7 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
 
 		//恢复记忆位置（越界值会被 applyPos 钳回视口，窗口缩小后图标不会丢失）
 		try {
-			var pos = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+			var pos = JSON.parse(localStorage.getItem(storeKey) || "null");
 			if(pos && isFinite(pos.left) && isFinite(pos.top)) {
 				applyPos(pos.left, pos.top);
 			}
@@ -119,7 +121,7 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
 				//"translate→无"会被浏览器当成一次 0.3s 过渡播放，图标表现为从拖动起点方向快速滑入落定点
 				requestAnimationFrame(function() { icon.style.transition = ""; });
 				try {
-					localStorage.setItem(STORE_KEY, JSON.stringify({left: rect.left, top: rect.top}));
+					localStorage.setItem(storeKey, JSON.stringify({left: rect.left, top: rect.top}));
 				} catch(e) {}
 			} else {
 				icon.style.transform = "";	//未拖动（纯点击）：恢复 hover/:active 的原生表现
@@ -143,80 +145,7 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
         }).fail(function () { $(icon).hide(); });
     }
 
-    // Agent opened without a document: docked on the right, the page content shrinks to make room.
-    var PANEL_ID = "ai-page-panel";
-    var PANEL_CSS = "#ai-page-panel{position:fixed;right:0;bottom:0;width:var(--ai-page-panel-width);z-index:" + (window.AI_CHAT_ZINDEX - 1)
-        + ";display:flex;flex-direction:column;background:#fff;border-left:1px solid #ddd;box-shadow:-2px 0 8px rgba(0,0,0,.08)}"
-        + "#ai-page-panel[hidden]{display:none}"
-        + "#ai-page-panel>header{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 6px 0 12px;border-bottom:1px solid #eee;font-weight:bold}"
-        + "#ai-page-panel>header button{border:0;background:none;font-size:20px;line-height:1;padding:4px 8px;cursor:pointer}"
-        + "#ai-page-panel>iframe{flex:1;width:100%;border:0}"
-        // The body becomes the containing block so absolutely positioned page columns shrink with it.
-        + "body.ai-page-panel-open{--ai-page-panel-width:clamp(380px,40vw,640px);position:relative;min-height:100vh;margin-right:var(--ai-page-panel-width)}"
-        + "@media (max-width:767px){body.ai-page-panel-open{--ai-page-panel-width:100vw;margin-right:0}}";
-
-    function setExpanded(value) {
-        var icon = document.getElementById(ICON_ID);
-        if (icon) icon.setAttribute("aria-expanded", String(value));
-    }
-
-    function closePage() {
-        var panel = document.getElementById(PANEL_ID);
-        if (!panel || panel.hidden) return;
-        var before = document.body.clientWidth;
-        panel.hidden = true;
-        document.body.classList.remove("ai-page-panel-open");
-        setExpanded(false);
-        $(window).trigger("aiPagePanel", [before]);
-    }
-
-    function togglePage(src) {
-        var panel = document.getElementById(PANEL_ID);
-        if (panel && !panel.hidden) { closePage(); return; }
-        if (!panel) {
-            var style = document.createElement("style");
-            style.textContent = PANEL_CSS;
-            document.head.appendChild(style);
-            panel = document.createElement("aside");
-            panel.id = PANEL_ID;
-            panel.setAttribute("aria-label", "AI Agent");
-            panel.innerHTML = '<header><span>AI Agent</span><button type="button" aria-label="Close">&times;</button></header><iframe title="AI Agent"></iframe>';
-            panel.querySelector("iframe").src = src;
-            panel.querySelector("button").onclick = closePage;
-            document.body.appendChild(panel);
-        }
-        var nav = document.querySelector(".navbar-fixed-top");
-        panel.style.top = (nav ? nav.offsetHeight : 0) + "px";
-        var before = document.body.clientWidth;
-        panel.hidden = false;
-        document.body.classList.add("ai-page-panel-open");
-        setExpanded(true);
-        // Pages with their own column layout (project.html) rescale it to the narrower body.
-        $(window).trigger("aiPagePanel", [before]);
-    }
-
-    var offices = new Map();
     window.AIChatIcon = {
-        registerOffice: function (element, toggle) {
-            if (!document.getElementById(ICON_ID)) return false;
-            offices.set(element, toggle);
-            closePage();
-            return true;
-        },
-        togglePage: togglePage,
-        toggleOffice: function () {
-            var active, highest = -Infinity;
-            for (var [element, toggle] of offices) {
-                if (!element.isConnected) { offices.delete(element); continue; }
-                if (!element.getBoundingClientRect().height) continue;
-                var dialog = element.closest('.artDialog, .modal');
-                var z = Number(dialog && getComputedStyle(dialog).zIndex) || 0;
-                if (z >= highest) { highest = z; active = toggle; }
-            }
-            if (!active) return false;
-            document.getElementById(ICON_ID).setAttribute('aria-expanded', String(active()));
-            return true;
-        },
         createOffice: function (toggle) {
             var icon = document.createElement('button');
             icon.id = ICON_ID;
@@ -227,7 +156,8 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
             icon.style.display = 'none';
             icon.onclick = function () { icon.setAttribute('aria-expanded', String(toggle())); };
             document.body.appendChild(icon);
-            init(icon);
+            // Office 页的球与宿主页的球互不关联：同源窗口/iframe 共享 localStorage，须用独立的位置记忆键
+            init(icon, STORE_KEY_OFFICE);
             showWithModels(icon);
         },
         showWithModels: showWithModels

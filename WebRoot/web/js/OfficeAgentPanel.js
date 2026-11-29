@@ -137,26 +137,22 @@ var OfficeAgentPanel = (function () {
         current = null;
         removed = false;
         partner = null;
-        var outer = window.frameElement || wrapper;
-        var registered = outer.ownerDocument.defaultView.AIChatIcon?.registerOffice(outer, toggle);
-        var ownerDocument = registered ? outer.ownerDocument : document;
         var mobile = config.type === 'mobile';
-        chat = (mobile ? ownerDocument : document).createElement('iframe');
+        chat = document.createElement('iframe');
         chat.id = 'officeAgentChat';
         chat.title = 'DocSys Agent 任务面板';
         chat.officeAgent = { panel: OfficeAgentPanel, mobile: mobile };
         mobileDialog = null;
         if (mobile) {
-            // Use the viewport of the dialog host, not the smaller ArtDialog iframe.
-            mobileDialog = ownerDocument.createElement('dialog');
+            mobileDialog = document.createElement('dialog');
             mobileDialog.className = 'office-agent-mobile';
             mobileDialog.setAttribute('aria-label', chat.title);
             mobileDialog.innerHTML = '<div class="office-agent-mobile-header"><button type="button">关闭面板</button></div>';
             mobileDialog.appendChild(chat);
-            (registered && window.frameElement ? outer.parentElement : wrapper).appendChild(mobileDialog);
+            wrapper.appendChild(mobileDialog);
             mobileDialog.querySelector('button').onclick = function () { mobileDialog.close(); };
             mobileDialog.addEventListener('close', function () {
-                ownerDocument.getElementById('ai-chat-icon').setAttribute('aria-expanded', 'false');
+                document.getElementById('ai-chat-icon').setAttribute('aria-expanded', 'false');
             });
             showStatus('');
         } else {
@@ -167,7 +163,11 @@ var OfficeAgentPanel = (function () {
             config.editorConfig.plugins = { pluginsData: [pluginRoot + 'config.json'],
                 autostart: ['asc.{57B4EFC7-45BD-421F-B953-E73060B190F7}'] };
         }
-        if (!registered) window.AIChatIcon.createOffice(toggle);
+        // 编辑器页面拥有自己的悬浮球（内嵌弹窗场景下球位于编辑器页面内部），与宿主页面的 AI 图标互不关联；
+        // 球外观按文档类型区分（Word蓝/PPT红/Excel绿）
+        window.AIChatIcon?.createOffice(toggle);
+        var icon = document.getElementById('ai-chat-icon');
+        if (icon) icon.setAttribute('data-doctype', documentType);
 
         var pending = sessionStorage.getItem(locatorKey);
         sessionStorage.removeItem(locatorKey);

@@ -39,7 +39,7 @@
         }
 </style>
 
-<link rel="stylesheet" href="css/office-agent-panel.css?v=20261128">
+<link rel="stylesheet" href="css/office-agent-panel.css?v=20261129">
 </head>
 <body>
 <div class="manual-reader">
@@ -157,17 +157,68 @@
 </div>
 <!-- 新增AI聊天机器人图标 -->
 <button type="button" id="ai-chat-icon" aria-label="AI" style="display:none" onclick="openAiChat();"></button>
-<!-- artDialog -->
+<!-- artDialog：用于在弹层中打开AI Agent页面 -->
 <script src="static/artDialog/dist/dialog.js"></script>
 <script src="static/artDialog/dist/dialog-plus.js"></script>
 <script src="js/artDialog.js?v=20261120"></script>
 <!-- AI 悬浮图标：拖动/位置记忆/Agent 弹窗置顶层级常量 -->
-<script src="js/aiChatIcon.js?v=20261128b"></script>
+<script src="js/aiChatIcon.js?v=20261129"></script>
 <script>
-    // 在页面右侧分栏打开/收起AI Agent（不跳转页面，保留当前仓库/文件视图）
+    // 在ArtDialog弹层中打开AI Agent页面（右侧停靠，不跳转页面，保留当前仓库/文件视图）
     function openAiChat()
     {
-    	AIChatIcon.togglePage('/DocSystem/web/agent/index.html');
+    	var dialogId = "ArtDialogAiChat";
+    	// 已打开时聚焦现有弹层，避免重复创建
+    	var existing = artDialog.list && artDialog.list[dialogId];
+    	if(existing)
+    	{
+    		//重开不掉级：直接固定置顶层级，不走 zIndex() 全局自增序列（会掉回普通弹窗层级被后开的弹窗盖住）
+    		existing.DOM.wrap.css('zIndex', window.AI_CHAT_ZINDEX);
+    		existing.focus();
+    		return;
+    	}
+
+    	// 右侧停靠：宽度约50%，上下留边距，不占满整个窗口
+    	var winWidth = $(window).width();
+    	var winHeight = $(window).height();
+    	var width = Math.min(Math.max(420, Math.round(winWidth * 0.5)), winWidth - 40);
+    	// 顶部避开页面固定导航栏（其 z-index 高于弹层，重叠会遮挡标题栏和关闭按钮）
+    	var navHeight = $(".navbar-fixed-top").outerHeight() || 50;
+    	var top = navHeight + 10;
+    	// 高度=视口高度-上边距-下边距(20)-标题栏及边框(约35)，保证整个弹层完整落在视口内
+    	var height = Math.max(320, winHeight - top - 20 - 35);
+    	var left = Math.max(20, winWidth - width - 20);
+
+    	var d = new artDialog({
+    		id: dialogId,
+    		title: "AI Agent",
+    		content: '<iframe frameborder="0" name="' + dialogId + '" src="/DocSystem/web/agent/index.html" style="width: 100%; height: 100%; border: 0px;" allowtransparency="true" allowfullscreen="true"></iframe>',
+    		foot: false,
+    		big: true,
+    		padding: 0,
+    		width: width,
+    		height: height,
+    		left: left,
+    		top: top,
+    		// 高于页面固定导航栏（z-index:1030），否则弹层最大化到 (0,0) 后标题栏/关闭按钮会被导航栏盖住
+    		zIndex: 2000,
+    		fixed: true,
+    		resize: true,
+    		drag: true,
+    		close: function()
+    		{
+    			// 弹层关闭后恢复 AI 图标
+    			$("#ai-chat-icon").show();
+    		},
+    	});
+    	// 隐藏底部按钮栏（弹层只需标题栏 + 页面内容）
+    	$("." + dialogId + " .aui-footer").parent().remove();
+    	// 弹层打开时隐藏 AI 图标（图标与弹层不同时出现）
+    	$("#ai-chat-icon").hide();
+    	// 按右侧停靠位置摆放
+    	d.position(left, top);
+    	// Agent 弹窗置顶：固定高于业务弹窗自增序列，用户打开文件预览/编辑弹窗时 Agent 仍可交互
+    	d.DOM.wrap.css('zIndex', window.AI_CHAT_ZINDEX);
     }
 </script>
 <script type="text/html" id="tmpl-projects">
