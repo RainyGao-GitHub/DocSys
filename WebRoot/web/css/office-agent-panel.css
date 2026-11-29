@@ -34,7 +34,8 @@
 
 /* Office 编辑器页的悬浮球：矩形并按文档类型着色（Word蓝/PPT红/Excel绿），
    与 project 页的圆形渐变球区分；project 页的球不带 data-doctype，保持默认外观 */
-#ai-chat-icon[data-doctype] { left: auto; right: 30px; }
+#ai-chat-icon[data-doctype] { left: auto; right: 30px; width: 48px; height: 48px; }
+#ai-chat-icon[data-doctype] svg { width: 20px; height: 20px; }
 #ai-chat-icon[data-doctype="word"] { border-radius: 8px; background: #2B579A; }
 #ai-chat-icon[data-doctype="slide"] { border-radius: 8px; background: #D24726; }
 #ai-chat-icon[data-doctype="cell"] { border-radius: 8px; background: #217346; }
