@@ -44,17 +44,41 @@ public final class OfficeSnapshotConversion {
     }
 
     static String javaCommand() {
-        return Paths.get(System.getProperty("java.home"), "bin", "java").toString();
+        boolean windows = File.separatorChar == '\\';
+        return Paths.get(System.getProperty("java.home"), "bin", windows ? "java.exe" : "java").toString();
     }
 
     static String classpath() throws Exception {
-        Path classes = Paths.get(OfficeSnapshotConversion.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-        Path libraries = classes.getParent().resolve("lib");
-        // Offline tests put classes in output/classes, while the pinned engine stays in the legacy lib directory.
-        Path engineLibraries = Paths.get(FileConverter.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();
+        // Container class loaders report jndi: code-source URLs; locate WEB-INF via a jar anchor instead.
+        Path engineLibraries = libOfResource(Class.forName("com.DocSystem.websocket.office.FileConverter.FileConverter")
+                .getClassLoader().getResource("com/DocSystem/websocket/office/FileConverter/FileConverter.class"));
+        Path libraries = libOfResource(OfficeSnapshotConversion.class.getClassLoader()
+                .getResource("com/microsoft/playwright/Playwright.class"));
+        if (libraries == null) libraries = engineLibraries;
+        Path classes = libraries == null ? null : libraries.getParent() == null ? null
+                : libraries.getParent().getParent().resolve("classes");
+        if (classes == null || engineLibraries == null) {
+            Path fallback = Paths.get(OfficeSnapshotConversion.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            classes = fallback;
+            libraries = fallback.getParent().resolve("lib");
+            engineLibraries = Paths.get(FileConverter.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();
+        }
         String cp = classes + File.pathSeparator + libraries.resolve("*");
         if (!libraries.equals(engineLibraries)) cp += File.pathSeparator + engineLibraries.resolve("*");
         return cp;
+    }
+
+    /** Extracts the WEB-INF/lib directory from a jar:file:...!/entry resource URL. */
+    private static Path libOfResource(java.net.URL resource) {
+        if (resource == null || !"jar".equals(resource.getProtocol())) return null;
+        try {
+            String spec = resource.getFile();
+            int end = spec == null ? -1 : spec.indexOf("!/");
+            if (end <= 0) return null;
+            return Paths.get(new java.net.URI(spec.substring(0, end))).toAbsolutePath().normalize().getParent();
+        } catch (Exception unreadable) {
+            return null;
+        }
     }
 
     static void run(ProcessBuilder builder, Path temporary, Path output, long timeoutMillis) throws Failure {
