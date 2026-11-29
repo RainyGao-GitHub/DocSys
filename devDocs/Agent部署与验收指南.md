@@ -23,8 +23,8 @@
 | 外部配置 | Tomcat/webapps/docSys.ini | 系统配置、数据库配置和安装状态；需要单独备份 |
 | SQLite | 本机配置为 Tomcat/DocSystem.db | **实际位置以 db.url 为准**；DBStorePath 不等于 JDBC 数据库路径 |
 | 文档数据根目录 | 本机为 ~/.local/share/docsys-dev/data | 以 MxsDocDataRoot 及各显式路径配置为准 |
-| 浏览器 runtime | ~/.local/share/docsys-dev/browser-runtime | 可由安装参数和 JVM 参数改为其他绝对路径 |
-| 浏览器截图 | 默认 runtime/artifacts | 可用 docsys.browser.artifacts 单独配置，必须在 WebRoot 外 |
+| 浏览器运行时 | 随 WebRoot 分发：Playwright jar 在 WEB-INF/lib，Chromium 在 WEB-INF/browsers 或用户缓存 ~/.docsys/browser-home | 可由 -Ddocsys.browser.home 覆盖 |
+| 浏览器截图 | 默认 ~/.docsys/browser-home/artifacts | 可用 docsys.browser.artifacts 单独配置 |
 | 临时附件 | java.io.tmpdir/DocSysAgentUpload | Tomcat 启动方式可能改变 java.io.tmpdir，不应假定永远是 /tmp |
 
 本机开发 HTTP Connector 监听 127.0.0.1:8100；应用路径为 /DocSystem。初次搭建 Tomcat 时沿用 [开发文档的容器配置](macOS-Agent开发.md)：指定 Java 8、UTF-8、合理 JVM 堆大小及 docsys.url；保留旧接口所需的 URIEncoding=ISO-8859-1；Host 排除 docSys.ini 配置目录。不要仅因为系统默认 java 是 21 就让脚本或容器隐式切换 JDK。
@@ -79,7 +79,7 @@ python3 scripts/dev.py install-test-deps
 | python3 scripts/dev.py test | 对当前源码快照进行干净编译，运行 Agent 离线 Java 测试及自建本机 HTTP 替身 | report.json 中 FAIL/TIMEOUT 为 0，逐条核对 SKIP；不需要先 build，不访问真实模型或已部署数据库 |
 | python3 scripts/dev.py build | 编译生产 Java，复制 XML/properties 等资源到 WebRoot/WEB-INF/classes | 编译退出 0；这是部署输入，不代表运行服务已更新 |
 | python3 scripts/dev.py install-office | 安装固定 office-editor 并用项目 Java 工具生成字体 | API JS、AllFonts.js、font_selection.bin 和 fonts 非空；仍需部署 |
-| python3 scripts/dev.py install-browser | 转发专用 runtime 安装器，固定 Playwright for Java/驱动/浏览器，不需要系统 Node/npm | manifest.json 和文件齐全，输出 JVM 配置行；不会修改 Tomcat、部署或重启 |
+| python3 scripts/dev.py install-browser | 预热：从 WEB-INF/lib 的 jar 解出驱动并按需下载 Chromium 到用户缓存（与运行时同一代码路径） | ~/.docsys/browser-home 下 driver/ 与 browsers/ 就绪；不修改 Tomcat |
 | python3 scripts/dev.py deploy | 清除部署副本旧 .class，复制 WebRoot，再恢复外部系统/数据库配置 | 端口 8100 必须停止监听；不会重新编译源码或下载组件，不自动清除所有旧非 class 资源 |
 | python3 scripts/dev.py run | 在固定 Tomcat 目录前台执行 catalina.sh run | 当前终端显示启动日志；Ctrl+C 正常停止；不等于 health 或业务验收通过 |
 
@@ -90,26 +90,15 @@ python3 scripts/dev.py install-test-deps
 python3 scripts/dev.py test
 python3 scripts/dev.py build
 python3 scripts/dev.py install-office
-python3 scripts/dev.py install-browser
-~~~
+浏览器与 Office AI 工具随包可用：Playwright jar 位于 WebRoot/WEB-INF/lib，worker 类随主工程编译，
+无需任何外部脚本或 JVM 参数。Chromium 按以下顺序解析：
 
-install-office 依赖已准备的 Java 类和 Libs，因此先 build。浏览器安装器需要 JDK 8 的 javac 编译 worker；默认取 JAVA_HOME 或 /usr/libexec/java_home -v 1.8，可用 --java-home 指定：
+1. -Ddocsys.browser.home=<目录> 显式覆盖；
+2. <webapp>/WEB-INF/browsers/（各平台安装包放置对应平台的 chromium_headless_shell-<revision>）；
+3. ~/.docsys/browser-home/browsers/（首次使用自动下载一次，-Ddocsys.browser.download=false 可禁用）。
 
-~~~sh
-python3 scripts/dev.py install-browser \
-  --runtime "$HOME/.local/share/docsys-dev/browser-runtime" \
-  --java-home /absolute/path/to/jdk8
-~~~
-
-在 Tomcat/bin/setenv.sh 中保留现有 JAVA_HOME/JRE_HOME/CATALINA_OPTS，加入安装器输出的配置行。当前本机路径无空格时示例为：
-
-~~~sh
-export CATALINA_OPTS="${CATALINA_OPTS:-} -Ddocsys.browser.runtime=$HOME/.local/share/docsys-dev/browser-runtime"
-~~~
-
-自定义路径含空格时使用安装器生成的引用方式。不要重复添加多个 docsys.browser.runtime 值。需要独立截图目录时另加 -Ddocsys.browser.artifacts=/absolute/private/browser-artifacts；未设置则使用 runtime/artifacts。runtime 必须有 worker.jar、lib/ 下的 Playwright jar、driver/ 驱动和匹配浏览器文件。Java 默认不猜测安装位置，也不在请求期间下载。
-
-设置只对下一次启动生效；文件已安装、setenv 已写入、当前 JVM 已加载，是三个不同状态。专用 macOS arm64 runtime 不能复制为 Linux/Windows 可运行包。
+开发期可预热（可选）：python3 scripts/dev.py install-browser。驱动自动从 lib 的 jar 解压到 <home>/driver/ 并复用；
+worker 始终运行在子 JVM，可强杀，环境不携带凭据。
 
 ## 4. 数据库：已有实例与新安装
 
@@ -192,8 +181,8 @@ GET /DocSystem/agent/metrics 仅管理员可读：有效 login_user 且 User.typ
 | 用户记忆 | agent_user_memory | 按用户名隔离；用户主动管理，不适用截图 7 天清理 |
 | 文档、索引、系统日志 | MxsDocDataRoot 派生路径或单独配置 | 索引/日志与实际仓库文件分开核对；JDBC DB 位置另看 db.url |
 | 技能文件 | AgentSkillStorePath；未配置时默认仓库根目录下 skills/ | 默认包从 WEB-INF/skills 复制，目标同名存在时通常保留；升级不会自动覆盖所有运行期技能 |
-| 浏览器 runtime | docsys.browser.runtime | 固定的 Playwright for Java、驱动与浏览器文件，不是用户 Chrome profile |
-| 浏览器截图 | docsys.browser.artifacts 或 runtime/artifacts；服务端 owner/chat 哈希目录、UUID PNG | 单图上限 10 MiB，当前截屏为 1280×800；没有全局截图数量/总字节配额 |
+| 浏览器主目录 | docsys.browser.home（可选） | 驱动缓存、Chromium 缓存与截图所在；Playwright jar 随 WEB-INF/lib 分发，无需配置 |
+| 浏览器截图 | docsys.browser.artifacts 或 browser-home/artifacts；服务端 owner/chat 哈希目录、UUID PNG | 单图上限 10 MiB，当前截屏为 1280×800；没有全局截图数量/总字节配额 |
 | 临时附件 | java.io.tmpdir/DocSysAgentUpload/<user>/<chat>/ | 单文件 20 MiB、每聊天最多 10 个；不等同文档库长期保存 |
 
 技能安装当前限制：ZIP 上传最多 10 MiB、展开总量最多 20 MiB、最多 128 条目、Markdown 最多 1 MiB；新装生成私人技能 ID，不覆盖已有技能。普通用户指导型技能与管理员脚本权限不同；执行仍过可见性、启停和工具确认门。没有全局技能数量或每用户累计磁盘配额，安装前确认目标磁盘余量。
@@ -254,11 +243,8 @@ python3 scripts/dev.py test TestBrowserLifecycle TestBrowserReadiness
 浏览器独立真实验收须单独执行：
 
 ~~~sh
-DOCSYS_JDK8="$(/usr/libexec/java_home -v 1.8)"
-python3 scripts/browser/verify.py \
-  --runtime "$HOME/.local/share/docsys-dev/browser-runtime" \
-  --java-home "$DOCSYS_JDK8" \
-  --servlet-api "$HOME/.local/share/docsys-dev/apache-tomcat-9.0.123/lib/servlet-api.jar"
+java -cp "WebRoot/WEB-INF/classes:WebRoot/WEB-INF/lib/*" \
+  com.DocSystem.agent.browser.TestBrowserReadiness "$HOME/.docsys/browser-home"
 ~~~
 
 该命令编译到临时目录，使用专用 Chromium 和受控 loopback 网站，输出真实页面回执、PNG、隔离/取消结果；会话数据库和确认答复仍为受控替身。它不代表 DocSys 已部署页面、真实确认弹窗、真实模型或 Office UI 已通过。

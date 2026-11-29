@@ -4,6 +4,8 @@
 /src/rebel.xml
 /Docs
 /WebRoot/WEB-INF/lib
+# 随安装包分发的 Chromium，体积过大不入库
+/WebRoot/WEB-INF/browsers
 /WebRoot/web/sales
 /WebRoot/web/static/office-editor
 /src/com/DocSystem/sales

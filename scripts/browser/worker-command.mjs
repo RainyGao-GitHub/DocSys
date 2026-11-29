@@ -1,4 +1,4 @@
-// Test harness helpers for the installed browser runtime (scripts/browser/install.py).
+// Test harness helpers for the browser runtime shipped inside the webapp (WEB-INF).
 // The product starts workers from Java (BrowserRuntime); these mirror that command for scripts.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';

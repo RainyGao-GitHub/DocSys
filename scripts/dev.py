@@ -15,8 +15,15 @@ if len(sys.argv) > 1 and sys.argv[1] == "test":
     sys.exit(main(sys.argv[2:]))
 
 if len(sys.argv) > 1 and sys.argv[1] == "install-browser":
-    installer = Path(__file__).resolve().parent / "browser/install.py"
-    os.execv(sys.executable, [sys.executable, str(installer), *sys.argv[2:]])
+    # 预热浏览器环境：解出驱动并按需下载 Chromium（与运行时同一代码路径）
+    root = Path(__file__).resolve().parent.parent
+    java = shutil.which("java")
+    if not java and os.environ.get("JAVA_HOME"):
+        java = str(Path(os.environ["JAVA_HOME"]) / "bin" / ("java.exe" if os.name == "nt" else "java"))
+    if not java:
+        sys.exit("install-browser 需要 java 在 PATH 中，或设置 JAVA_HOME")
+    classpath = os.pathsep.join([str(root / "WebRoot/WEB-INF/classes"), str(root / "WebRoot/WEB-INF/lib") + os.sep + "*"])
+    sys.exit(subprocess.run([java, "-cp", classpath, "com.DocSystem.agent.browser.BrowserRuntime"]).returncode)
 
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -169,12 +176,8 @@ elif args.command == "deploy":
                        os.pathsep.join([str(app / "WEB-INF/lib/*"), str(tomcat / "lib/*"), str(app / "WEB-INF/classes")]),
                        java_home)
     print(f"Co-edit server classes from DocSys-websocket {REVISION[:9]}: {len(overlaid)} overlaid")
-    browser_runtime = runtime / "browser-runtime"
-    if (browser_runtime / "lib").is_dir():
-        subprocess.run([sys.executable, str(root / "scripts/browser/install.py"), "--worker-only",
-                        "--runtime", str(browser_runtime), "--java-home", str(java_home)], check=True)
-    elif browser_runtime.is_dir():
-        print(f"Browser runtime {browser_runtime} predates the Java worker; run dev.py install-browser.")
+    # Browser workers now run from WEB-INF (classes + pinned jars); Chromium resolves
+    # from WEB-INF/browsers or the per-user cache, so no deploy-time step is needed.
     ini = tomcat / "webapps/docSys.ini"
     for name in ["docSysConfig.properties", "jdbc.properties"]:
         config = ini / name

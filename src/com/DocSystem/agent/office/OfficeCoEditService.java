@@ -61,7 +61,7 @@ public class OfficeCoEditService {
     private static final long STOP_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(8);
     private static final long ARTIFACT_RETENTION_MILLIS = TimeUnit.DAYS.toMillis(7);
     private final SessionService sessions;
-    private final Path runtime;
+    private final Path home;
     private final Path artifacts;
     private final ProcessFactory processes;
     private final LongSupplier idleClock;
@@ -79,15 +79,15 @@ public class OfficeCoEditService {
 
     @Autowired
     public OfficeCoEditService(SessionService sessions,
-            @Value("${docsys.browser.runtime:}") String runtimePath) {
-        this(sessions, runtimePath, ProcessBuilder::start, System::nanoTime);
+            @Value("${docsys.browser.home:}") String homePath) {
+        this(sessions, homePath, ProcessBuilder::start, System::nanoTime);
     }
 
-    OfficeCoEditService(SessionService sessions, String runtimePath,
+    OfficeCoEditService(SessionService sessions, String homePath,
             ProcessFactory processes, LongSupplier idleClock) {
         this.sessions = sessions;
-        this.runtime = runtimePath.trim().isEmpty() ? null : Paths.get(runtimePath).toAbsolutePath().normalize();
-        this.artifacts = runtime == null ? null : runtime.resolve("office-artifacts");
+        this.home = homePath.trim().isEmpty() ? BrowserRuntime.home(null) : Paths.get(homePath).toAbsolutePath().normalize();
+        this.artifacts = home.resolve("office-artifacts");
         this.processes = processes;
         this.idleClock = idleClock;
     }
@@ -241,8 +241,11 @@ public class OfficeCoEditService {
                         return result;
                     }
                     if (workers.size() >= MAX_WORKERS) return failure("WORKER_LIMIT", "Office 并发已达 4 个文档");
-                    if (BrowserRuntime.missing(runtime) != null) {
-                        throw new IllegalStateException("Office 运行环境未安装，请联系管理员");
+                    String unavailable = BrowserRuntime.missing(home);
+                    if (unavailable == null) unavailable = BrowserRuntime.chromiumMissing(home);
+                    if (unavailable != null) {
+                        unavailable = BrowserRuntime.installChromium(home);
+                        if (unavailable != null) throw new IllegalStateException(unavailable);
                     }
                     worker = startWorker(owner, username, chatSessionId, baseUrl, vid, path, name);
                     workers.put(document, worker);
@@ -343,7 +346,7 @@ public class OfficeCoEditService {
 
     private Worker startWorker(String owner, String username, String chatSessionId, String baseUrl,
             Integer vid, String path, String name) throws IOException {
-        ProcessBuilder builder = BrowserRuntime.worker(runtime, BrowserRuntime.OFFICE_WORKER);
+        ProcessBuilder builder = BrowserRuntime.worker(home, BrowserRuntime.OFFICE_WORKER);
         Worker worker = new Worker(owner, username, chatSessionId, processes.start(builder), idleClock.getAsLong());
         worker.openParams = new JSONObject();
         worker.openParams.put("baseUrl", baseUrl);
@@ -494,7 +497,7 @@ public class OfficeCoEditService {
     }
 
     private Path versionDirectory(String username, String chat) {
-        return runtime.resolve("office-round-versions").resolve(ownerKey(username, chat));
+        return home.resolve("office-round-versions").resolve(ownerKey(username, chat));
     }
 
     public void cancel(String username, String chatSessionId) {
@@ -598,7 +601,7 @@ public class OfficeCoEditService {
         if (Files.isSymbolicLink(artifacts) || Files.isSymbolicLink(directory)) {
             throw new IOException("截图目录不能是符号链接");
         }
-        boolean posix = Files.getFileStore(runtime).supportsFileAttributeView("posix");
+        boolean posix = Files.getFileStore(home).supportsFileAttributeView("posix");
         if (posix) {
             Files.createDirectories(directory, PosixFilePermissions.asFileAttribute(
                     PosixFilePermissions.fromString("rwx------")));
@@ -645,7 +648,7 @@ public class OfficeCoEditService {
     /** Call before deleting the chat record, while ownership can still be checked. */
     public synchronized void purgeArtifacts(String username, String chatSessionId) throws IOException {
         requireOwner(username, chatSessionId);
-        if (runtime != null) {
+        if (home != null) {
             Path snapshots = versionDirectory(username, chatSessionId);
             if (Files.isDirectory(snapshots)) {
                 try (Stream<Path> files = Files.list(snapshots)) {

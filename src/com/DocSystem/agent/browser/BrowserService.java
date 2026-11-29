@@ -45,25 +45,25 @@ public class BrowserService {
     private static final long IDLE_TIMEOUT_NANOS = TimeUnit.MINUTES.toNanos(30);
     private static final long ARTIFACT_RETENTION_MILLIS = TimeUnit.DAYS.toMillis(7);
     private final SessionService sessions;
-    private final Path runtime;
+    private final Path home;
     private final Path artifacts;
     private final Map<String, Worker> workers = new ConcurrentHashMap<>();
 
     @Autowired
     public BrowserService(SessionService sessions,
-            @Value("${docsys.browser.runtime:}") String runtimePath,
+            @Value("${docsys.browser.home:}") String homePath,
             @Value("${docsys.browser.artifacts:}") String artifactPath) {
         this.sessions = sessions;
-        this.runtime = runtimePath.trim().isEmpty() ? null : Paths.get(runtimePath).toAbsolutePath().normalize();
+        this.home = homePath.trim().isEmpty() ? BrowserRuntime.home(null) : Paths.get(homePath).toAbsolutePath().normalize();
         this.artifacts = artifactPath.trim().isEmpty()
-                ? (runtime == null ? null : runtime.resolve("artifacts"))
+                ? home.resolve("artifacts")
                 : Paths.get(artifactPath).toAbsolutePath().normalize();
     }
 
     /** Filesystem-only readiness; does not launch Java/Chromium or disclose paths. */
     public JSONObject readiness() {
-        String reason = BrowserRuntime.missing(runtime);
-        if (reason == null) reason = BrowserRuntime.chromiumMissing(runtime);
+        String reason = BrowserRuntime.missing(home);
+        if (reason == null) reason = BrowserRuntime.chromiumMissing(home);
         boolean ready = reason == null;
         if (ready) reason = "浏览器运行文件已就绪；未执行启动检查";
         JSONObject result = new JSONObject(true);
@@ -92,10 +92,14 @@ public class BrowserService {
             }
             if (worker == null) {
                 if (!"open".equals(action)) throw new IllegalStateException("浏览器未打开，请先调用 browser_open");
-                if (BrowserRuntime.missing(runtime) != null) {
-                    throw new IllegalStateException("浏览器运行环境未安装，请由管理员运行安装脚本；请求不会自动下载依赖");
+                if (BrowserRuntime.missing(home) != null) {
+                    throw new IllegalStateException("浏览器运行环境未安装，请检查 WEB-INF/lib 下的 Playwright 依赖");
                 }
-                worker = new Worker(BrowserRuntime.worker(runtime, BrowserRuntime.BROWSER_WORKER).start());
+                if (BrowserRuntime.chromiumMissing(home) != null) {
+                    String unavailable = BrowserRuntime.installChromium(home);
+                    if (unavailable != null) throw new IllegalStateException(unavailable);
+                }
+                worker = new Worker(BrowserRuntime.worker(home, BrowserRuntime.BROWSER_WORKER).start());
                 workers.put(key, worker);
             }
         }
