@@ -247,28 +247,19 @@ public class OfficeDocumentController extends OfficeBase {
             return "编辑会话已关闭（DocData 不存在），无法撤销到编辑前状态";
         }
         if (isDocSaved(docData)) {
-            return "文件已保存到仓库，无法通过回滚撤销（需从版本历史恢复）";
+            return "文件已保存到仓库，无需回滚";
         }
-        String lockName = "docData.syncLock" + dockey;
-        String lockInfo = "revertChanges() docData.syncLock dockey:" + dockey + " target:" + targetChangesIndex;
-        if (!lockOfficeEdit(docData, superOfficeUser, docData.syncLock, lockInfo, lockName)) {
-            return "文档正在保存或被锁定，稍后再试";
+        Integer puckerIndex = docData.changesIndex;
+        if (puckerIndex == null || puckerIndex <= targetChangesIndex) {
+            Log.infoForOffice("revertChanges() dockey:" + dockey + " changesIndex(" + puckerIndex + ") 未超过目标(" + targetChangesIndex + ")，无需回滚");
+            return null;
         }
-        try {
-            Integer puckerIndex = docData.changesIndex;
-            if (puckerIndex == null || puckerIndex <= targetChangesIndex) {
-                return "当前 changesIndex(" + puckerIndex + ") 未超过目标(" + targetChangesIndex + ")，无需回滚";
-            }
-            Log.infoForOffice("revertChanges() dockey:" + dockey + " 从 " + puckerIndex + " 回滚到 " + targetChangesIndex);
-            doDeleteChanges(null, dockey, docData, null, puckerIndex, targetChangesIndex);
-            // 广播 authChanges 让所有编辑器同步回滚
-            JSONArray participants = buildJsonArrayForParticipants(dockey, docData);
-            sendAuthRespToAllSession(dockey, docData, participants);
-            Log.infoForOffice("revertChanges() 完成，所有编辑器已收到回滚通知");
-            return null; // 成功
-        } finally {
-            unlockOfficeEdit(docData, superOfficeUser, lockName);
-        }
+        Log.infoForOffice("revertChanges() dockey:" + dockey + " 从 " + puckerIndex + " 回滚到 " + targetChangesIndex);
+        doDeleteChanges(null, dockey, docData, null, puckerIndex, targetChangesIndex);
+        JSONArray participants = buildJsonArrayForParticipants(dockey, docData);
+        sendAuthRespToAllSession(dockey, docData, participants);
+        Log.infoForOffice("revertChanges() 完成，changesIndex 已回滚到 " + targetChangesIndex);
+        return null;
     }
 
     public AgentResponse restoreRound(JSONArray files, boolean force, HttpServletRequest request,

@@ -164,6 +164,10 @@ public final class OfficeToolFactory {
                     JSONObject data = reply != null && reply.get("data") instanceof JSONObject ? reply.getJSONObject("data") : null;
                     String code = reply == null ? null : reply.getString("code");
                     boolean success = reply != null && Boolean.TRUE.equals(reply.get("success")) && data != null;
+                    if (!success) {
+                        com.DocSystem.common.Log.infoForOffice("office_" + action + " 失败 code:" + code
+                                + " message:" + (reply == null ? "-" : reply.getString("message")));
+                    }
                     if (editing) return editResult(args, data, success, code);
                     if (!success) return ToolResult.error(officeFailure(code));
                     if ("screenshot".equals(action)) {
