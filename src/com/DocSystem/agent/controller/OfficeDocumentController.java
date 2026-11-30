@@ -235,6 +235,42 @@ public class OfficeDocumentController extends OfficeBase {
         return editRecord(edit.getString("userName"), edit.getLongValue("time"));
     }
 
+    /**
+     * 方案B撤销：在活跃编辑会话中回滚 changesIndex（利用协同编辑原生撤销机制）。
+     * 不生成快照文件、不写回仓库——编辑器收到 authChanges 通知后自动回退并后续自动保存。
+     * @return null=成功，否则为错误消息
+     */
+    public String revertChanges(Long docId, String dockey, int targetChangesIndex) {
+        if (dockey == null || dockey.isEmpty()) return "快照引用缺少 dockey";
+        DocData docData = getDocData(dockey);
+        if (docData == null) {
+            return "编辑会话已关闭（DocData 不存在），无法撤销到编辑前状态";
+        }
+        if (isDocSaved(docData)) {
+            return "文件已保存到仓库，无法通过回滚撤销（需从版本历史恢复）";
+        }
+        String lockName = "docData.syncLock" + dockey;
+        String lockInfo = "revertChanges() docData.syncLock dockey:" + dockey + " target:" + targetChangesIndex;
+        if (!lockOfficeEdit(docData, superOfficeUser, docData.syncLock, lockInfo, lockName)) {
+            return "文档正在保存或被锁定，稍后再试";
+        }
+        try {
+            Integer puckerIndex = docData.changesIndex;
+            if (puckerIndex == null || puckerIndex <= targetChangesIndex) {
+                return "当前 changesIndex(" + puckerIndex + ") 未超过目标(" + targetChangesIndex + ")，无需回滚";
+            }
+            Log.infoForOffice("revertChanges() dockey:" + dockey + " 从 " + puckerIndex + " 回滚到 " + targetChangesIndex);
+            doDeleteChanges(null, dockey, docData, null, puckerIndex, targetChangesIndex);
+            // 广播 authChanges 让所有编辑器同步回滚
+            JSONArray participants = buildJsonArrayForParticipants(dockey, docData);
+            sendAuthRespToAllSession(dockey, docData, participants);
+            Log.infoForOffice("revertChanges() 完成，所有编辑器已收到回滚通知");
+            return null; // 成功
+        } finally {
+            unlockOfficeEdit(docData, superOfficeUser, lockName);
+        }
+    }
+
     public AgentResponse restoreRound(JSONArray files, boolean force, HttpServletRequest request,
             HttpServletResponse response) throws Exception {
         List<RoundFile> plan = new ArrayList<>();
@@ -271,73 +307,22 @@ public class OfficeDocumentController extends OfficeBase {
                         data.put("conflicts", conflicts);
                         return AgentResponse.error("恢复会同时丢掉本轮期间或之后的其他编辑。请核对后再确认。", "CONFLICT").withData(data);
                     }
-                    // Materialize every target before changing any repository file.
-                    // 引用式快照：从 Editor.bin + changes 现场转换（而非读取预转换文件）
+                    // 方案B：利用协同编辑原生撤销（回滚 changesIndex），不转换文件不写回仓库
                     for (RoundFile file : plan) {
                         Long docId = file.saved.getLong("docId");
                         String dockey = file.saved.getString("dockey");
                         Integer changesIndex = file.saved.getInteger("changesIndex");
-                        if (docId == null || dockey == null || changesIndex == null) {
-                            throw new Failure(409, "OFFICE_SNAPSHOT_UNAVAILABLE",
-                                    "快照引用缺失（docId/dockey/changesIndex），可能 OfficeEdit 数据已被清理");
+                        if (dockey == null || changesIndex == null) {
+                            return AgentResponse.error("快照引用缺失，可能编辑会话数据已被清理", "UNDO_REFERENCE_MISSING");
                         }
-                        java.nio.file.Path editDir = java.nio.file.Paths.get(
-                                Path.getOfficeEditPath(dockey, file.doc));
-                        java.nio.file.Path editorBin = editDir.resolve("data/Editor.bin");
-                        if (!java.nio.file.Files.isRegularFile(editorBin)) {
-                            throw new Failure(409, "OFFICE_SNAPSHOT_UNAVAILABLE",
-                                    "OfficeEdit 数据已被清理（" + editorBin + "），无法撤销到编辑前状态");
+                        String error = revertChanges(docId, dockey, changesIndex);
+                        if (error != null) {
+                            return AgentResponse.error(error, "UNDO_SESSION_CLOSED");
                         }
-                        java.nio.file.Path temporary = java.nio.file.Files.createTempDirectory("docsys-office-restore-");
-                        try {
-                            // 拷贝 Editor.bin 和 changes 到临时目录（转换器需要的目录结构）
-                            java.nio.file.Files.createDirectories(temporary.resolve("data/changes"));
-                            java.nio.file.Files.copy(editorBin, temporary.resolve("data/Editor.bin"),
-                                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                            java.nio.file.Path changesDir = editDir.resolve("data/changes");
-                            if (java.nio.file.Files.isDirectory(changesDir)) {
-                                try (java.util.stream.Stream<java.nio.file.Path> entries = java.nio.file.Files.list(changesDir)) {
-                                    for (java.nio.file.Path entry : (Iterable<java.nio.file.Path>) entries::iterator) {
-                                        String fileName = entry.getFileName().toString();
-                                        if (!fileName.startsWith("changes") || !fileName.endsWith(".json")) continue;
-                                        java.nio.file.Files.copy(entry, temporary.resolve("data/changes").resolve(fileName),
-                                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                                    }
-                                }
-                            }
-                            // 转换
-                            String fmt = format(file.doc).toLowerCase();
-                            OfficeSnapshotConversion.convert(dockey, temporary, fmt, 0, changesIndex, getOfficeEditorPath());
-                            java.nio.file.Path snapshotFile = temporary.resolve("snapshot." + fmt);
-                            file.restoreBytes = java.nio.file.Files.readAllBytes(snapshotFile);
-                        } finally {
-                            FileUtil.delDir(temporary.toFile().getAbsolutePath());
-                        }
-                        if (file.restoreBytes == null || file.restoreBytes.length == 0) {
-                            throw new Failure(409, "OFFICE_SNAPSHOT_UNAVAILABLE", "快照转换结果为空");
-                        }
-                    }
-                    List<RoundFile> attempted = new ArrayList<>();
-                    JSONArray restored = new JSONArray();
-                    try {
-                        for (RoundFile file : plan) {
-                            restored.add(restoreFile(file, request, attempted));
-                        }
-                    } catch (Exception failure) {
-                        Log.infoForOffice("restoreFile 失败: " + failure.getClass().getName() + ": " + failure.getMessage()
-                                + (failure.getCause() != null ? " cause: " + failure.getCause() : ""));
-                        for (int i = attempted.size() - 1; i >= 0; i--) {
-                            RoundFile file = attempted.get(i);
-                            try { saveRoundBytes(file, file.currentBytes, "恢复未完成，保留恢复前文件", request); }
-                            catch (Exception compensation) { failure.addSuppressed(compensation); }
-                        }
-                        errorLog(failure);
-                        return AgentResponse.error("整轮恢复未取得完整回执，请先核对所有文件和历史。", "RESTORE_NOT_VERIFIED");
                     }
                     for (RoundFile file : plan) retireEditors(file);
                     JSONObject data = new JSONObject(true);
-                    data.put("files", restored);
-                    data.put("message", "已将 " + restored.size() + " 个文件恢复到 AI 本轮修改前的版本。");
+                    data.put("message", "已通过回滚 changesIndex 撤销 AI 本轮修改，编辑器将自动同步。");
                     return AgentResponse.ok(data);
                 } catch (Failure failure) {
                     return AgentResponse.error(failure.getMessage(), failure.code);
