@@ -15,6 +15,6 @@
 DevAgentControl/.gitee_token
 # macOS Finder metadata
 .DS_Store
-# 本地 AI 助手说明（每人自己维护，不入库）
-/CLAUDE.md
-/AGENTS.md
+# 本地 AI 助手说明（是通用规则，需要入库）
+# /CLAUDE.md
+# /AGENTS.md
