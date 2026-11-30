@@ -76,6 +76,7 @@ MxsDoc是内置 **AI智能体** 和 **Office引擎** 的文档管理软件，支
 ### 二、系统升级
 #### 1、下载升级包【DocSystem.war】
 国内下载地址：[MxsDoc](http://mxsdoc.com/download/)
+
 国外下载地址：[GitHub](https://github.com/RainyGao-GitHub/DocSys/releases)
 
 #### 2、升级
@@ -89,6 +90,7 @@ Linux系统下载【docsys-linux-x.xx.xx.tar.gz】
 Windows系统下载【docsys-win-x.xx.xx.zip】
 
 国内下载地址：[MxsDoc](http://mxsdoc.com/download/)
+
 国外下载地址：[GitHub](https://github.com/RainyGao-GitHub/DocSys/releases)
 
 #### 2、升级
@@ -342,7 +344,7 @@ ldap://【域控服务器地址】:【端口】/【基础DN】;【鉴权账号�
 
 【基础DN】
 
-域控服务器的basedn，例如：ou=test,dc=gofreeteam,dc=com，请根据自己公司的basedn进行设置
+域控服务器的basedn，例如：ou=test,dc=mxsdoc,dc=com，请根据自己公司的basedn进行设置
 
 【鉴权方式】
 
@@ -424,9 +426,8 @@ server {
 3. Linux系统： start.sh > docSys.log
 
 # 联系方式
-个人QQ: 652055239
 
-个人Email: gaoyu@gofreeteam.com
+Email: admin@mxsdoc.com
 
 官方QQ群号：953982034
 

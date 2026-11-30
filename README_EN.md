@@ -92,6 +92,7 @@ Support to online join and exit cluster with automatic parameters check (No need
 ### 1. Install
 #### 1.1 Download Installation Package
 CHINA : [MxsDoc](http://mxsdoc.com/download/)
+
 GLOBAL : [GitHub](https://github.com/RainyGao-GitHub/DocSys/releases)
 
 #### 1.2 Install
@@ -369,7 +370,7 @@ Default is 389
 
 【LDAP Base DN】
 
-LDAP's basedn, For example: ou=test,dc=gofreeteam,dc=com, Please configure the basedn according your company's settings
+LDAP's basedn, For example: ou=test,dc=mxsdoc,dc=com, Please configure the basedn according your company's settings
 
 【LDAP AuthMode】
 
@@ -459,8 +460,7 @@ Set the content of docsys\tomcat\webapps\docSys.ini\debugLogLevel as 0
 (3) For Linux: start.sh > docSys.log
 
 # Contact
-Author QQ: 652055239
 
-Author Email: gaoyu@gofreeteam.com
+Email: admin@mxsdoc.com
 
 QQ Group: 953982034
