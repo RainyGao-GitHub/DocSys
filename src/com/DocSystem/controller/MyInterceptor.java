@@ -81,6 +81,14 @@ public class MyInterceptor extends HandlerInterceptorAdapter{
 		"Sales/checkLicense",
 		"Sales/applyFreeLicense",
 		"Sales/manualActivateLicense",
+		//For AgentCloud(全局大模型：站点注册/配置下发/积分证书领取与下载，对话流量不走云端)
+		"AgentCloud/register",
+		"AgentCloud/models",
+		"AgentCloud/entitlements",
+		"AgentCloud/claimAck",
+		"AgentCloud/downloadCert",
+		//For AgentCloud 充值引导页(静态页,匿名可看)
+		"web/sales/agentRecharge",
 		//For Office Editor
 		"Bussiness/saveDoc",
 		//For remote Access

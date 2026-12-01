@@ -391,6 +391,8 @@ function showContentPage(curPath) {
             break;
         case "agent":
         case "systemLlm":
+        case "agentCloudLlm":
+        case "agentParams":
         case "prompt":
         	title = _Lang("智能体设置");
         	//高亮：父级保持蓝色（表示在智能体设置这个分组里），被点开的那一项另有一种选中样式
@@ -427,6 +429,12 @@ function showAgentPage(curPath)
         break;
     case "systemLlm":
     	showSystemLlm();
+    	break;
+    case "agentCloudLlm":
+    	showAgentCloudLlm();
+    	break;
+    case "agentParams":
+    	showAgentParams();
     	break;
     case "prompt":
     	showPromptConfig();
@@ -3035,13 +3043,14 @@ var gSystemLlmMaxModels = 20;
 var gEditingSystemLlmIndex = -1;	//对话框正在编辑的行号（-1 = 新增）
 var gEditingSystemLlmModelId = "";	//对话框正在编辑的模型 id（新增时为空）
 var gLlmModelSettingsError = "";	//对话框里高级参数解析错误（由 systemLlmModelEdit.js 写入）
+var gGlobalLlmStatus = null;		//全局大模型（官方云服务）状态：管理员只管开关，额度/用量由用户在 Agent 页自理
 
 function showSystemLlm(){
 	$.ajax({
 		url : "/DocSystem/agent/config/llm-models",
 		type : "get",
 		dataType : "json",
-		success : function (ret) {
+		success: function (ret) {
 			console.log("showSystemLlm() ret", ret);
 			if(ret.success)
 			{
@@ -3052,11 +3061,559 @@ function showSystemLlm(){
 				showErrorMessage(_Lang("读取AI接入配置失败", " : ", ret.message || ""));
 			}
 		},
-		error : function () {
+		error: function () {
 			showErrorMessage(_Lang("读取AI接入配置失败", " : ", "服务器异常"));
 		}
 	});
+	loadGlobalLlmStatus();
 }
+
+//------------- 全局大模型（官方云服务）-------------
+function loadGlobalLlmStatus(){
+	$.ajax({
+		url : "/DocSystem/agent/cloud/status",
+		type : "get",
+		dataType : "json",
+		success: function (ret) {
+			if(ret.success)
+			{
+				gGlobalLlmStatus = ret.data || {};
+			}
+			else
+			{
+				gGlobalLlmStatus = {"supported" : false, "message" : ret.message};
+			}
+			updateGlobalLlmStatusDom();
+		},
+		error: function () {
+			gGlobalLlmStatus = {"supported" : false, "message" : "服务器异常"};
+			updateGlobalLlmStatusDom();
+		}
+	});
+}
+
+function updateGlobalLlmStatusDom(){
+	var $text = $("#globalLlmStatusText");
+	var $enabled = $("#globalLlmEnabled");
+	if(!$text.length){
+		return;
+	}
+	var st = gGlobalLlmStatus || {};
+	if(st.supported === false)
+	{
+		$text.text(_Lang("当前版本不支持全局大模型"));
+		$enabled.prop("checked", false).prop("disabled", true);
+		return;
+	}
+	$enabled.prop("disabled", false).prop("checked", st.enabled != false);
+	var statusText = "";
+	if(st.registered)
+	{
+		statusText = _Lang("已注册", " : ", st.siteId || "") + " · ";
+		statusText += _Lang("云端模型", " : ", (st.modelCount || 0) + " 个") + " · ";
+		statusText += _Lang("初始赠送额度", " : ", (st.initialCredits || 0) + " 积分/用户/日") + " · ";
+		statusText += _Lang("上次刷新", " : ", formatGlobalLlmTime(st.lastRefresh));
+		if(st.lastError)
+		{
+			statusText += " · " + _Lang("最近错误", " : ", st.lastError);
+		}
+	}
+	else
+	{
+		statusText = _Lang("尚未向云端注册（启用并刷新后将自动注册）");
+	}
+	$text.text(statusText);
+}
+
+function formatGlobalLlmTime(ts){
+	if(!ts){
+		return "-";
+	}
+	var d = new Date(ts);
+	return d.toLocaleDateString() + " " + d.toLocaleTimeString();
+}
+
+function saveGlobalLlmConfig(){
+	$.ajax({
+		url : "/DocSystem/agent/cloud/config",
+		type : "post",
+		contentType : "application/json",
+		data : JSON.stringify({enabled : $("#globalLlmEnabled").prop("checked")}),
+		dataType : "json",
+		success: function (ret) {
+			if(ret.success)
+			{
+				showErrorMessage(_Lang("全局大模型配置已保存"));
+				gGlobalLlmStatus = ret.data || {};
+				updateGlobalLlmStatusDom();
+			}
+			else
+			{
+				showErrorMessage(_Lang("保存失败", " : ", ret.message || ""));
+			}
+		},
+		error: function () {
+			showErrorMessage(_Lang("保存失败", " : ", "服务器异常"));
+		}
+	});
+}
+
+function refreshGlobalLlmModels(){
+	$.ajax({
+		url : "/DocSystem/agent/cloud/refresh",
+		type : "post",
+		dataType : "json",
+		success: function (ret) {
+			if(ret.success)
+			{
+				var d = ret.data || {};
+				showErrorMessage(_Lang(d.ok ? "已刷新" : "刷新失败", " : ", d.message || ""));
+			}
+			else
+			{
+				showErrorMessage(_Lang("刷新失败", " : ", ret.message || ""));
+			}
+			loadGlobalLlmStatus();
+		},
+		error: function () {
+			showErrorMessage(_Lang("刷新失败", " : ", "服务器异常"));
+		}
+	});
+}
+
+//------------- 智能体执行参数（原 Agent 设置弹窗的管理员区迁移至此） -------------
+//接口：GET/POST /agent/config/admin-permission（仅超管；保存后新请求生效，无需重启）
+function showAgentParams(){
+	$Func.render($("#container"), "agentParams" + langExt, {"value" : {}}, function(){ loadAgentParams(); });
+}
+
+function loadAgentParams(){
+	$.ajax({
+		url : "/DocSystem/agent/config/admin-permission",
+		type : "get",
+		dataType : "json",
+		success: function (ret) {
+			if(ret.success && ret.data)
+			{
+				var d = ret.data;
+				if(!d.isAdmin)
+				{
+					showErrorMessage(_Lang("仅超级管理员可配置执行参数"));
+					return;
+				}
+				$("#agentMaxTurns").val(d.maxTurns == null ? 0 : d.maxTurns);
+				$("#agentExtraGuarded").val((d.absoluteGuardedExtra || []).join(","));
+				$("#agentAbsoluteGuarded").text("内置绝对保护（不可移除）：" + ((d.absoluteGuarded || []).join("、") || "无"));
+			}
+			else
+			{
+				showErrorMessage(_Lang("读取执行参数失败", " : ", (ret && ret.message) || ""));
+			}
+		},
+		error: function () {
+			showErrorMessage(_Lang("读取执行参数失败", " : ", "服务器异常"));
+		}
+	});
+}
+
+function saveAgentParams(){
+	var body = "maxTurns=" + encodeURIComponent($("#agentMaxTurns").val() || "0")
+		+ "&absoluteGuardedExtra=" + encodeURIComponent($("#agentExtraGuarded").val() || "");
+	$.ajax({
+		url : "/DocSystem/agent/config/admin-permission",
+		type : "post",
+		data : body,
+		dataType : "json",
+		success: function (ret) {
+			if(ret.success)
+			{
+				showErrorMessage(_Lang("执行参数已保存（新请求生效）"));
+				loadAgentParams();
+			}
+			else
+			{
+				showErrorMessage(_Lang("保存失败", " : ", (ret && ret.message) || ""));
+			}
+		},
+		error: function () {
+			showErrorMessage(_Lang("保存失败", " : ", "服务器异常"));
+		}
+	});
+}
+
+//------------- 全局大模型（云端配置管理：仅销售服务器 dw.mxsdoc.com 的超管可见）-------------
+//数据源：/DocSystem/AgentCloud/adminGetModels.do（明文 Key 返回给云端作者本人，页面展示用掩码）
+var gAgentCloudConfig = null;		//{keyEpoch, policy:{initialCredits}, models:[...含明文apiKey...]}
+var gAgentCloudSites = [];			//已注册站点列表
+var gEditingAgentCloudLlmIndex = -1;	//弹窗正在编辑的行号（-1 = 新增）
+var gAgentCloudLlmSettingsError = "";	//弹窗里高级参数解析错误（由 agentCloudLlmModelEdit.js 写入）
+
+function showAgentCloudLlm(){
+	loadAgentCloudModels();
+	loadAgentCloudSites();
+}
+
+function loadAgentCloudModels(){
+	$.ajax({
+		url : "/DocSystem/AgentCloud/adminGetModels.do",
+		type : "post",
+		dataType : "json",
+		success: function (ret) {
+			if(ret.status == "ok" || ret.success)
+			{
+				gAgentCloudConfig = ret.data || {"keyEpoch":0, "policy":{"initialCredits":100000}, "models":[]};
+				if(!gAgentCloudConfig.policy)
+				{
+					gAgentCloudConfig.policy = {"initialCredits":100000};
+				}
+				if(!gAgentCloudConfig.models)
+				{
+					gAgentCloudConfig.models = [];
+				}
+			}
+			else
+			{
+				gAgentCloudConfig = null;
+				showErrorMessage(_Lang("读取全局大模型配置失败", " : ", ret.msgInfo || ret.message || ""));
+			}
+			renderAgentCloudLlmView();
+		},
+		error: function () {
+			gAgentCloudConfig = null;
+			renderAgentCloudLlmView();
+			showErrorMessage(_Lang("读取全局大模型配置失败", " : ", "服务器异常"));
+		}
+	});
+}
+
+function loadAgentCloudSites(){
+	$.ajax({
+		url : "/DocSystem/AgentCloud/adminListSites.do",
+		type : "post",
+		dataType : "json",
+		success: function (ret) {
+			if(ret.status == "ok" || ret.success)
+			{
+				gAgentCloudSites = ret.data || [];
+			}
+			else
+			{
+				gAgentCloudSites = [];
+			}
+			renderAgentCloudSitesTable();
+		},
+		error: function () {
+			gAgentCloudSites = [];
+			renderAgentCloudSitesTable();
+		}
+	});
+}
+
+function agentCloudMaskKey(key){
+	if(!key || key.length <= 8)
+	{
+		return key ? "******" : "";
+	}
+	return key.substring(0, 4) + "****" + key.substring(key.length - 4);
+}
+
+function renderAgentCloudLlmView(){
+	var cfg = gAgentCloudConfig;
+	var models = [];
+	var keyEpoch = 0;
+	var freeDaily = "";
+	if(cfg)
+	{
+		keyEpoch = cfg.keyEpoch || 0;
+		freeDaily = (cfg.policy && cfg.policy.initialCredits != null) ? cfg.policy.initialCredits : "";
+		for(var i=0; i<cfg.models.length; i++)
+		{
+			var m = $.extend({}, cfg.models[i]);
+			m.apiKeyMask = agentCloudMaskKey(m.apiKey);	//模板只展示掩码，明文留在内存变量里
+			m.supportsVision = m.settings && m.settings.supportsVision === "true";
+			models.push(m);
+		}
+	}
+	$Func.render($("#container"), "agentCloudLlm" + langExt,
+		{"value" : {"models" : models, "keyEpoch" : keyEpoch, "initialCredits" : freeDaily}},
+		function(){ renderAgentCloudSitesTable(); });
+}
+
+function renderAgentCloudSitesTable(){
+	var $tbody = $("#agentCloudSiteRows");
+	if(!$tbody.length){
+		return;
+	}
+	var html = "";
+	for(var i=0; i<gAgentCloudSites.length; i++)
+	{
+		var s = gAgentCloudSites[i];
+		var status = s.status;
+		var toggleBtn = (status == 0)
+			? "<button class='btn btn-success' onclick=\"toggleAgentCloudSite('" + s.siteId + "', 1)\">启用</button>"
+			: "<button class='btn btn-warning' onclick=\"toggleAgentCloudSite('" + s.siteId + "', 0)\">停用</button>";
+		html += "<tr><td style='word-break:break-all;'>" + s.siteId + "</td>"
+			+ "<td style='word-break:break-all;'>" + (s.serverSN || "") + "</td>"
+			+ "<td>" + (s.licenseId || "-") + "</td>"
+			+ "<td>" + (s.version || "-") + "</td>"
+			+ "<td>" + (status == 0 ? "已停用" : "正常") + "</td>"
+			+ "<td>" + (s.lastActive ? new Date(s.lastActive).toLocaleString() : "-") + "</td>"
+			+ "<td>" + toggleBtn + "</td></tr>";
+	}
+	if(html == "")
+	{
+		html = "<tr><td colspan='7' style='text-align:center;color:#999;'>" + _Lang("暂无注册站点") + "</td></tr>";
+	}
+	$tbody.html(html);
+}
+
+function toggleAgentCloudSite(siteId, status){
+	$.ajax({
+		url : "/DocSystem/AgentCloud/adminUpdateSite.do",
+		type : "post",
+		data : {"siteId" : siteId, "status" : status},
+		dataType : "json",
+		success: function (ret) {
+			if(ret.status == "ok" || ret.success)
+			{
+				loadAgentCloudSites();
+			}
+			else
+			{
+				showErrorMessage(_Lang("操作失败", " : ", ret.msgInfo || ret.message || ""));
+			}
+		},
+		error: function () {
+			showErrorMessage(_Lang("操作失败", " : ", "服务器异常"));
+		}
+	});
+}
+
+function addAgentCloudLlmModel(){
+	gEditingAgentCloudLlmIndex = -1;
+	showAgentCloudLlmModelEditPanel(null);
+}
+
+function editAgentCloudLlmModel(index){
+	var models = (gAgentCloudConfig && gAgentCloudConfig.models) || [];
+	if(index < 0 || index >= models.length){
+		return;
+	}
+	gEditingAgentCloudLlmIndex = index;
+	showAgentCloudLlmModelEditPanel(models[index]);
+}
+
+//打开「新增/编辑」弹窗（与 AI接入设置 的 systemLlmModelEdit 同一交互模式）
+function showAgentCloudLlmModelEditPanel(model){
+	qiao.bs.dialog({
+		id: 'agentCloudLlmModelEdit',
+		url: 'agentCloudLlmModelEdit' + langExt + '.html',
+		title: (model == null) ? _Lang('新增模型') : _Lang('编辑模型'),
+		msg: _Lang('页面正在加载，请稍等...'),
+		foot: false,
+		big: true,
+		callback: function(){
+			$("#aclName").val(model == null ? "" : (model.name || ""));
+			$("#aclKey").val(model == null ? "" : (model.key || ""));
+			$("#aclKey").prop("disabled", model != null);	//编辑时不可改 key（selector 语义）
+			$("#aclModelName").val(model == null ? "" : (model.modelName || ""));
+			$("#aclEndpoint").val(model == null ? "" : (model.endpoint || ""));
+			$("#aclApiKey").val("");
+			$("#aclApiKey").attr("placeholder", model ? "留空则保留原 Key（" + agentCloudMaskKey(model.apiKey) + "）" : "sk-...");
+			$("#aclSupportsVision").prop("checked", model ? (model.settings && model.settings.supportsVision === "true") : false);
+			var settings = (model == null || !model.settings) ? {} : model.settings;
+			var hasAdvanced = false;
+			for(var key in settings)
+			{
+				if(key == "supportsVision" || key == "temperature" || key == "maxTokens")
+				{
+					continue;
+				}
+				hasAdvanced = true;
+				break;
+			}
+			hasAdvanced = hasAdvanced || settings["temperature"] != undefined || settings["maxTokens"] != undefined;
+			$("#aclUseAdvanced").prop("checked", hasAdvanced);
+			$("#aclTemperature").val(settings["temperature"] || "");
+			$("#aclMaxTokens").val(settings["maxTokens"] || "");
+			$("#aclSettings").val(buildAclExtraSettingsText(settings));
+			onToggleAgentCloudLlmModelAdvanced();
+			$("#aclRate").val(model ? (model.rate != null ? model.rate : 1) : 1);
+			$("#aclEnabled").prop("checked", model ? (model.enabled !== false) : true);
+			$("#aclName").focus();
+		}
+	}, null);
+}
+
+function buildAclExtraSettingsText(settings){
+	var lines = [];
+	for(var key in settings)
+	{
+		if(key == "temperature" || key == "maxTokens" || key == "supportsVision")
+		{
+			continue;
+		}
+		lines.push(key + "=" + settings[key]);
+	}
+	return lines.join("\n");
+}
+
+//弹窗「保存」的前端校验（与后端 validateModelsConfig 同口径）
+function validateAgentCloudLlmModel(model, selfIndex){
+	if(selfIndex == undefined)
+	{
+		selfIndex = gEditingAgentCloudLlmIndex;	//弹窗路径：跳过正在编辑的那一行
+	}
+	if(gAgentCloudLlmSettingsError != "")
+	{
+		return gAgentCloudLlmSettingsError;
+	}
+	if(model.name == "")
+	{
+		return _Lang("模型名称不能为空");
+	}
+	if(model.key == "")
+	{
+		return _Lang("模型 Key 不能为空");
+	}
+	if(model.modelName == "")
+	{
+		return _Lang("模型标识不能为空");
+	}
+	if(model.endpoint == "")
+	{
+		return _Lang("接口地址不能为空");
+	}
+	if(model.endpoint.indexOf("http://") != 0 && model.endpoint.indexOf("https://") != 0)
+	{
+		return _Lang("接口地址需以 http:// 或 https:// 开头");
+	}
+	var rate = parseFloat($.trim(model.rate));
+	if(isNaN(rate) || rate < 0)
+	{
+		return _Lang("积分倍率必须是不小于 0 的数字");
+	}
+	//重名检查（跳过自己）
+	var models = (gAgentCloudConfig && gAgentCloudConfig.models) || [];
+	for(var i=0; i<models.length; i++)
+	{
+		if(i == selfIndex)
+		{
+			continue;
+		}
+		if(models[i].key == model.key)
+		{
+			return _Lang("模型 Key 已存在", " : ", model.key);
+		}
+	}
+	return null;
+}
+
+//弹窗「保存」回写内存（新增 = 追加；编辑 = 覆盖原行；apiKey 留空 = 保留原 Key）
+function applyAgentCloudLlmModelEditResult(model){
+	var cfg = gAgentCloudConfig;
+	if(!cfg){
+		return;
+	}
+	model.rate = parseFloat($.trim(model.rate));
+	if(isNaN(model.rate) || model.rate < 0){
+		model.rate = 1;
+	}
+	if(model.settings == null){
+		model.settings = {};
+	}
+	if(gEditingAgentCloudLlmIndex < 0){
+		if(model.apiKey == ""){
+			showErrorMessage(_Lang("新增模型必须填写 API Key"));
+			return;
+		}
+		cfg.models.push(model);
+	}
+	else{
+		var old = cfg.models[gEditingAgentCloudLlmIndex];
+		if(model.apiKey == ""){
+			model.apiKey = old.apiKey;	//留空 = 保留原 Key
+		}
+		cfg.models[gEditingAgentCloudLlmIndex] = model;
+	}
+	renderAgentCloudLlmView();
+}
+
+function deleteAgentCloudLlmModel(index){
+	var cfg = gAgentCloudConfig;
+	if(!cfg || index < 0 || index >= cfg.models.length){
+		return;
+	}
+	var m = cfg.models[index];
+	qiao.bs.confirm({
+		id: "deleteAgentCloudLlmConfirm",
+		title: _Lang("删除模型"),
+		msg: _Lang("是否删除全局模型") + " [" + (m.name || m.key) + "] ？",
+		okbtn: _Lang("确认"),
+		qubtn: _Lang("取消"),
+	}, function(){
+		cfg.models.splice(index, 1);
+		renderAgentCloudLlmView();
+		return true;
+	}, function(){
+		return true;
+	});
+}
+
+//整份保存（policy + models）：服务端自动 keyEpoch+1，各系统 TTL 到期后感知轮换
+function saveAgentCloudLlmSet(){
+	var cfg = gAgentCloudConfig;
+	if(!cfg){
+		return;
+	}
+	var freeText = $.trim($("#agentCloudFreeQuota").val());
+	if(!/^\d+$/.test(freeText) || parseInt(freeText, 10) < 0){
+		showErrorMessage(_Lang("初始赠送额度必须是非负整数"));
+		return;
+	}
+	//逐条兜底校验（弹窗已校验过，此处防外部改动）
+	for(var i=0; i<cfg.models.length; i++)
+	{
+		var model = cfg.models[i];
+		model.rate = parseFloat(model.rate);
+		if(isNaN(model.rate) || model.rate < 0){
+			model.rate = 1;
+		}
+		var error = validateAgentCloudLlmModel(model, i);
+		if(error != null)
+		{
+			showErrorMessage(_Lang("第") + " " + (i+1) + " " + _Lang("个模型", " : ", error));
+			return;
+		}
+	}
+	cfg.policy = {"initialCredits" : parseInt(freeText, 10)};
+	//提交时剔除 keyEpoch（服务端自行 +1）
+	var body = {"policy" : cfg.policy, "models" : cfg.models};
+	$.ajax({
+		url : "/DocSystem/AgentCloud/adminSaveModels.do",
+		type : "post",
+		data : {"config" : JSON.stringify(body)},
+		dataType : "json",
+		success: function (ret) {
+			if(ret.status == "ok" || ret.success)
+			{
+				showErrorMessage(_Lang("全局大模型配置已保存", " : ", ret.msgInfo || ""));
+				loadAgentCloudModels();
+			}
+			else
+			{
+				showErrorMessage(_Lang("保存失败", " : ", ret.msgInfo || ret.message || ""));
+			}
+		},
+		error: function () {
+			showErrorMessage(_Lang("保存失败", " : ", "服务器异常"));
+		}
+	});
+}
+
+//------------- 用户额度管理：已按 2026-12-02 设计裁定移除 -------------
+//全局模型费用由用户自理（充值码走云端），管理员只管启用/停用；
+//token 用量与额度明细由用户在 Agent 页"⚙ 模型 → 全局模型"区域自助查看。
 
 function loadSystemLlmModels(data){
 	gSystemLlmModels = (data && data.models) ? data.models : [];
@@ -3079,7 +3636,7 @@ function renderSystemLlmView(){
 
 	$Func.render($("#container"), "systemLlm" + langExt,
 		{"value" : {"models" : models, "legacy" : gSystemLlmLegacy, "maxModels" : gSystemLlmMaxModels}},
-		function(){ updateSystemLlmButtons(); });
+		function(){ updateSystemLlmButtons(); updateGlobalLlmStatusDom(); });
 }
 
 function isSystemLlmDirty(){
@@ -3188,6 +3745,7 @@ function showSystemLlmModelEditPanel(model){
 			$("#systemLlmModelModelName").val(model == null ? "" : (model.modelName || ""));
 			//已保存的 API Key 直接回填（便于管理员核对原值）
 			$("#systemLlmModelApiKey").val(model == null ? "" : (model.apiKey || ""));
+			$("#systemLlmModelSupportsVision").prop("checked", model != null && model.settings != null && model.settings["supportsVision"] == "true");
 			$("#systemLlmModelEnabled").prop("checked", model == null ? true : (model.enabled != false));
 
 			var settings = (model == null || model.settings == null) ? {} : model.settings;

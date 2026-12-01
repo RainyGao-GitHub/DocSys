@@ -18,3 +18,10 @@ DevAgentControl/.gitee_token
 # 本地 AI 助手说明（是通用规则，需要入库）
 # /CLAUDE.md
 # /AGENTS.md
+
+# ZCode CLI 本地工作区（会话计划/引用，工具产物）
+/.zcode/
+# Python 字节码缓存
+__pycache__/
+# scripts/diag 排查探针的一次性运行日志（探针源码 OfficeExecProbe.java 已入库）
+scripts/diag/*.log

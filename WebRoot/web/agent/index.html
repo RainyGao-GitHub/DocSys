@@ -1069,34 +1069,90 @@
             align-items: center;
             gap: 6px;
         }
-        .model-picker #modelSelect {
-            max-width: 200px;
-            padding: 3px 8px;
-            font-size: 12px;
-            border: 1px solid #d0d0d0;
-            border-radius: 6px;
-            background: #fff;
-            color: #333;
-            cursor: pointer;
+        /* 自绘模型下拉：原生 select 放不下分组头右侧的入口与每行备注 */
+        .model-dropdown { position: relative; }
+        .model-dd-trigger {
+            display: inline-flex; align-items: center; gap: 6px;
+            max-width: 240px; padding: 3px 10px; font-size: 12px;
+            border: 1px solid #d0d0d0; border-radius: 6px;
+            background: #fff; color: #333; cursor: pointer;
         }
-        .model-manage-btn {
-            padding: 3px 8px;
-            font-size: 12px;
-            border: 1px solid #d0d0d0;
-            border-radius: 6px;
-            background: #f5f5f5;
-            color: #555;
-            cursor: pointer;
+        .model-dd-trigger:hover { background: #f5f5f5; }
+        .model-dd-label {
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         }
-        .model-manage-btn:hover { background: #ececec; }
+        .model-dd-caret { color: #999; font-size: 10px; flex: none; }
+        .model-dd-panel {
+            display: none; position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 1200;
+            min-width: 300px; max-width: 400px; max-height: 60vh; overflow-y: auto;
+            background: #fff; border: 1px solid #d8d8d8; border-radius: 8px;
+            box-shadow: 0 6px 20px rgba(0,0,0,.15); padding: 4px 0;
+        }
+        .model-dd-panel.open { display: block; }
+        .model-dd-group-head {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 6px 12px 3px; font-size: 11px; color: #888; user-select: none;
+        }
+        /* 分组标题要与模型备注行拉开层级：加粗浅灰（标题走灰色系，模型名走彩色系） */
+        .model-dd-group-title { font-size: 11px; font-weight: 700; color: #888; letter-spacing: .5px; }
+        .model-dd-quota { color: #1a7f37; cursor: pointer; }
+        .model-dd-quota:hover { text-decoration: underline; }
+        .model-dd-quota.empty { color: #c02626; }
+        .model-dd-setting { color: #555; cursor: pointer; padding: 1px 6px; border-radius: 4px; }
+        .model-dd-setting:hover { background: #ececec; color: #222; }
+        .model-dd-item { padding: 6px 12px 5px; cursor: pointer; }
+        .model-dd-item:hover { background: #f0f7ff; }
+        .model-dd-item.selected { background: #e8f2ff; }
+        .model-dd-item-name {
+            display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+            font-size: 13px;
+        }
+        .model-dd-item-name .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* 名称颜色即计费属性：免费=绿色，消耗积分=橙色 */
+        .model-dd-item-name .name.free, .model-dd-label.free { color: #1a7f37; }
+        .model-dd-item-name .name.paid, .model-dd-label.paid { color: #c07a1a; }
+        .model-dd-rate { flex: none; font-size: 11px; color: #c07a1a; }
+        .model-dd-note { margin-top: 2px; font-size: 11px; color: #999; }
+
+        /* 记忆卡片（设置弹窗）与可复用流程分区（技能弹窗）——内容区美化 */
+        .memory-card { border:1px solid #e5e7eb; border-radius:8px; padding:10px 12px; margin-bottom:10px; background:#fafbfc; }
+        .memory-card .memory-key { font-size:13px; font-weight:600; color:#333; margin-bottom:6px; }
+        .memory-card textarea { width:100%; box-sizing:border-box; border:1px solid #d8d8d8; border-radius:6px; padding:8px 10px; font-size:12px; line-height:1.5; min-height:56px; resize:vertical; outline:none; background:#fff; font-family:inherit; }
+        .memory-card textarea:focus { border-color:#4a90d9; }
+        .memory-card .memory-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:8px; }
+        .flow-section { border:1px solid #e5e7eb; border-radius:10px; margin-bottom:16px; overflow:hidden; }
+        .flow-section-head { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#f5f7fa; border-bottom:1px solid #e5e7eb; }
+        .flow-section-head .title { font-size:13px; font-weight:700; color:#333; }
+        .flow-section-head .count { font-size:11px; color:#888; }
+        .flow-section-body { padding:10px 14px 12px; }
+        .flow-section-empty { color:#999; font-size:12px; padding:6px 0; }
+        .flow-item { border:1px solid #eee; border-radius:8px; padding:10px 12px; margin-bottom:8px; background:#fff; }
+        .flow-item:last-child { margin-bottom:0; }
+        .flow-item .flow-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+        .flow-item .flow-name { font-size:13px; font-weight:600; color:#333; word-break:break-all; }
+        .flow-badge { flex:none; font-size:11px; padding:2px 9px; border-radius:10px; white-space:nowrap; }
+        .flow-badge.draft { background:#fff4e5; color:#c07a1a; }
+        .flow-badge.enabled { background:#e8f6ec; color:#1a7f37; }
+        .flow-badge.disabled { background:#f0f0f0; color:#888; }
+        .flow-item details summary { font-size:12px; color:#4a90d9; cursor:pointer; margin-top:6px; }
+        .flow-item pre { white-space:pre-wrap; font-size:12px; background:#fafafa; border:1px solid #f0f0f0; border-radius:6px; padding:8px; margin:8px 0 0; max-height:220px; overflow:auto; }
+        .flow-item .flow-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
         
         /* Bottom Toolbar（帮助 / 技能 / 设置 图标）*/
+        .input-bottom-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            align-items: stretch;
+        }
         .input-tools {
             display: flex;
             align-items: center;
             gap: 10px;
             min-width: 0;
         }
+        .model-select-row .model-picker { flex: 1; min-width: 0; }
+        .model-select-row .model-dropdown { display: inline-block; }
         
         .toolbar-btn {
             display: inline-flex;
@@ -1135,7 +1191,8 @@
         }
         .model-mgr-info { display: flex; flex-direction: column; gap: 2px; }
         .model-mgr-info span { font-size: 12px; color: #999; }
-        .model-mgr-actions { display: flex; gap: 8px; }
+        .model-mgr-actions { display: flex; gap: 8px; flex: none; }
+        .model-mgr-actions .btn { white-space: nowrap; flex: none; }
 
         .dialog {
             background: #fff;
@@ -2201,27 +2258,31 @@
                         </div>
                     </div>
                     <div class="input-bottom-bar">
+                        <!-- 第一行：模型选择独占一行（下拉向上展开有足够空间，Office 窄面板也不被遮挡） -->
+                        <div class="input-tools model-select-row">
+                            <span class="model-picker">
+                                <div class="model-dropdown" id="modelDropdown">
+                                    <button type="button" class="model-dd-trigger" id="modelDdTrigger" title="选择大模型">
+                                        <span class="model-dd-label" id="modelDdLabel">选择模型</span>
+                                        <span class="model-dd-caret">&#9662;</span>
+                                    </button>
+                                    <div class="model-dd-panel" id="modelDdPanel" role="listbox" aria-label="大模型列表"></div>
+                                </div>
+                            </span>
+                        </div>
+                        <!-- 第二行：权限模式 + 工具按钮 -->
                         <div class="input-tools">
                             <!-- P1：权限模式 chip（计划/手动/自动/全部允许）—— 放在帮助图标前面 -->
                             <span class="perm-slot">
                                 <button class="toolbar-btn perm-chip" id="permChipBtn" title="权限模式">手动模式</button>
                                 <div class="perm-menu" id="permMenu"></div>
                             </span>
-                            <button class="toolbar-btn" id="helpBtn" title="命令帮助 (Ctrl+H)">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                            </button>
                             <button class="toolbar-btn" id="skillsBtn" title="技能市场与进化状态">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
                             </button>
                             <button class="toolbar-btn" id="settingsBtn" title="设置">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                             </button>
-                            <span class="toolbar-sep"></span>
-                            <span class="model-picker">
-                                <select id="modelSelect" title="选择大模型"></select>
-                                <span id="modelVisionStatus" style="font-size:12px;color:#666;" title="当前接入是否发送图片附件、浏览器截图和 Office 截图" aria-live="polite"></span>
-                                <button class="model-manage-btn" id="manageModelsBtn" title="管理我的自定义模型">⚙ 模型</button>
-                            </span>
                         </div>
                     </div>
                 </div>
@@ -2253,32 +2314,89 @@
         </div>
     </div>
 
-    <!-- Model Manager Dialog -->
-    <div class="dialog-overlay" id="modelDialog">
+    <!-- Credits & Recharge Dialog（用户积分页：余额卡 + 消耗记录 + 兜底兑换/导入，参考 DeepSeek 充值页布局） -->
+    <div class="dialog-overlay" id="creditsDialog">
         <div class="dialog">
             <div class="dialog-header">
-                <span class="dialog-title">我的自定义模型</span>
+                <span class="dialog-title">积分与充值</span>
+                <button class="dialog-close" data-close>&times;</button>
+            </div>
+            <div class="dialog-body">
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 18px; background:linear-gradient(135deg,#f7fbf7,#f0f7f0); border:1px solid #e2eee2; border-radius:10px;">
+                    <div style="min-width:0;">
+                        <div style="font-size:12px;color:#888;">积分余额</div>
+                        <div style="font-size:30px;font-weight:700;line-height:1.3;color:#1a7f37;" id="creditBalanceText">--</div>
+                    </div>
+                    <button class="btn btn-primary" id="rechargeBtn" style="padding:8px 24px;flex:none;">充值</button>
+                </div>
+                <div style="margin-top:14px;font-size:13px;font-weight:700;color:#444;">积分明细</div>
+                <div id="creditGrantsList" style="margin-top:6px;font-size:12px;color:#555;"></div>
+                <div style="margin-top:14px;font-size:13px;font-weight:700;color:#444;">消耗记录</div>
+                <div id="usageRecordsList" style="margin-top:6px;font-size:12px;color:#555;"></div>
+                <details style="margin-top:14px;border-top:1px solid #eee;padding-top:10px;">
+                    <summary style="font-size:12px;color:#999;cursor:pointer;">兑换码 / 积分证书导入</summary>
+                    <div class="form-row" style="margin-top:8px;">
+                        <label>兑换码</label>
+                        <input type="text" id="redeemCodeInput" placeholder="MDOCAC1...." autocomplete="off">
+                        <button class="btn btn-primary" id="redeemCodeBtn" style="margin-left:8px;">兑换</button>
+                    </div>
+                    <div class="form-row" style="margin-top:8px;">
+                        <label>积分证书文件</label>
+                        <input type="file" id="importCertFile" accept=".mdocac,.txt" style="font-size:12px;">
+                    </div>
+                </details>
+            </div>
+            <div class="dialog-footer">
+                <button class="btn btn-secondary" data-close>关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Models Dialog（用户自定义模型管理） -->
+    <div class="dialog-overlay" id="myModelsDialog">
+        <div class="dialog">
+            <div class="dialog-header">
+                <span class="dialog-title">我的模型</span>
                 <button class="dialog-close" data-close>&times;</button>
             </div>
             <div class="dialog-body">
                 <div id="modelMgrList"></div>
-                <div id="modelForm" style="display:none; margin-top:12px; border-top:1px solid #eee; padding-top:12px;">
-                    <h4 id="modelFormTitle" style="margin-bottom:12px; font-size:13px; color:#555;">新增模型</h4>
-                    <input type="hidden" id="mfId">
-                    <div class="form-row"><label>名称</label><input type="text" id="mfName" placeholder="例如 我的 GPT-4o"></div>
-                    <div class="form-row"><label>模型标识</label><input type="text" id="mfModelName" placeholder="例如 gpt-4o / qwen2.5:7b"></div>
-                    <div class="form-row"><label>接口地址</label><input type="text" id="mfEndpoint" placeholder="例如 https://api.openai.com 或 http://localhost:11434"></div>
-                    <div class="form-row"><label>API Key</label><input type="password" id="mfApiKey" placeholder="sk-..."></div>
-                    <div class="form-row"><label><input type="checkbox" id="mfSupportsVision"> 启用图片输入（发送图片附件、浏览器截图和 Office 截图；需接口支持）</label></div>
-                    <div class="form-row" style="flex-direction:row; gap:10px; justify-content:flex-end;">
-                        <button class="btn btn-secondary" id="mfCancelBtn">取消</button>
-                        <button class="btn btn-primary" id="mfSaveBtn">保存</button>
-                    </div>
-                </div>
             </div>
             <div class="dialog-footer">
                 <button class="btn btn-secondary" data-close>关闭</button>
                 <button class="btn btn-primary" id="addModelBtn">新增模型</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Model Form Dialog（新增/编辑自定义模型：独立弹窗，叠加在"我的模型"之上） -->
+    <div class="dialog-overlay" id="modelFormDialog" style="z-index:1100;">
+        <div class="dialog" style="max-width:460px;">
+            <div class="dialog-header">
+                <span class="dialog-title" id="modelFormTitle">新增模型</span>
+                <button class="dialog-close" id="modelFormDialogClose">&times;</button>
+            </div>
+            <div class="dialog-body">
+                <input type="hidden" id="mfId">
+                <div class="form-row"><label>名称</label><input type="text" id="mfName" placeholder="例如 我的 GPT-4o"></div>
+                <div class="form-row"><label>模型标识</label><input type="text" id="mfModelName" placeholder="例如 gpt-4o / qwen2.5:7b"></div>
+                <div class="form-row"><label>接口地址</label><input type="text" id="mfEndpoint" placeholder="例如 https://api.openai.com 或 http://localhost:11434"></div>
+                <div class="form-row"><label>API Key</label><input type="password" id="mfApiKey" placeholder="sk-..."></div>
+                <div class="form-row"><label><input type="checkbox" id="mfSupportsVision"> 启用图片输入（发送图片附件、浏览器截图和 Office 截图；需接口支持）</label></div>
+                <div class="form-row">
+                    <label><input type="checkbox" id="mfUseAdvanced" onchange="toggleMfAdvanced()"> 使用高级参数</label>
+                </div>
+                <div id="mfAdvancedBlock" style="display:none; padding-left:2px;">
+                    <div class="form-row" style="flex-direction:row; gap:14px; flex-wrap:wrap;">
+                        <span>temperature：<input type="text" id="mfTemperature" placeholder="0.7" style="width:90px;"></span>
+                        <span>maxTokens：<input type="text" id="mfMaxTokens" placeholder="1000" style="width:90px;"></span>
+                    </div>
+                    <div class="form-row"><textarea id="mfSettings" rows="3" placeholder="每行一个 键=值" style="width:100%;box-sizing:border-box;"></textarea></div>
+                </div>
+                <div class="form-row" style="flex-direction:row; gap:10px; justify-content:flex-end;">
+                    <button class="btn btn-secondary" id="mfCancelBtn">取消</button>
+                    <button class="btn btn-primary" id="mfSaveBtn">保存</button>
+                </div>
             </div>
         </div>
     </div>
@@ -2332,6 +2450,8 @@
                         </div>
                     </div>
                 </div>
+
+
                 <h4 style="margin-bottom: 12px; color: #555; font-size: 14px;">技能列表</h4>
                 <div id="workflowList" style="margin-bottom:16px;"></div>
                 <div class="skills-grid" id="skillsGrid">
@@ -2395,28 +2515,6 @@
                         <button class="btn btn-secondary" id="clearAlertsBtn" style="flex: 1;">清除告警</button>
                         <button class="btn btn-secondary" id="viewPerformanceBtn" style="flex: 1;">查看性能报告</button>
                     </div>
-
-                    <!-- P3：管理员全局配置（仅管理员可见） -->
-                    <div id="adminPermSection" style="display:none; margin-top:16px; border-top:1px solid #eee; padding-top:12px;">
-                        <h4 style="margin-bottom: 12px; color: #555; font-size: 13px;">管理员：权限与全局配置</h4>
-                        <div class="form-row">
-                            <label>执行轮数上限（0 为不限）</label>
-                            <input type="number" id="adminMaxTurns" min="0" max="1000" style="width:90px;">
-                        </div>
-                        <div class="form-row">
-                            <div style="font-size:12px;color:#888;">默认持续执行；连续失败或重复结果会暂停并保留进度。非零上限可设置为 5~1000 轮。</div>
-                        </div>
-                        <div class="form-row">
-                            <label>追加绝对保护</label>
-                            <input type="text" id="adminExtraGuarded" placeholder="逗号分隔工具名，如 move_doc" style="flex:1;">
-                        </div>
-                        <div style="font-size:12px;color:#888;margin:6px 0;">
-                            系统提示词（覆盖 / 追加）请在
-                            <a href="/DocSystem/manager/main.html" target="_blank">管理后台 → 提示词管理</a> 中配置（此处不重复提供入口）。
-                        </div>
-                        <div style="font-size:12px;color:#888;margin:6px 0;" id="adminAbsoluteGuarded"></div>
-                        <button class="btn btn-primary" id="adminSaveBtn" style="width:100%;">保存管理员配置</button>
-                    </div>
                 </div>
             </div>
             <div class="dialog-footer">
@@ -2427,34 +2525,6 @@
     </div>
 
     <!-- Help Dialog -->
-    <div class="dialog-overlay" id="helpDialog">
-        <div class="dialog" style="max-width: 650px;">
-            <div class="dialog-header">
-                <span class="dialog-title">命令帮助</span>
-                <button class="dialog-close" data-close>&times;</button>
-            </div>
-            <div class="dialog-body">
-                <div class="help-search">
-                    <input type="text" id="helpSearch" placeholder="搜索命令..." style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px;">
-                </div>
-                <div class="help-sections" id="helpSections">
-                    <!-- Dynamic content -->
-                </div>
-                <div class="help-shortcuts">
-                    <h4 style="margin: 16px 0 8px; color: #555; font-size: 13px;">键盘快捷键</h4>
-                    <div class="shortcut-grid">
-                        <div class="shortcut"><kbd>Enter</kbd> 发送消息</div>
-                        <div class="shortcut"><kbd>Shift+Enter</kbd> 换行</div>
-                        <div class="shortcut"><kbd>Ctrl+L</kbd> 清空对话</div>
-                        <div class="shortcut"><kbd>Ctrl+H</kbd> 帮助</div>
-                        <div class="shortcut"><kbd>Esc</kbd> 关闭弹窗</div>
-                        <div class="shortcut"><kbd>↑↓</kbd> 命令历史</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <script>
     // ==================== State ====================
     const state = {
@@ -2673,6 +2743,22 @@
             const res = await fetch(API_BASE + '/models/custom/' + encodeURIComponent(id), {
                 method: 'DELETE',
                 credentials: 'same-origin'
+            });
+            return res.json();
+        },
+        async cloudQuota() {
+            try {
+                const res = await fetch(API_BASE + '/cloud/quota', { credentials: 'same-origin' });
+                return await res.json();
+            } catch (e) { console.warn('cloudQuota failed:', e); }
+            return null;
+        },
+        async cloudRedeem(code) {
+            const res = await fetch(API_BASE + '/cloud/redeem', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ code: code })
             });
             return res.json();
         }
@@ -2898,32 +2984,50 @@
             var items = await response.json();
             if (!response.ok) throw new Error(items.error || '记忆加载失败');
             host.innerHTML = '';
-            if (!items.length) host.textContent = '尚无记忆';
+            if (!items.length) {
+                host.innerHTML = '<div style="color:#999;font-size:12px;padding:6px 0;">尚无记忆</div>';
+                return;
+            }
             items.forEach(function(item) {
-                var row = document.createElement('div'); row.style.marginBottom = '12px';
-                var label = document.createElement('label'); label.textContent = item.key;
-                var input = document.createElement('textarea'); input.value = item.value || ''; input.style.width = '100%';
-                row.appendChild(label); row.appendChild(input);
-                ['保存','删除'].forEach(function(action) {
-                    var button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-secondary'; button.textContent = action;
+                var card = document.createElement('div');
+                card.className = 'memory-card';
+                card.innerHTML = '<div class="memory-key"></div>'
+                    + '<textarea></textarea>'
+                    + '<div class="memory-actions"></div>';
+                card.querySelector('.memory-key').textContent = item.key;
+                var input = card.querySelector('textarea');
+                input.value = item.value || '';
+                var actions = card.querySelector('.memory-actions');
+                [['保存', 'btn-primary'], ['删除', 'btn-secondary']].forEach(function(pair) {
+                    var action = pair[0];
+                    var button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'btn ' + pair[1];
+                    button.textContent = action;
                     button.onclick = async function() {
+                        button.disabled = true;
                         try {
                             var result = await fetch(API_BASE + '/api/memory/' + encodeURIComponent(item.key), {
                                 method: action === '删除' ? 'DELETE' : 'PUT', credentials: 'same-origin',
                                 headers: { 'Content-Type':'application/json' },
-                                body: action === '删除' ? undefined : JSON.stringify({ value:input.value })
+                                body: action === '删除' ? undefined : JSON.stringify({ value: input.value })
                             });
                             var data = await result.json();
                             if (!result.ok) throw new Error(data.error || '操作失败');
-                            if (action === '删除') row.remove();
+                            if (action === '删除') card.remove();
                             showMessage('记忆已' + (action === '删除' ? '删除' : '保存'), 'success');
-                        } catch(error) { showMessage(error.message, 'error'); }
+                        } catch (error) {
+                            showMessage(error.message, 'error');
+                            button.disabled = false;
+                        }
                     };
-                    row.appendChild(button);
+                    actions.appendChild(button);
                 });
-                host.appendChild(row);
+                host.appendChild(card);
             });
-        } catch(error) { host.textContent = error.message; }
+        } catch (error) {
+            host.innerHTML = '<div style="color:#e53935;font-size:12px;">' + error.message + '</div>';
+        }
     }
 
     async function workflowRequest(id, suffix, method, body) {
@@ -2943,56 +3047,69 @@
             var response = await fetch(API_BASE + '/api/workflows', { credentials: 'same-origin' });
             if (!response.ok) throw new Error('流程加载失败');
             var workflows = await response.json();
-            host.innerHTML = '<h4>我的可复用流程</h4><p style="font-size:12px;color:#777;">成功任务会生成私人草稿；审阅并启用后，可在对话中调用。每次仍需提供本次任务的内容。</p>';
+            var stateMeta = { DRAFT: ['待审阅', 'draft'], DISABLED: ['已停用', 'disabled'], ENABLED: ['可使用', 'enabled'] };
+            var html = '<div class="flow-section">'
+                + '<div class="flow-section-head"><span class="title">我的可复用流程</span>'
+                + '<span class="count">' + workflows.length + ' 条</span></div>'
+                + '<div class="flow-section-body">';
+            if (!workflows.length) {
+                html += '<div class="flow-section-empty">暂无流程</div>';
+            }
             workflows.forEach(function(workflow) {
-                var row = document.createElement('div');
-                row.style.cssText = 'padding:10px;border:1px solid #e5e7eb;border-radius:8px;margin-top:8px;';
-                var heading = document.createElement('strong');
-                heading.textContent = workflow.name + ' · ' + ({ DRAFT:'待审阅', DISABLED:'已停用', ENABLED:'可使用' }[workflow.state] || workflow.state);
-                row.appendChild(heading);
-                var detail = document.createElement('details');
-                var summary = document.createElement('summary'); summary.textContent = '查看步骤与本次需要的输入';
-                detail.appendChild(summary);
-                var steps = document.createElement('pre');
-                steps.style.cssText = 'white-space:pre-wrap;font-size:12px;';
-                steps.textContent = JSON.stringify(workflow.definition, null, 2);
-                detail.appendChild(steps); row.appendChild(detail);
-                function button(label, action) {
-                    var b = document.createElement('button'); b.className = 'btn btn-secondary'; b.textContent = label;
-                    b.style.margin = '6px 6px 0 0';
+                var meta = stateMeta[workflow.state] || [workflow.state, 'disabled'];
+                html += '<div class="flow-item" data-flow-id="' + workflow.id + '">'
+                    + '<div class="flow-head"><span class="flow-name"></span>'
+                    + '<span class="flow-badge ' + meta[1] + '">' + meta[0] + '</span></div>'
+                    + '<details><summary>查看步骤</summary><pre></pre></details>'
+                    + '<div class="flow-actions"></div></div>';
+            });
+            html += '</div></div>';
+            host.innerHTML = html;
+            workflows.forEach(function(workflow) {
+                var item = host.querySelector('[data-flow-id="' + workflow.id + '"]');
+                if (!item) return;
+                item.querySelector('.flow-name').textContent = workflow.name;
+                item.querySelector('pre').textContent = JSON.stringify(workflow.definition, null, 2);
+                var actions = item.querySelector('.flow-actions');
+                function button(label, primary, action) {
+                    var b = document.createElement('button');
+                    b.className = 'btn ' + (primary ? 'btn-primary' : 'btn-secondary');
+                    b.textContent = label;
                     b.onclick = async function() {
                         b.disabled = true;
                         try { await action(); await loadWorkflows(); await refreshSoulData(); }
-                        catch(error) { showMessage(error.message, 'error'); b.disabled = false; }
+                        catch (error) { showMessage(error.message, 'error'); b.disabled = false; }
                     };
-                    row.appendChild(b);
+                    actions.appendChild(b);
                 }
                 if (workflow.state === 'DRAFT') {
-                    button('认可并启用', async function() {
+                    button('认可并启用', true, async function() {
                         await workflowRequest(workflow.id, '/approve', 'POST');
                         await workflowRequest(workflow.id, '/enabled', 'PUT', { enabled: true });
                     });
                 } else {
-                    button(workflow.state === 'ENABLED' ? '停用' : '启用', function() {
+                    button(workflow.state === 'ENABLED' ? '停用' : '启用', false, function() {
                         return workflowRequest(workflow.id, '/enabled', 'PUT', { enabled: workflow.state !== 'ENABLED' });
                     });
                 }
                 if (workflow.state === 'ENABLED') {
-                    button('用于本次任务', function() {
+                    button('用于本次任务', false, function() {
                         document.getElementById('skillsDialog').classList.remove('active');
                         var input = document.getElementById('messageInput');
                         input.value = '使用流程 ' + workflow.id + '，先查看它需要的参数并向我确认本次内容。';
-                        input.dispatchEvent(new Event('input', { bubbles:true })); input.focus();
+                        input.dispatchEvent(new Event('input', { bubbles: true })); input.focus();
+                        return Promise.resolve();
                     });
                 }
-                button('删除', async function() {
-                    if (await uiDialog({ title:'删除流程', message:'删除此私人流程？不会删除它曾生成的文件。' })) {
+                button('删除', false, async function() {
+                    if (await uiDialog({ title: '删除流程', message: '删除此私人流程？不会删除它曾生成的文件。' })) {
                         await workflowRequest(workflow.id, '', 'DELETE');
                     }
                 });
-                host.appendChild(row);
             });
-        } catch(error) { host.textContent = error.message; }
+        } catch (error) {
+            host.innerHTML = '<div style="color:#e53935;font-size:12px;">' + error.message + '</div>';
+        }
     }
 
     async function toggleSkill(skillId, enabled) {
@@ -3024,119 +3141,8 @@
         document.getElementById('messageInput').value = historyIndex >= 0 ? commandHistory[historyIndex] : '';
     }
 
-    async function showHelpDialog() {
-        var sections = document.getElementById('helpSections');
 
-        try {
-            var res = await fetch(API_BASE + '/skills');
-            var data = await res.json();
 
-            if (data.success && data.data) {
-                // Cache skills for autocomplete
-                state.allSkills = data.data.skills || [];
-                renderHelpCommands('', data.data.grouped || {});
-            } else {
-                renderDefaultHelp();
-            }
-        } catch (e) {
-            console.warn('Failed to load skills:', e);
-            renderDefaultHelp();
-        }
-    }
-
-    function renderHelpCommands(filter, grouped) {
-        var sections = document.getElementById('helpSections');
-        var filterLower = (filter || '').toLowerCase();
-
-        // Category display names
-        var categoryNames = {
-            'repository': '仓库管理',
-            'document': '文档操作',
-            'search': '搜索功能',
-            'ai': 'AI 对话',
-            'user': '用户信息',
-            'system': '系统命令',
-            'general': '通用命令',
-            'web': '网络自动化'
-        };
-
-        var html = '';
-
-        // If we have grouped data from API
-        if (grouped && Object.keys(grouped).length > 0) {
-            for (var cat in grouped) {
-                var commands = grouped[cat];
-                var filtered = commands.filter(function(c) {
-                    return !filterLower ||
-                           c.name.toLowerCase().includes(filterLower) ||
-                           c.description.toLowerCase().includes(filterLower) ||
-                           c.id.toLowerCase().includes(filterLower);
-                });
-
-                if (filtered.length === 0) continue;
-
-                html += '<div class="help-section">';
-                html += '<div class="help-section-title">' + (categoryNames[cat] || cat) + '</div>';
-                html += '<div class="help-commands">';
-
-                for (var i = 0; i < filtered.length; i++) {
-                    var cmd = filtered[i];
-                    html += '<div class="help-cmd">';
-                    html += '<span class="help-cmd-name">' + escapeHtml(cmd.name) + '</span>';
-                    html += '<span class="help-cmd-desc">' + escapeHtml(cmd.description) + '</span>';
-                    html += '</div>';
-                }
-
-                html += '</div></div>';
-            }
-        } else {
-            renderDefaultHelp();
-            return;
-        }
-
-        sections.innerHTML = html;
-    }
-
-    function renderDefaultHelp() {
-        var sections = document.getElementById('helpSections');
-        var html = '';
-
-        // Basic commands
-        html += '<div class="help-section">';
-        html += '<div class="help-section-title">基础命令</div>';
-        html += '<div class="help-commands">';
-        html += '<div class="help-cmd"><span class="help-cmd-name">help</span><span class="help-cmd-desc">显示帮助信息</span></div>';
-        html += '<div class="help-cmd"><span class="help-cmd-name">whoami</span><span class="help-cmd-desc">显示当前用户信息</span></div>';
-        html += '</div></div>';
-
-        // Repository commands
-        html += '<div class="help-section">';
-        html += '<div class="help-section-title">仓库管理</div>';
-        html += '<div class="help-commands">';
-        html += '<div class="help-cmd"><span class="help-cmd-name">list repos</span><span class="help-cmd-desc">列出所有仓库</span></div>';
-        html += '<div class="help-cmd"><span class="help-cmd-name">create repo &lt;name&gt;</span><span class="help-cmd-desc">创建新仓库</span></div>';
-        html += '<div class="help-cmd"><span class="help-cmd-name">delete repo &lt;name&gt;</span><span class="help-cmd-desc">删除仓库</span></div>';
-        html += '</div></div>';
-
-        // Document commands
-        html += '<div class="help-section">';
-        html += '<div class="help-section-title">文档操作</div>';
-        html += '<div class="help-commands">';
-        html += '<div class="help-cmd"><span class="help-cmd-name">list docs [vid]</span><span class="help-cmd-desc">列出文档</span></div>';
-        html += '<div class="help-cmd"><span class="help-cmd-name">upload</span><span class="help-cmd-desc">上传文档</span></div>';
-        html += '<div class="help-cmd"><span class="help-cmd-name">search &lt;keyword&gt;</span><span class="help-cmd-desc">搜索文档</span></div>';
-        html += '</div></div>';
-
-        // AI commands
-        html += '<div class="help-section">';
-        html += '<div class="help-section-title">AI 对话</div>';
-        html += '<div class="help-commands">';
-        html += '<div class="help-cmd"><span class="help-cmd-name">chat &lt;message&gt;</span><span class="help-cmd-desc">与 AI 对话</span></div>';
-        html += '<div class="help-cmd"><span class="help-cmd-name">关于 &lt;topic&gt;</span><span class="help-cmd-desc">询问关于某主题</span></div>';
-        html += '</div></div>';
-
-        sections.innerHTML = html;
-    }
 
     // ==================== UI ====================
     function showMessage(msg, type) {
@@ -4264,56 +4270,7 @@
         renderPermChip();
     }
 
-    /** P3：加载管理员全局配置（设置弹窗用；非管理员只拿到 isAdmin=false） */
-    async function loadAdminPermissionConfig() {
-        try {
-            var res = await fetch(API_BASE + '/config/admin-permission', { credentials: 'same-origin' });
-            var ret = await res.json();
-            if (!ret || !ret.success || !ret.data) return;
-            var d = ret.data;
-            var section = document.getElementById('adminPermSection');
-            if (!d.isAdmin) {
-                if (section) section.style.display = 'none';
-                return;
-            }
-            if (section) section.style.display = 'block';
-            var mt = document.getElementById('adminMaxTurns');
-            if (mt) mt.value = d.maxTurns == null ? 0 : d.maxTurns;
-            var eg = document.getElementById('adminExtraGuarded');
-            if (eg) eg.value = (d.absoluteGuardedExtra || []).join(',');
-            // 提示词不在此处编辑：管理后台「提示词管理」页（T8.6）是唯一条目，此处只给跳转提示
-            var ag = document.getElementById('adminAbsoluteGuarded');
-            if (ag) ag.textContent = '内置绝对保护（不可移除）：' + ((d.absoluteGuarded || []).join('、') || '无');
-        } catch (e) {
-            // 静默：读不到就不显示管理员分区
-        }
-    }
 
-    /** P3：保存管理员全局配置 */
-    async function saveAdminPermissionConfig() {
-        var mt = document.getElementById('adminMaxTurns');
-        var eg = document.getElementById('adminExtraGuarded');
-        var body = 'maxTurns=' + encodeURIComponent(mt ? mt.value : '0')
-                 + '&absoluteGuardedExtra=' + encodeURIComponent(eg ? eg.value : '');
-        try {
-            var res = await fetch(API_BASE + '/config/admin-permission', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: body,
-                credentials: 'same-origin'
-            });
-            var ret = await res.json();
-            if (!ret || !ret.success) {
-                showMessage('保存失败：' + ((ret && ret.message) || '未知错误'), 'error');
-                return;
-            }
-            showMessage('管理员配置已保存（新请求生效）', 'success');
-            await loadAdminPermissionConfig();
-            await loadPermission();
-        } catch (e) {
-            showMessage('保存失败：' + e.message, 'error');
-        }
-    }
 
     /** 切换模式（乐观更新 + 失败回滚） */
     async function setPermissionMode(mode) {
@@ -7128,17 +7085,6 @@
         document.getElementById('skillsBtn').click();
     });
 
-    // Help Dialog
-    document.getElementById('helpBtn').addEventListener('click', function() {
-        showHelpDialog();
-        document.getElementById('helpDialog').classList.add('active');
-    });
-
-    // Help search
-    document.getElementById('helpSearch').addEventListener('input', function(e) {
-        renderHelpCommands(e.target.value);
-    });
-
     // Keyboard shortcuts
     document.addEventListener('keydown', function(e) {
         // P1.5：关注对象弹窗优先接管按键（↑↓/→←/Space/Enter/Esc）
@@ -7154,11 +7100,6 @@
                 focusMessageInput();
             }
             return;
-        }
-        // Ctrl+H - Help
-        if (e.ctrlKey && e.key === 'h') {
-            e.preventDefault();
-            document.getElementById('helpBtn').click();
         }
         // Ctrl+L - Clear messages
         if (e.ctrlKey && e.key === 'l') {
@@ -7189,11 +7130,6 @@
     document.getElementById('settingsBtn').addEventListener('click', function() {
         loadUserMemory();
         document.getElementById('settingsDialog').classList.add('active');
-        loadAdminPermissionConfig();   // P3：打开时拉管理员全局配置
-    });
-
-    document.getElementById('adminSaveBtn').addEventListener('click', function() {
-        saveAdminPermissionConfig();
     });
     
     var closeBtns = document.querySelectorAll('[data-close]');
@@ -7567,8 +7503,11 @@
         var data = await API.listModels();
         if (!data) return;
         var sys = (data.systemModels || []).slice();
+        var glb = (data.globalModels || []).slice();
         var usr = (data.userModels || []).slice();
-        state.availableModels = sys.concat(usr);
+        state.availableModels = sys.concat(glb).concat(usr);
+        state.globalQuota = data.globalQuota || null;
+        state.globalEnabled = !!data.globalEnabled;
         // Restore the saved choice, then the system default or first available model.
         var saved = null;
         try { saved = localStorage.getItem('docsys_model'); } catch (e) {}
@@ -7581,59 +7520,261 @@
     }
 
     function renderModelSelect() {
-        var sel = document.getElementById('modelSelect');
-        if (!sel) return;
-        sel.innerHTML = '';
+        var trigger = document.getElementById('modelDdTrigger');
+        var panel = document.getElementById('modelDdPanel');
+        if (!trigger || !panel) return;
         var sys = state.availableModels.filter(function(m) { return m.system; });
-        var usr = state.availableModels.filter(function(m) { return !m.system; });
-        function addGroup(label, arr) {
-            if (!arr.length) return;
-            var og = document.createElement('optgroup');
-            og.label = label;
-            arr.forEach(function(m) {
-                var o = document.createElement('option');
-                o.value = m.selector;
-                o.textContent = m.name;
-                if (m.selector === state.selectedModelId) o.selected = true;
-                og.appendChild(o);
-            });
-            sel.appendChild(og);
-        }
-        addGroup('系统模型', sys);
-        addGroup('我的模型', usr);
+        var glb = state.availableModels.filter(function(m) { return m.global; });
+        var usr = state.availableModels.filter(function(m) { return !m.system && !m.global; });
         var selected = state.availableModels.filter(function(m) { return m.selector === state.selectedModelId; })[0];
-        document.getElementById('modelVisionStatus').textContent = selected
-            ? (selected.supportsVision ? '图片输入已启用' : '图片输入未启用') : '';
-        if (!state.availableModels.length) {
-            var o = document.createElement('option');
-            o.textContent = '无可用模型';
-            o.disabled = true;
-            sel.appendChild(o);
+
+        //触发按钮：当前模型名（云端模型带 x倍率）；名称颜色即计费属性（免费绿/收费橙）
+        var label = document.getElementById('modelDdLabel');
+        label.textContent = !selected ? '选择模型'
+            : (selected.name + (selected.global && selected.rate > 0 ? '（x' + selected.rate + '）' : ''));
+        label.className = 'model-dd-label ' + (!selected ? '' : (selected.global ? 'paid' : 'free'));
+
+        function rowHtml(m) {
+            var cls = 'model-dd-item' + (m.selector === state.selectedModelId ? ' selected' : '');
+            var rate = (m.global && m.rate > 0) ? '<span class="model-dd-rate">x' + m.rate + '</span>' : '';
+            //备注只显示需要提示的信息（计费属性 + 图片输入未启用），正向信息（已启用）不显示，全部灰色
+            var notes = [];
+            if (m.global) {
+                notes.push('消耗积分 x' + m.rate);
+            }
+            if (!m.supportsVision) {
+                notes.push('图片输入未启用');
+            }
+            var noteHtml = notes.length ? '<div class="model-dd-note">' + escapeHtml(notes.join(' · ')) + '</div>' : '';
+            return '<div class="' + cls + '" data-selector="' + escapeHtml(m.selector) + '" role="option">' +
+                '<div class="model-dd-item-name"><span class="name ' + (m.global ? 'paid' : 'free') + '">' + escapeHtml(m.name) + '</span>' + rate + '</div>' +
+                noteHtml + '</div>';
         }
+
+        var html = '';
+        //系统模型分组头：右侧显示积分余额，点击进入积分页（余额 = 初始赠送 + 充值剩余）
+        var q = state.globalQuota;
+        var quotaHtml = '';
+        if (state.globalEnabled && q) {
+            var balance = q.balance || 0;
+            quotaHtml = '<span class="model-dd-quota' + (balance <= 0 ? ' empty' : '') + '" id="modelDdQuota" title="查看积分与充值">余额 ' + fmtCredits(balance) + '</span>';
+        }
+        html += '<div class="model-dd-group-head"><span class="model-dd-group-title">系统模型</span>' + quotaHtml + '</div>';
+        var sysAll = sys.concat(glb);
+        html += sysAll.map(rowHtml).join('');
+        if (!sysAll.length) html += '<div class="model-dd-item" style="cursor:default;color:#999;">暂无可用模型</div>';
+        //我的模型分组头：右侧设置图标（仅图标，不带文字，免多语言）进入我的模型设置
+        html += '<div class="model-dd-group-head"><span class="model-dd-group-title">我的模型</span>' +
+            '<span class="model-dd-setting" id="modelDdSetting" title="管理我的自定义模型">&#9881;</span></div>';
+        html += usr.map(rowHtml).join('');
+        if (!usr.length) html += '<div class="model-dd-item" style="cursor:default;color:#999;">还没有自定义模型，点右侧"设置"添加</div>';
+        panel.innerHTML = html;
     }
 
-    // 绑定选择变更 + 打开管理弹窗
+    function fmtCredits(n) {
+        n = n || 0;
+        return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function toggleModelDropdown() {
+        var panel = document.getElementById('modelDdPanel');
+        if (!panel) return;
+        panel.classList.toggle('open');
+    }
+
+    function closeModelDropdown() {
+        var panel = document.getElementById('modelDdPanel');
+        if (panel) panel.classList.remove('open');
+    }
+
+    // 绑定：触发器开合 / 行选择 / 分组头入口（积分页、我的模型设置）/ 点击外部与 Esc 关闭
     (function bindModelPicker() {
-        var sel = document.getElementById('modelSelect');
-        if (sel) sel.addEventListener('change', function() {
-            state.selectedModelId = sel.value;
-            renderModelSelect();
-            try { localStorage.setItem('docsys_model', sel.value); } catch (e) {}
+        var trigger = document.getElementById('modelDdTrigger');
+        if (trigger) trigger.addEventListener('click', function(e) {
+            e.stopPropagation();
+            toggleModelDropdown();
         });
-        var mBtn = document.getElementById('manageModelsBtn');
-        if (mBtn) mBtn.addEventListener('click', openModelManager);
+        var panel = document.getElementById('modelDdPanel');
+        if (panel) panel.addEventListener('click', function(e) {
+            var item = e.target.closest('.model-dd-item');
+            if (item && item.getAttribute('data-selector')) {
+                state.selectedModelId = item.getAttribute('data-selector');
+                try { localStorage.setItem('docsys_model', state.selectedModelId); } catch (err) {}
+                renderModelSelect();
+                closeModelDropdown();
+                return;
+            }
+            if (e.target.closest('#modelDdQuota')) {
+                closeModelDropdown();
+                openCredits();
+                return;
+            }
+            if (e.target.closest('#modelDdSetting')) {
+                closeModelDropdown();
+                openMyModels();
+            }
+        });
+        document.addEventListener('click', function(e) {
+            var dd = document.getElementById('modelDropdown');
+            if (dd && !dd.contains(e.target)) closeModelDropdown();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeModelDropdown();
+        });
     })();
 
-    function openModelManager() {
+    //我的模型设置页（原"模型管理弹窗"的自定义模型部分）
+    function openMyModels() {
         renderModelManager();
-        var dlg = document.getElementById('modelDialog');
+        var dlg = document.getElementById('myModelsDialog');
         if (dlg) dlg.classList.add('active');
     }
+
+    //用户积分页（余额/用量/充值码兑换/购买入口）：打开时先在线同步（自动到账），到账则提示
+    async function openCredits() {
+        var dlg = document.getElementById('creditsDialog');
+        if (dlg) dlg.classList.add('active');
+        renderGlobalModelManager();    //先用旧数据渲染，避免空白
+        var ret = await API.cloudQuota();
+        if (ret && ret.success && ret.data) {
+            state.globalQuota = ret.data;
+            renderGlobalModelManager();
+            renderModelSelect();    //下拉分组头的积分数字一并刷新
+            var sync = ret.data.sync || {};
+            if ((sync.credited || 0) > 0) {
+                showMessage('已自动到账 +' + sync.credited + ' 积分', 'success');
+            }
+        }
+    }
+
+    //积分页内容：余额卡（总余额 + 分笔小字）+ 消耗记录
+    function renderGlobalModelManager() {
+        var $bal = document.getElementById('creditBalanceText');
+        if (!$bal) return;
+        if (!state.globalEnabled) {
+            $bal.textContent = '--';
+            document.getElementById('creditGrantsList').innerHTML = '<div style="color:#999;">云端模型功能未启用</div>';
+            document.getElementById('usageRecordsList').innerHTML = '';
+            return;
+        }
+        var q = state.globalQuota || {};
+        var balance = q.balance || 0;
+        $bal.textContent = fmtCredits(balance);
+        $bal.style.color = balance <= 0 ? '#c02626' : '#1a7f37';
+        //积分明细列表：每笔一行（剩余/共 + 来源 + 有效期）
+        var grants = q.grants || [];
+        var $grants = document.getElementById('creditGrantsList');
+        if ($grants) {
+            if (!grants.length) {
+                $grants.innerHTML = '<div style="color:#999;">暂无积分' + (q.initialCredits > 0 ? '（新用户自动赠送 ' + fmtCredits(q.initialCredits) + ' 积分）' : '') + '</div>';
+            } else {
+                $grants.innerHTML = grants.map(function(g) {
+                    var src = g.source === 'bonus' ? '赠送' : '充值';
+                    var validity = g.expireTime
+                        ? new Date(g.expireTime).toLocaleDateString() + ' 到期'
+                        : '永久有效';
+                    return '<div style="padding:4px 0;border-bottom:1px dashed #eee;">'
+                        + '<span style="font-weight:600;color:#333;">' + fmtCredits(g.remaining || 0) + '</span>'
+                        + '<span style="color:#999;"> / ' + fmtCredits(g.credits || 0) + ' 积分</span>'
+                        + '　·　' + src
+                        + '　·　<span style="color:' + (g.expireTime ? '#c07a1a' : '#1a7f37') + '">' + validity + '</span>'
+                        + '</div>';
+                }).join('');
+            }
+        }
+        var btn = document.getElementById('rechargeBtn');
+        if (btn) btn.onclick = function() {
+            if (q.rechargeUrl) window.open(q.rechargeUrl, '_blank');
+        };
+        //消耗记录（按日按模型聚合，倒序）
+        var recs = q.records || [];
+        var $rec = document.getElementById('usageRecordsList');
+        if (!recs.length) {
+            $rec.innerHTML = '<div style="color:#999;padding:8px 0;">暂无消耗记录</div>';
+        } else {
+            var html = '<table style="width:100%;border-collapse:collapse;">'
+                + '<tr style="color:#888;">'
+                + '<th style="text-align:left;padding:5px 6px;border-bottom:1px solid #eee;font-weight:400;">日期</th>'
+                + '<th style="text-align:left;padding:5px 6px;border-bottom:1px solid #eee;font-weight:400;">模型</th>'
+                + '<th style="text-align:right;padding:5px 6px;border-bottom:1px solid #eee;font-weight:400;">tokens</th>'
+                + '<th style="text-align:right;padding:5px 6px;border-bottom:1px solid #eee;font-weight:400;">次数</th>'
+                + '<th style="text-align:right;padding:5px 6px;border-bottom:1px solid #eee;font-weight:400;">消耗积分</th></tr>';
+            recs.forEach(function(r) {
+                html += '<tr>'
+                    + '<td style="padding:5px 6px;">' + escapeHtml(r.date || '-') + '</td>'
+                    + '<td style="padding:5px 6px;word-break:break-all;">' + escapeHtml(r.model || '-') + '</td>'
+                    + '<td style="padding:5px 6px;text-align:right;">' + formatTokenCount(r.tokens) + '</td>'
+                    + '<td style="padding:5px 6px;text-align:right;">' + (r.calls || 0) + '</td>'
+                    + '<td style="padding:5px 6px;text-align:right;color:#c07a1a;">' + fmtCredits(r.credits || 0) + '</td></tr>';
+            });
+            html += '</table>';
+            $rec.innerHTML = html;
+        }
+    }
+
+    function formatTokenCount(n) {
+        n = n || 0;
+        if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+        if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+        return String(n);
+    }
+
+    async function redeemGlobalCode() {
+        var input = document.getElementById('redeemCodeInput');
+        var btn = document.getElementById('redeemCodeBtn');
+        if (!input || !btn) return;
+        var code = input.value.trim();
+        if (!code) {
+            showMessage('请输入充值码', 'error');
+            return;
+        }
+        btn.disabled = true;
+        var ret = await API.cloudRedeem(code);
+        btn.disabled = false;
+        if (ret && ret.success) {
+            showMessage((ret.data && ret.data.message) || '充值成功', 'success');
+            input.value = '';
+            await loadModels();
+            renderGlobalModelManager();
+            renderModelManager();
+        } else {
+            showMessage((ret && ret.message) || '兑换失败', 'error');
+        }
+    }
+
+    (function bindRedeem() {
+        var btn = document.getElementById('redeemCodeBtn');
+        if (btn) btn.addEventListener('click', redeemGlobalCode);
+        var input = document.getElementById('redeemCodeInput');
+        if (input) input.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') redeemGlobalCode();
+        });
+        //积分证书文件导入（.mdocac 内容即 MDOCAC1 充值码，走同一兑换/入账路径）
+        var file = document.getElementById('importCertFile');
+        if (file) file.addEventListener('change', function() {
+            var f = file.files && file.files[0];
+            if (!f) return;
+            var reader = new FileReader();
+            reader.onload = async function() {
+                var ret = await API.cloudRedeem(String(reader.result || '').trim());
+                if (ret && ret.success) {
+                    showMessage((ret.data && ret.data.message) || '证书导入成功', 'success');
+                    file.value = '';
+                    await loadModels();
+                    renderGlobalModelManager();
+                    renderModelSelect();
+                } else {
+                    showMessage((ret && ret.message) || '导入失败', 'error');
+                }
+            };
+            reader.readAsText(f);
+        });
+    })();
 
     function renderModelManager() {
         var list = document.getElementById('modelMgrList');
         if (!list) return;
-        var usr = state.availableModels.filter(function(m) { return !m.system; });
+        var usr = state.availableModels.filter(function(m) { return !m.system && !m.global; });
         if (!usr.length) {
             list.innerHTML = '<div style="color:#999;padding:12px 0;">还没有自定义模型，点击下方“新增模型”。</div>';
             return;
@@ -7655,9 +7796,12 @@
         });
     }
 
+    function toggleMfAdvanced() {
+        var on = document.getElementById('mfUseAdvanced').checked;
+        document.getElementById('mfAdvancedBlock').style.display = on ? 'block' : 'none';
+    }
+
     function showModelForm(id) {
-        var form = document.getElementById('modelForm');
-        if (!form) return;
         var m = id ? state.availableModels.filter(function(x){return String(x.id)===String(id);})[0] : null;
         document.getElementById('mfId').value = m ? m.id : '';
         document.getElementById('mfName').value = m ? m.name : '';
@@ -7666,8 +7810,48 @@
         document.getElementById('mfApiKey').value = '';
         document.getElementById('mfSupportsVision').checked = !!(m && m.supportsVision);
         document.getElementById('mfApiKey').placeholder = m ? '留空则保留原 Key' : 'sk-...';
+        //高级参数回填（models/list 已附带 settings）
+        var st = (m && m.settings) ? m.settings : {};
+        var hasAdvanced = st['temperature'] != undefined || st['maxTokens'] != undefined;
+        for (var k in st) {
+            if (k != 'supportsVision' && k != 'temperature' && k != 'maxTokens') { hasAdvanced = true; break; }
+        }
+        document.getElementById('mfUseAdvanced').checked = hasAdvanced;
+        document.getElementById('mfTemperature').value = st['temperature'] || '';
+        document.getElementById('mfMaxTokens').value = st['maxTokens'] || '';
+        var lines = [];
+        for (var k2 in st) {
+            if (k2 == 'supportsVision' || k2 == 'temperature' || k2 == 'maxTokens') continue;
+            lines.push(k2 + '=' + st[k2]);
+        }
+        document.getElementById('mfSettings').value = lines.join('\n');
+        toggleMfAdvanced();
         document.getElementById('modelFormTitle').textContent = m ? '编辑模型' : '新增模型';
-        form.style.display = 'block';
+        document.getElementById('modelFormDialog').classList.add('active');
+        document.getElementById('mfName').focus();
+    }
+
+    function closeModelFormDialog() {
+        document.getElementById('modelFormDialog').classList.remove('active');
+    }
+
+    //收集高级参数为 settings JSON 字符串（后端 /agent/models/custom 的 settings 参数）
+    function collectMfSettings() {
+        if (!document.getElementById('mfUseAdvanced').checked) return '{}';
+        var st = {};
+        var t = document.getElementById('mfTemperature').value.trim();
+        if (t) st['temperature'] = t;
+        var mt = document.getElementById('mfMaxTokens').value.trim();
+        if (mt) st['maxTokens'] = mt;
+        var text = document.getElementById('mfSettings').value || '';
+        text.split('\n').forEach(function(line) {
+            line = line.trim();
+            if (!line) return;
+            var pos = line.indexOf('=');
+            if (pos <= 0) throw new Error('高级参数格式错误：[' + line + '] 应为 键=值');
+            st[line.slice(0, pos).trim()] = line.slice(pos + 1).trim();
+        });
+        return JSON.stringify(st);
     }
 
     async function submitModelForm() {
@@ -7679,6 +7863,12 @@
             apiKey: document.getElementById('mfApiKey').value,
             supportsVision: String(document.getElementById('mfSupportsVision').checked)
         };
+        try {
+            body.settings = collectMfSettings();
+        } catch (e) {
+            showMessage(e.message, 'error');
+            return;
+        }
         if (!body.name || !body.modelName || !body.endpoint) {
             showMessage('名称、模型标识、接口地址均为必填', 'error');
             return;
@@ -7686,7 +7876,7 @@
         var ret = id ? await API.updateModel(id, body) : await API.createModel(body);
         if (ret && ret.success) {
             showMessage(id ? '模型已更新' : '模型已添加', 'success');
-            document.getElementById('modelForm').style.display = 'none';
+            closeModelFormDialog();
             await loadModels();
             renderModelManager();
         } else {
@@ -7695,6 +7885,8 @@
     }
 
     async function deleteModel(id) {
+        var ok = await uiDialog({ title: '删除模型', message: '确定删除此模型？删除后不可恢复。' });
+        if (!ok) return;
         var ret = await API.deleteModel(id);
         if (ret && ret.success) {
             showMessage('模型已删除', 'success');
@@ -7711,9 +7903,9 @@
         var save = document.getElementById('mfSaveBtn');
         if (save) save.addEventListener('click', submitModelForm);
         var cancel = document.getElementById('mfCancelBtn');
-        if (cancel) cancel.addEventListener('click', function() {
-            document.getElementById('modelForm').style.display = 'none';
-        });
+        if (cancel) cancel.addEventListener('click', closeModelFormDialog);
+        var formClose = document.getElementById('modelFormDialogClose');
+        if (formClose) formClose.addEventListener('click', closeModelFormDialog);
     })();
 
     async function checkDocSysLogin() {

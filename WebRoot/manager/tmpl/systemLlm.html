@@ -2,6 +2,29 @@
         <div class="col-md-12">
           <div class="widget">
             <div class="widget-head">
+              <div class="pull-left">全局大模型（官方云服务）</div>
+              <div class="widget-icons pull-right">
+                <button id="btnRefreshGlobalLlm" onclick="refreshGlobalLlmModels()" class="btn btn-lg btn-primary examine_ban">刷新云端配置</button>
+              </div>
+              <div class="clearfix"></div>
+            </div>
+            <div class="widget-content" style="padding:0 15px 10px;">
+              <div id="globalLlmStatusText" style="margin-bottom:10px;color:#666;">加载中...</div>
+              <label class="checkbox-inline" style="white-space:nowrap;">
+                <input type="checkbox" id="globalLlmEnabled" onchange="saveGlobalLlmConfig()"> 启用全局大模型（模型列表由 dw.mxsdoc.com 云端下发，密钥不落地）
+              </label>
+              <div style="color:#999;font-size:12px;margin-top:6px;">
+                全局模型按积分计费（积分 = tokens × 模型倍率），<b>费用由使用该模型的用户自理</b>：每用户每日有免费积分额度（云端配置，次日刷新），用户可在智能体页面查看自己的 token 用量并输入充值码增加额度。本页只负责启用/停用。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-12">
+          <div class="widget">
+            <div class="widget-head">
               <div class="pull-left">AI接入设置</div>
               <div class="widget-icons pull-right">
                 <button id="btnAddSystemLlmModel" onclick="addSystemLlmModel()" class="btn btn-lg btn-success examine_ban">新增模型</button>
@@ -11,7 +34,7 @@
               <div class="clearfix"></div>
             </div>
 
-            <div class="widget-content">
+            <div class="widget-content" style="padding:0 15px 10px;">
               <div id="systemLlmForm">
                 <!-- 模型列表：顺序即优先级，第 1 个「启用」的模型是默认模型（= 运行期配置串的第 1 条） -->
                 <table class="table table-striped table-bordered table-hover" id="systemLlmTable">

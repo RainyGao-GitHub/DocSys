@@ -1,0 +1,93 @@
+<div class="form-horizontal agentCloudLlmModelForm">
+  <!-- Name -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Model Name</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="aclName" placeholder="e.g. DeepSeek Chat">
+      <span class="help-block">Display name shown in remote systems' model dropdown.</span>
+    </div>
+  </div>
+  <!-- key -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Model Key</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="aclKey" placeholder="e.g. deepseek-chat">
+      <span class="help-block">Unique id used in selectors; immutable after creation.</span>
+    </div>
+  </div>
+  <!-- modelName -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Model ID</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="aclModelName" placeholder="deepseek-chat">
+      <span class="help-block">The <code>model</code> field in requests (provider model ID).</span>
+    </div>
+  </div>
+  <!-- Endpoint -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Endpoint</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="aclEndpoint" placeholder="https://api.deepseek.com">
+      <span class="help-block">Base URL, must start with <code>http://</code> or <code>https://</code>.</span>
+    </div>
+  </div>
+  <!-- apiKey -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">API Key</label>
+    <div class="col-lg-9">
+      <input type="password" class="form-control" id="aclApiKey" placeholder="sk-xxxxxxxx">
+      <span class="help-block">Leave empty when editing to keep the current key.</span>
+    </div>
+  </div>
+  <!-- vision -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Image Input</label>
+    <div class="col-lg-9">
+      <label class="checkbox-inline">
+        <input type="checkbox" id="aclSupportsVision"> 启用Image Input（发送图片附件、浏览器截图和 Office 截图；需接口支持）
+      </label>
+    </div>
+  </div>
+  <!-- advanced -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Advanced</label>
+    <div class="col-lg-9">
+      <label class="checkbox-inline">
+        <input type="checkbox" id="aclUseAdvanced" onchange="onToggleAgentCloudLlmModelAdvanced()"> 使用Advanced
+      </label>
+      <div id="aclAdvancedBlock" style="display:none;margin-top:8px;">
+        <div style="margin-bottom:6px;">
+          temperature：<input type="text" class="form-control" id="aclTemperature" placeholder="0.7" style="width:110px;display:inline-block;">
+          maxTokens：<input type="text" class="form-control" id="aclMaxTokens" placeholder="1000" style="width:110px;display:inline-block;">
+        </div>
+        <textarea class="form-control" id="aclSettings" rows="3" placeholder="one key=value per line"></textarea>
+      </div>
+    </div>
+  </div>
+  <!-- rate -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Credit Rate</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="aclRate" placeholder="1" style="width:110px;">
+      <span class="help-block">Billing multiplier per token for this model (e.g. flash=1 / pro=3); credits = tokens × rate.</span>
+    </div>
+  </div>
+  <!-- enabled -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Status</label>
+    <div class="col-lg-9">
+      <label class="checkbox-inline">
+        <input type="checkbox" id="aclEnabled" checked="checked"> Enabled (disabled models are not distributed)
+      </label>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="form-group">
+    <div class="col-lg-offset-3 col-lg-9">
+      <button type="button" class="btn btn-success" id="btnSaveAgentCloudLlmModelEdit" onclick="saveAgentCloudLlmModelEdit()">Save</button>
+      <button type="button" class="btn" onclick="closeAgentCloudLlmModelEditModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+<script type="text/javascript" src="agentCloudLlmModelEdit.js"></script>

@@ -1,0 +1,93 @@
+<div class="form-horizontal agentCloudLlmModelForm">
+  <!-- Name -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">模型名称</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="aclName" placeholder="例如：DeepSeek Chat">
+      <span class="help-block">显示名（各系统模型下拉里显示的文字）。</span>
+    </div>
+  </div>
+  <!-- key -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">模型 Key</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="aclKey" placeholder="例如：deepseek-chat">
+      <span class="help-block">selector 用的唯一标识，新增后不可修改。</span>
+    </div>
+  </div>
+  <!-- modelName -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">模型标识</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="aclModelName" placeholder="deepseek-chat">
+      <span class="help-block">请求体里的 <code>model</code> 字段（服务商文档中的模型 ID）。</span>
+    </div>
+  </div>
+  <!-- Endpoint -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">接口地址</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="aclEndpoint" placeholder="https://api.deepseek.com">
+      <span class="help-block">Base URL，需以 <code>http://</code> 或 <code>https://</code> 开头。</span>
+    </div>
+  </div>
+  <!-- apiKey -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">API Key</label>
+    <div class="col-lg-9">
+      <input type="password" class="form-control" id="aclApiKey" placeholder="sk-xxxxxxxx">
+      <span class="help-block">编辑时留空 = 保留原 Key。</span>
+    </div>
+  </div>
+  <!-- vision -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">图片输入</label>
+    <div class="col-lg-9">
+      <label class="checkbox-inline">
+        <input type="checkbox" id="aclSupportsVision"> 启用图片输入（发送图片附件、浏览器截图和 Office 截图；需接口支持）
+      </label>
+    </div>
+  </div>
+  <!-- advanced -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">高级参数</label>
+    <div class="col-lg-9">
+      <label class="checkbox-inline">
+        <input type="checkbox" id="aclUseAdvanced" onchange="onToggleAgentCloudLlmModelAdvanced()"> 使用高级参数
+      </label>
+      <div id="aclAdvancedBlock" style="display:none;margin-top:8px;">
+        <div style="margin-bottom:6px;">
+          temperature：<input type="text" class="form-control" id="aclTemperature" placeholder="0.7" style="width:110px;display:inline-block;">
+          maxTokens：<input type="text" class="form-control" id="aclMaxTokens" placeholder="1000" style="width:110px;display:inline-block;">
+        </div>
+        <textarea class="form-control" id="aclSettings" rows="3" placeholder="每行一个 键=值"></textarea>
+      </div>
+    </div>
+  </div>
+  <!-- rate -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">积分倍率</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="aclRate" placeholder="1" style="width:110px;">
+      <span class="help-block">该模型每 token 的计费倍数（如 flash=1 / pro=3），积分 = tokens × 倍率。</span>
+    </div>
+  </div>
+  <!-- enabled -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">状态</label>
+    <div class="col-lg-9">
+      <label class="checkbox-inline">
+        <input type="checkbox" id="aclEnabled" checked="checked"> 启用（停用后不再下发给各系统）
+      </label>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="form-group">
+    <div class="col-lg-offset-3 col-lg-9">
+      <button type="button" class="btn btn-success" id="btnSaveAgentCloudLlmModelEdit" onclick="saveAgentCloudLlmModelEdit()">保存</button>
+      <button type="button" class="btn" onclick="closeAgentCloudLlmModelEditModal()">取消</button>
+    </div>
+  </div>
+</div>
+<script type="text/javascript" src="agentCloudLlmModelEdit.js"></script>

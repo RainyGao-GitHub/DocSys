@@ -123,6 +123,10 @@ public class AgentController {
     @Autowired(required = false)
     private com.DocSystem.agent.config.AgentLlmConfigStore agentLlmConfigStore;
 
+    /** 全局大模型开关与免费额度下调的存储（system_setting，见参数清单 §二） */
+    @Autowired(required = false)
+    private com.DocSystem.service.SystemSettingService systemSettingService;
+
     /** P1：会话级权限模式与规则（未装配 → 模式接口返回默认值/报错） */
     @Autowired(required = false)
     private com.DocSystem.agent.permission.PermissionStore permissionStore;
@@ -340,7 +344,22 @@ public class AgentController {
             } catch (IllegalArgumentException invalid) {
                 return AgentResponse.error(invalid.getMessage(), "INVALID_MODEL");
             }
-            AgentResponse resp = runCommand(command, username, jsessionid, resolvedLlm);
+            //全局模型：额度前置校验（软限额，超限文案含充值引导）+ 用量计量
+            if (resolvedLlm != null && resolvedLlm.globalKey != null) {
+                String quotaError = checkGlobalQuota(username, resolvedLlm.globalKey);
+                if (quotaError != null) {
+                    return AgentResponse.error(quotaError, "GLOBAL_QUOTA_EXCEEDED");
+                }
+            }
+            com.DocSystem.agent.llm.LLMUsageMeter.Totals meter =
+                    (resolvedLlm != null && resolvedLlm.globalKey != null)
+                            ? com.DocSystem.agent.llm.LLMUsageMeter.begin() : null;
+            AgentResponse resp;
+            try {
+                resp = runCommand(command, username, jsessionid, resolvedLlm);
+            } finally {
+                settleGlobalUsage(meter, username, resolvedLlm);
+            }
             // T5.2a 会话历史持久化（/execute 路径）
             if (conversationHistoryService != null) {
                 conversationHistoryService.saveExchange(
@@ -1264,6 +1283,8 @@ public class AgentController {
             if (models == null) {
                 return AgentResponse.error("参数格式错误：缺少 models 数组");
             }
+            //GET 只回掩码，编辑保存时前端会原样带回掩码值：按 id 回填已保存的明文，避免掩码覆盖真实 Key
+            fillApiKeyFromStored(models);
 
             String error = agentLlmConfigStore.validate(models);
             if (error != null) {
@@ -1294,8 +1315,8 @@ public class AgentController {
                 one.put("name", m.getName());
                 one.put("modelName", m.getModelName());
                 one.put("endpoint", m.getEndpoint());
-                //按用户要求直接回明文（暂不考虑泄露），便于管理员核对已保存的值
-                one.put("apiKey", m.getApiKey() == null ? "" : m.getApiKey());
+                //apiKey 只回掩码；保存/测试遇到留空或掩码值时按 id 回填原值（fillApiKeyFromStored）
+                one.put("apiKey", com.DocSystem.agent.config.AgentLlmConfigStore.maskApiKey(m.getApiKey()));
                 one.put("enabled", m.isEnabled());
                 one.put("settings", m.getSettings() == null
                         ? new com.alibaba.fastjson.JSONObject() : m.getSettings());
@@ -1304,7 +1325,7 @@ public class AgentController {
         }
         com.alibaba.fastjson.JSONObject data = new com.alibaba.fastjson.JSONObject();
         data.put("models", list);
-        data.put("legacy", agentLlmConfigStore.toLegacyString(models));
+        data.put("legacy", agentLlmConfigStore.toMaskedLegacyString(models));
         data.put("maxModels", com.DocSystem.agent.config.AgentLlmConfigStore.MAX_MODELS);
         return data;
     }
@@ -1323,8 +1344,7 @@ public class AgentController {
         }
     }
 
-    /** apiKey 为空/掩码值 → 按 id 回填已保存的明文 key（当前已不需要，保留作兼容兜底） */
-    @SuppressWarnings("unused")
+    /** apiKey 为空/掩码值 → 按 id 回填已保存的明文 key（GET 只回掩码后，编辑保存回环依赖此回填） */
     private void fillApiKeyFromStored(List<com.DocSystem.agent.config.AgentLlmConfigStore.LlmModel> models) {
         if (models == null || models.isEmpty() || agentLlmConfigStore == null) {
             return;
@@ -1464,15 +1484,220 @@ public class AgentController {
                 mm.put("endpoint", m.getEndpoint());
                 mm.put("system", false);
                 mm.put("supportsVision", com.DocSystem.agent.llm.ResolvedLlmConfig.parseSupportsVisionFromJson(m.getSettings()));
+                //settings（temperature/maxTokens/自定义kv）无敏感信息，回传供编辑回填
+                if (m.getSettings() != null && !m.getSettings().trim().isEmpty()) {
+                    try {
+                        mm.put("settings", JSON.parseObject(m.getSettings()));
+                    } catch (Exception ignored) {
+                    }
+                }
                 userModels.add(mm);
+            }
+        }
+
+        //全局模型（官方云服务；开源构建/被禁用时为空组）。绝不回传 endpoint/apiKey
+        List<Map<String, Object>> globalModels = new ArrayList<>();
+        com.DocSystem.agent.llm.AgentCloudSupport cloud = com.DocSystem.agent.llm.AgentCloudSupportFactory.getInstance();
+        boolean globalEnabled = cloud != null && cloud.enabled();
+        if (globalEnabled) {
+            for (Map<String, Object> m : cloud.listModels()) {
+                Map<String, Object> mm = new HashMap<>();
+                mm.put("selector", "global:" + m.get("key"));
+                mm.put("key", m.get("key"));
+                mm.put("name", m.get("name"));
+                mm.put("modelName", m.get("modelName"));
+                mm.put("system", false);
+                mm.put("global", true);
+                mm.put("rate", m.get("rate"));
+                mm.put("supportsVision", Boolean.TRUE.equals(m.get("supportsVision")));
+                globalModels.add(mm);
             }
         }
 
         Map<String, Object> data = new HashMap<>();
         data.put("systemModels", systemModels);
         data.put("userModels", userModels);
-        data.put("defaultSelector", systemModels.isEmpty() ? null : "sys:0");
+        data.put("globalModels", globalModels);
+        data.put("globalEnabled", globalEnabled);
+        //默认模型：系统模型第 1 个 > 全局模型第 1 个 > 无
+        if (!systemModels.isEmpty()) {
+            data.put("defaultSelector", "sys:0");
+        } else if (!globalModels.isEmpty()) {
+            data.put("defaultSelector", (String) globalModels.get(0).get("selector"));
+        } else {
+            data.put("defaultSelector", null);
+        }
+        //当前用户的全局模型额度概况（前端徽标/超额提示用）
+        if (globalEnabled) {
+            try {
+                data.put("globalQuota", cloud.quotaOverview(userId));
+            } catch (Exception e) {
+                log.warn("quotaOverview failed: {}", e.getMessage());
+            }
+        }
         return AgentResponse.ok(data);
+    }
+
+    // ==================== 全局大模型（官方云服务）：状态 / 配置 / 额度 / 兑换 ====================
+
+    /**
+     * 全局模型额度前置校验（软限额）。实现缺失（开源构建）或异常时放行，不阻断对话。
+     * @return null = 放行；否则为拒绝文案
+     */
+    private String checkGlobalQuota(String userId, String globalKey) {
+        try {
+            com.DocSystem.agent.llm.AgentCloudSupport cloud = com.DocSystem.agent.llm.AgentCloudSupportFactory.getInstance();
+            return cloud == null ? null : cloud.checkQuota(userId, globalKey);
+        } catch (Exception e) {
+            log.warn("global quota check failed(allow): {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /** 运行结束后结算全局模型用量（软限额：并发可能轻微超额） */
+    private void settleGlobalUsage(com.DocSystem.agent.llm.LLMUsageMeter.Totals meter, String userId,
+            com.DocSystem.agent.llm.ResolvedLlmConfig resolved) {
+        if (meter == null || resolved == null || resolved.globalKey == null) {
+            if (meter != null) {
+                com.DocSystem.agent.llm.LLMUsageMeter.end();    //非全局模型也要清理 ThreadLocal
+            }
+            return;
+        }
+        try {
+            com.DocSystem.agent.llm.LLMUsageMeter.Totals t = com.DocSystem.agent.llm.LLMUsageMeter.end();
+            if (t == null) {
+                return;
+            }
+            long tokensIn = com.DocSystem.agent.llm.LLMUsageMeter.estimateTokensIn(t);
+            long tokensOut = com.DocSystem.agent.llm.LLMUsageMeter.estimateTokensOut(t);
+            if (tokensIn + tokensOut <= 0) {
+                tokensOut = 1;    //保底 1，防止空转不计量
+            }
+            com.DocSystem.agent.llm.AgentCloudSupport cloud = com.DocSystem.agent.llm.AgentCloudSupportFactory.getInstance();
+            if (cloud != null) {
+                cloud.recordUsage(userId, resolved.globalKey, tokensIn, tokensOut);
+            }
+        } catch (Exception e) {
+            log.warn("global usage settle failed: {}", e.getMessage());
+        }
+    }
+
+    private com.DocSystem.agent.llm.AgentCloudSupport requireCloudSupport() {
+        com.DocSystem.agent.llm.AgentCloudSupport cloud = com.DocSystem.agent.llm.AgentCloudSupportFactory.getInstance();
+        return (cloud == null || !cloud.enabled()) ? null : cloud;
+    }
+
+    /** 全局大模型状态（仅管理员；管理后台"AI接入设置-全局大模型"区块） */
+    @GetMapping("/cloud/status")
+    public AgentResponse cloudStatus(HttpServletRequest request) {
+        User user = currentUser(request);
+        if (user == null) {
+            return AgentResponse.error("NOT_LOGGED_IN");
+        }
+        if (!isSystemAdmin(user)) {
+            return AgentResponse.error("仅管理员可查看全局大模型状态");
+        }
+        com.DocSystem.agent.llm.AgentCloudSupport cloud = com.DocSystem.agent.llm.AgentCloudSupportFactory.getInstance();
+        com.alibaba.fastjson.JSONObject data;
+        if (cloud == null) {
+            data = new com.alibaba.fastjson.JSONObject();
+            data.put("supported", false);
+            data.put("enabled", false);
+        } else {
+            data = cloud.adminStatus();
+            data.put("supported", true);
+        }
+        return AgentResponse.ok("Success").withData(data);
+    }
+
+    /** 全局大模型开关（仅管理员；全局模型费用由用户自理，管理后台只管开关。system_setting，保存即生效） */
+    @PostMapping("/cloud/config")
+    public AgentResponse cloudConfig(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        User user = currentUser(request);
+        if (user == null) {
+            return AgentResponse.error("NOT_LOGGED_IN");
+        }
+        if (!isSystemAdmin(user)) {
+            return AgentResponse.error("仅管理员可配置全局大模型");
+        }
+        if (systemSettingService == null) {
+            return AgentResponse.error("系统参数服务不可用");
+        }
+        try {
+            if (body.containsKey("enabled")) {
+                boolean enabled = Boolean.TRUE.equals(body.get("enabled")) || "true".equals(body.get("enabled"));
+                systemSettingService.set("llm.global.enabled", enabled ? "1" : "0", "全局大模型(官方云服务)开关");
+            }
+            return cloudStatus(request);
+        } catch (Exception e) {
+            log.error("cloudConfig failed", e);
+            return AgentResponse.error("保存失败: " + e.getMessage());
+        }
+    }
+
+    /** 手动刷新云端模型配置（仅管理员；Key 轮换后立即生效用） */
+    @PostMapping("/cloud/refresh")
+    public AgentResponse cloudRefresh(HttpServletRequest request) {
+        User user = currentUser(request);
+        if (user == null) {
+            return AgentResponse.error("NOT_LOGGED_IN");
+        }
+        if (!isSystemAdmin(user)) {
+            return AgentResponse.error("仅管理员可刷新全局大模型配置");
+        }
+        com.DocSystem.agent.llm.AgentCloudSupport cloud = com.DocSystem.agent.llm.AgentCloudSupportFactory.getInstance();
+        if (cloud == null) {
+            return AgentResponse.error("当前版本不支持全局大模型");
+        }
+        return AgentResponse.ok("Success").withData(cloud.refreshNow());
+    }
+
+    /** 当前用户的全局模型额度与用量概况（先做一次在线领取同步，返回 sync 到账结果） */
+    @GetMapping("/cloud/quota")
+    public AgentResponse cloudQuotaSelf(HttpServletRequest request) {
+        User user = currentUser(request);
+        if (user == null) {
+            return AgentResponse.error("NOT_LOGGED_IN");
+        }
+        com.DocSystem.agent.llm.AgentCloudSupport cloud = requireCloudSupport();
+        if (cloud == null) {
+            return AgentResponse.error("全局大模型未启用");
+        }
+        //在线领取已购积分（自动到账，内部 60s/用户节流）
+        com.alibaba.fastjson.JSONObject sync = null;
+        try {
+            sync = cloud.syncEntitlements(user.getName());
+        } catch (Exception e) {
+            log.warn("syncEntitlements failed: {}", e.getMessage());
+        }
+        com.alibaba.fastjson.JSONObject data = cloud.quotaOverview(user.getName());
+        if (data == null) {
+            data = new com.alibaba.fastjson.JSONObject();
+        }
+        if (sync != null) {
+            data.put("sync", sync);
+        }
+        return AgentResponse.ok("Success").withData(data);
+    }
+
+    /** 充值码兑换（当前用户） */
+    @PostMapping("/cloud/redeem")
+    public AgentResponse cloudRedeem(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        User user = currentUser(request);
+        if (user == null) {
+            return AgentResponse.error("NOT_LOGGED_IN");
+        }
+        com.DocSystem.agent.llm.AgentCloudSupport cloud = requireCloudSupport();
+        if (cloud == null) {
+            return AgentResponse.error("全局大模型未启用");
+        }
+        String code = body == null ? null : body.get("code");
+        com.alibaba.fastjson.JSONObject result = cloud.redeem(user.getName(), code);
+        boolean ok = result != null && Boolean.TRUE.equals(result.get("ok"));
+        if (ok) {
+            return AgentResponse.ok(result.getString("message")).withData(result);
+        }
+        return AgentResponse.error(result == null ? "充值失败" : result.getString("message"));
     }
 
     /** 新增用户自定义模型。Body: {name, modelName, endpoint, apiKey, settings?} */
@@ -2093,6 +2318,14 @@ public class AgentController {
             if (rateLimitService != null) rateLimitService.releaseSseSlot(request);
             return immediateSseError("未配置可用模型，请在模型设置中添加并选择模型");
         }
+        //全局模型：额度前置校验（软限额，超限文案含充值引导）
+        if (resolvedLlm.globalKey != null) {
+            String quotaError = checkGlobalQuota(capturedUserId, resolvedLlm.globalKey);
+            if (quotaError != null) {
+                if (rateLimitService != null) rateLimitService.releaseSseSlot(request);
+                return immediateSseError(quotaError);
+            }
+        }
 
         log.info("SSE stream: commandLength={}, user={}, ip={}", command != null ? command.length() : 0,
                 capturedUsername, clientIp);
@@ -2116,6 +2349,8 @@ public class AgentController {
             com.DocSystem.agent.run.AgentRunService.Run next = run;
             String nextCommand = command;
             String nextResume = run.resumeContext;
+            com.DocSystem.agent.llm.LLMUsageMeter.Totals meter =
+                    resolvedLlm.globalKey != null ? com.DocSystem.agent.llm.LLMUsageMeter.begin() : null;
             try {
                 while (next != null) {
                     executeStreamRun(next, nextCommand, nextResume, sessionId, capturedUsername,
@@ -2133,6 +2368,7 @@ public class AgentController {
                         + escapeJson("排队任务未能启动，请核对会话状态后重试") + "}");
                 emitter.completeWithError(failure);
             } finally {
+                settleGlobalUsage(meter, capturedUserId, resolvedLlm);
                 emitter.complete();
             }
         });

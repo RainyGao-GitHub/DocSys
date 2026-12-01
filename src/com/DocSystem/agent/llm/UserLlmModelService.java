@@ -18,11 +18,14 @@ import java.util.List;
 /**
  * 用户自定义 LLM 模型服务 + 模型选择解析器。
  *
- * <p>模型来源两类：
+ * <p>模型来源三类：
  * <ul>
+ *   <li>全局模型：官方云服务（dw.mxsdoc.com）下发，商业版 AgentCloudSupport 提供，selector = {@code global:<key>}</li>
  *   <li>系统模型：DocSystem 后台配置的 {@link BaseFunction#systemLLMConfig}，所有用户可见，selector = {@code sys:<idx>} 或 {@code sys:<name>}</li>
  *   <li>用户自定义模型：本表 user_custom_llm_models，仅本人可见，selector = {@code user:<id>}</li>
  * </ul>
+ *
+ * <p>默认模型优先级（未显式选择时）：系统模型第 1 个 &gt; 全局模型第 1 个 &gt; 无（报未配置）。</p>
  */
 @Service
 public class UserLlmModelService {
@@ -127,6 +130,21 @@ public class UserLlmModelService {
                     ResolvedLlmConfig.parseSupportsVisionFromJson(model.getSettings()),
                     ResolvedLlmConfig.parseMaxTokensFromJson(model.getSettings()));
         }
+        if (selected.startsWith("global:")) {
+            String key = selected.substring("global:".length()).trim();
+            if (key.isEmpty()) {
+                throw new IllegalArgumentException("模型选择参数无效，请重新选择模型");
+            }
+            AgentCloudSupport cloud = AgentCloudSupportFactory.getInstance();
+            if (cloud == null || !cloud.enabled()) {
+                throw new IllegalArgumentException("全局大模型未启用或当前版本不支持");
+            }
+            ResolvedLlmConfig resolved = cloud.resolve(key);
+            if (resolved == null) {
+                throw new IllegalArgumentException("所选全局模型不存在或暂不可用，请稍后重试或切换其他模型");
+            }
+            return resolved;
+        }
         if (selected.startsWith("sys:")) {
             String rest = selected.substring("sys:".length());
             if (rest.isEmpty()) throw new IllegalArgumentException("模型选择参数无效，请重新选择模型");
@@ -163,12 +181,20 @@ public class UserLlmModelService {
         return null;
     }
 
+    /** 默认模型：系统模型第 1 个；系统未配置时回落全局模型第 1 个（官方云服务） */
     private ResolvedLlmConfig defaultSystem() {
         SystemLLMConfig cfg = BaseFunction.systemLLMConfig;
-        if (cfg == null || !cfg.enabled || cfg.llmConfigList == null || cfg.llmConfigList.isEmpty()) {
-            return null;
+        if (cfg != null && cfg.enabled && cfg.llmConfigList != null && !cfg.llmConfigList.isEmpty()) {
+            return toResolved(cfg.llmConfigList.get(0));
         }
-        return toResolved(cfg.llmConfigList.get(0));
+        AgentCloudSupport cloud = AgentCloudSupportFactory.getInstance();
+        if (cloud != null && cloud.enabled()) {
+            String key = cloud.defaultModelKey();
+            if (key != null) {
+                return cloud.resolve(key);
+            }
+        }
+        return null;
     }
 
     private ResolvedLlmConfig toResolved(LLMConfig c) {

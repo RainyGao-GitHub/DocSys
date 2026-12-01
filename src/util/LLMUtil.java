@@ -104,7 +104,7 @@ public class LLMUtil {
 		return urlInfo;
 	}
 
-	public static boolean llmAccessCheck(SystemLLMConfig systemLLMConfig, LLMAccessCheckResult checkResult) 
+	public static boolean llmAccessCheck(SystemLLMConfig systemLLMConfig, LLMAccessCheckResult checkResult)
 	{
 		if(systemLLMConfig.enabled == false)
 		{
@@ -112,7 +112,7 @@ public class LLMUtil {
 			Log.info(checkResult.info);
 			return false;
 		}
-		
+
 		if(systemLLMConfig.llmConfigList == null)
 		{
 			checkResult.info = "llmAccessCheck() systemLLMConfig.llmConfigList is null!";
@@ -122,12 +122,43 @@ public class LLMUtil {
 
 		for(LLMConfig llmConfig : systemLLMConfig.llmConfigList)
 		{
-			checkResult.info += "开始测试AI大模型[" + llmConfig.name + "] [" + llmConfig.url+ "] [" +llmConfig.apikey+ "]<br>";
+			//checkResult.info 会回传前端，apikey 只能以掩码出现
+			checkResult.info += "开始测试AI大模型[" + llmConfig.name + "] [" + llmConfig.url+ "] [" + maskApikey(llmConfig.apikey)+ "]<br>";
 			Log.debug("llmAccessCheck() start test for " + llmConfig.url + " apikey:" + llmConfig.apikey);
 			String answer = AIChatTest(llmConfig.url, llmConfig.apikey, llmConfig.modelName, "你好，请简单介绍一下你自己?");
 			checkResult.info += answer + "<br>";
-		}				
+		}
 		return true;
+	}
+
+	/** apikey 掩码（回传前端展示用）：保留前 4 后 4，过短则整体打码 */
+	public static String maskApikey(String apikey)
+	{
+		if(apikey == null)
+		{
+			return "";
+		}
+		String key = apikey.trim();
+		if(key.isEmpty())
+		{
+			return "";
+		}
+		if(key.length() <= 8)
+		{
+			return "******";
+		}
+		return key.substring(0, 4) + "****" + key.substring(key.length() - 4);
+	}
+
+	/** 老格式配置串里的 apikey 值整体替换为掩码（回显用，不可再回存） */
+	public static String maskLLMConfigApiKeys(String llmConfigStr)
+	{
+		if(llmConfigStr == null || llmConfigStr.isEmpty())
+		{
+			return llmConfigStr == null ? "" : llmConfigStr;
+		}
+		//apikey 值经校验不含 ; 或 |，可直接按分隔符边界匹配
+		return llmConfigStr.replaceAll("(?i)(apikey\\s*=\\s*)[^;|]+", "$1******");
 	}
 
 	private static String AIChatTest(String url, String apikey, String modelName, String query) 

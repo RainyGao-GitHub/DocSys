@@ -47,6 +47,10 @@ function collectSystemLlmModelSettings(){
 	}
 
 	var settings = {};
+	if($("#systemLlmModelSupportsVision").prop("checked"))
+	{
+		settings["supportsVision"] = "true";
+	}
 	var temperature = $.trim($("#systemLlmModelTemperature").val());
 	if(temperature != ""){
 		settings["temperature"] = temperature;

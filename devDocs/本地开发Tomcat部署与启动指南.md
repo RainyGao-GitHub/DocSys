@@ -145,13 +145,17 @@ Get-CimInstance Win32_Process -Filter "Name='java.exe' OR Name='javaw.exe'" |
 
 ### 5.2 改 Java
 
-1. 编译到工作区 classes（务必带 `-d`）：
+1. 编译到工作区 classes（务必带 `-d`，**且必须带 `-g`**）：
 
 ```powershell
-& "C:\docsysRel\docsys-WDK\docsys\tomcat\Java\jdk\bin\javac" -encoding UTF-8 -cp "WebRoot/WEB-INF/classes;WebRoot/WEB-INF/lib/*" -d WebRoot/WEB-INF/classes <源文件...>
+& "C:\docsysRel\docsys-WDK\docsys\tomcat\Java\jdk\bin\javac" -encoding UTF-8 -g -nowarn -cp "WebRoot/WEB-INF/classes;WebRoot/WEB-INF/lib/*" -d WebRoot/WEB-INF/classes <源文件...>
 ```
 
+> ⚠️ **`-g` 不能省（2026-12-02 实测踩坑）**：Spring 4 + JDK8 下，Controller 里**无注解的表单参数**（如 `login(String userName, ...)`）靠 class 文件的**局部变量表**反查参数名——javac 默认只带 `-g:lines,source`，不带 vars；不带 `-g` 编译出的 Controller 一旦被调用即 500
+> `Name for argument type [java.lang.String] not available`。Eclipse 增量构建默认带完整调试信息所以平时无感；**终端 javac 必须显式 `-g`**（尤其重编译 ManageController / SalesController 这类老式表单接口时）。
+
 2. 运行 `Docs\scripts\PublishDev.bat /r`（发布 + 重启 dev Tomcat，使新类生效）。
+   ⚠️ 在 Git Bash 里调 `/r` 会因反斜杠转义**静默失败**（脚本不执行、无报错）：分两步——`cmd //c "Docs\\scripts\\PublishDev.bat"` 再 `cmd //c "C:\\TomcatForDocSysDev\\docsys\\docsys_restart.bat"`。
 
 ### 5.3 验证清单（打开页面）
 

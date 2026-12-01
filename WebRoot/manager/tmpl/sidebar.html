@@ -29,6 +29,12 @@
 	        <ul id="sidebarAgentSublist" class="sublist" style="display:none">
 	            {{if type == 2}}
 	            <li data-eb-event="content.refresh" data-eb-params="systemLlm"><a href="#" >AI接入设置</a> </li>
+	            {{if type == 2}}
+	            <li data-eb-event="content.refresh" data-eb-params="agentParams"><a href="#" >执行参数</a> </li>
+	            {{/if}}
+	            {{if isSalesServer == 1}}
+	            <li data-eb-event="content.refresh" data-eb-params="agentCloudLlm"><a href="#" >全局大模型</a> </li>
+	            {{/if}}
 	            {{/if}}
 	            {{if docSysType > 0}}
 	            <li data-eb-event="content.refresh" data-eb-params="prompt"><a href="#" >提示词管理</a> </li>
@@ -105,6 +111,12 @@
 	        <ul id="sidebarAgentSublist" class="sublist" style="display:none">
 	            {{if type == 2}}
 	            <li data-eb-event="content.refresh" data-eb-params="systemLlm"><a href="#" >AI接入设置</a> </li>
+	            {{if type == 2}}
+	            <li data-eb-event="content.refresh" data-eb-params="agentParams"><a href="#" >执行参数</a> </li>
+	            {{/if}}
+	            {{if isSalesServer == 1}}
+	            <li data-eb-event="content.refresh" data-eb-params="agentCloudLlm"><a href="#" >全局大模型</a> </li>
+	            {{/if}}
 	            {{/if}}
 	            {{if docSysType > 0}}
 	            <li data-eb-event="content.refresh" data-eb-params="prompt"><a href="#" >提示词管理</a> </li>

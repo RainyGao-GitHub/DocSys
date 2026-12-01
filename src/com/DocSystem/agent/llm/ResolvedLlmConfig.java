@@ -28,6 +28,12 @@ public final class ResolvedLlmConfig {
      */
     public final Integer maxTokens;
 
+    /**
+     * 全局大模型（官方云服务）的模型 key；null = 非全局模型（sys/user）。
+     * 非空时调用链据此走额度校验/计量与 401 强制重取云端配置。
+     */
+    public final String globalKey;
+
     /** maxTokens 合法区间（越界视为未配置，回落全局默认） */
     public static final int MIN_MAX_TOKENS = 16;
     public static final int MAX_MAX_TOKENS = 200000;
@@ -49,12 +55,21 @@ public final class ResolvedLlmConfig {
      */
     public ResolvedLlmConfig(String endpoint, String model, String apiKey, String displayName,
                             boolean supportsVision, Integer maxTokens) {
+        this(endpoint, model, apiKey, displayName, supportsVision, maxTokens, null);
+    }
+
+    /**
+     * @param globalKey 全局大模型 key；null = 非全局模型（sys/user）
+     */
+    public ResolvedLlmConfig(String endpoint, String model, String apiKey, String displayName,
+                            boolean supportsVision, Integer maxTokens, String globalKey) {
         this.endpoint = endpoint;
         this.model = model;
         this.apiKey = apiKey;
         this.displayName = displayName;
         this.supportsVision = supportsVision;
         this.maxTokens = maxTokens;
+        this.globalKey = globalKey;
         this.openAiCompatible = LLMService.detectOpenAiCompatible(endpoint);
     }
 
@@ -72,7 +87,7 @@ public final class ResolvedLlmConfig {
     /** 复制一份并替换最大输出 token（"撞输出上限 → 升级重试一次"用，见 MainAgent） */
     public ResolvedLlmConfig withMaxTokens(int newMaxTokens) {
         return new ResolvedLlmConfig(endpoint, model, apiKey, displayName, supportsVision,
-                Integer.valueOf(newMaxTokens));
+                Integer.valueOf(newMaxTokens), globalKey);
     }
 
     /**
@@ -141,6 +156,7 @@ public final class ResolvedLlmConfig {
                 + ", model=" + model + ", openAiCompatible=" + openAiCompatible
                 + ", supportsVision=" + supportsVision
                 + ", maxTokens=" + maxTokens
+                + ", globalKey=" + globalKey
                 + ", apiKey=" + (apiKey != null && !apiKey.isEmpty() ? "***" : "null") + "}";
     }
 }

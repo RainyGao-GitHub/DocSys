@@ -111,6 +111,9 @@ public class LLMService {
         String outcome = "error";
         try {
             Response response = RunCancellation.execute(httpClient, request);
+            if (response.code() == 401) {
+                refreshCloudConfigOnAuthFailure();
+            }
             outcome = response.isSuccessful() ? "success" : "http_error";
             return response;
         } catch (CancellationException cancelled) {
@@ -123,6 +126,17 @@ public class LLMService {
             throw failure;
         } finally {
             if (agentMetrics != null) agentMetrics.recordLlmRequest(System.nanoTime() - started, outcome);
+        }
+    }
+
+    /** 全局大模型 Key 在云端轮换后的自愈：收到 401 即刷新云端配置（本次请求仍按失败处理，下一次请求用新 Key） */
+    private static void refreshCloudConfigOnAuthFailure() {
+        try {
+            AgentCloudSupport cloud = AgentCloudSupportFactory.getInstance();
+            if (cloud != null) {
+                cloud.refreshNow();
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -316,6 +330,7 @@ public class LLMService {
         requestBody.put("stream", false);
 
         String json = JSON.toJSONString(requestBody);
+        LLMUsageMeter.addRequest(json);
         String url = chatUrl(targetEndpoint, targetOpenAi);
 
         Request.Builder reqBuilder = new Request.Builder()
@@ -358,6 +373,7 @@ public class LLMService {
                     JSONObject messageResult = result.getJSONObject("message");
                     assistantMessage = messageResult != null ? messageResult.getString("content") : "";
                 }
+                LLMUsageMeter.addResponse(assistantMessage);
                 return assistantMessage;
             }
 
@@ -601,6 +617,7 @@ public class LLMService {
         }
 
         String json = JSON.toJSONString(requestBody);
+        LLMUsageMeter.addRequest(json);
         String url = chatUrl(targetEndpoint, targetOpenAi);
 
         Request.Builder reqBuilder = new Request.Builder()
@@ -1024,6 +1041,7 @@ public class LLMService {
             requestBody.put("stream", true);
 
             String json = JSON.toJSONString(requestBody);
+            LLMUsageMeter.addRequest(json);
             String url = chatUrl(streamEndpoint, streamOpenAi);
 
             Request.Builder reqBuilder = new Request.Builder()
@@ -1180,6 +1198,7 @@ public class LLMService {
             requestBody.put("stream", true);
 
             String json = JSON.toJSONString(requestBody);
+            LLMUsageMeter.addRequest(json);
             String url = chatUrl(streamEndpoint, streamOpenAi);
 
             Request.Builder reqBuilder = new Request.Builder()
@@ -1324,6 +1343,7 @@ public class LLMService {
         }
 
         String json = JSON.toJSONString(requestBody);
+        LLMUsageMeter.addRequest(json);
         String url = chatUrl(endpoint, openAi);
 
         Request.Builder reqBuilder = new Request.Builder()
@@ -1474,6 +1494,9 @@ public class LLMService {
             }
             StreamChunk c = next;
             next = null;
+            if (c != null && (c.isText() || c.isReasoning())) {
+                LLMUsageMeter.addResponse(c.content);
+            }
             return c;
         }
 

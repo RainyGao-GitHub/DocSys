@@ -224,6 +224,15 @@ public class AgentLlmConfigStore {
      * 格式必须能被 {@code LLMUtil.parseLLMConfig()} 解析（第 1 段是地址，其后是 {@code k=v}）。
      */
     public String toLegacyString(List<LlmModel> models) {
+        return renderLegacyString(models, false);
+    }
+
+    /** 同 {@link #toLegacyString}，但 apikey 以掩码输出（仅供前端展示，不可回存） */
+    public String toMaskedLegacyString(List<LlmModel> models) {
+        return renderLegacyString(models, true);
+    }
+
+    private String renderLegacyString(List<LlmModel> models, boolean maskKeys) {
         if (models == null || models.isEmpty()) {
             return "";
         }
@@ -247,7 +256,8 @@ public class AgentLlmConfigStore {
             seg.append("; ").append(KEY_MODEL_NAME).append("=").append(sanitize(modelName));
             String apiKey = trim(m.getApiKey());
             if (!apiKey.isEmpty()) {
-                seg.append("; ").append(KEY_API_KEY).append("=").append(sanitize(apiKey));
+                String keyOut = maskKeys ? maskApiKey(apiKey) : apiKey;
+                seg.append("; ").append(KEY_API_KEY).append("=").append(sanitize(keyOut));
             }
             Map<String, String> settings = m.getSettings();
             if (settings != null) {

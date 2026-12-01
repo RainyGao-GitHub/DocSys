@@ -14814,6 +14814,10 @@ public class BaseController  extends BaseFunction{
 			"collaborative_recommendations",
 			"skill_ratings",
 			"similar_users_cache",
+			//全局大模型额度三表（商业版 AgentCloudSupportImpl lazy 建表，raw JDBC 双方言）
+			"agent_llm_grant",
+			"agent_llm_usage_daily",
+			"agent_llm_code_used",
 	};
 	//配置类附加表：同样**不并入** DBTabNameMap（原因同上），但必须和仓库等表一样
 	//纳入自动备份 / 导出 / 导入（见 devDocs/系统参数表备份与导入导出方案.md）。

@@ -1472,7 +1472,8 @@ public class ManageController extends BaseController{
 		config.put("tomcatPath", tomcatPath);
 		config.put("ldapConfig", ldapConfig);
 		config.put("allowedNetworkConfig", allowedNetworkConfig);
-		config.put("llmConfig", llmConfig);
+		//llmConfig 老格式串含明文 apikey，回传前端前先掩码
+		config.put("llmConfig", LLMUtil.maskLLMConfigApiKeys(llmConfig));
 		config.put("logLevel", Log.logLevel);
 		config.put("logFile", Log.logFileConfig);
 		config.put("maxThreadCount", maxThreadCount);	
@@ -2661,16 +2662,29 @@ public class ManageController extends BaseController{
 		if(systemllmConfig == null)
 		{
 			testResult += "解析失败:<br/>";
-			testResult += llmConfig + "<br/>";
+			testResult += LLMUtil.maskLLMConfigApiKeys(llmConfig) + "<br/>";
 			
 			rt.setError(testResult);
 			writeJson(rt, response);			
 			return;
 		}
 		systemllmConfig.enabled = true;
-		
+
+		//回显给前端的解析结果里 apikey 只保留掩码（重新解析一份副本，访问测试仍用原对象的真实 Key）
+		SystemLLMConfig maskedForDisplay = LLMUtil.getSystemLLMConfig(llmConfig);
+		if(maskedForDisplay != null)
+		{
+			maskedForDisplay.enabled = true;
+			if(maskedForDisplay.llmConfigList != null)
+			{
+				for(com.DocSystem.common.entity.LLMConfig c : maskedForDisplay.llmConfigList)
+				{
+					c.apikey = LLMUtil.maskApikey(c.apikey);
+				}
+			}
+		}
 		testResult += "解析成功:<br/>" ;
-		testResult += JSON.toJSONString(systemllmConfig) + "<br/><br/>";
+		testResult += JSON.toJSONString(maskedForDisplay) + "<br/><br/>";
 		
 		if(systemllmConfig.llmConfigList.isEmpty())
 		{
