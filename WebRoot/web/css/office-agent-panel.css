@@ -12,7 +12,9 @@
     align-items: center;
     justify-content: center;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
-    z-index: 9999;
+    /* 必须低于 artDialog zIndex 自增序列起点 500（artDialog.js defaults），使文件编辑器等弹窗能盖住本图标；
+       同时高于页面导航栏(300)等页面内容。若调整此值须同步修改 aiChatIcon.js 拖动遮罩的 z-index（本值-1） */
+    z-index: 499;
     touch-action: none;
 }
 

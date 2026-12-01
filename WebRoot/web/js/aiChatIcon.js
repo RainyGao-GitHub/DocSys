@@ -1,7 +1,7 @@
 /**
  * AI floating button shared by project and Office pages.
  */
-window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/modal 1040/上传面板 999 等），低于右键菜单(9999)与 layer 提示(19891014)等系统级 UI
+window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列起点500/modal 1040/上传面板 999）与 AI 图标(499)，低于右键菜单(9999)与 layer 提示(19891014)等系统级 UI
 
 (function() {
 	var ICON_ID = "ai-chat-icon";
@@ -48,9 +48,9 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列/moda
 				var r = iframes[i].getBoundingClientRect();
 				if(r.width < 2 || r.height < 2) continue;	//隐藏的 iframe 无需遮盖
 				var mask = document.createElement("div");
-				//fixed + 视口坐标即可（拖动期间页面不滚动）；z-index 低于图标(9999)，高于 iframe 及页面内容
+				//fixed + 视口坐标即可（拖动期间页面不滚动）；z-index 低于图标(499，定义于 office-agent-panel.css)，高于 iframe 及页面内容
 				mask.style.cssText = "position:fixed;left:" + r.left + "px;top:" + r.top
-					+ "px;width:" + r.width + "px;height:" + r.height + "px;z-index:9997;background:transparent;";
+					+ "px;width:" + r.width + "px;height:" + r.height + "px;z-index:498;background:transparent;";
 				document.body.appendChild(mask);
 				masks.push(mask);
 			}
