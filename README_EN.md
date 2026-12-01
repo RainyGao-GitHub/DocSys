@@ -172,20 +172,20 @@ For MxsDoc whose version is less than V2.02.51
 | Backup Recover            | -         |       -       |     Option    |  
 | Third-Party Access        | -         |       -       |     Option    |    
 | Cluster Deployment        | -         |       -       |     Option    |    
-| User Limitation           | 10 Persons|       Buy     |     Buy       |   
+| User Limitation           | 5 Persons |       Buy     |     Buy       |   
 | Upgrade Limitation        | No-Limit  |       No-Limit|     No-Limit  |    
 
 ### Business Edition's Price
 #### Professional Edition
-|ValidTime/UserCount |   50-Persons   |   100-Persons   |  200-Persons   |   500-Persons   | 1000-Persons  |  No-Limit  |
-| ------------- | --------------- | ------------- | ------------- | ------------- | ------------- | ------------- |
-| 1 Year        |        ￥1140    |    ￥1500     |    ￥2220     |     ￥3180    |    ￥4200     |   ￥6000      |
+|ValidTime/UserCount |   10-Persons   |   20-Persons   |   50-Persons   |   100-Persons   |  200-Persons   |   500-Persons   | 1000-Persons  |  No-Limit  |
+| ------------- | -------------- | -------------- | --------------- | ------------- | ------------- | ------------- | ------------- | ------------- |
+| 1 Year        |        ￥900     |     ￥1800     |     ￥2280     |    ￥3000     |    ￥4440     |     ￥6360    |    ￥8400     |   ￥12000     |
 
 #### Enterprise Edition
 
-|ValidTime/UserCount |   50-Persons   |   100-Persons   |  200-Persons   |   500-Persons   | 1000-Persons  |  No-Limit  |
-| ------------- | --------------- | ------------- | ------------- | ------------- | ------------- | ------------- |
-| 1 Year        |        ￥1900    |    ￥2500     |    ￥3700     |     ￥5300    |    ￥7000    |   ￥10000      |
+|ValidTime/UserCount |   10-Persons   |   20-Persons   |   50-Persons   |   100-Persons   |  200-Persons   |   500-Persons   | 1000-Persons  |  No-Limit  |
+| ------------- | -------------- | -------------- | --------------- | ------------- | ------------- | ------------- | ------------- | ------------- |
+| 1 Year        |        ￥1500    |     ￥3000     |     ￥3800     |    ￥5000     |    ￥7400     |     ￥10600   |    ￥14000    |   ￥20000     |
 
 
 #### [More](http://dw.mxsdoc.com/DocSystem/web/sales/select.html)
