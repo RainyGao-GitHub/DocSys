@@ -54,6 +54,13 @@ button#ai-chat-icon { border: 0; padding: 0; }
 .office-agent-chat-bar { display: flex; justify-content: flex-end; align-items: center; height: 28px; border-bottom: 1px solid #dae2e9; background: #f2f6fa; flex: none; }
 .office-agent-chat-bar button { border: 0; background: none; font-size: 20px; line-height: 1; padding: 2px 10px; cursor: pointer; color: #5a6b7b; }
 .office-agent-chat-bar button:hover { color: #1f3242; }
+/* 导航栏跟随编辑器文档类型着色，取编辑器顶部工具栏主题色（static/office-editor web-apps 各 app.css 的 --toolbar-header-*）：
+   Word #446995 / PPT #aa5252 / Excel #40865c；深色底上关闭按钮改白色 */
+.office-agent-chat-bar[data-doctype="word"] { background: #446995; }
+.office-agent-chat-bar[data-doctype="slide"] { background: #aa5252; }
+.office-agent-chat-bar[data-doctype="cell"] { background: #40865c; }
+.office-agent-chat-bar[data-doctype] button { color: #fff; }
+.office-agent-chat-bar[data-doctype] button:hover { color: rgba(255, 255, 255, 0.78); }
 .office-agent-chat > #officeAgentChat { flex: 1; min-height: 0; width: 100%; border: 0; }
 
 .office-agent-mobile {

@@ -169,6 +169,8 @@ var OfficeAgentPanel = (function () {
             chatPanel.hidden = true;
             var bar = document.createElement('div');
             bar.className = 'office-agent-chat-bar';
+            // 导航栏背景随文档类型着色（Word蓝/PPT红/Excel绿），与编辑器工具栏视觉一致
+            bar.setAttribute('data-doctype', documentType);
             bar.innerHTML = '<button type="button" aria-label="关闭任务面板">×</button>';
             bar.querySelector('button').onclick = toggle;
             chatPanel.appendChild(bar);
