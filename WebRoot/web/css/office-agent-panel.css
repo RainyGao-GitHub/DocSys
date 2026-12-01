@@ -56,6 +56,8 @@ button#ai-chat-icon { border: 0; padding: 0; }
 .office-agent-chat-bar button:hover { color: #1f3242; }
 /* 导航栏跟随编辑器文档类型着色，取编辑器顶部工具栏主题色（static/office-editor web-apps 各 app.css 的 --toolbar-header-*）：
    Word #446995 / PPT #aa5252 / Excel #40865c；深色底上关闭按钮改白色 */
+/* 高度对齐编辑器彩色区（标题行 28px + 标签行 28px，见 #box-document-title line-height 与 tabs 行高），使面板顶栏与编辑器色带完全齐平 */
+.office-agent-chat-bar[data-doctype] { height: 56px; }
 .office-agent-chat-bar[data-doctype="word"] { background: #446995; }
 .office-agent-chat-bar[data-doctype="slide"] { background: #aa5252; }
 .office-agent-chat-bar[data-doctype="cell"] { background: #40865c; }
