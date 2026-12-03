@@ -20,9 +20,11 @@ import java.util.stream.Stream;
 /**
  * Playwright runs from the web application itself: jars live in WEB-INF/lib and the worker
  * classes in WEB-INF/classes. Only the Chromium build stays outside the repository; it resolves
- * through -Ddocsys.browser.home, the installer-bundled <webapp>/WEB-INF/browsers, then the
- * per-user cache (auto-downloaded once from the pinned driver). Workers run in a child JVM so a
- * stuck browser can always be killed, and the child environment stays scrubbed of credentials.
+ * through -Ddocsys.browser.home, the bundled <webapp>/WEB-INF/browsers (placed there by the
+ * installer packages or by an explicit install — admin console / CLI warm-up), then the
+ * per-user cache (first-use auto-download there is opt-in via -Ddocsys.browser.download=true).
+ * Workers run in a child JVM so a stuck browser can always be killed, and the child environment
+ * stays scrubbed of credentials.
  */
 public final class BrowserRuntime {
     static final String BROWSER_WORKER = "com.DocSystem.agent.browser.worker.BrowserWorker";
@@ -164,16 +166,37 @@ public final class BrowserRuntime {
     public static String chromiumMissing(Path home) {
         String revision = pinnedRevision();
         if (revision == null) return "Playwright 浏览器清单无法读取";
-        Path directory = browsers(home).resolve("chromium_headless_shell-" + revision);
-        if (!Files.isDirectory(directory)) return "Chromium 可执行文件缺失或不可执行";
-        try (Stream<Path> files = Files.walk(directory, 2)) {
-            boolean found = files.anyMatch(file ->
+        if (!chromiumExecutablePresent(browsers(home).resolve("chromium_headless_shell-" + revision))) {
+            return "Chromium 可执行文件缺失或不可执行";
+        }
+        return null;
+    }
+
+    /** Pinned chromium-headless-shell revision from the classpath driver jar, null if unreadable. */
+    public static String chromiumRevision() {
+        return pinnedRevision();
+    }
+
+    /** 管理台状态展示用：当前 Chromium 解析位置（bundled=WEB-INF/browsers 捆绑层，cache=用户级缓存）。 */
+    public static String chromiumLocation(Path home) {
+        Path resolved = browsers(home);
+        Path webapp = webapp();
+        if (webapp != null && resolved.equals(webapp.resolve("WEB-INF").resolve("browsers"))) {
+            return "bundled";
+        }
+        return "cache";
+    }
+
+    /** Revision directory contains a chrome-headless-shell executable within depth 2. */
+    private static boolean chromiumExecutablePresent(Path revisionDirectory) {
+        if (!Files.isDirectory(revisionDirectory)) return false;
+        try (Stream<Path> files = Files.walk(revisionDirectory, 2)) {
+            return files.anyMatch(file ->
                     ("chrome-headless-shell".equals(file.getFileName().toString())
                             || "chrome-headless-shell.exe".equals(file.getFileName().toString()))
                             && Files.isRegularFile(file) && Files.isExecutable(file));
-            return found ? null : "Chromium 可执行文件缺失或不可执行";
         } catch (IOException e) {
-            return "Playwright 浏览器清单或文件无法读取";
+            return false;
         }
     }
 
@@ -294,24 +317,93 @@ public final class BrowserRuntime {
     }
 
     /**
-     * Auto-downloads the pinned headless Chromium into the per-user cache. Never touches a
-     * bundled WEB-INF/browsers directory and never runs when -Ddocsys.browser.download=false;
-     * returns null on success, otherwise the reason.
+     * First-use auto-download of the pinned headless Chromium into the per-user cache. Never
+     * touches a bundled WEB-INF/browsers directory and never runs when
+     * -Ddocsys.browser.download=false — the default, because private deployments may have no
+     * outbound network and installer packages ship the matching Chromium anyway; deployments
+     * that want first-use auto-install must opt in with -Ddocsys.browser.download=true.
+     * Returns null on success, otherwise the reason.
      */
     public static synchronized String installChromium(Path home) {
-        if ("false".equalsIgnoreCase(System.getProperty("docsys.browser.download", "true").trim())) {
-            return "Chromium 未安装且自动下载已被禁用";
+        if ("false".equalsIgnoreCase(System.getProperty("docsys.browser.download", "false").trim())) {
+            return "Chromium 未安装且自动下载默认关闭（可用 -Ddocsys.browser.download=true 开启，或在管理后台在线安装）";
         }
         Path root = home(home);
         Path target = root.resolve("browsers");
         if (!browsers(home).equals(target)) return "已捆绑浏览器目录，跳过自动下载";
+        Log.info("BrowserRuntime: 首次使用，正在下载 Chromium（约 100MB，仅此一次）…");
+        return downloadChromium(root, target, null);
+    }
+
+    /**
+     * Explicit operator install (admin console "online install", dev.py install-browser):
+     * downloads into the bundled <webapp>/WEB-INF/browsers so every user of this deployment
+     * shares it — the same location installer packages place it in. The CLI fills a staging
+     * directory BESIDE the destination and each finished build is renamed into place, so a
+     * partial download never becomes visible and — worse — never leaves an empty bundled
+     * directory behind, which would shadow the per-user cache in {@link #browsers(Path)}.
+     * Being an explicit action it ignores -Ddocsys.browser.download; without a locatable
+     * webapp (CLI harnesses) the download lands in the per-user cache instead.
+     */
+    public static synchronized String installChromiumBundled(Path home,
+            java.util.function.Consumer<String> progress) {
+        Path root = home(home);
+        Path webapp = webapp();
+        if (webapp == null) {
+            return downloadChromium(root, root.resolve("browsers"), progress);
+        }
+        Path webInf = webapp.resolve("WEB-INF");
+        Path bundled = webInf.resolve("browsers");
+        String revision = pinnedRevision();
+        if (revision != null && chromiumExecutablePresent(bundled.resolve("chromium_headless_shell-" + revision))) {
+            return null; // the bundled build already satisfies the pinned revision
+        }
+        Path staging;
+        try {
+            Files.createDirectories(webInf);
+            staging = Files.createTempDirectory(webInf, "browsers.part-");
+        } catch (Exception failure) {
+            Log.debug("BrowserRuntime installChromiumBundled() staging failed: " + failure);
+            return "无法创建安装暂存目录：" + failure.getMessage();
+        }
+        boolean installed = false;
+        try {
+            String error = downloadChromium(root, staging, progress);
+            if (error != null) return error;
+            Files.createDirectories(bundled);
+            // Everything the CLI fetched moves over — chromium_headless_shell-*, ffmpeg-*,
+            // winldd-* on Windows and whatever future dependencies the pinned build needs.
+            try (Stream<Path> entries = Files.list(staging)) {
+                for (Path entry : entries.collect(java.util.stream.Collectors.toList())) {
+                    Path target = bundled.resolve(String.valueOf(entry.getFileName()));
+                    deleteRecursively(target);
+                    Files.move(entry, target); // same volume as staging: a plain rename
+                }
+            }
+            installed = true;
+            Log.info("BrowserRuntime: Chromium 已装入捆绑目录：" + bundled);
+            return null;
+        } catch (Exception failure) {
+            Log.debug("BrowserRuntime installChromiumBundled() failed: " + failure);
+            return "Chromium 装入捆绑目录失败：" + failure.getMessage();
+        } finally {
+            deleteRecursively(staging); // empty after the renames; leftovers after a failure
+        }
+    }
+
+    /**
+     * Runs the pinned Playwright CLI to download chromium-headless-shell into {@code target}.
+     * The CLI's stdout progress lines (sanitized) feed {@code progress}; stderr is drained
+     * silently. Returns null on success, otherwise the reason.
+     */
+    private static String downloadChromium(Path root, Path target,
+            java.util.function.Consumer<String> progress) {
         try {
             Path driver = ensureDriver(root);
             Path node = driver.resolve(WINDOWS ? "node.exe" : "node");
             Path cli = driver.resolve("package").resolve("cli.js");
             if (!Files.isExecutable(node) || !Files.isRegularFile(cli)) return "Playwright 驱动缺失或不可执行";
             Files.createDirectories(target);
-            Log.info("BrowserRuntime: 首次使用，正在下载 Chromium（约 100MB，仅此一次）…");
             ProcessBuilder builder = new ProcessBuilder(node.toString(), cli.toString(),
                     "install", "chromium", "--only-shell");
             builder.directory(root.toFile());
@@ -326,7 +418,8 @@ public final class BrowserRuntime {
             if (!downloadHost.isEmpty()) environment.put("PLAYWRIGHT_DOWNLOAD_HOST", downloadHost);
             Process install = builder.start();
             // Both pipes must be drained or the CLI blocks once a pipe buffer fills.
-            Thread outputDrain = new Thread(() -> drainSilently(install.getInputStream()), "docsys-browser-install-out");
+            Thread outputDrain = new Thread(() -> drainWithProgress(install.getInputStream(), progress),
+                    "docsys-browser-install-out");
             Thread errorDrain = new Thread(() -> drainSilently(install.getErrorStream()), "docsys-browser-install-err");
             outputDrain.setDaemon(true);
             errorDrain.setDaemon(true);
@@ -340,7 +433,7 @@ public final class BrowserRuntime {
             Log.info("BrowserRuntime: Chromium 下载完成：" + target);
             return null;
         } catch (Exception failure) {
-            Log.debug("BrowserRuntime installChromium() failed: " + failure);
+            Log.debug("BrowserRuntime downloadChromium() failed: " + failure);
             return "Chromium 下载失败：" + failure.getMessage();
         }
     }
@@ -353,7 +446,35 @@ public final class BrowserRuntime {
         }
     }
 
-    /** Warm-up entry point: extracts the driver and downloads Chromium into the browser home. */
+    /** Drains the install CLI output and forwards its progress lines (URLs/sizes only, never
+     * page content) to the consumer; \r-style updates collapse to their newest segment. */
+    private static void drainWithProgress(java.io.InputStream stream,
+            java.util.function.Consumer<String> progress) {
+        if (progress == null) {
+            drainSilently(stream);
+            return;
+        }
+        try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                new java.io.InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                int carriage = line.lastIndexOf('\r');
+                if (carriage >= 0) line = line.substring(carriage + 1);
+                line = line.replaceAll("\\p{Cntrl}", "").trim();
+                if (line.isEmpty()) continue;
+                if (line.length() > 160) line = line.substring(0, 160) + "…";
+                try {
+                    progress.accept(line);
+                } catch (RuntimeException ignored) {
+                    // Progress reporting must never kill the drain thread.
+                }
+            }
+        } catch (IOException ignored) {
+        }
+    }
+
+    /** Warm-up entry point (dev.py install-browser): extracts the driver, then installs
+     * Chromium into the bundled WEB-INF/browsers of the located webapp (fallback: user cache). */
     public static void main(String[] arguments) {
         Path root = home(null);
         try {
@@ -363,7 +484,7 @@ public final class BrowserRuntime {
                 System.out.println("Chromium already present: " + browsers(root));
                 return;
             }
-            String result = installChromium(root);
+            String result = installChromiumBundled(root, line -> System.out.println(line));
             System.out.println(result == null ? "Chromium installed: " + browsers(root) : result);
             if (result != null) System.exit(1);
         } catch (Exception failure) {

@@ -72,6 +72,22 @@ public class BrowserService {
         return result;
     }
 
+    /** Admin-console status: readiness plus the pinned revision and resolved install location;
+     * never discloses absolute paths. */
+    public JSONObject chromiumStatus() {
+        JSONObject status = readiness();
+        status.put("revision", BrowserRuntime.chromiumRevision());
+        status.put("location", BrowserRuntime.chromiumLocation(home));
+        return status;
+    }
+
+    /** Admin-console online install — an explicit operator action, so it ignores the
+     * -Ddocsys.browser.download default-off switch that gates the first-use auto-install.
+     * Progress lines from the download CLI flow to {@code progress}; returns null on success. */
+    public String installChromium(java.util.function.Consumer<String> progress) {
+        return BrowserRuntime.installChromiumBundled(home, progress);
+    }
+
     public JSONObject execute(String username, String chatSessionId, String action, JSONObject params) throws Exception {
         requireOwner(username, chatSessionId);
         RunCancellation.checkCurrent();

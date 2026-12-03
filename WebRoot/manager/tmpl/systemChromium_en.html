@@ -1,0 +1,51 @@
+<div class="row">
+        <div class="col-md-12">
+          <div class="widget">
+            <div class="widget-head">
+              <div class="pull-left">Chromium Runtime</div>
+              <div class="clearfix"></div>
+            </div>
+
+            <div class="widget-content">
+              <div id="systemChromiumForm">
+                <!-- Read-only status page (same table style as "Office Editor", no edit mode): status comes from /Bussiness/getChromiumStatus.do, auto-refreshed while installing -->
+                <table class="table table-striped table-bordered table-hover" id="systemChromiumTable">
+                  <thead>
+                  <tr>
+                    <th style="width:220px;">Parameter</th>
+                    <th>Value</th>
+                  </tr>
+                  </thead>
+                  <tbody>
+                  <tr>
+                    <td>Runtime Status</td>
+                    <td>
+                      <span id="chromiumStatusText">Loading...</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Chromium Version</td>
+                    <td>
+                      <span id="chromiumRevision">-</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Install Location</td>
+                    <td>
+                      <span id="chromiumLocation">-</span>
+                    </td>
+                  </tr>
+                  </tbody>
+                </table>
+
+                <button id="btnInstallChromium" onclick="installChromiumConfirm()" data-id="" class="btn btn-lg btn-success examine_ban">Online Install...</button>
+              </div>
+              <div class="widget-foot">
+                <div style="color:#888;font-size:12px;">AI web browsing / document reading relies on the headless Chromium browser (about 100-200MB). Platform installers already bundle the matching Chromium; online install is only needed for direct WAR deployments where it is missing (the server must reach the internet; for networks in China, set -Ddocsys.browser.downloadHost to a mirror and retry). After upgrading the Playwright version, install again if the status turns to missing.</div>
+                <div class="clearfix"></div>
+              </div>
+            </div>
+            <!-- Matter ends -->
+          </div>
+        </div>
+</div>

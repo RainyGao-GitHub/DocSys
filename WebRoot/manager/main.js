@@ -367,6 +367,7 @@ function showContentPage(curPath) {
         case "systemNetwork":
         case "systemCluster":
         case "systemOfficeEditor":
+        case "systemChromium":
         	title = _Lang("系统管理");
         	//高亮：父级保持蓝色（表示在系统管理这个分组里），被点开的那一项另有一种选中样式
         	//（父级蓝色 + 子项白底蓝字，两种样式并存表示「在哪个分组 + 在哪一页」）
@@ -558,6 +559,9 @@ function showSystemPage(curPath)
     	break;
     case "systemOfficeEditor":
     	showSystemOfficeEditor();
+    	break;
+    case "systemChromium":
+    	showSystemChromium();
     	break;
        	}
     }
@@ -4101,6 +4105,97 @@ function renderOfficeFontsStatus(status){
 		msg += _Lang("；自动生成已失败", status.lastError? ":" + status.lastError : "", "") + _Lang("，请手动重置字体库");
 	}
 	$("#officeFontsStatus").text(msg);
+}
+
+//Chromium运行时（AI 浏览器/Office读取能力的无头浏览器）：只读状态 + 在线安装（LongTermTask 后台下载，本页轮询进度）
+function showSystemChromium(){
+	showSystemInfoPage("systemChromium", null, function(){
+		//渲染完成后才能取 DOM：刷新状态（只读，安装中会自动轮询）
+		refreshChromiumStatus();
+	});
+}
+
+//Chromium状态（只读展示，数据来自 /Bussiness/getChromiumStatus.do；安装中时自动轮询刷新）
+function refreshChromiumStatus(){
+	$.ajax({
+		url : "/DocSystem/Bussiness/getChromiumStatus.do",
+		type : "post",
+		dataType : "json",
+		data : {},
+		success : function (ret) {
+			if("ok" != ret.status || ret.data == undefined)
+			{
+				$("#chromiumStatusText").text(_Lang("获取Chromium状态失败", " : ", ret.msgInfo));
+				return;
+			}
+			renderChromiumStatus(ret.data);
+		},
+		error : function () {
+			$("#chromiumStatusText").text(_Lang("获取Chromium状态失败", " : ", "服务器异常"));
+		}
+	});
+}
+
+function renderChromiumStatus(status){
+	console.log("renderChromiumStatus()", status);
+	$("#chromiumRevision").text(status.revision? status.revision : "-");
+	$("#chromiumLocation").text(
+		status.location == "bundled"? _Lang("随包分发（WEB-INF/browsers）")
+		: (status.location == "cache"? _Lang("用户级缓存") : "-"));
+	if(status.installing == true)
+	{
+		$("#chromiumStatusText").text(_Lang("安装中") + (status.taskInfo? "（" + status.taskInfo + "）" : ""));
+		$("#btnInstallChromium").prop("disabled", true);
+		setTimeout(refreshChromiumStatus, 5000);	//安装中：5秒后自动刷新状态
+		return;
+	}
+	$("#btnInstallChromium").prop("disabled", false);
+	if(status.ready == true)
+	{
+		$("#chromiumStatusText").text(_Lang("已就绪"));
+		return;
+	}
+	$("#chromiumStatusText").text(_Lang("缺失") + ": " + (status.reason? status.reason : ""));
+}
+
+//在线安装Chromium（管理员手动触发；后台 LongTermTask 下载，本页状态区轮询进度）
+function installChromiumConfirm(){
+	console.log("installChromiumConfirm()");
+	qiao.bs.confirm({
+		id: "installChromiumConfirmDialog",
+		title: _Lang("在线安装Chromium"),
+		msg: _Lang("在线下载 Chromium 运行时约 100-200MB（视网络可能需要数分钟）, 是否安装？"),
+		okbtn: _Lang("确认"),
+		qubtn: _Lang("取消"),
+	},function () {
+		startInstallChromium();
+		return true;   //close dialog
+	},function(){
+		//alert('点击了取消！');
+	});
+}
+
+function startInstallChromium(){
+	console.log("startInstallChromium()");
+	$.ajax({
+		url : "/DocSystem/Bussiness/installChromium.do",
+		type : "post",
+		dataType : "json",
+		data : {},
+		success : function (ret) {
+			console.log("startInstallChromium ret", ret);
+			if("ok" == ret.status)
+			{
+				showErrorMessage(_Lang("Chromium安装已开始，进度见本页状态（可先关闭当前窗口）"));
+				refreshChromiumStatus();
+				return;
+			}
+			showErrorMessage(_Lang("安装失败", ":", ret.msgInfo));
+		},
+		error : function () {
+			showErrorMessage(_Lang("安装失败", ":", "服务器异常"));
+		}
+	});
 }
 
 function restartTomcat(){

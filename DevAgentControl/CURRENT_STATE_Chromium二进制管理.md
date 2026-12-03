@@ -1,0 +1,78 @@
+# Chromium 二进制管理（安装/分发/打包）
+
+> 创建：2026-12-01。用户指定更换新 session 做本任务。
+> 状态：**已实施完成（2026-12-03），三场景全部落地并通过验证**。待用户验收。
+
+## 三个场景
+
+1. **WAR 包安装**：WAR 不含 Chromium（每平台解压后约 200-300MB，所有平台合计约 1-1.2GB，全部放进去 WAR 会超过 1GB），需要管理台安装或自动安装（参照字体库模式）
+2. **开发环境**：Chromium 准备逻辑应在源码路径内（保证部署不丢），不能依赖外部脚本
+3. **各平台安装包**：参照 JVM 二进制的平台分发包模式，每平台只放对应平台的 Chromium
+
+## 决策点（已裁定 2026-12-01）
+
+1. **Chromium 放 `WEB-INF/browsers/`**——保持开发环境和正式环境路径一致，`BrowserRuntime.browsers()` 的解析链已天然支持此位置。PublishDev.bat 排除清单需追加此目录（运行时产物不覆盖/不删除）。build_release.py 按平台放对应 Chromium 到此路径。
+2. **driver-bundle jar（229MB）保留在 WEB-INF/lib**——它包含全部 5 个平台的 node 二进制（每平台约 150MB node + 共享 cli.js/package），一个 jar 支持所有平台，WAR 包含它即可全平台运行（Chromium 才是必须按平台分发的部分）。
+3. **自动下载默认 false**（`docsys.browser.download=false`）——私有部署可能无外网；正常情况下用户使用对应平台的安装包（build_release.py 分发），只有 WAR 直接部署且无安装包的用户才需要管理台手动在线安装。`BrowserRuntime.installChromium` 的自动触发逻辑保留但受此开关控制。
+4. **版本管理暂不支持自动升级**——Playwright for Java 升级时，各平台安装包中 Chromium 同步升级（一起打包分发）；WAR 直接部署且升级了 Playwright 版本的用户需手动重装 Chromium。管理台显示当前版本但不提供一键升级。
+
+## 实施记录（2026-12-03）
+
+### 场景 1：管理台在线安装（后端 + 前端）
+
+- `BrowserRuntime.java`：
+  - `installChromium(home)`（首次使用自动下载）：开关默认值翻转为 **false**，报错文案带指引（开启开关/管理台安装）；仍只装入用户缓存、已捆绑时跳过。
+  - 新增 `installChromiumBundled(home, progress)`（显式安装，管理台/CLI 共用）：**不受开关限制**；目标 `WEB-INF/browsers`；CLI 先下载到 `WEB-INF/browsers.part-*` 暂存目录（同卷），成功后逐项 rename 入位——失败的半成品绝不暴露（空 bundled 目录会遮蔽缓存回退层，实测抓出并修复）；CLI 产物全部移入（chromium_headless_shell-*、ffmpeg-*、winldd-*）；无可定位 webapp 时退化为装用户缓存。`finally` 清理暂存。
+  - `chromiumMissing` 抽出 `chromiumExecutablePresent` 复用；新增 `chromiumRevision()`、`chromiumLocation(home)`（bundled/cache，不暴露绝对路径）供状态查询。
+  - `downloadChromium(root, target, progress)` 抽为共用核心：CLI stdout 进度行（截 \r 取最新段、去控制字符、160 字符截断）喂给 progress 回调；stderr 静默排空；15 分钟超时。
+  - `main()`（dev.py install-browser 入口）改走 `installChromiumBundled` 并打印进度。
+- `BrowserService.java`：新增 `chromiumStatus()`（readiness + revision + location）、`installChromium(progress)`（转发 BrowserRuntime，home 与 worker 同源解析）。
+- `BussinessController.java`：新增 `getChromiumStatus.do`（登录校验，只读：ready/reason/revision/location/installing/taskId/taskInfo）与 `installChromium.do`（超管校验；LongTermTask + `chromiumInstall` daemon 后台线程；已就绪拒绝、安装中复用任务，幂等）；进度行透出给 queryLongTermTask 轮询。参照 autoGenerateOfficeFonts 的后台线程模式（不占请求线程）。
+- 前端：`WebRoot/manager/tmpl/systemChromium.html` + `_en.html`（只读状态表格 + 在线安装按钮）；`main.js` 新增 `showSystemChromium`/`refreshChromiumStatus`/`renderChromiumStatus`/`installChromiumConfirm`/`startInstallChromium`（安装中 5 秒轮询、按钮禁用）；`sidebar.html`/`sidebar_en.html` 两处菜单各加入口。
+
+### 场景 2：开发环境
+
+- `scripts/dev.py install-browser` 无需改动（调 `BrowserRuntime.main`，现在装入 `WebRoot/WEB-INF/browsers`，与正式环境同路径）。
+- `Docs/scripts/PublishDev.bat`：`XD_RUNTIME` 追加 `%SRC%\WEB-INF\browsers`，头部 EXCLUSIONS 注释同步。
+- `.gitignore` 已有 `/WebRoot/WEB-INF/browsers`（无需改）。
+- 行为说明：本机已有用户级缓存时 main() 会短路（缓存已满足就不重复装 bundled）——解析链回退缓存照样可用，不强制复制。
+- 本机工作区 `WebRoot/WEB-INF/browsers` 已实测就位（chromium_headless_shell-1254 + ffmpeg-1013 + winldd-1007，约 290MB）。
+
+### 场景 3：build_release.py 按平台分发
+
+- 常量：`CHROMIUM_SEARCH_DIRS`（默认 `<BASE_DIR>\chromium`）、`CHROMIUM_REL = tomcat/webapps/DocSystem/WEB-INF/browsers`、`CHROMIUM_NOISE`（__dirlock/.DS_Store/desktop.ini）、`CHROMIUM_EXEC_BASENAMES`（chrome-headless-shell(.exe) → 755）、`_CHROMIUM_DIR_FAMILY`（平台匹配自检表）。
+- `PLATFORMS` 六个平台各加 `chromium="<平台键>"`（win32_x64/linux/linux/linux-arm64/mac/mac-arm64/win32_x64，与 BrowserRuntime.DRIVER_PLATFORMS 一致）。
+- `find_chromium(roots, key)` 找 `<root>/<key>/browsers/chromium_headless_shell-*`；缺输入时该平台包不带（告警不阻断，`--list` 也展示）。
+- `graft_chromium()` 写入归档（显式 mode；噪音剔除）；payload 里手工放置的 WEB-INF/browsers 一律不入包（防 644 丢执行位，单一来源只走 graft）。
+- `check()` 自检新增：Chromium 成员执行位（755）、运行期文件（__dirlock 等）、平台匹配（win 包含 linux64/mac 目录即 FAIL；mac-arm64 按 macos 家族放行）。
+- `main()` 新增 `--chromium-dir`（可多次），传入 build；`--list` 展示各平台 Chromium 可用性。
+
+### 配套
+
+- 文档同步：`scripts/browser/README.md`、`devDocs/Agent部署与验收指南.md`（解析链、默认关闭口径、打包说明）。
+- **在线升级包剔除（2026-12-03 追加）**：`build_upgrade_war` 无条件剔除 `WEB-INF/browsers`（与平台包 build() 同口径），命中时告警提示"原始 WAR 导出混入，排查源头"。背景：Eclipse 导 WAR 无子目录排除机制（WTP wb-resource 无 exclude 属性），dev 工作区的 Chromium 可能混进原始 WAR；平台包已有剔除、升级包此前是缺口。实测：假 war 工作区 2 个 browsers 文件被剔除+告警，正常条目原样入包。**已知副作用**：docsys_upgrade.sh/bat 整目录替换 webapps（旧目录进备份）⇒ 在线升级后目标机 WEB-INF/browsers 不在新目录，需管理台重新在线安装（符合裁定4口径）；如需保留可后续给升级脚本加"从备份搬运 browsers"，未实施。
+- 护栏：新增 `src/com/DocSystem/test/TestChromiumRuntimeGuard.java`（32 项源码级检查：默认开关、捆绑层目标、暂存入位、端点校验/后台线程/幂等、PublishDev 排除、build_release 防线（含升级包剔除）、.gitignore、前端入口）。
+
+## 验证记录（2026-12-03）
+
+- 编译：BrowserRuntime/BrowserService/BussinessController/TestChromiumRuntimeGuard 全部 javac 通过（JDK 1.8.0_162）。
+- 探针实链（JVM 直调 installChromiumBundled）：CLI 下载进暂存 → rename 入位 → INSTALL_OK、location=bundled、missing=null；幂等重跑瞬时成功；空 home 下 main 报 "already present: WebRoot\WEB-INF\browsers"（捆绑层优先）；暂存目录无残留。首轮测试抓出跨盘 move 抛 DirectoryNotEmptyException + 失败残留空 bundled 目录遮蔽缓存两个缺陷，已用 WEB-INF 下同级暂存方案修复并复测通过。
+- build_release：假树实打 docsys-win 包（238 秒）→ 自检 PASS，"Chromium 已随包分发（5 条目）"；zip 内 chrome-headless-shell.exe=755、pak=644、__dirlock 已剔除；构造坏包（linux64 目录进 win 包 + 644 shell + __dirlock）→ 自检 FAIL 且三类问题全部命中。
+- 护栏：TestChromiumRuntimeGuard 31/31 通过；TestOfficeFontsAutoGenGuard 21/21 无回归。
+- 测试产物已清理（临时 home/探针/1.3GB 测试包）。
+
+### dev Tomcat 实机验收（2026-12-03 晚，场景1 全链路）
+
+前置：PublishDev 发布新类（首次 /MIR 未拷全 javac 隐式编译的 941 个 websocket office 类，二次发布补齐——CLAUDE.md 教训"发布前核对 classes 一致性"再次应验）；docsys_restart.bat 后台启动；浏览器以 Admin 登录管理台实测。
+
+1. **状态卡片**：系统管理 → Chromium运行时 页面正常渲染（菜单位于 Office编辑器 之后）；初始状态"已就绪 / 版本 1254 / 用户级缓存"（部署副本无捆绑目录、正确回退缓存层）。
+2. **在线安装全链路**：移开用户缓存制造缺失 → 状态变"缺失: Chromium 可执行文件缺失或不可执行"、按钮可用 → 点击安装 → 确认框 → 后台 LongTermTask 下载（123.2 MiB，CDN 本次较慢约 13 分钟，15 分钟超时内完成）→ 状态区实时显示 CLI 进度行（百分比/版本/来源 URL）→ 完成后"已就绪 / 随包分发（WEB-INF/browsers）"。落盘核实：部署副本 WEB-INF/browsers 含 chromium_headless_shell-1254(287M) + ffmpeg-1013(3.9M) + winldd-1007(260K)，无 browsers.part-* 暂存残留，工作区目录未被触碰。
+3. **幂等拒绝**：已就绪状态下再次点安装 → 服务端拒绝（日志仅一条请求、未启线程）→ 前端提示"安装失败:Chromium 运行时已就绪，无需安装！"，状态保持已就绪。
+4. 收尾：用户缓存备份已还原（部署副本捆绑层优先于缓存，不受影响）。dev Tomcat 保持运行供用户查验（管理后台-系统管理-Chromium运行时）。
+
+附注（自动化经验）：管理台 qiao.bs 模态框未关闭时会挡住 Playwright 指针点击（actionability 超时），DOM click 可绕过；属测试手段问题，非产品缺陷。
+
+## 下一步
+
+1. 用户验收（dev Tomcat 已在运行，可直接进 管理后台-系统管理-Chromium运行时 查看；正式发布时把各平台 Chromium 放入 `<BASE_DIR>\chromium\` 后跑 build_release.py）
+2. 遗留（未做，超本卡范围）：Playwright 升级时 Chromium 的版本比对提示（管理台显示 revision 已有，升级重装靠人工）

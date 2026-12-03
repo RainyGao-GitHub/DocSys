@@ -94,10 +94,15 @@ python3 scripts/dev.py install-office
 无需任何外部脚本或 JVM 参数。Chromium 按以下顺序解析：
 
 1. -Ddocsys.browser.home=<目录> 显式覆盖；
-2. <webapp>/WEB-INF/browsers/（各平台安装包放置对应平台的 chromium_headless_shell-<revision>）；
-3. ~/.docsys/browser-home/browsers/（首次使用自动下载一次，-Ddocsys.browser.download=false 可禁用）。
+2. <webapp>/WEB-INF/browsers/（各平台安装包放置对应平台的 chromium_headless_shell-<revision>；
+   WAR 直接部署且缺失时，可在 管理后台-系统管理-Chromium运行时 在线安装到此处）；
+3. ~/.docsys/browser-home/browsers/（用户级缓存；首次使用自动下载**默认关闭**
+   （docsys.browser.download=false），需要该行为的部署用 -Ddocsys.browser.download=true 显式开启，
+   国内网络可加 -Ddocsys.browser.downloadHost 指定镜像）。
 
-开发期可预热（可选）：python3 scripts/dev.py install-browser。驱动自动从 lib 的 jar 解压到 <home>/driver/ 并复用；
+开发期可预热（可选）：python3 scripts/dev.py install-browser（装入 WebRoot/WEB-INF/browsers；
+PublishDev.bat 已把该目录列入排除清单，不覆盖/不删除部署副本里运行时下载的 Chromium）。
+驱动自动从 lib 的 jar 解压到 <home>/driver/ 并复用；
 worker 始终运行在子 JVM，可强杀，环境不携带凭据。
 
 ## 4. 数据库：已有实例与新安装

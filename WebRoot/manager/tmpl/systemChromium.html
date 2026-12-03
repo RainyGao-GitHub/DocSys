@@ -1,0 +1,51 @@
+<div class="row">
+        <div class="col-md-12">
+          <div class="widget">
+            <div class="widget-head">
+              <div class="pull-left">Chromium运行时</div>
+              <div class="clearfix"></div>
+            </div>
+
+            <div class="widget-content">
+              <div id="systemChromiumForm">
+                <!-- 只读状态页（与「Office编辑器」页同一套表格样式，无编辑态）：状态数据来自 /Bussiness/getChromiumStatus.do，安装中自动轮询 -->
+                <table class="table table-striped table-bordered table-hover" id="systemChromiumTable">
+                  <thead>
+                  <tr>
+                    <th style="width:220px;">参数</th>
+                    <th>配置值</th>
+                  </tr>
+                  </thead>
+                  <tbody>
+                  <tr>
+                    <td>运行时状态</td>
+                    <td>
+                      <span id="chromiumStatusText">正在获取...</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Chromium 版本</td>
+                    <td>
+                      <span id="chromiumRevision">-</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>安装位置</td>
+                    <td>
+                      <span id="chromiumLocation">-</span>
+                    </td>
+                  </tr>
+                  </tbody>
+                </table>
+
+                <button id="btnInstallChromium" onclick="installChromiumConfirm()" data-id="" class="btn btn-lg btn-success examine_ban">在线安装...</button>
+              </div>
+              <div class="widget-foot">
+                <div style="color:#888;font-size:12px;">AI 的网页浏览/文档读取能力依赖 Chromium 无头浏览器（约 100-200MB）。各平台安装包已内置对应平台的 Chromium，仅 WAR 直接部署且缺失时需要在此在线安装（需服务器可访问外网，国内网络可通过 -Ddocsys.browser.downloadHost 指定镜像后重试）。升级 Playwright 版本后如状态变为缺失，需重新在线安装。</div>
+                <div class="clearfix"></div>
+              </div>
+            </div>
+            <!-- Matter ends -->
+          </div>
+        </div>
+</div>
