@@ -98,6 +98,14 @@ public class TestChromiumRuntimeGuard {
 		check("__dirlock 等运行期文件不入包", buildRelease.contains("CHROMIUM_NOISE"));
 		check("自检含 Chromium 防线", buildRelease.contains("Chromium 分发检查"));
 		check("在线升级包也剔除 WEB-INF/browsers", buildRelease.contains("升级包剔除 WEB-INF/browsers"));
+		check("第一阶段（convert_war）就删除 WEB-INF/browsers", countOf(buildRelease, "drop_war_browsers(") >= 2);
+		check("第一阶段（convert_war）也删除开发材料（docs/devDocs/test）", countOf(buildRelease, "drop_dev_material(") >= 2);
+		String officialWarScript = new File("WebRoot/web/sales/docsysReleaseScripts/build_official_war.py").isFile()
+				? read("WebRoot/web/sales/docsysReleaseScripts/build_official_war.py") : "";
+		check("官网升级 war 生成脚本存在且复用第一阶段逻辑",
+				!officialWarScript.isEmpty() && officialWarScript.contains("br.drop_war_browsers(")
+						&& officialWarScript.contains("br.drop_dev_material(")
+						&& officialWarScript.contains("br.ensure_office_fonts("));
 		check(".gitignore 排除 WebRoot/WEB-INF/browsers", gitignore.contains("/WebRoot/WEB-INF/browsers"));
 
 		//6) 前端管理台入口（zh/en）+ 状态/安装/轮询逻辑

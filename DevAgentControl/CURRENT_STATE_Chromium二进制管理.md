@@ -51,7 +51,12 @@
 
 - 文档同步：`scripts/browser/README.md`、`devDocs/Agent部署与验收指南.md`（解析链、默认关闭口径、打包说明）。
 - **在线升级包剔除（2026-12-03 追加）**：`build_upgrade_war` 无条件剔除 `WEB-INF/browsers`（与平台包 build() 同口径），命中时告警提示"原始 WAR 导出混入，排查源头"。背景：Eclipse 导 WAR 无子目录排除机制（WTP wb-resource 无 exclude 属性），dev 工作区的 Chromium 可能混进原始 WAR；平台包已有剔除、升级包此前是缺口。实测：假 war 工作区 2 个 browsers 文件被剔除+告警，正常条目原样入包。**已知副作用**：docsys_upgrade.sh/bat 整目录替换 webapps（旧目录进备份）⇒ 在线升级后目标机 WEB-INF/browsers 不在新目录，需管理台重新在线安装（符合裁定4口径）；如需保留可后续给升级脚本加"从备份搬运 browsers"，未实施。
-- 护栏：新增 `src/com/DocSystem/test/TestChromiumRuntimeGuard.java`（32 项源码级检查：默认开关、捆绑层目标、暂存入位、端点校验/后台线程/幂等、PublishDev 排除、build_release 防线（含升级包剔除）、.gitignore、前端入口）。
+- **剔除上移第一阶段 + 官网 war 生成器（2026-12-03 深夜追加，2026-12-04 补开发材料剔除）**：
+  - `build_release.py` 抽出共用函数 `drop_war_browsers(docsys_dir)`（删 `WEB-INF/browsers` + `browsers.part-*` 中断残留）与 `drop_dev_material(docsys_dir)`（删 `WEB-INF/classes/com/DocSystem/websocket/office/{docs,devDocs,test}`，PublishDev XD_DEV 同裁定），挂进 `convert_war` 解压后（1.1/5、1.2/5）；`SALES_REMOVE_DIRS` 里的 office/test 条目移除（单一来源）；build() 的 payload 剔除与 build_upgrade_war 的打包剪枝降级为兜底。
+  - 新增 `WebRoot/web/sales/docsysReleaseScripts/build_official_war.py`：官网（dw.mxsdoc.com，Linux）升级 war 生成器——原始 war（Eclipse 导出、不混淆、保留 sales）→ ①解压（含 cp437→GBK 条目名还原）②删 browsers + 开发材料 ③字体库处理（Fonts.zip 并入 → 缺失才生成 → 删 core-fonts；`--skip-fonts` 跳过=保留 core-fonts 不动字体）④回打 war。护栏同步加断言（35 项全过）。
+  - **实测 2.02.92-1 体积归因（回答"为什么 war 比安装包大很多"）**：① Eclipse 会把 src 的 office/{docs,devDocs,test} 资源全拷进 WEB-INF/classes——`office/test`（含 test/tmp 测试运行产物）源码树实测 **2.1GB**、war 内压缩后 1.35GB，这是最大项（混淆不是主因：war 里真实 .class 仅 ~50MB，混淆后 2.2MB，只省 48MB）；② lib 660MB 带全平台 opencv/ffmpeg/openblas 原生 jar（安装包按平台裁到 307MB）；③ 原始 war 不含 office-editor/fonts（Windows 开发流字体只在部署副本）⇒ full 模式补生成 +482MB。
+  - **最终产物**：slim（`--skip-fonts`，只删 browsers+开发材料）**1198.4MB**（test 31713 个文件剔除，瘦身 1466MB）；full（默认，含预生成字体+删 core-fonts）**1567.0MB**（瘦身 1097MB，官网升级后字体即用）。原始 war 2664.4MB 未动。
+- 护栏：新增 `src/com/DocSystem/test/TestChromiumRuntimeGuard.java`（35 项源码级检查：默认开关、捆绑层目标、暂存入位、端点校验/后台线程/幂等、PublishDev 排除、build_release 防线（第一阶段双重剔除/升级包兜底/开发材料）、官网脚本复用、.gitignore、前端入口）。
 
 ## 验证记录（2026-12-03）
 
