@@ -366,21 +366,10 @@ public final class BrowserRuntime {
             Log.debug("BrowserRuntime installChromiumBundled() staging failed: " + failure);
             return "无法创建安装暂存目录：" + failure.getMessage();
         }
-        boolean installed = false;
         try {
             String error = downloadChromium(root, staging, progress);
             if (error != null) return error;
-            Files.createDirectories(bundled);
-            // Everything the CLI fetched moves over — chromium_headless_shell-*, ffmpeg-*,
-            // winldd-* on Windows and whatever future dependencies the pinned build needs.
-            try (Stream<Path> entries = Files.list(staging)) {
-                for (Path entry : entries.collect(java.util.stream.Collectors.toList())) {
-                    Path target = bundled.resolve(String.valueOf(entry.getFileName()));
-                    deleteRecursively(target);
-                    Files.move(entry, target); // same volume as staging: a plain rename
-                }
-            }
-            installed = true;
+            adoptStagedBrowsers(staging, bundled);
             Log.info("BrowserRuntime: Chromium 已装入捆绑目录：" + bundled);
             return null;
         } catch (Exception failure) {
@@ -388,6 +377,131 @@ public final class BrowserRuntime {
             return "Chromium 装入捆绑目录失败：" + failure.getMessage();
         } finally {
             deleteRecursively(staging); // empty after the renames; leftovers after a failure
+        }
+    }
+
+    /**
+     * Manual install from an uploaded zip (admin console "upload install"): the zip holds the
+     * browsers directory of some platform — either its content at the root (chromium_headless_shell-*)
+     * or wrapped in a single top-level "browsers/" folder. Extracted into the staging area beside
+     * WEB-INF/browsers, validated against the pinned revision, then renamed into place exactly
+     * like the online install. Meant for servers without outbound network access, where the
+     * operator downloads the matching platform runtime locally and uploads it here.
+     */
+    public static synchronized String installChromiumBundledFromZip(Path home, Path zipFile,
+            java.util.function.Consumer<String> progress) {
+        Path webapp = webapp();
+        if (webapp == null) {
+            return "非标准部署：无法定位 WEB-INF（上传安装仅在部署态可用）";
+        }
+        String revision = pinnedRevision();
+        if (revision == null) return "Playwright 浏览器清单无法读取";
+        Path webInf = webapp.resolve("WEB-INF");
+        Path bundled = webInf.resolve("browsers");
+        if (chromiumExecutablePresent(bundled.resolve("chromium_headless_shell-" + revision))) {
+            return null; // already satisfied
+        }
+        if (!Files.isRegularFile(zipFile)) return "上传文件不存在或不可读";
+        Path staging;
+        try {
+            Files.createDirectories(webInf);
+            staging = Files.createTempDirectory(webInf, "browsers.part-");
+        } catch (Exception failure) {
+            Log.debug("BrowserRuntime installChromiumBundledFromZip() staging failed: " + failure);
+            return "无法创建安装暂存目录：" + failure.getMessage();
+        }
+        try {
+            String error = extractBrowsersZip(zipFile, staging, revision, progress);
+            if (error != null) return error;
+            adoptStagedBrowsers(staging, bundled);
+            Log.info("BrowserRuntime: Chromium 已通过上传压缩包装入捆绑目录：" + bundled);
+            return null;
+        } catch (Exception failure) {
+            Log.debug("BrowserRuntime installChromiumBundledFromZip() failed: " + failure);
+            return "Chromium 上传安装失败：" + failure.getMessage();
+        } finally {
+            deleteRecursively(staging);
+        }
+    }
+
+    /** Moves every staged top-level entry into the bundled directory (same volume: plain renames;
+     * same-name targets are replaced, so re-installs and upgrades overwrite cleanly). */
+    private static void adoptStagedBrowsers(Path staging, Path bundled) throws IOException {
+        Files.createDirectories(bundled);
+        // Everything the CLI fetched / the zip carried moves over — chromium_headless_shell-*,
+        // ffmpeg-*, winldd-* and whatever future dependencies the pinned build needs.
+        try (Stream<Path> entries = Files.list(staging)) {
+            for (Path entry : entries.collect(java.util.stream.Collectors.toList())) {
+                Path target = bundled.resolve(String.valueOf(entry.getFileName()));
+                deleteRecursively(target);
+                Files.move(entry, target); // same volume as staging: a plain rename
+            }
+        }
+    }
+
+    /** Extracts the browsers zip into {@code staging}, validating entry names (zip-slip), the
+     * optional "browsers/" wrapper, runtime noise files, and finally the pinned revision's
+     * executable. Returns null on success, otherwise the reason. */
+    private static String extractBrowsersZip(Path zipFile, Path staging, String revision,
+            java.util.function.Consumer<String> progress) throws IOException {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(zipFile.toFile())) {
+            // decide once whether the zip wraps everything in a single top-level "browsers/" folder
+            boolean wrapped = true;
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> probe = zip.entries();
+            while (probe.hasMoreElements()) {
+                String name = probe.nextElement().getName();
+                if (!name.endsWith("/") && !name.startsWith("browsers/")) {
+                    wrapped = false;
+                    break;
+                }
+            }
+            int extracted = 0;
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                java.util.zip.ZipEntry entry = entries.nextElement();
+                String name = entry.getName().replace('\\', '/');
+                String relative = wrapped ? name.substring("browsers/".length()) : name;
+                if (relative.isEmpty() || relative.startsWith("/") || relative.contains("..")) {
+                    return "压缩包含不安全条目：" + name;
+                }
+                String base = relative.substring(relative.lastIndexOf('/') + 1);
+                String lower = base.toLowerCase(Locale.ROOT);
+                if (lower.equals("__dirlock") || lower.equals(".ds_store") || lower.equals("desktop.ini")) {
+                    continue; // downloader/runtime noise never installs
+                }
+                Path target = staging.resolve(relative).normalize();
+                if (!target.startsWith(staging)) {
+                    return "压缩包含不安全条目：" + name;
+                }
+                if (entry.isDirectory()) {
+                    Files.createDirectories(target);
+                    continue;
+                }
+                Files.createDirectories(target.getParent());
+                try (InputStream input = zip.getInputStream(entry);
+                     OutputStream output = Files.newOutputStream(target)) {
+                    byte[] chunk = new byte[65536];
+                    int read;
+                    while ((read = input.read(chunk)) >= 0) output.write(chunk, 0, read);
+                }
+                extracted++;
+                if (progress != null && extracted % 200 == 0) {
+                    progress.accept("正在解压（已解压 " + extracted + " 个文件）...");
+                }
+            }
+            if (!WINDOWS) {
+                // zips prepared on Windows carry no Unix exec bits: restore them by name
+                try (Stream<Path> files = Files.walk(staging, 3)) {
+                    files.filter(file -> "chrome-headless-shell".equals(String.valueOf(file.getFileName())))
+                            .forEach(file -> file.toFile().setExecutable(true, false));
+                }
+            }
+            if (!chromiumExecutablePresent(staging.resolve("chromium_headless_shell-" + revision))) {
+                return "压缩包缺少当前版本对应的 chromium_headless_shell-" + revision
+                        + "（Playwright 钉死版本，需与安装包/官方下载匹配）";
+            }
+            if (progress != null) progress.accept("解压完成（" + extracted + " 个文件），正在装入...");
+            return null;
         }
     }
 
@@ -420,16 +534,30 @@ public final class BrowserRuntime {
             // Both pipes must be drained or the CLI blocks once a pipe buffer fills.
             Thread outputDrain = new Thread(() -> drainWithProgress(install.getInputStream(), progress),
                     "docsys-browser-install-out");
-            Thread errorDrain = new Thread(() -> drainSilently(install.getErrorStream()), "docsys-browser-install-err");
+            // stderr carries the real failure cause (DNS/TLS/HTTP errors) — keep a bounded tail
+            // for the error message, otherwise admins only ever see an opaque exit code.
+            final java.io.ByteArrayOutputStream errorTail = new java.io.ByteArrayOutputStream();
+            Thread errorDrain = new Thread(() -> {
+                try (java.io.InputStream input = install.getErrorStream()) {
+                    byte[] buffer = new byte[4096];
+                    int read;
+                    while ((read = input.read(buffer)) >= 0) {
+                        if (errorTail.size() < 8192) errorTail.write(buffer, 0, read);
+                    }
+                } catch (IOException ignored) {
+                }
+            }, "docsys-browser-install-err");
             outputDrain.setDaemon(true);
             errorDrain.setDaemon(true);
             outputDrain.start();
             errorDrain.start();
             if (!install.waitFor(15, java.util.concurrent.TimeUnit.MINUTES)) {
                 install.destroyForcibly();
-                return "Chromium 下载超时";
+                return "Chromium 下载超时（15 分钟）" + errorTailSuffix(errorTail);
             }
-            if (install.exitValue() != 0) return "Chromium 下载失败（退出码 " + install.exitValue() + "）";
+            if (install.exitValue() != 0) {
+                return "Chromium 下载失败（退出码 " + install.exitValue() + "）" + errorTailSuffix(errorTail);
+            }
             Log.info("BrowserRuntime: Chromium 下载完成：" + target);
             return null;
         } catch (Exception failure) {
@@ -444,6 +572,16 @@ public final class BrowserRuntime {
             while (input.read(buffer) != -1) { /* keep the pipe drained; never log page content */ }
         } catch (IOException ignored) {
         }
+    }
+
+    /** Readable one-line suffix from the captured stderr tail (kept to its last ~500 chars —
+     * the informative part of CLI errors), for appending to failure messages. */
+    private static String errorTailSuffix(java.io.ByteArrayOutputStream errorTail) {
+        String text = new String(errorTail.toByteArray(), StandardCharsets.UTF_8).replace('\r', ' ');
+        text = text.replaceAll("\\s+", " ").trim();
+        if (text.isEmpty()) return "";
+        if (text.length() > 500) text = "…" + text.substring(text.length() - 500);
+        return "：" + text;
     }
 
     /** Drains the install CLI output and forwards its progress lines (URLs/sizes only, never

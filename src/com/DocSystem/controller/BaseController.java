@@ -27213,6 +27213,9 @@ public class BaseController  extends BaseFunction{
 		case constants.DocUpload.InstallOfficeFonts:
 			localRootPath = docSysWebPath + "web/static/office-fonts/";
 			break;
+		case constants.DocUpload.InstallChromium:
+			localRootPath = docSysIniPath + "chromium-upload/";
+			break;
 		}
 		return localRootPath;
 	}

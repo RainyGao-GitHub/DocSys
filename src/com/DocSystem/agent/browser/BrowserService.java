@@ -88,6 +88,12 @@ public class BrowserService {
         return BrowserRuntime.installChromiumBundled(home, progress);
     }
 
+    /** Admin-console manual install from an uploaded browsers zip (servers without outbound
+     * network). Same destination and validation as the online install; returns null on success. */
+    public String installChromiumFromZip(Path zipFile, java.util.function.Consumer<String> progress) {
+        return BrowserRuntime.installChromiumBundledFromZip(home, zipFile, progress);
+    }
+
     public JSONObject execute(String username, String chatSessionId, String action, JSONObject params) throws Exception {
         requireOwner(username, chatSessionId);
         RunCancellation.checkCurrent();

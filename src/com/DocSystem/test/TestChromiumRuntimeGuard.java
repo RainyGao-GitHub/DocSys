@@ -99,6 +99,15 @@ public class TestChromiumRuntimeGuard {
 		check("自检含 Chromium 防线", buildRelease.contains("Chromium 分发检查"));
 		check("在线升级包也剔除 WEB-INF/browsers", buildRelease.contains("升级包剔除 WEB-INF/browsers"));
 		check("第一阶段（convert_war）就删除 WEB-INF/browsers", countOf(buildRelease, "drop_war_browsers(") >= 2);
+		check("上传安装端点存在且走超管校验",
+				bussinessController.contains("@RequestMapping(\"/uploadInstallChromium.do\")")
+						&& sliceMethod(bussinessController, "@RequestMapping(\"/uploadInstallChromium.do\")").contains("superAdminAccessCheck("));
+		check("上传走分块续传通道（usage=InstallChromium → chromium-upload/）",
+				bussinessController.contains("constants.DocUpload.InstallChromium") && mainJs.contains("usage: 4"));
+		check("安装结果落盘跨重启（lastError 可供技术支持）", bussinessController.contains("chromiumInstallState.json")
+				&& mainJs.contains("最近一次安装失败"));
+		check("运行时支持 zip 手动安装（版本校验+暂存入位）",
+				browserRuntime.contains("installChromiumBundledFromZip") && browserRuntime.contains("压缩包缺少当前版本对应的 chromium_headless_shell-"));
 		check("第一阶段（convert_war）也删除开发材料（docs/devDocs/test）", countOf(buildRelease, "drop_dev_material(") >= 2);
 		String officialWarScript = new File("WebRoot/web/sales/docsysReleaseScripts/build_official_war.py").isFile()
 				? read("WebRoot/web/sales/docsysReleaseScripts/build_official_war.py") : "";

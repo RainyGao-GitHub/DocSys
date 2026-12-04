@@ -187,5 +187,6 @@ public class constants {
 		public final static int UpgradeDocSystem  		= 1;
 		public final static int InstallOffice 			= 2;
 		public final static int InstallOfficeFonts 		= 3;		
+		public final static int InstallChromium 		= 4;
 	}
 }

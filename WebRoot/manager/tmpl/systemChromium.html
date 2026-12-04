@@ -38,10 +38,14 @@
                   </tbody>
                 </table>
 
+                <button id="btnUploadInstallChromium" onclick="uploadInstallChromium()" data-id="" class="btn btn-lg btn-success examine_ban">上传安装...</button>
                 <button id="btnInstallChromium" onclick="installChromiumConfirm()" data-id="" class="btn btn-lg btn-success examine_ban">在线安装...</button>
+                <input type="file" id="chromiumRuntimeZip" accept=".zip" style="display:none" onchange="uploadInstallChromiumConfirm(this)">
               </div>
               <div class="widget-foot">
-                <div style="color:#888;font-size:12px;">AI 的网页浏览/文档读取能力依赖 Chromium 无头浏览器（约 100-200MB）。各平台安装包已内置对应平台的 Chromium，仅 WAR 直接部署且缺失时需要在此在线安装（需服务器可访问外网，国内网络可通过 -Ddocsys.browser.downloadHost 指定镜像后重试）。升级 Playwright 版本后如状态变为缺失，需重新在线安装。</div>
+                <div style="color:#888;font-size:12px;">AI 的网页浏览/文档读取能力依赖 Chromium 无头浏览器（约 100-200MB）。各平台安装包已内置对应平台的 Chromium，仅 WAR 直接部署且缺失时需要安装：
+                ①「在线安装」需服务器可访问外网（国内网络可通过 -Ddocsys.browser.downloadHost 指定镜像后重试）；
+                ② 服务器无外网时用「上传安装」——在本机下载对应平台的运行时 zip（zip 内为 browsers 目录内容，或套一层 browsers/ 目录）后上传，安装进度与失败原因显示在上方状态行，便于远程技术支持。</div>
                 <div class="clearfix"></div>
               </div>
             </div>

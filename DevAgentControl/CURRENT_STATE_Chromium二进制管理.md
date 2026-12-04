@@ -81,3 +81,29 @@
 
 1. 用户验收（dev Tomcat 已在运行，可直接进 管理后台-系统管理-Chromium运行时 查看；正式发布时把各平台 Chromium 放入 `<BASE_DIR>\chromium\` 后跑 build_release.py）
 2. 遗留（未做，超本卡范围）：Playwright 升级时 Chromium 的版本比对提示（管理台显示 revision 已有，升级重装靠人工）
+
+## 追加：手动上传安装 + 安装状态可观测（2026-12-04 晚）
+
+**动因**：dw.mxsdoc.com 在线安装未成功且无从排查——① 在线安装失败原因被吞（CLI stderr 静默丢弃、任务结束后错误不再展示）；② 无手动安装入口（服务器无外网时无解）。
+
+**实现**：
+- `BrowserRuntime.installChromiumBundledFromZip(home, zip, progress)`：zip 解压到 WEB-INF 下暂存目录（条目名防 zip-slip、容忍套一层 browsers/ 包裹、剔除 __dirlock 等噪音、POSIX 恢复 chrome-headless-shell 执行位、校验钉死 revision）后复用 adoptStagedBrowsers 入位；installChromiumBundled 的入位循环抽为共用 `adoptStagedBrowsers`。
+- `downloadChromium` 捕获 stderr 尾部（≤500 字符清洗后）拼进失败信息——网络类错误（DNS/TLS/HTTP）从此可见。
+- `BussinessController`：`uploadInstallChromium.do`（超管；**走「系统升级」同款 DocUpload 分块续传通道**，`constants.DocUpload.InstallChromium=4` → `docSys.ini/chromium-upload/`，端点按 name/size 定位已上传文件，`getLocalRootPathForUsage` 加分支）；安装结果落盘 `chromiumInstallState.json`（lastResult/lastError/lastTime，跨重启），`getChromiumStatus.do` 暴露；`finishChromiumInstallTask` 统一收尾（在线/上传共用）。注意：Constants.java 与 constants.java 在 Windows 上是同一文件（大小写不敏感），勿按两个文件重复编辑。
+- 前端：systemChromium（zh/en）加「上传安装...」按钮 + 隐藏 file 控件；main.js 的 `ChromiumRuntimeUpload`（DocUpload usage=4，进度条/断点重传，与系统升级同交互）+ 状态区在缺失时展示"最近一次安装失败(时间)：原因 + 处置建议"。
+- 护栏加 4 项断言（39 项全过）。
+
+**实测（dev Tomcat）**：坏包（版本不符）→ 任务失败 + lastError 精确 + 状态文件落盘 + 页面跨刷新展示；好包（304MB、含 browsers/ 包裹层，预置于分块上传目标目录后按 name/size 触发）→ 安装成功 ready/bundled、暂存与上传包自动清理。**分块上传 UI（进度条/重传）无法无头自动化，需用户手动点一次「上传安装」做最终确认**（DocUpload 机制与系统升级共用未改动，风险低）。
+
+**给官网的建议**：在线安装失败大概率是服务器访问不了 cdn.playwright.dev——新 war 部署后可先看状态行的失败原因（现在会显示具体错误），或直接用上传安装；也可给服务器配置 `-Ddocsys.browser.downloadHost=https://cdn.npmmirror.com/binaries/playwright` 后重试在线安装。
+
+## 追加：全平台运行时预取（2026-12-04 深夜）
+
+**动因**：① 官网（Linux）需上传安装但 Windows 本机只有 win 版；② build_release 的 `<BASE_DIR>\chromium\<平台>\browsers\` 输入位一直空着。
+
+**实现**：新增 `WebRoot/web/sales/docsysReleaseScripts/fetch_chromium_runtimes.py`（可复用）：
+- 下载规则从 driver coreBundle.js 注册表提取（cftUrl：`builds/cft/<browserVersion>/<dir>/chrome-headless-shell-<dir>.zip`，dir=win64/linux64/linux-arm64/mac-x64/mac-arm64；ffmpeg/winldd 同源）；版本与 revision 从 driver jar 的 browsers.json 读取（Playwright 升级后换 jar 重跑即可）；
+- 镜像 npmmirror 优先、官方 CDN 兜底，zip 完整性校验后展开到 build_release 布局，并按平台打上传安装 zip；幂等（已存在跳过，--force 重下）；
+- 顺带修正 build_release `_CHROMIUM_DIR_FAMILY` 为真实内层目录名（win64/linux64/linux-arm64/mac-x64/mac-arm64——原 "mac" 猜测有误，mac-x64 不带后缀的情况不存在）。
+
+**产出**（C:\docsysRel\ForReleaseBuild\chromium\）：5 平台目录（build_release `--list` 全部 Chromium ✓）+ upload-zips\ 5 个上传包（win 134.6 / linux 125.0 / linux-arm64 125.1 / mac 108.2 / mac-arm64 103.0 MB，zip 根级即 browsers 内容）。官网用 chromium-runtime-linux.zip 上传安装。

@@ -38,10 +38,14 @@
                   </tbody>
                 </table>
 
+                <button id="btnUploadInstallChromium" onclick="uploadInstallChromium()" data-id="" class="btn btn-lg btn-success examine_ban">Upload Install...</button>
                 <button id="btnInstallChromium" onclick="installChromiumConfirm()" data-id="" class="btn btn-lg btn-success examine_ban">Online Install...</button>
+                <input type="file" id="chromiumRuntimeZip" accept=".zip" style="display:none" onchange="uploadInstallChromiumConfirm(this)">
               </div>
               <div class="widget-foot">
-                <div style="color:#888;font-size:12px;">AI web browsing / document reading relies on the headless Chromium browser (about 100-200MB). Platform installers already bundle the matching Chromium; online install is only needed for direct WAR deployments where it is missing (the server must reach the internet; for networks in China, set -Ddocsys.browser.downloadHost to a mirror and retry). After upgrading the Playwright version, install again if the status turns to missing.</div>
+                <div style="color:#888;font-size:12px;">AI web browsing / document reading relies on the headless Chromium browser (about 100-200MB). Platform installers already bundle it; direct WAR deployments missing it can install via:
+                ① "Online Install" — requires outbound internet (for networks in China, set -Ddocsys.browser.downloadHost to a mirror and retry);
+                ② "Upload Install" for servers without internet — download the matching platform runtime zip locally (the browsers directory content, optionally wrapped in a browsers/ folder) and upload it. Progress and failure reasons appear in the status line above, which helps remote technical support.</div>
                 <div class="clearfix"></div>
               </div>
             </div>

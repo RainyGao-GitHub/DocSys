@@ -4188,16 +4188,25 @@ function renderChromiumStatus(status){
 	{
 		$("#chromiumStatusText").text(_Lang("安装中") + (status.taskInfo? "（" + status.taskInfo + "）" : ""));
 		$("#btnInstallChromium").prop("disabled", true);
+		$("#btnUploadInstallChromium").prop("disabled", true);
 		setTimeout(refreshChromiumStatus, 5000);	//安装中：5秒后自动刷新状态
 		return;
 	}
 	$("#btnInstallChromium").prop("disabled", false);
+	$("#btnUploadInstallChromium").prop("disabled", false);
 	if(status.ready == true)
 	{
 		$("#chromiumStatusText").text(_Lang("已就绪"));
 		return;
 	}
-	$("#chromiumStatusText").text(_Lang("缺失") + ": " + (status.reason? status.reason : ""));
+	//缺失：附上最近一次安装的失败原因（跨重启保留），便于管理员/技术支持定位
+	var msg = _Lang("缺失") + ": " + (status.reason? status.reason : "");
+	if(status.lastResult == "fail" && status.lastError)
+	{
+		msg += _Lang("；最近一次安装失败") + (status.lastTime? "(" + status.lastTime + ")" : "")
+			+ ": " + status.lastError + _Lang("。可改用「上传安装」，或在服务器配置镜像后重试在线安装");
+	}
+	$("#chromiumStatusText").text(msg);
 }
 
 //在线安装Chromium（管理员手动触发；后台 LongTermTask 下载，本页状态区轮询进度）
@@ -4237,6 +4246,225 @@ function startInstallChromium(){
 		error : function () {
 			showErrorMessage(_Lang("安装失败", ":", "服务器异常"));
 		}
+	});
+}
+
+//上传安装（手动安装入口）：本机下载对应平台运行时 zip 后上传，服务器无需外网
+function uploadInstallChromium(){
+	console.log("uploadInstallChromium()");
+	//清除文件控件（连续选择同一文件也能触发 onchange）
+	$("#chromiumRuntimeZip").val("");
+	return $("#chromiumRuntimeZip").click();
+}
+
+function uploadInstallChromiumConfirm(el){
+	var files = el.files;
+	var file = (files && files.length > 0) ? files[0] : null;
+	if(file == null)
+	{
+		showErrorMessage(_Lang("请选择运行时压缩包"));
+		return false;
+	}
+	if(file.name.toLowerCase().indexOf(".zip", file.name.length - 4) == -1)
+	{
+		showErrorMessage(_Lang("请上传 zip 格式的运行时压缩包"));
+		return false;
+	}
+
+	qiao.bs.confirm({
+		id: "uploadInstallChromiumConfirmDialog",
+		title: _Lang("上传安装Chromium"),
+		msg: _Lang("是否上传并安装") + " [" + file.name + "]（" + Math.ceil(file.size/1024/1024) + "MB，" + _Lang("支持断点重传") + "）？",
+		okbtn: _Lang("确认"),
+		qubtn: _Lang("取消"),
+	},function () {
+		ChromiumRuntimeUpload.upload(file);
+		return true;   //close dialog
+	},function(){
+		return true;
+	});
+}
+
+//Chromium运行时上传（与「系统升级」同一分块续传通道：usage=4/InstallChromium → docSys.ini/chromium-upload/，
+//支持大文件与断点重传；上传完成后再调 uploadInstallChromium.do 按 name/size 开始安装）
+var ChromiumRuntimeUpload = (function () {
+	var _file;
+	var _docUpload;
+
+	function init(){
+		var uploadDisplayInit = function(index, totalNum) {
+			console.log("uploadDisplayInit index:" + index + " totalNum:" + totalNum);
+			var str="<div><span class='upload-list-title'>[" + _Lang("Chromium运行时") + "] " + _Lang("正在上传") + "  " + index +" / " + totalNum +"</span><i class='el-icon-close uploadCloseBtn' onclick='stopUploadChromiumRuntime()'></i></div>";
+			str +="<div id='uploadedFileList' class='uploadedFileList'></div>";
+			$(".el-upload-list").show();
+			$('.el-upload-list').html(str);
+      	};
+
+      	var showUploadingInfo = function(reuploadFlag, uploadStartedNum, totalNum, reuploadStartedNum, reuploadTotalNum){
+      		if(reuploadFlag == false)
+      		{
+      			$(".upload-list-title").text("[" + _Lang("Chromium运行时") + "] " + _Lang("正在上传") + " " + uploadStartedNum + " / " + totalNum);
+      		}
+      		else
+      		{
+      			$(".upload-list-title").text("[" + _Lang("Chromium运行时") + "] " + _Lang("正在重传") + " " + reuploadStartedNum + " / " + reuploadTotalNum);
+      		}
+      	};
+
+		var createUploadItem = function(index, fileName) {
+			console.log("createUploadItem index:" + index + " fileName:" + fileName);
+			return "<li class='el-upload-list__item file" + index + " is-uploading' value=" + index + ">"+
+			"<a class='el-upload-list__item-name uploadFileName'><i class='el-icon-document'></i><span class='uploadFileName' >"+ fileName +"</span></a>"+
+			"<a class='reuploadBtn reupload" + index + "' onclick='ChromiumRuntimeUpload.reuploadFailDocs("+ index +")'  style='display:none'>" + _Lang("重传") + "</a>"+
+			"<label class='el-upload-list__item-status-label'><i class='el-icon-upload-success el-icon-circle-check'></i></label>"+
+			"<i class='el-icon-close stopUpload'  value="+index+" onclick='ChromiumRuntimeUpload.stopUpload("+ index +")'></i>"+
+			"<div class='el-progress el-progress--line'>"+
+				"<div class='el-progress-bar'>"+
+					"<div class='el-progress-bar__outer' >"+
+						"<div class='el-progress-bar__inner'></div>"+
+					"</div>"+
+				"</div>"+
+				"<div class='el-progress__text' style='font-size: 12.8px;'></div>"+
+			"</div>"+
+		  "</li>";
+		};
+
+  		var appendUploadItems = function(uploadItemsHtmlStr) {
+			$('#uploadedFileList').append(uploadItemsHtmlStr);
+		};
+
+  		var deleteUploadItem = function(index) {
+	  		$('.file' + index).remove();
+  		};
+
+  		var updateUploadItem = function(index, speed, percent){
+			$('.file'+index+' .el-progress__text').text(speed + " " + percent+"%");
+			$('.file'+index+' .el-progress-bar__inner')[0].style.width = percent +"%"; //进度条
+		};
+
+  		var stopAllUploadCallback = function(){
+	    	//停止上传
+  			$(".el-upload-list").hide();
+  		};
+
+  		var reuploadItemInit = function(index){
+      		//hide the reupload btn
+    		$(".reupload"+index).hide();
+    		$('.file' + index).addClass('is-uploading');
+			$('.file' + index).removeClass('is-fail');
+  		};
+
+  		var uploadSuccessCallback = function(index, context){
+  			$('.file'+index).removeClass('is-uploading');
+  			$('.file'+index).addClass('is-success');
+  			$(".reupload"+index).hide();
+  		};
+
+  		var uploadErrorCallback = function(index)
+  		{
+  			$('.file' + index).removeClass('is-uploading');
+  			$('.file' + index).addClass('is-fail');
+  			$(".reupload" + index).show();
+  		};
+
+  		var uploadEndCallback = function(totalNum, successNum){
+      		var uploadEndInfo = "[" + _Lang("Chromium运行时") + "] " + _Lang("上传完成") + "(" + _LangStats(totalNum) + ")，" + _Lang("开始安装") + "...";
+      		if(successNum != totalNum)
+      		{
+      			uploadEndInfo = "[" + _Lang("Chromium运行时") + "] " + _Lang("上传失败") + "(" + _LangStats(totalNum, successNum) + ")";
+      			$(".reuploadAllBtn").show();
+      		}
+      		else
+      		{
+      			$(".reuploadAllBtn").hide();
+      			startUploadInstallChromium(_file);
+      		}
+      		$(".upload-list-title").text(uploadEndInfo);
+
+      		//清除文件控件
+			$("#chromiumRuntimeZip").val("");
+  		};
+
+		var config = {
+				uploadDisplayInit: uploadDisplayInit,
+				showUploadingInfo: showUploadingInfo,
+				createUploadItem: createUploadItem,
+				appendUploadItems: appendUploadItems,
+				deleteUploadItem: deleteUploadItem,
+				updateUploadItem: updateUploadItem,
+				stopAllUploadCallback: stopAllUploadCallback,
+				uploadSuccessCallback: uploadSuccessCallback,
+				uploadErrorCallback: uploadErrorCallback,
+				uploadEndCallback: uploadEndCallback,
+				reuploadItemInit: reuploadItemInit,
+				usage: 4,	//constants.DocUpload.InstallChromium → docSys.ini/chromium-upload/
+			};
+
+  		_docUpload = new DocUpload(config);
+	}
+
+	function upload(file){
+		_file = file;
+		var parentNode = null;
+		var parentPath = "";
+		var parentId = 0;
+		var level = 0;
+		var vid = -1;
+  		_docUpload.uploadDocs([file], parentNode, parentPath, parentId, level, vid);
+	}
+
+	function reuploadFailDocs(index){
+		_docUpload.reuploadFailDocs(index);
+	}
+
+	function stopUpload(index){
+		_docUpload.stopUpload(index);
+	}
+
+	function stopAllUpload(){
+		_docUpload.stopAllUpload();
+	}
+
+	init();
+
+	return {
+		upload: upload,
+		reuploadFailDocs: reuploadFailDocs,
+		stopUpload: stopUpload,
+		stopAllUpload: stopAllUpload,
+	};
+})();
+
+function stopUploadChromiumRuntime(){
+	console.log("stopUploadChromiumRuntime()");
+	ChromiumRuntimeUpload.stopAllUpload();
+}
+
+function startUploadInstallChromium(file){
+	console.log("startUploadInstallChromium()", file.name, file.size);
+	$.ajax({
+        url : "/DocSystem/Bussiness/uploadInstallChromium.do",
+        type : "post",
+        dataType : "json",
+        data : {
+        	name: file.name,
+        	size: file.size,
+        },
+        success : function (ret) {
+        	console.log("startUploadInstallChromium ret", ret);
+        	if("ok" == ret.status)
+        	{
+        		showErrorMessage(_Lang("上传完成，安装已开始，进度见本页状态（可先关闭当前窗口）"));
+        		refreshChromiumStatus();
+        	}
+        	else
+        	{
+        		showErrorMessage(_Lang("上传安装失败", " : ", ret.msgInfo));
+        	}
+        },
+        error : function () {
+        	showErrorMessage(_Lang("上传安装失败", " : ", "服务器异常"));
+        }
 	});
 }
 
