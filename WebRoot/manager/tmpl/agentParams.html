@@ -4,19 +4,21 @@
             <div class="widget-head">
               <div class="pull-left">智能体执行参数</div>
               <div class="widget-icons pull-right">
-                <button id="btnSaveAgentParams" onclick="saveAgentParams()" class="btn btn-lg btn-success examine_ban">保存</button>
+                <button id="btnEnableAgentParamsSet" onclick="enableAgentParamsSet()" class="btn btn-lg btn-success examine_ban">编辑</button>
+                <button id="btnSaveAgentParamsSet" onclick="saveAgentParams()" class="btn btn-lg btn-success examine_ban" style="display:none;">保存</button>
+                <button id="btnCancelAgentParamsSet" onclick="cancelAgentParamsSet()" class="btn btn-lg btn-warning examine_ban" style="display:none;">取消</button>
               </div>
               <div class="clearfix"></div>
             </div>
             <div class="widget-content" style="padding:0 15px 10px;">
               <div class="form-group">
                 <label>执行轮数上限（0 为不限）</label>
-                <input type="number" class="form-control" id="agentMaxTurns" min="0" max="1000" style="width:120px;" placeholder="0">
+                <input type="number" class="form-control" id="agentMaxTurns" min="0" max="1000" style="width:120px;" placeholder="0" disabled="disabled">
                 <div style="color:#999;font-size:12px;margin-top:4px;">默认持续执行；连续失败或重复结果会暂停并保留进度。非零上限可设置为 5~1000 轮。保存后新请求生效。</div>
               </div>
               <div class="form-group">
                 <label>追加绝对保护（写操作强制人工确认的工具）</label>
-                <input type="text" class="form-control" id="agentExtraGuarded" placeholder="逗号分隔工具名，如 move_doc, delete_doc">
+                <input type="text" class="form-control" id="agentExtraGuarded" placeholder="逗号分隔工具名，如 move_doc, delete_doc" disabled="disabled">
                 <div style="color:#999;font-size:12px;margin-top:4px;" id="agentAbsoluteGuarded"></div>
               </div>
               <div style="color:#999;font-size:12px;margin-top:10px;">

@@ -3,7 +3,7 @@
 //依赖 main.js 中的：
 //  gSystemLlmModels / gEditingSystemLlmIndex / gEditingSystemLlmModelId / gLlmModelSettingsError
 //  validateSystemLlmModel(model)  —— 前端校验（与后端 AgentLlmConfigStore.validate 同口径）
-//  applySystemLlmModelEditResult(model) —— 回写到内存列表并重绘（不落盘）
+//  applySystemLlmModelEditResult(model) —— 回写内存并立即落盘（列表即时生效）
 //  testSystemLlmModelObj(model, $result, $btn) —— 走 /agent/config/llm-models/test
 
 function closeSystemLlmModelEditModal(){

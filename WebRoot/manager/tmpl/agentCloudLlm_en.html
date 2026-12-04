@@ -2,10 +2,11 @@
         <div class="col-md-12">
           <div class="widget">
             <div class="widget-head">
-              <div class="pull-left">Global LLM (Cloud Config)</div>
+              <div class="pull-left">Global Model Settings</div>
               <div class="widget-icons pull-right">
-                <button id="btnAddAgentCloudLlm" onclick="addAgentCloudLlmModel()" class="btn btn-lg btn-success examine_ban">Add Model</button>
-                <button id="btnSaveAgentCloudLlm" onclick="saveAgentCloudLlmSet()" class="btn btn-lg btn-success examine_ban">Save</button>
+                <button id="btnEnableAgentCloudSettingsSet" onclick="enableAgentCloudSettingsSet()" class="btn btn-lg btn-success examine_ban">Edit</button>
+                <button id="btnSaveAgentCloudSettingsSet" onclick="saveAgentCloudSettingsSet()" class="btn btn-lg btn-success examine_ban" style="display:none;">Save</button>
+                <button id="btnCancelAgentCloudSettingsSet" onclick="cancelAgentCloudSettingsSet()" class="btn btn-lg btn-warning examine_ban" style="display:none;">Cancel</button>
               </div>
               <div class="clearfix"></div>
             </div>
@@ -13,12 +14,32 @@
               <div style="margin-bottom:10px;color:#666;">
                 Current config version keyEpoch: {{value.keyEpoch}} (auto +1 on each save; remote systems pick it up within 12h, or immediately via their "Refresh" button)
               </div>
-              <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+              <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;">
                 <div style="white-space:nowrap;">
                   Initial credits per new user (one-time grant):
-                  <input type="text" id="agentCloudFreeQuota" style="width:110px;display:inline-block;" value="{{value.initialCredits}}" placeholder="e.g. 100000">
+                  <input type="text" id="agentCloudFreeQuota" disabled="disabled" style="width:110px;display:inline-block;" value="{{value.initialCredits}}" placeholder="e.g. 100000">
                 </div>
               </div>
+            </div>
+            <div class="widget-foot">
+              <div class="clearfix"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-12">
+          <div class="widget">
+            <div class="widget-head">
+              <div class="pull-left">Global Model List</div>
+              <div class="widget-icons pull-right">
+                <button id="btnAddAgentCloudLlm" onclick="addAgentCloudLlmModel()" class="btn btn-lg btn-success examine_ban">Add Model</button>
+              </div>
+              <div class="clearfix"></div>
+            </div>
+            <div class="widget-content" style="padding:0 15px 10px;">
+              <div style="color:#999;font-size:12px;margin-bottom:8px;">The list saves immediately: add / edit / delete takes effect and is distributed at once (keyEpoch auto +1).</div>
               <table class="table table-striped table-bordered table-hover" id="agentCloudLlmTable">
                 <thead>
                 <tr>

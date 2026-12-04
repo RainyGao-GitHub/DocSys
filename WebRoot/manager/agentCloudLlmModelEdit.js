@@ -3,7 +3,7 @@
 //依赖 main.js 中的：
 //  gAgentCloudConfig / gEditingAgentCloudLlmIndex / gAgentCloudLlmSettingsError
 //  validateAgentCloudLlmModel(model) —— 前端校验
-//  applyAgentCloudLlmModelEditResult(model) —— 回写到内存列表并重绘（不落盘，页面"保存"统一落盘）
+//  applyAgentCloudLlmModelEditResult(model) —— 回写内存并立即落盘（列表即时生效）
 
 function closeAgentCloudLlmModelEditModal(){
 	$("#agentCloudLlmModelEdit").modal("hide");

@@ -3041,7 +3041,6 @@ function saveSystemNetworkSet(){
 //运行期镜像串（url; name=..; modelName=..; apikey=.. 用 || 连接）由后端渲染并落 docSys.ini，
 //保存后立即生效（无需重启）。列表顺序即优先级，第 1 个「启用」的模型是默认模型。
 var gSystemLlmModels = [];			//当前编辑中的列表（含停用项）
-var gSystemLlmOriginal = "[]";		//进页/上次保存后的列表 JSON 串（用于判定改动）
 var gSystemLlmLegacy = "";			//上次保存后的运行期配置串（只读展示）
 var gSystemLlmMaxModels = 20;
 var gEditingSystemLlmIndex = -1;	//对话框正在编辑的行号（-1 = 新增）
@@ -3191,6 +3190,16 @@ function showAgentParams(){
 	$Func.render($("#container"), "agentParams" + langExt, {"value" : {}}, function(){ loadAgentParams(); });
 }
 
+//------------- 编辑态三键（与系统设置等子页同一风格） -------------
+function enableAgentParamsSet(){
+	setSystemPageEditMode("AgentParams", ["agentMaxTurns", "agentExtraGuarded"], true);
+}
+
+function cancelAgentParamsSet(){
+	setSystemPageEditMode("AgentParams", ["agentMaxTurns", "agentExtraGuarded"], false);
+	loadAgentParams();	//回读服务端值还原
+}
+
 function loadAgentParams(){
 	$.ajax({
 		url : "/DocSystem/agent/config/admin-permission",
@@ -3208,6 +3217,7 @@ function loadAgentParams(){
 				$("#agentMaxTurns").val(d.maxTurns == null ? 0 : d.maxTurns);
 				$("#agentExtraGuarded").val((d.absoluteGuardedExtra || []).join(","));
 				$("#agentAbsoluteGuarded").text("内置绝对保护（不可移除）：" + ((d.absoluteGuarded || []).join("、") || "无"));
+				setSystemPageEditMode("AgentParams", ["agentMaxTurns", "agentExtraGuarded"], false);
 			}
 			else
 			{
@@ -3340,7 +3350,10 @@ function renderAgentCloudLlmView(){
 	}
 	$Func.render($("#container"), "agentCloudLlm" + langExt,
 		{"value" : {"models" : models, "keyEpoch" : keyEpoch, "initialCredits" : freeDaily}},
-		function(){ renderAgentCloudSitesTable(); });
+		function(){
+			setSystemPageEditMode("AgentCloudSettings", ["agentCloudFreeQuota"], false);
+			renderAgentCloudSitesTable();
+		});
 }
 
 function renderAgentCloudSitesTable(){
@@ -3437,6 +3450,7 @@ function showAgentCloudLlmModelEditPanel(model){
 				break;
 			}
 			hasAdvanced = hasAdvanced || settings["temperature"] != undefined || settings["maxTokens"] != undefined;
+			hasAdvanced = hasAdvanced || settings["supportsVision"] != undefined;	//图片输入归类在高级参数组里：已配置时编辑弹窗自动展开
 			$("#aclUseAdvanced").prop("checked", hasAdvanced);
 			$("#aclTemperature").val(settings["temperature"] || "");
 			$("#aclMaxTokens").val(settings["maxTokens"] || "");
@@ -3513,7 +3527,7 @@ function validateAgentCloudLlmModel(model, selfIndex){
 	return null;
 }
 
-//弹窗「保存」回写内存（新增 = 追加；编辑 = 覆盖原行；apiKey 留空 = 保留原 Key）
+//弹窗「保存」= 立即落盘（新增 = 追加；编辑 = 覆盖原行；apiKey 留空 = 保留原 Key）
 function applyAgentCloudLlmModelEditResult(model){
 	var cfg = gAgentCloudConfig;
 	if(!cfg){
@@ -3541,6 +3555,7 @@ function applyAgentCloudLlmModelEditResult(model){
 		cfg.models[gEditingAgentCloudLlmIndex] = model;
 	}
 	renderAgentCloudLlmView();
+	saveAgentCloudModelsNow();	//列表即时生效：提交后回读刷新
 }
 
 function deleteAgentCloudLlmModel(index){
@@ -3558,21 +3573,17 @@ function deleteAgentCloudLlmModel(index){
 	}, function(){
 		cfg.models.splice(index, 1);
 		renderAgentCloudLlmView();
+		saveAgentCloudModelsNow();	//列表即时生效
 		return true;
 	}, function(){
 		return true;
 	});
 }
 
-//整份保存（policy + models）：服务端自动 keyEpoch+1，各系统 TTL 到期后感知轮换
-function saveAgentCloudLlmSet(){
+//列表即时保存（新增/编辑/删除后立即提交整份配置；服务端自动 keyEpoch+1）
+function saveAgentCloudModelsNow(){
 	var cfg = gAgentCloudConfig;
 	if(!cfg){
-		return;
-	}
-	var freeText = $.trim($("#agentCloudFreeQuota").val());
-	if(!/^\d+$/.test(freeText) || parseInt(freeText, 10) < 0){
-		showErrorMessage(_Lang("初始赠送额度必须是非负整数"));
 		return;
 	}
 	//逐条兜底校验（弹窗已校验过，此处防外部改动）
@@ -3590,9 +3601,8 @@ function saveAgentCloudLlmSet(){
 			return;
 		}
 	}
-	cfg.policy = {"initialCredits" : parseInt(freeText, 10)};
-	//提交时剔除 keyEpoch（服务端自行 +1）
-	var body = {"policy" : cfg.policy, "models" : cfg.models};
+	//提交时剔除 keyEpoch（服务端自行 +1）；policy 取服务端当前值，不读「全局模型设置」编辑框
+	var body = {"policy" : cfg.policy || {}, "models" : cfg.models};
 	$.ajax({
 		url : "/DocSystem/AgentCloud/adminSaveModels.do",
 		type : "post",
@@ -3603,6 +3613,53 @@ function saveAgentCloudLlmSet(){
 			{
 				showErrorMessage(_Lang("全局大模型配置已保存", " : ", ret.msgInfo || ""));
 				loadAgentCloudModels();
+			}
+			else
+			{
+				showErrorMessage(_Lang("保存失败", " : ", ret.msgInfo || ret.message || ""));
+				loadAgentCloudModels();	//失败回滚：回读服务端，丢弃内存中未落盘的改动
+			}
+		},
+		error: function () {
+			showErrorMessage(_Lang("保存失败", " : ", "服务器异常"));
+			loadAgentCloudModels();
+		}
+	});
+}
+
+//------------- 全局模型设置（编辑态三键，只管免费额度等统一配置）-------------
+function enableAgentCloudSettingsSet(){
+	setSystemPageEditMode("AgentCloudSettings", ["agentCloudFreeQuota"], true);
+}
+
+function cancelAgentCloudSettingsSet(){
+	$("#agentCloudFreeQuota").val((gAgentCloudConfig && gAgentCloudConfig.policy && gAgentCloudConfig.policy.initialCredits != null)
+		? gAgentCloudConfig.policy.initialCredits : "");
+	setSystemPageEditMode("AgentCloudSettings", ["agentCloudFreeQuota"], false);
+}
+
+function saveAgentCloudSettingsSet(){
+	var cfg = gAgentCloudConfig;
+	if(!cfg){
+		return;
+	}
+	var freeText = $.trim($("#agentCloudFreeQuota").val());
+	if(!/^\d+$/.test(freeText) || parseInt(freeText, 10) < 0){
+		showErrorMessage(_Lang("初始赠送额度必须是非负整数"));
+		return;
+	}
+	//整份提交（后端按覆盖语义）：额度更新 + 当前列表原样带回，避免清空列表
+	var body = {"policy" : {"initialCredits" : parseInt(freeText, 10)}, "models" : cfg.models};
+	$.ajax({
+		url : "/DocSystem/AgentCloud/adminSaveModels.do",
+		type : "post",
+		data : {"config" : JSON.stringify(body)},
+		dataType : "json",
+		success: function (ret) {
+			if(ret.status == "ok" || ret.success)
+			{
+				showErrorMessage(_Lang("全局大模型配置已保存", " : ", ret.msgInfo || ""));
+				loadAgentCloudModels();	//重渲染会退出编辑态
 			}
 			else
 			{
@@ -3626,7 +3683,6 @@ function loadSystemLlmModels(data){
 	{
 		gSystemLlmMaxModels = data.maxModels;
 	}
-	gSystemLlmOriginal = JSON.stringify(gSystemLlmModels);
 	renderSystemLlmView();
 }
 
@@ -3640,18 +3696,7 @@ function renderSystemLlmView(){
 
 	$Func.render($("#container"), "systemLlm" + langExt,
 		{"value" : {"models" : models, "legacy" : gSystemLlmLegacy, "maxModels" : gSystemLlmMaxModels}},
-		function(){ updateSystemLlmButtons(); updateGlobalLlmStatusDom(); });
-}
-
-function isSystemLlmDirty(){
-	return JSON.stringify(gSystemLlmModels) != gSystemLlmOriginal;
-}
-
-//「保存/取消」默认置灰，仅在有改动时启用（与「调试日志」页同一门控口径）
-function updateSystemLlmButtons(){
-	var dirty = isSystemLlmDirty();
-	$("#btnSaveSystemLlmSet").prop("disabled", !dirty);
-	$("#btnCancelSystemLlmSet").prop("disabled", !dirty);
+		function(){ updateGlobalLlmStatusDom(); });
 }
 
 //------------- 校验（与后端 AgentLlmConfigStore.validate 同口径，先拦住再请求）-------------
@@ -3775,9 +3820,9 @@ function buildSystemLlmExtraSettingsText(settings){
 	var lines = [];
 	for(var key in settings)
 	{
-		if(key == "temperature" || key == "maxTokens")
+		if(key == "temperature" || key == "maxTokens" || key == "supportsVision")
 		{
-			continue;
+			continue;	//supportsVision 由「图片输入」复选框独管，泄漏进键=值文本区会导致取消勾选被复活
 		}
 		lines.push(key + "=" + settings[key]);
 	}
@@ -3799,6 +3844,7 @@ function applySystemLlmModelEditResult(model){
 		gSystemLlmModels[gEditingSystemLlmIndex] = one;
 	}
 	renderSystemLlmView();
+	saveSystemLlmSet();	//列表即时生效：提交后回读刷新
 }
 
 function deleteSystemLlmModel(index){
@@ -3816,6 +3862,7 @@ function deleteSystemLlmModel(index){
 	}, function(){
 		gSystemLlmModels.splice(index, 1);
 		renderSystemLlmView();
+		saveSystemLlmSet();	//列表即时生效
 		return true;	//close dialog
 	}, function(){
 		return true;	//close dialog
@@ -3830,6 +3877,7 @@ function toggleSystemLlmModel(index){
 	}
 	model.enabled = (model.enabled == false);	//取反
 	renderSystemLlmView();
+	saveSystemLlmSet();	//列表即时生效
 }
 
 //置顶：列表顺序即优先级，置顶后它就是第 1 个模型（若同时是第 1 个启用项，即为默认模型）
@@ -3842,12 +3890,7 @@ function moveSystemLlmModelToTop(index){
 	gSystemLlmModels.splice(index, 1);
 	gSystemLlmModels.unshift(model);
 	renderSystemLlmView();
-}
-
-//丢弃未保存的改动
-function cancelSystemLlmSet(){
-	gSystemLlmModels = JSON.parse(gSystemLlmOriginal);
-	renderSystemLlmView();
+	saveSystemLlmSet();	//列表即时生效
 }
 
 function saveSystemLlmSet(){
@@ -3874,7 +3917,6 @@ function saveSystemLlmSet(){
 		data.push(one);
 	}
 
-	$("#btnSaveSystemLlmSet").prop("disabled", true);
 	$.ajax({
 		url : "/DocSystem/agent/config/llm-models",
 		type : "post",
@@ -3891,12 +3933,12 @@ function saveSystemLlmSet(){
 			else
 			{
 				showErrorMessage(_Lang("保存AI接入配置失败", " : ", ret.message || ""));
-				updateSystemLlmButtons();
+				showSystemLlm();	//失败回滚：回读服务端配置
 			}
 		},
 		error : function () {
 			showErrorMessage(_Lang("保存AI接入配置失败", " : ", "服务器异常"));
-			updateSystemLlmButtons();
+			showSystemLlm();	//失败回滚：回读服务端配置
 		}
 	});
 }

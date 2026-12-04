@@ -39,15 +39,6 @@
       <span class="help-block">编辑时留空 = 保留原 Key。</span>
     </div>
   </div>
-  <!-- vision -->
-  <div class="form-group">
-    <label class="control-label col-lg-3">图片输入</label>
-    <div class="col-lg-9">
-      <label class="checkbox-inline">
-        <input type="checkbox" id="aclSupportsVision"> 启用图片输入（发送图片附件、浏览器截图和 Office 截图；需接口支持）
-      </label>
-    </div>
-  </div>
   <!-- advanced -->
   <div class="form-group">
     <label class="control-label col-lg-3">高级参数</label>
@@ -56,6 +47,11 @@
         <input type="checkbox" id="aclUseAdvanced" onchange="onToggleAgentCloudLlmModelAdvanced()"> 使用高级参数
       </label>
       <div id="aclAdvancedBlock" style="display:none;margin-top:8px;">
+        <div style="margin-bottom:6px;">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="aclSupportsVision"> 启用图片输入（发送图片附件、浏览器截图和 Office 截图；需接口支持）
+          </label>
+        </div>
         <div style="margin-bottom:6px;">
           temperature：<input type="text" class="form-control" id="aclTemperature" placeholder="0.7" style="width:110px;display:inline-block;">
           maxTokens：<input type="text" class="form-control" id="aclMaxTokens" placeholder="1000" style="width:110px;display:inline-block;">

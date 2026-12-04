@@ -2,10 +2,11 @@
         <div class="col-md-12">
           <div class="widget">
             <div class="widget-head">
-              <div class="pull-left">全局大模型（云端配置）</div>
+              <div class="pull-left">全局模型设置</div>
               <div class="widget-icons pull-right">
-                <button id="btnAddAgentCloudLlm" onclick="addAgentCloudLlmModel()" class="btn btn-lg btn-success examine_ban">新增模型</button>
-                <button id="btnSaveAgentCloudLlm" onclick="saveAgentCloudLlmSet()" class="btn btn-lg btn-success examine_ban">保存</button>
+                <button id="btnEnableAgentCloudSettingsSet" onclick="enableAgentCloudSettingsSet()" class="btn btn-lg btn-success examine_ban">编辑</button>
+                <button id="btnSaveAgentCloudSettingsSet" onclick="saveAgentCloudSettingsSet()" class="btn btn-lg btn-success examine_ban" style="display:none;">保存</button>
+                <button id="btnCancelAgentCloudSettingsSet" onclick="cancelAgentCloudSettingsSet()" class="btn btn-lg btn-warning examine_ban" style="display:none;">取消</button>
               </div>
               <div class="clearfix"></div>
             </div>
@@ -13,12 +14,32 @@
               <div style="margin-bottom:10px;color:#666;">
                 当前配置版本 keyEpoch：{{value.keyEpoch}}（每次保存自动 +1，各系统最长 12 小时后感知；紧急时可让对方管理员点「刷新云端配置」立即生效）
               </div>
-              <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+              <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;">
                 <div style="white-space:nowrap;">
                   每用户初始赠送额度（新用户一次性发放）：
-                  <input type="text" id="agentCloudFreeQuota" style="width:110px;display:inline-block;" value="{{value.initialCredits}}" placeholder="如 100000">
+                  <input type="text" id="agentCloudFreeQuota" disabled="disabled" style="width:110px;display:inline-block;" value="{{value.initialCredits}}" placeholder="如 100000">
                 </div>
               </div>
+            </div>
+            <div class="widget-foot">
+              <div class="clearfix"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-12">
+          <div class="widget">
+            <div class="widget-head">
+              <div class="pull-left">全局模型列表</div>
+              <div class="widget-icons pull-right">
+                <button id="btnAddAgentCloudLlm" onclick="addAgentCloudLlmModel()" class="btn btn-lg btn-success examine_ban">新增模型</button>
+              </div>
+              <div class="clearfix"></div>
+            </div>
+            <div class="widget-content" style="padding:0 15px 10px;">
+              <div style="color:#999;font-size:12px;margin-bottom:8px;">列表为即时保存：新增/编辑/删除立即生效并下发（keyEpoch 自动 +1）。</div>
               <table class="table table-striped table-bordered table-hover" id="agentCloudLlmTable">
                 <thead>
                 <tr>

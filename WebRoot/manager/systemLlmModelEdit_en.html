@@ -31,15 +31,6 @@
       <span class="help-block">Leave empty for local models.</span>
     </div>
   </div>
-    <!-- vision -->
-  <div class="form-group">
-    <label class="control-label col-lg-3">Image Input</label>
-    <div class="col-lg-9">
-      <label class="checkbox-inline">
-        <input type="checkbox" id="systemLlmModelSupportsVision"> Enable image input (attachments, browser/Office screenshots; requires provider support)
-      </label>
-    </div>
-  </div>
 <!-- advanced -->
   <div class="form-group">
     <label class="control-label col-lg-3">Advanced</label>
@@ -48,6 +39,11 @@
         <input type="checkbox" id="systemLlmModelUseAdvanced" onchange="onToggleSystemLlmModelAdvanced()"> Use advanced parameters
       </label>
       <div id="systemLlmModelAdvancedBlock" style="display:none;margin-top:8px;">
+        <div style="margin-bottom:6px;">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="systemLlmModelSupportsVision"> Enable image input (attachments, browser/Office screenshots; requires provider support)
+          </label>
+        </div>
         <div style="margin-bottom:6px;">
           temperature: <input type="text" class="form-control" id="systemLlmModelTemperature" placeholder="0.7" style="width:110px;display:inline-block;">
           maxTokens: <input type="text" class="form-control" id="systemLlmModelMaxTokens" placeholder="1000" style="width:110px;display:inline-block;">
