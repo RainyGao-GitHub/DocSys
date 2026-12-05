@@ -628,6 +628,34 @@ async function main() {
     assert.equal(persisted.state.messages[0].processSteps[0].text, 'Persisted process');
     passed++;
 
+    // 积分不足/未登录等 start 之前的 error 事件：必须写入气泡并解除"AI 正在思考"——
+    // 旧实现里这类无 runId 的事件被 runId 守卫吞掉，占位气泡永远转
+    const quota = environment([], null, []);
+    quota.state.abortController = {};
+    const quotaStream = { sessionId: 'chat', controller: quota.state.abortController };
+    quota.state.messages.push({ role: 'user', content: '整理文件' });
+    quota.state.messages.push({ role: 'assistant', content: '', liveText: '', processSteps: [], isGenerating: true });
+    quotaStream.message = quota.state.messages[1];
+    quota.handleRunEvent({ type: 'error', message: '积分余额不足，请充值后使用（模型下拉 → 积分 → 充值）' }, quotaStream);
+    const quotaMsg = quota.state.messages[1];
+    assert.equal(quotaMsg.isGenerating, false, 'error event stops the thinking placeholder');
+    assert.ok(quotaMsg.content.includes('积分余额不足'));
+    assert.equal(quotaMsg.runStatus, 'failed');
+    passed++;
+
+    // 已流出部分正文的 error：保留正文，错误追加其后
+    const partial = environment([], null, []);
+    partial.state.abortController = {};
+    const partialStream = { sessionId: 'chat', controller: partial.state.abortController };
+    partial.state.messages.push({ role: 'assistant', content: '', liveText: 'Half of an answer', processSteps: [], isGenerating: true });
+    partialStream.message = partial.state.messages[0];
+    partial.handleRunEvent({ type: 'error', message: '大模型认证失败：API Key 无效' }, partialStream);
+    const partialMsg = partial.state.messages[0];
+    assert.equal(partialMsg.isGenerating, false);
+    assert.ok(partialMsg.content.startsWith('Half of an answer'));
+    assert.ok(partialMsg.content.includes('API Key 无效'));
+    passed++;
+
     for (const script of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
         new vm.Script(script[1]);
     }

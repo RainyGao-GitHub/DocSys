@@ -7,6 +7,7 @@ import com.alibaba.fastjson.JSONObject;
 
 import com.DocSystem.agent.audit.AuditLogSanitizer;
 import com.DocSystem.agent.llm.LLMService;
+import com.DocSystem.agent.llm.LlmHttpException;
 import com.DocSystem.agent.llm.LlmTurnResult;
 import com.DocSystem.agent.llm.ResolvedLlmConfig;
 import com.DocSystem.agent.llm.StreamChunk;
@@ -806,6 +807,20 @@ public class ToolUseLoop {
                 }
                 if (!AgentRunService.closeSteering()) continue;
                 log.error("ToolUseLoop failed: {}", AuditLogSanitizer.failure(e));
+                LlmHttpException llmFailure = LlmHttpException.unwrap(e);
+                if (llmFailure != null) {
+                    // 大模型接入问题（Key 无效/积分不足/限流）：把可操作的提示告诉用户，
+                    // 而不是说“工具推理中断”——那会让人以为是任务本身的问题。
+                    String hint = llmFailure.userHint();
+                    String base = hint != null ? hint
+                            : "大模型服务调用失败：" + llmFailure.getMessage();
+                    String progress = TranscriptCompactor.summarize(toStringMaps(messages), 2000);
+                    return ToolUseResult.llmUnavailable(withProductFooter(toolCalls > 0
+                            ? base + "。已执行的操作和进度已保留，任务尚未完成；请先处理模型问题（API Key/积分/额度）后回复「继续」。"
+                                + (progress.isEmpty() ? "" : "\n已记录的工具进展：\n" + progress)
+                            : base + "。本次任务未执行任何操作，请检查模型配置（API Key、积分/额度）或更换模型后重试。"),
+                            toStringMaps(messages), turns, toolCalls);
+                }
                 String progress = TranscriptCompactor.summarize(toStringMaps(messages), 2000);
                 return ToolUseResult.error(withProductFooter("工具推理中断，任务尚未完成；已执行的步骤不会自动重放。"
                         + (progress.isEmpty() ? "" : "\n已记录的工具进展：\n" + progress)),

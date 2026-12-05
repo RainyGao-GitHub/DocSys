@@ -1482,7 +1482,12 @@ public class LLMService {
                 return true;
             }
             if (finished) return false;
-            next = readNext();
+            try {
+                next = readNext();
+            } catch (LlmHttpException streamFailure) {
+                // Iterator 接口不能抛受检异常：包一层运行时异常，消费方按 cause 链识别 LlmHttpException
+                throw new RuntimeException(streamFailure.getMessage(), streamFailure);
+            }
             checkCancellation();
             return next != null;
         }
@@ -1501,7 +1506,7 @@ public class LLMService {
         }
 
         /** 读下一行 SSE 并解析为分片；返回 null 表示流已结束（done 已发出） */
-        private StreamChunk readNext() {
+        private StreamChunk readNext() throws LlmHttpException {
             if (!pending.isEmpty()) {
                 return pending.poll();
             }
@@ -1524,6 +1529,19 @@ public class LLMService {
 
                     try {
                         JSONObject obj = JSON.parseObject(line);
+                        if (obj != null && obj.containsKey("error")) {
+                            // HTTP 200 但流内携带 error 载荷（部分兼容端点对 Key 无效/余额不足这样做）
+                            JSONObject err = obj.getJSONObject("error");
+                            String errMessage = err != null ? err.getString("message") : null;
+                            if (errMessage == null || errMessage.trim().isEmpty()) {
+                                Object raw = obj.get("error");
+                                if (raw != null) errMessage = String.valueOf(raw);
+                            }
+                            if (errMessage != null && !errMessage.trim().isEmpty()) {
+                                throw new LlmHttpException(LlmHttpException.STREAM_ERROR,
+                                        "LLM stream error: " + errMessage);
+                            }
+                        }
                         if (!usageRecorded && obj != null && (obj.get("usage") instanceof JSONObject
                                 || obj.containsKey("prompt_eval_count") || obj.containsKey("eval_count"))) {
                             usageRecorded = true;
@@ -1583,6 +1601,7 @@ public class LLMService {
                         if (!pending.isEmpty()) return pending.poll();
                     } catch (Exception e) {
                         if (e instanceof InvalidToolCallException) throw (InvalidToolCallException) e;
+                        if (e instanceof LlmHttpException) throw (LlmHttpException) e;
                         if (e instanceof CancellationException) throw (CancellationException) e;
                         RunCancellation.checkCurrent();
                         // Skip malformed JSON line
@@ -1595,6 +1614,11 @@ public class LLMService {
                 if (e instanceof InvalidToolCallException) {
                     close();
                     throw (InvalidToolCallException) e;
+                }
+                if (e instanceof LlmHttpException) {
+                    // 流内 error 载荷（Key/余额类）：不能当传输抖动吞掉后伪造成正常结束
+                    close();
+                    throw (LlmHttpException) e;
                 }
                 if (e instanceof CancellationException) {
                     close();

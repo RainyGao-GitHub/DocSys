@@ -2569,7 +2569,23 @@ public class AgentController {
                     }
                 } catch (Exception e) {
                     log.warn("isAiChat streaming failed: {}", e.getMessage());
-                    sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson("AI 流式响应失败: " + e.getMessage()) + "}");
+                    // Key 无效/积分不足等接入问题 → 给可操作的提示；并把 run 落到失败终态，
+                    // 否则前端轮询一直看到 running，气泡会永远停在“AI 正在思考”
+                    com.DocSystem.agent.llm.LlmHttpException llmFailure =
+                            com.DocSystem.agent.llm.LlmHttpException.unwrap(e);
+                    String hint = llmFailure != null ? llmFailure.userHint() : null;
+                    String failureText = hint != null
+                            ? hint + "。本次对话未完成，请处理模型问题后重试。"
+                            : "AI 流式响应失败: " + e.getMessage();
+                    try {
+                        agentRunService.fail(run, failureText);
+                        if (conversationHistoryService != null) {
+                            conversationHistoryService.saveExchange(effectiveSession, message, failureText);
+                        }
+                    } catch (RuntimeException finalizeFailure) {
+                        log.warn("isAiChat failure finalization failed: {}", finalizeFailure.getMessage());
+                    }
+                    sendSse(emitter, "{\"type\":\"error\",\"message\":" + escapeJson(failureText) + "}");
                         return;
                 }
 
@@ -2606,7 +2622,10 @@ public class AgentController {
                         sendSse(emitter, "{\"type\":\"ready\",\"steerable\":false}");
                         toolResp.setMessage(toolResp.getMessage() + agentRunService.screenshotFooter(run));
                         JSONArray decisions = agentRunService.businessDecisions(run);
-                        if (!"awaiting_decision".equals(toolResp.getMetadata().get("status"))) {
+                        boolean llmUnavailable = "true".equals(toolResp.getMetadata().get("llmUnavailable"));
+                        if (!"awaiting_decision".equals(toolResp.getMetadata().get("status")) && !llmUnavailable) {
+                            // 大模型接入已判定不可用（Key/积分/限流）时跳过收尾复核：
+                            // 复核本身也是一次 LLM 调用，注定失败且只会拖长“思考中”的观感
                             sendSse(emitter, "{\"type\":\"notice\",\"message\":\"正在核对本次任务要求与执行回执\"}");
                             JSONObject evidence = agentRunService.snapshot(sessionId, capturedUsername);
                             if (!decisions.isEmpty()) evidence.put("businessDecisions", decisions);

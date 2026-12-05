@@ -35,6 +35,12 @@ public class ToolUseResult {
     public boolean rejectedByUser;
     public com.alibaba.fastjson.JSONArray pendingDecisionIds;
 
+    /**
+     * 大模型接入不可用（API Key 无效 / 积分余额不足 / 限流）导致的失败。
+     * 重试同一任务不会好转：调用方应跳过注定失败的任务收尾复核，并提示用户处理模型配置。
+     */
+    public boolean llmUnavailable;
+
     /** 轮数预算到顶（P1 原有语义） */
     public static final String REASON_MAX_TURNS = "maxTurns";
     public static final String REASON_STALLED = "stalled";
@@ -89,6 +95,14 @@ public class ToolUseResult {
     public static ToolUseResult error(String message, List<Map<String, String>> transcript,
                                       int turns, int toolCalls, boolean maxTurnsExceeded) {
         return new ToolUseResult(false, message, transcript, turns, toolCalls, maxTurnsExceeded, false, null);
+    }
+
+    /** 大模型接入不可用（Key/积分/限流）：{@link #llmUnavailable}=true 的失败结果 */
+    public static ToolUseResult llmUnavailable(String message, List<Map<String, String>> transcript,
+                                               int turns, int toolCalls) {
+        ToolUseResult result = error(message, transcript, turns, toolCalls, false);
+        result.llmUnavailable = true;
+        return result;
     }
 
     @Override

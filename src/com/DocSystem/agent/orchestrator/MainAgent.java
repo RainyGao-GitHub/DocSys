@@ -630,6 +630,7 @@ public class MainAgent {
         }
         AgentResponse resp = tr.success ? AgentResponse.ok(answer) : AgentResponse.error(answer);
         if (!tr.success) resp.addMetadata("status", tr.toolCalls > 0 ? "partial" : "failed");
+        if (tr.llmUnavailable) resp.addMetadata("llmUnavailable", "true");
         resp.withProcessingTime(durationMs);
         String prefix = (extraMeta == null || extraMeta.isEmpty()) ? "" : extraMeta + ", ";
         resp.addMetadata("toolLoop", prefix + "turns=" + tr.turns + ", toolCalls=" + tr.toolCalls);

@@ -4,6 +4,7 @@ import com.DocSystem.agent.client.DocSysClient;
 import com.DocSystem.agent.core.AgentContext;
 import com.DocSystem.agent.core.AgentResponse;
 import com.DocSystem.agent.llm.LLMService;
+import com.DocSystem.agent.llm.LlmHttpException;
 import com.DocSystem.agent.llm.LlmTurnResult;
 import com.DocSystem.agent.llm.ResolvedLlmConfig;
 import com.DocSystem.agent.llm.StreamChunk;
@@ -37,7 +38,44 @@ public class TestToolUseLoopFailureBoundaries {
         testCapabilityScopeAndBatch();
         testRejectionEvidence();
         testTransportRetryBeforeTools();
+        testLlmConfigFailure();
         System.out.println("TestToolUseLoopFailureBoundaries: " + passed + " passed, 0 failed");
+    }
+
+    /**
+     * 大模型接入配置类失败（API Key 无效/积分不足/限流）：
+     * 必须给出可操作的提示（而不是“工具推理中断”）并标记 llmUnavailable（调用方跳过注定失败的收尾复核）；
+     * 普通传输故障保持原有通用文案、不标记。
+     */
+    private static void testLlmConfigFailure() {
+        AtomicInteger attempts = new AtomicInteger();
+        ToolUseResult apiKey = loop(new ToolRegistry(), messages -> {
+            attempts.incrementAndGet();
+            throw new LlmHttpException(401,
+                    "LLM streaming returned HTTP 401: {\"error\":{\"message\":\"Invalid API key provided\"}}");
+        }).run("Summarize the request");
+        check("api key failure returns actionable hint without retry",
+                !apiKey.success && apiKey.llmUnavailable && attempts.get() == 1
+                        && apiKey.message.contains("API Key") && apiKey.message.contains("重试"));
+        ToolUseResult quota = loop(new ToolRegistry(), messages -> {
+            throw new LlmHttpException(429,
+                    "LLM streaming returned HTTP 429: {\"error\":{\"message\":\"Insufficient balance\"}}");
+        }).run("Summarize the request");
+        check("quota failure classified as model config error",
+                !quota.success && quota.llmUnavailable && quota.message.contains("积分/余额不足"));
+        ToolUseResult streamLevel = loop(new ToolRegistry(), messages -> {
+            throw new LlmHttpException(LlmHttpException.STREAM_ERROR,
+                    "LLM stream error: 余额不足，请充值后重试");
+        }).run("Summarize the request");
+        check("http-200 in-stream quota error classified by message text",
+                !streamLevel.success && streamLevel.llmUnavailable
+                        && streamLevel.message.contains("积分/余额不足"));
+        ToolUseResult transport = loop(new ToolRegistry(), messages -> {
+            throw new java.net.SocketTimeoutException("read timeout");
+        }).run("Summarize the request");
+        check("plain transport failure keeps generic wording",
+                !transport.success && !transport.llmUnavailable
+                        && transport.message.contains("工具推理中断"));
     }
 
     private static void testTransportRetryBeforeTools() {

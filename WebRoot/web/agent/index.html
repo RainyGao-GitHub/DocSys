@@ -4942,6 +4942,24 @@
             renderMessages();
             return;
         }
+        if (event.type === 'error') {
+            // 错误事件是终止性的（后端发完即结束流），且多数发生在 start 之前（积分不足/未登录/限流），
+            // 必须在 runId 守卫之前处理：把错误写进气泡并解除"AI 正在思考"，只弹轻提示会让占位气泡永远转下去
+            var errorText = event.message || '执行失败';
+            if (!handleAuthError(errorText)) showMessage(errorText, 'error');
+            var pendingMsg = stream.message;
+            if (pendingMsg && pendingMsg.isGenerating) {
+                var partialText = stripToolCallXml(String(pendingMsg.liveText || '')).trim();
+                pendingMsg.isGenerating = false;
+                pendingMsg.liveText = '';
+                pendingMsg.time = formatTime();
+                pendingMsg.runStatus = 'failed';
+                pendingMsg.content = (partialText ? partialText + '\n\n' : '') + '⚠️ ' + errorText;
+                updateSendButton();
+                renderMessages();
+            }
+            return;
+        }
         if (!msg || msg !== stream.message || state.runId !== event.runId) return;
         if (!msg.isGenerating) return;
         restoreRun.requestVersion = (restoreRun.requestVersion || 0) + 1;
@@ -5011,9 +5029,6 @@
             return;
         } else if (event.type === 'confirm') {
             showConfirmModal(event.operation, event.confirmToken, event.message, event);
-            return;
-        } else if (event.type === 'error') {
-            if (!handleAuthError(event.message)) showMessage(event.message || '执行失败', 'error');
             return;
         } else return;
         scheduleStreamingUpdate(index);
@@ -5424,6 +5439,17 @@
         updateSendButton(); // Show send button
         renderMessages();
         await restoreRun(streamSessionId);
+
+        // SSE 已结束但没有 done/error 事件、也没有可续接的活动任务时，显式收尾占位气泡，
+        // 避免"AI 正在思考"永久挂着（restoreRun 若发现任务仍在执行会重新置 isGenerating，此处分支不会命中）
+        if (stream.message && stream.message.isGenerating && !state.isGenerating) {
+            stream.message.isGenerating = false;
+            if (!stream.message.content && !stream.message.liveText) {
+                stream.message.content = '请求已结束，但服务端未返回结果；请检查服务状态或稍后重试。';
+                stream.message.runStatus = 'failed';
+            }
+            renderMessages();
+        }
 
         // T5.2a：刷新会话列表（更新标题/时间）
         if (state.sessionId) {

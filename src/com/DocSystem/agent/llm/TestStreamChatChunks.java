@@ -33,6 +33,7 @@ public class TestStreamChatChunks {
         testErrorStatusThrows();
         testOutputTruncatedFlagFromSse();
         testPerModelMaxTokensInRequestBody();
+        testInStreamErrorPayloadThrows();
         System.out.println("\n======== TestStreamChatChunks: " + pass + " passed, " + fail + " failed ========");
         if (fail > 0) {
             System.exit(1);
@@ -245,6 +246,45 @@ public class TestStreamChatChunks {
                 threw = true;
             }
             check("error-status: throws (caller can fallback)", threw);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    /**
+     * HTTP 200 但流内携带 {"error":{...}}（部分兼容端点对 Key 无效/余额不足的返回形态）
+     * → 迭代时必须抛 LlmHttpException（可按文本分类），不能吞掉后伪造成正常结束。
+     */
+    private static void testInStreamErrorPayloadThrows() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+        server.createContext("/v1/proxy/v1/chat/completions", exchange -> {
+            exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
+            exchange.sendResponseHeaders(200, 0);
+            OutputStream out = exchange.getResponseBody();
+            out.write(("data: {\"error\":{\"message\":\"Invalid API key provided\","
+                    + "\"type\":\"authentication_error\"}}\n\n").getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            out.close();
+        });
+        server.start();
+        try {
+            int port = server.getAddress().getPort();
+            LLMService svc = newLlmService();
+            ResolvedLlmConfig resolved = new ResolvedLlmConfig(
+                    "http://127.0.0.1:" + port + "/v1/proxy", "test-model", null, "test");
+            boolean threw = false;
+            String hint = null;
+            try {
+                Iterator<StreamChunk> it = svc.streamChatChunks(messages("hi"), resolved);
+                while (it.hasNext()) it.next();
+            } catch (Exception e) {
+                LlmHttpException llm = LlmHttpException.unwrap(e);
+                threw = llm != null;
+                if (llm != null) hint = llm.userHint();
+            }
+            check("in-stream error payload: surfaces as LlmHttpException", threw);
+            check("in-stream auth error: classified with API Key hint",
+                    hint != null && hint.contains("API Key") && hint.contains("认证"));
         } finally {
             server.stop(0);
         }
