@@ -351,7 +351,8 @@ public class AgentRunService {
             if (!matched) return null;
             if (changed) {
                 state.put("undoneOfficeEdits", undone);
-                if ("completed".equals(state.getString("status"))) state.put("status", "undone");
+                if ("completed".equals(state.getString("status"))
+                        || "completed_with_warnings".equals(state.getString("status"))) state.put("status", "undone");
                 JSONObject meta = state.getJSONObject("meta");
                 if (meta != null) { meta.put("status", state.getString("status")); meta.remove("completionReview"); }
                 state.put("message", "用户已撤销本轮 Office 修改。后续只处理其余任务，不得恢复已撤销内容。");
@@ -926,6 +927,7 @@ public class AgentRunService {
                         if ("not_executed".equals(step.getString("status")) && step.get("data") instanceof JSONObject
                                 && step.getJSONObject("data").getBooleanValue("steered")) continue;
                         if (isOptionalReadFailure(step)) { readFailed = true; continue; }
+                        if (supersededByLaterSuccess(steps, i)) continue;
                         if (isRecoveredOfficeWrite(step)) {
                             succeeded = true; wrote = true;
                             continue;
@@ -1002,19 +1004,31 @@ public class AgentRunService {
                         boolean awaitingDecision = response != null && response.getMetadata().get("pendingDecisionIds") instanceof JSONArray
                                 && !((JSONArray) response.getMetadata().get("pendingDecisionIds")).isEmpty();
                         boolean awaitingUser = response != null && "awaiting_user".equals(response.getMetadata().get("status"));
+                        JSONObject completionReview = response == null ? null
+                                : (JSONObject) response.getMetadata().get("completionReview");
+                        boolean reviewConfirmedGoal = completionReview != null
+                                && "MODEL_REVIEWED".equals(completionReview.getString("status"));
                         if (rejected) status = "rejected";
                         else if (awaitingDecision && !uncertainWrite) status = "awaiting_decision";
                         else if (awaitingUser && !uncertainWrite && !failed && !incomplete && !verificationPending) status = "awaiting_user";
                         else if (uncertainWrite || !unappliedEdits.isEmpty()) status = "partial";
                         else if (failed || incomplete) {
                             status = wrote || (succeeded && !incompleteWrite) || (partial && !incomplete) ? "partial" : "failed";
-                        } else status = partial || verificationPending ? "partial" : "completed";
+                        } else if (partial) status = "partial";
+                        else if (verificationPending) status = reviewConfirmedGoal ? "completed_with_warnings" : "partial";
+                        else status = "completed";
+                        // 收尾复核自身没跑成（UNVERIFIED）是过程告警，不是“还有剩余工作”的证据：
+                        // 目标由步骤回执支撑时交付 completed_with_warnings，而不是 partial + 「继续」。
+                        if ("completed".equals(status) && completionReview != null
+                                && "UNVERIFIED".equals(completionReview.getString("status"))) {
+                            status = "completed_with_warnings";
+                        }
                         run.state.put("status", status);
                         String notice = null;
                         if ("failed".equals(status)) {
                             notice = "任务状态：失败。已记录的执行步骤或必要写入未完成，请查看工具回执。";
                         } else if ("partial".equals(status)) {
-                            JSONObject review = response == null ? null : (JSONObject) response.getMetadata().get("completionReview");
+                            JSONObject review = completionReview;
                             notice = readbackMismatch || uncertainWrite
                                     ? "任务状态：部分完成。存在写入回执未知或读回核验未通过的操作，请先只读核对任务进度；不要重复写入。"
                                     : review != null && "UNVERIFIED".equals(review.getString("status"))
@@ -1034,6 +1048,10 @@ public class AgentRunService {
                             }
                         } else if ("rejected".equals(status)) {
                             notice = "任务状态：已拒绝。用户拒绝了操作，任务已停止；此前成功的操作保留。";
+                        } else if ("completed_with_warnings".equals(status)) {
+                            notice = verificationPending
+                                    ? "任务已完成（带过程告警）：个别写入的一致性核验未完成，已成功的操作无需重做，请按需抽查对应文件。"
+                                    : "任务已完成（带过程告警）：收尾检查未取得有效结果，不影响已执行的操作；已成功的操作无需重做，如需保险请抽查关键结果。";
                         }
                         if (response != null && deniedWrite != null && !wrote && !uncertainWrite) {
                             response.setMessage(deniedWrite);
@@ -1201,6 +1219,25 @@ public class AgentRunService {
         return !step.getBooleanValue("isWrite") && "failed".equals(step.getString("status"))
                 && !step.getBooleanValue("rejectedByUser")
                 && step.getJSONObject("verification") == null;
+    }
+
+    /**
+     * A failed non-write step whose exact retry later succeeded did not leave the goal unmet: the retry
+     * delivered the observation this step owed. Process flags must not turn that into a partial outcome
+     * (a read timing out once and being re-read cleanly is history, not remaining work).
+     */
+    static boolean supersededByLaterSuccess(JSONArray steps, int index) {
+        JSONObject step = steps.getJSONObject(index);
+        if (step.getBooleanValue("isWrite") || step.getBooleanValue("rejectedByUser")
+                || !"failed".equals(step.getString("status"))
+                || step.getJSONObject("arguments") == null) return false;
+        for (int j = index + 1; j < steps.size(); j++) {
+            JSONObject later = steps.getJSONObject(j);
+            if ("success".equals(later.getString("status"))
+                    && step.getString("name").equals(later.getString("name"))
+                    && step.getJSONObject("arguments").equals(later.getJSONObject("arguments"))) return true;
+        }
+        return false;
     }
 
     private SessionEntity requireOwner(String sessionId, String username) {

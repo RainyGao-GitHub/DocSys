@@ -242,7 +242,8 @@ public class TestAgentRunService {
     }
 
     private static void testResolvedWriteProgressNotice() throws Exception {
-        for (String result : new String[]{"review-unavailable", "review-incomplete", "model-failed", "later-read-failed", "continued-review"}) {
+        for (String result : new String[]{"review-unavailable", "review-incomplete", "model-failed", "later-read-failed",
+                "continued-review", "superseded-read"}) {
             OfficeFixture f = new OfficeFixture();
             f.edit(textOps(1), "a", ppt(1,1));
             check(result + " has resolved Office write", AgentRunService.isRecoveredOfficeWrite(f.state().getJSONArray("steps").getJSONObject(0)));
@@ -254,22 +255,44 @@ public class TestAgentRunService {
             if ("later-read-failed".equals(result)) {
                 f.service.event(f.run,event("tool_call","name","get_doc","arguments",new JSONObject()));
                 f.service.event(f.run,event("tool_result","success",false,"error","Failed read"));
+            } else if ("superseded-read".equals(result)) {
+                // 读取超时（带核验记录，不算 optional read failure）→ 同参数重读成功：目标已达成，失败只是历史。
+                JSONObject args = JSON.parseObject("{vid:1,path:'',name:'deck.pptx'}");
+                f.service.event(f.run,event("tool_call","name","get_doc","arguments",args));
+                f.service.event(f.run,event("tool_result","success",false,"error","ACTION_TIMEOUT",
+                        "verification",JSON.parseObject("{status:'UNVERIFIED',reason:'READ_RECEIPT_FAILED'}")));
+                f.service.event(f.run,event("tool_call","name","get_doc","arguments",JSON.parseObject(args.toJSONString())));
+                f.service.event(f.run,event("tool_result","success",true,"summary","Re-read after timeout"));
             } else if ("model-failed".equals(result)) response.setSuccess(false);
-            else {
+            else if ("review-incomplete".equals(result)) {
                 response.addMetadata("status","partial");
-                response.addMetadata("completionReview",JSON.parseObject("{status:'"
-                        + ("review-incomplete".equals(result) ? "INCOMPLETE" : "UNVERIFIED") + "'}"));
+                response.addMetadata("completionReview",JSON.parseObject("{status:'INCOMPLETE'}"));
+            } else {
+                // 复核自身没跑成（UNVERIFIED）：新版 TaskCompletionReview 不再伪造成 partial，
+                // 由 finish() 按步骤回执归为 completed_with_warnings。
+                response.addMetadata("completionReview",JSON.parseObject("{status:'UNVERIFIED'}"));
             }
             f.service.finish(f.run,response);
             if ("later-read-failed".equals(result)) {
                 check("failed optional read preserves a completed write", "completed".equals(f.state().getString("status")));
                 continue;
             }
+            if ("superseded-read".equals(result)) {
+                check("retried read failure after timeout no longer vetoes completion",
+                        "completed".equals(f.state().getString("status")));
+                continue;
+            }
+            if ("review-unavailable".equals(result) || "continued-review".equals(result)) {
+                check(result + " downgrades to completed_with_warnings instead of partial",
+                        "completed_with_warnings".equals(f.state().getString("status")));
+                check(result + " states the actual completion-review failure",
+                        response.getMessage().contains("收尾检查未取得有效结果")
+                                && response.getMessage().contains("无需重做"));
+                continue;
+            }
             check(result + " stays partial after a known write","partial".equals(f.state().getString("status")));
             check(result + " never claims no successful write",!response.getMessage().contains("没有成功的写入")
                     && response.getMessage().contains("已成功"));
-            if ("review-unavailable".equals(result) || "continued-review".equals(result))
-                check(result + " states the actual completion-review failure",response.getMessage().contains("收尾检查未取得有效结果"));
         }
     }
 

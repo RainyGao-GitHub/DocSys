@@ -38,7 +38,8 @@ public final class TaskCompletionReview {
         JSONArray steps = run.getJSONArray("steps");
         for (int i = 0; steps != null && i < steps.size(); i++) {
             if (AgentRunService.isOptionalReadFailure(steps.getJSONObject(i)) || AgentRunService.isRecoveredOfficeWrite(steps.getJSONObject(i))
-                    || AgentRunService.isOfficeValidationRejection(steps.getJSONObject(i))) continue;
+                    || AgentRunService.isOfficeValidationRejection(steps.getJSONObject(i))
+                    || AgentRunService.supersededByLaterSuccess(steps, i)) continue;
             JSONObject step = steps.getJSONObject(i);
             Object data = step.get("data");
             if ("not_executed".equals(step.getString("status")) && data instanceof Map
@@ -336,10 +337,11 @@ public final class TaskCompletionReview {
             RunCancellation.checkCurrent();
             review.put("status", "UNVERIFIED");
             if (failure instanceof LLMService.OutputTruncatedException) review.put("reason", "OUTPUT_TRUNCATED");
-            response.addMetadata("status", "partial");
+            // 复核自身没跑成是过程告警：不在这里给终态（AgentRunService.finish 会按步骤回执把这种情形
+            // 归为 completed_with_warnings，而不是 partial + 「继续」——那是误导，任务未必有剩余工作）。
             response.setMessage(response.getMessage() + (failure instanceof LLMService.OutputTruncatedException
-                    ? "\n\n收尾检查达到模型输出上限，未取得完整审查结果；已有操作回执保留，请核对原始要求后继续。"
-                    : "\n\n收尾检查未取得有效结果；已有操作回执保留，请核对原始要求后继续。"));
+                    ? "\n\n收尾检查达到模型输出上限，未取得完整审查结果（过程告警，不影响已执行的操作）；已成功的操作无需重做，如需保险请抽查关键结果。"
+                    : "\n\n收尾检查未取得有效结果（过程告警，不影响已执行的操作）；已成功的操作无需重做，如需保险请抽查关键结果。"));
             org.slf4j.LoggerFactory.getLogger(TaskCompletionReview.class).warn("Completion review unavailable: {}",
                     AuditLogSanitizer.failure(failure));
         }

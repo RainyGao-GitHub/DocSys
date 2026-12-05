@@ -2003,6 +2003,9 @@
         .truncated-footer.awaiting-user { background: #eef6ff; border-color: #b6d4fb; }
         .truncated-footer.awaiting-user .truncated-badge { color: #1565c0; }
         .truncated-footer.awaiting-user .truncated-hint { color: #4a6f9c; }
+        .truncated-footer.completed-warnings { background: #edf7ef; border-color: #b7dfc0; }
+        .truncated-footer.completed-warnings .truncated-badge { color: #1b7a3d; }
+        .truncated-footer.completed-warnings .truncated-hint { color: #5b8266; }
 
         /* P1：权限模式 chip + 菜单（放在输入框下方工具条、帮助图标前面） */
         .perm-slot { position: relative; display: inline-flex; align-items: center; }
@@ -4377,6 +4380,13 @@
                  + '<span class="truncated-hint">直接在下方输入框回答上面的问题，我会接着完成剩下的部分</span>'
                  + '</div>';
         }
+        if (msg && msg.role === 'assistant' && msg.runStatus === 'completed_with_warnings' && !msg.isGenerating) {
+            // 目标已达成、过程有告警（复核未跑成/个别核验未完成）：陈述事实，不给「继续」——没有已知剩余工作。
+            return '<div class="truncated-footer completed-warnings">'
+                 + '<span class="truncated-badge">✓ 已完成（过程有告警）</span>'
+                 + '<span class="truncated-hint">任务目标已达成；过程异常与失败后重试成功的步骤见上方执行记录，无需继续</span>'
+                 + '</div>';
+        }
         if (!msg || msg.role !== 'assistant' || !msg.truncated || msg.runStatus === 'undone') return '';
         var turns = msg.truncatedTurns ? ('（' + msg.truncatedTurns + ' 轮）') : '';
         // 2026-10-08：两种截断原因徽标文案不同 —— 输出被截断（reasoning 吃光 max_tokens）别说成"预算到顶"
@@ -4456,7 +4466,7 @@
      *  旧消息（历史会话回放）无 steps → 降级为「reasoning 整块 + 中间文本 + 工具卡片堆尾」。 */
     function buildProcessContainerHtml(msg) {
         if (msg.role !== 'assistant') return '';
-        var statusLabel = msg.isGenerating ? '处理中…' : ({ completed: '已完成', partial: '部分完成', awaiting_decision: '待业务裁定', awaiting_user: '等你答复',
+        var statusLabel = msg.isGenerating ? '处理中…' : ({ completed: '已完成', completed_with_warnings: '已完成（有告警）', partial: '部分完成', awaiting_decision: '待业务裁定', awaiting_user: '等你答复',
             failed: '失败', cancelled: '已停止', interrupted: '已中断', rejected: '已拒绝', undone: '已撤销' }[msg.runStatus] || '已结束');
         var steps = (msg.processSteps && msg.processSteps.length) ? msg.processSteps : null;
         if (steps) {

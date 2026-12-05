@@ -55,15 +55,15 @@ public class TestTaskCompletionReview {
             llm.answer = invalid;
             response = AgentResponse.ok("All done");
             apply(response, run, llm, null);
-            check("invalid review never reports completion", "partial".equals(response.getMetadata().get("status"))
+            check("invalid review never reports completion", response.getMetadata().get("status") == null
                     && response.getMessage().contains("未取得有效结果")
                     && "UNVERIFIED".equals(((JSONObject) response.getMetadata().get("completionReview")).getString("status")));
         }
         llm.fail = true;
         response = AgentResponse.ok("All done");
         apply(response, run, llm, null);
-        check("provider failure keeps prior result and reports partial", response.getMessage().startsWith("All done")
-                && "partial".equals(response.getMetadata().get("status")));
+        check("provider failure keeps prior result without faking a partial outcome", response.getMessage().startsWith("All done")
+                && response.getMetadata().get("status") == null);
         Stub resetOnce = new Stub() {
             @Override public Iterator<StreamChunk> streamChatChunks(List<? extends Map<String, ?>> messages, ResolvedLlmConfig model) throws IOException {
                 incomplete = calls == 0;
@@ -89,6 +89,17 @@ public class TestTaskCompletionReview {
         apply(AgentResponse.ok("All done"), run, llm, null);
         check("failed receipt is left to deterministic settlement", llm.calls == before);
         run.getJSONArray("steps").getJSONObject(0).put("status", "success");
+        JSONObject supersededRun = JSON.parseObject("{query:'Read then write',steps:["
+                + "{name:'office_read',status:'failed',verification:{status:'UNVERIFIED',reason:'READ_RECEIPT_FAILED'},"
+                + "arguments:{vid:1,path:'',name:'deck.pptx'}},"
+                + "{name:'office_read',status:'success',arguments:{vid:1,path:'',name:'deck.pptx'},summary:'Read after retry'},"
+                + "{name:'write_file',isWrite:true,status:'success',arguments:{name:'A.txt'},verification:{status:'VERIFIED'}}]}");
+        int beforeSuperseded = llm.calls;
+        AgentResponse supersededResponse = AgentResponse.ok("Done");
+        apply(supersededResponse, supersededRun, llm, null);
+        check("a retried read failure no longer blocks the review gate", llm.calls == beforeSuperseded + 1
+                && "MODEL_REVIEWED".equals(((JSONObject) supersededResponse.getMetadata().get("completionReview")).getString("status"))
+                && supersededResponse.getMetadata().get("status") == null);
         response = AgentResponse.ok("Rejected"); response.addMetadata("status", "rejected");
         apply(response, run, llm, null);
         check("rejection never triggers another model call", llm.calls == before);
@@ -512,7 +523,7 @@ public class TestTaskCompletionReview {
         review = (JSONObject) response.getMetadata().get("completionReview");
         check("a cut-off review is not retried and stays unverified", budgets.size() == 1
                 && "UNVERIFIED".equals(review.getString("status")) && "OUTPUT_TRUNCATED".equals(review.getString("reason"))
-                && "partial".equals(response.getMetadata().get("status")));
+                && response.getMetadata().get("status") == null);
 
         budgets.clear(); truncations[0] = 0;
         response = AgentResponse.ok("B2 updated");
@@ -743,7 +754,7 @@ public class TestTaskCompletionReview {
             @Override public Iterator<StreamChunk> streamChatChunks(List<? extends Map<String,?>> messages,ResolvedLlmConfig model) throws IOException { return java.util.Arrays.asList(StreamChunk.outputTruncated(), StreamChunk.done()).iterator(); }
         },null);
         JSONObject review=(JSONObject)response.getMetadata().get("completionReview");
-        check("truncation remains partial with explicit reason","OUTPUT_TRUNCATED".equals(review.getString("reason"))&&"partial".equals(response.getMetadata().get("status"))&&response.getMessage().contains("输出上限"));
+        check("truncation stays unverified with explicit reason and no fake partial","OUTPUT_TRUNCATED".equals(review.getString("reason"))&&response.getMetadata().get("status") == null&&response.getMessage().contains("输出上限"));
     }
 
     private static void testCompactOfficeReadSummary() {
@@ -932,7 +943,7 @@ public class TestTaskCompletionReview {
         llm.fail = true;
         response = AgentResponse.ok("All 26 shapes styled");
         TaskCompletionReview.apply(response, run, evidence, null, "alice", llm, null);
-        check("provider failure still leaves large evidence unverified", "partial".equals(response.getMetadata().get("status"))
+        check("provider failure still leaves large evidence unverified", response.getMetadata().get("status") == null
                 && "UNVERIFIED".equals(((JSONObject) response.getMetadata().get("completionReview")).getString("status")));
     }
 

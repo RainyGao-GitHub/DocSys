@@ -31,7 +31,7 @@ function environment(messages, run, history) {
     const metaEnd = html.indexOf('    function continueFromTruncated', metaStart);
     vm.runInContext(html.slice(metaStart, metaEnd), context);
     vm.runInContext(source, context);
-    const sendStart = html.indexOf('    async function sendMessage() {');
+    const sendStart = html.indexOf('    var readingOfficeScope = false;');
     const sendEnd = html.indexOf('    // ==================== P1：关注对象', sendStart);
     vm.runInContext(html.slice(sendStart, sendEnd), context);
     const elements = { messageInput: { value: 'Correction' }, runInputMode: { value: 'steer', style: {} },
@@ -156,6 +156,18 @@ async function main() {
         }
         passed++;
     }
+
+    // completed_with_warnings：目标已达成、过程有告警 —— 不给「继续」，只陈述事实。
+    const warned = { role: 'assistant', processSteps: [{ kind: 'tool', tc: { status: 'failed' } },
+        { kind: 'tool', tc: { status: 'success' } }] };
+    rendering.applyDoneMeta(warned, { status: 'completed_with_warnings' });
+    assert.ok(rendering.buildProcessContainerHtml(warned).includes('已完成（有告警）'));
+    const warnedFooter = rendering.buildTruncatedFooterHtml(warned);
+    assert.ok(warnedFooter.includes('已完成（过程有告警）'));
+    assert.ok(!warnedFooter.includes('continue-btn'));
+    assert.ok(!warnedFooter.includes('部分完成'));
+    assert.equal(warned.truncated, false);
+    passed++;
 
     const settledMessage = { role: 'assistant', runId: 'settled', runVersion: 1, runStatus: 'partial',
         truncated: true, truncatedReason: 'partial' };
