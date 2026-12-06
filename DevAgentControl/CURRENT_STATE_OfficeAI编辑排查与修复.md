@@ -43,6 +43,18 @@
 
 **验证**：node --check 通过；TestOfficeToolFactory 691/0、TestOfficeTaskScope 10/0 无回归；部署副本 presentation.js 已含 formatCoverage，Tomcat 8100 健康。
 
+## 追加：Word 选区两行失败 + 表格不支持（2026-12-06 深夜，行问题已修复验证）
+
+**问题 1（已修复）**：Word 选"两行"必现"暂不支持这种选区"，一行/三行正常。
+- **根因**（浏览器实机复现定位）：拖选/Shift+↓ 越过折行段落的第二行末尾时，SDK 把选区终点锚在**段落标记 run 的"标记之后"位置**（锚路径 `[段, 标记runIdx, aa.length]`）。`plugin.js` 的 `plainRuns()` 只为文本项生成偏移（`if (!mark) offsets.push(...)`），标记后位置无偏移条目 → `offset()` 查 `run.offsets[last.nd]` 得 undefined → 误判 UNSUPPORTED_SELECTION。用户"1 行/3 行可以"的原因：第 2 段恰折行成两个显示行，选两行终点必落段末标记；一行/三行的终点落在段中间/下段开头，不经过标记位。
+- **修复**：`plugin.js` plainRuns 的 runs.push 处，标记 run 额外 concat 一个终位偏移（value.length），"标记之后"锚点解析为段落文本末尾。
+- **验证**（浏览器自动化，用户 Eclipse 实例 8100）：复现序列（Shift+End → Shift+↓×4）修复前 "+para2 end" 步 UNSUPPORTED_SELECTION，修复后捕获"正文 · 2 个段落"（0:0-28,1:0-76）✓；鼠标拖选两行/三行/单列表行全部通过 ✓。
+- **部署**：工作区 WebRoot ✓、用户 Eclipse wtpwebapps ✓（HTTP 验证返回新代码）、dev Tomcat 文件副本 ✓（PublishDev 纯拷贝，未碰进程）。
+
+**问题 2（待设计，未实施）**：Word 表格选区不支持——单元格内文字拖选和多单元格拖选均 UNSUPPORTED_SELECTION。**这是设计性不支持**：`selectedRange()` 的锚点路径解析只认正文段落（路径长度 3 + `GetClassType()==='paragraph'`），表格单元格段落嵌套在 table/row/cell 结构里；exec 侧 `scopedBatch` 也只接受 `section:'body', object:'paragraph'`，表格操作走 `cellParagraphId`/`tableRange`。支持需要：捕获端解析表格路径生成 cellParagraphId 锚点 + scopedBatch 放行对应表格操作（含范围校验），属功能开发，需与用户确认方案。
+
+**测试方法备忘**：浏览器自动化（IAB）+ Admin/Admin 登录 8100，双击 test.docx 打开编辑器；用 `docsysAI.selection('word')` 查询捕获结果（与面板 watchSelection 同路径）；键盘选择（click+Shift+End/↓）抗视图滚动干扰；注意编辑器 iframe 嵌套（project.html → 预览 iframe → 编辑器 iframe → 插件 iframe）。
+
 ## 待验证
 
 - [ ] office_read + office_edit 正常流程（字体大小修改）

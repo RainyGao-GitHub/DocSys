@@ -1852,7 +1852,10 @@ function runCommand(request) {
                             else return null;
                             if (!mark) offsets.push(value.length);
                         }
-                        runs.push({ raw:raw, offsets:offsets });
+                        // The SDK anchors a selection end that passes the paragraph mark at
+                        // the mark run's after-last-item index. Give that position the
+                        // paragraph's text end so dragging past a line end stays capturable.
+                        runs.push({ raw:raw, offsets:mark ? offsets.concat([value.length]) : offsets });
                     }
                     return value === text(p) ? { runs:runs, text:value } : null;
                 }
