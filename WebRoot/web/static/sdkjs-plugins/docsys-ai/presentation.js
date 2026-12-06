@@ -1862,6 +1862,22 @@ window.docsysAI.presentationCommand = function () {
             native.Nz(); native.Gk(); native.mf(); controller.vp();
             return { located:true };
         }
+        // Whole-text coordinates match objectText: paragraph texts joined with '\n'.
+        // Reports the covered character span, the surrounding paragraph, and the whole text.
+        function formatCoverage(op, shape, whole) {
+            var doc = content(shape);
+            if (!op.textRange && op.paragraph === undefined)
+                return { whole:[0, whole.length], paragraph:[0, whole.length], span:[0, whole.length] };
+            var located = op.textRange
+                ? locateTextRange(op, doc.GetElementsCount(), function (index) { return text(doc.GetElement(index)); })
+                : { index: op.paragraph };
+            if (!Number.isInteger(located.index) || located.index < 0 || located.index >= doc.GetElementsCount()) fail('INVALID_PARAGRAPH');
+            var offset = 0;
+            for (var i = 0; i < located.index; i++) offset += text(doc.GetElement(i)).length + 1;
+            var length = text(doc.GetElement(located.index)).length;
+            var range = located.range || [0, length];
+            return { whole:[0, whole.length], paragraph:[offset, offset + length], span:[offset + range[0], offset + range[1]] };
+        }
         function assertScope(saved, ops, locked) {
             if (!Array.isArray(saved) || !saved.length) fail('INVALID_SCOPE');
             var allowed = new Map();
@@ -1885,6 +1901,18 @@ window.docsysAI.presentationCommand = function () {
                 var start = before.indexOf(selected), end = start + selected.length;
                 // Repeated or changed text cannot prove which characters the user selected.
                 if (start < 0 || before.lastIndexOf(selected) !== start) fail('SCOPE_TARGET_EXPIRED');
+                if (op.op === 'set_shape_text_format') {
+                    // Format ops cover a character span: textRange inside one paragraph, a whole
+                    // paragraph, or the whole text. Paragraph-level fields (spacing, indent,
+                    // alignment, list) restyle their paragraph; textBox the whole shape.
+                    if (op.text !== undefined) fail('SCOPE_VIOLATION');
+                    var coverage = formatCoverage(op, target.shape, before);
+                    var span = op.textBox !== undefined ? coverage.whole
+                        : paragraphFields.concat(['alignment', 'list']).some(function (key) { return op[key] !== undefined; }) ? coverage.paragraph
+                        : coverage.span;
+                    if (span[0] < start || span[1] > end) fail('SCOPE_VIOLATION');
+                    return;
+                }
                 if (op.op !== 'set_shape_text' || typeof op.text !== 'string'
                         || op.text.length < before.length - selected.length
                         || !op.text.startsWith(before.slice(0, start)) || !op.text.endsWith(before.slice(end))

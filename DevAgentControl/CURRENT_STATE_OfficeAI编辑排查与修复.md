@@ -29,10 +29,25 @@
 - OfficeToolFactory 加回失败诊断日志（office_exec 失败 code+message）
 - 诊断日志部署到 WebRoot/WEB-INF/classes 和 wtpwebapps
 
+## 追加：PPT 选中文本改格式必现 SCOPE_VIOLATION（2026-12-06 已修复待验证）
+
+**现象**：PPT 里选中副标题部分文字让 AI 改黑色，office_read 成功、office_edit 必现 SCOPE_VIOLATION（AI 的 shapeId/paragraph 定位本身正确）。
+
+**根因**：`presentation.js` 的 assertScope 在 scope 带选中文本（entry.text 非空）时只放行 `set_shape_text`（且要求选中=全文），`set_shape_text_format` 被无条件拒绝——部分文本选中实际是只读范围。word（plugin.js scopedBatch）是字符区间制（`within()` 校验区间包含），所以 word 改字号能成功。插件本身已具备 PPT 字符级格式能力（`textRange.exactText`/`start,end` + `applyCharacterFormat(range)`），只是 scope 校验没跟上。
+
+**修复（均已发布 dev Tomcat 8100 并重启）**：
+1. `static/sdkjs-plugins/docsys-ai/presentation.js`：assertScope 新增 `set_shape_text_format` 分支——新增 `formatCoverage()` 计算操作生效区间（textRange 段内字符区间 / paragraph 整段 / 缺省全文，坐标与 objectText 的 \n 拼接一致），三级区间：`textBox` 字段→整形状、paragraphFields+alignment+list→整段、其余→字符区间；区间完全落在选中文本内才放行。`locateTextRange` 的 INVALID_TEXT_RANGE/AMBIGUOUS_TEXT_RANGE 校验顺带生效。
+2. `OfficeToolFactory.officeFailure`：补 7 个选区错误码文案（SCOPE_VIOLATION/TARGET_EXPIRED/UNSUPPORTED_TARGET/MULTIPLE_TEXT_EDITS/UNSUPPORTED_OPERATION/UNSUPPORTED_CONTENT/INVALID_SCOPE），AI 撞墙时能拿到"用 textRange.exactText 缩小范围"的指引而不是通用文案。
+3. `OfficeTaskScope.prompt()`：补部分选中指引——preview 是文字片段时格式修改用 textRange.exactText 引用 preview 内同段落片段，越界被拒不整段重写。
+4. 删除 `office-editor/sdkjs-plugins/docsys-ai/` 遗留副本（office-editor 仓库 5 文件显示 D，**待用户在 office-editor 仓库提交**）。运行时唯一路径是 `static/sdkjs-plugins/docsys-ai/`（OfficeWorker.java:285 + OfficeAgentPanel.js:4 均从此加载，dev.py:155 部署时会删旧位置）。注意 `office-editor/sdkjs-plugins/v1/plugins.js` 基座仍被 static 副本的 index.html 引用，不可删。
+
+**验证**：node --check 通过；TestOfficeToolFactory 691/0、TestOfficeTaskScope 10/0 无回归；部署副本 presentation.js 已含 formatCoverage，Tomcat 8100 健康。
+
 ## 待验证
 
 - [ ] office_read + office_edit 正常流程（字体大小修改）
 - [ ] 修改颜色
+- [ ] PPT 选中部分文字改颜色：选中=整段时 AI 发 paragraph 应通过；部分选中时 AI 应发 textRange.exactText（提示词已教）
 - [ ] 撤销（回滚 changesIndex 后编辑器实时回退）
 - [ ] 多用户协同编辑 + AI 撤销
 

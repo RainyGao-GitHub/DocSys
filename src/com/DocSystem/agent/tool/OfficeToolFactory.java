@@ -236,6 +236,20 @@ public final class OfficeToolFactory {
             case "UNKNOWN_ACTION": case "UNSUPPORTED_ACTION": guidance = "编辑器无法处理此命令。请使用当前文件类型对应的读取、截图或编辑入口。"; break;
             case "UNSUPPORTED_MEDIA": guidance = "对象的媒体类型无法安全处理。请改选普通图片，或在桌面编辑器中处理。"; break;
             case "UNSUPPORTED_CONTENT": guidance = "目标含暂不能安全处理的复杂内容。请改选普通文字或在桌面编辑器中处理该对象。"; break;
+            case "SCOPE_VIOLATION":
+                guidance = "编辑超出用户选区范围。只能修改选区以内的内容：局部文字的格式修改用 textRange.exactText 精确引用选区文字（或完全落在其中的更小区间）。被拒后缩小目标范围重新提交一次，仍被拒就报告需要用户重新选择，不要整段或整对象重写。"; break;
+            case "SCOPE_TARGET_EXPIRED":
+                guidance = "选区内文字已变化，无法定位原选文。请重新 office_read 按当前文字构造操作；用户要求改的内容已不存在时如实报告。"; break;
+            case "SCOPE_UNSUPPORTED_TARGET":
+                guidance = "该目标不能在选区内安全修改（如部分选中时的整文本重写）。请改为精确修改选中的文字，或报告需要用户重新选择整个对象。"; break;
+            case "SCOPE_MULTIPLE_TEXT_EDITS":
+                guidance = "选区任务中同一段落只能修改一次文字。请把该段的多处文字修改合并为一次提交。"; break;
+            case "SCOPE_UNSUPPORTED_OPERATION":
+                guidance = "该操作不在选区任务允许的范围内。选区内只支持文字与格式修改；其他操作需用户明确要求后用 beyondSelection 并重新选择。"; break;
+            case "SCOPE_UNSUPPORTED_CONTENT":
+                guidance = "选区目标含复杂内容，无法安全修改。请如实报告该部分需人工处理。"; break;
+            case "INVALID_SCOPE":
+                guidance = "选区信息无效。请让用户在编辑器中重新选中内容加入任务。"; break;
             case "DOCUMENT_BUSY":
                 guidance = "文档仍由其他 AI 聊天占用或在保存关闭；同用户仅在旧任务结束且无待执行任务时自动交接，其他用户的聊天即使闲置仍会占用。请等待占用聊天任务结束，或停止该任务后再继续；当前停止重复调用和重复读取，人工网页编辑器无需关闭。"; break;
             case "WORKER_CLOSING":
