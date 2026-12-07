@@ -224,7 +224,7 @@ public final class OfficeToolFactory {
             case "ANCHOR_EXPIRED": guidance = "原选区已变化。请重新选择要编辑的范围。"; break;
             case "CONFLICT_OR_BUSY": guidance = "目标正被编辑或锁定。请等待协作者结束操作，再重读目标校验值。"; break;
             case "NO_SELECTION": guidance = "没有选择目标。请先选中要交办的内容。"; break;
-            case "UNSUPPORTED_SELECTION": guidance = "选区跨越对象或包含复杂内容。请改选同一对象内的范围。"; break;
+            case "UNSUPPORTED_SELECTION": guidance = "选区跨越对象或包含复杂内容。请改选同一对象内的范围。Word 表格选区只支持同一张表格内的文字（可跨多格、多段），不支持同时选中正文和表格、跨两张表格，或选中单元格里的图片、域、超链接等复杂内容。"; break;
             case "INVALID_COLOR": guidance = "颜色格式无效。请填写六位 #RRGGBB 颜色值。"; break;
             case "INVALID_FONT": guidance = "字体名未填写或无效。请从 fonts 选择可用字体。"; break;
             case "INVALID_FONT_SIZE": case "INVALID_SIZE": guidance = "字号超出支持范围。请按操作说明填写字号磅值。"; break;
@@ -245,7 +245,7 @@ public final class OfficeToolFactory {
             case "SCOPE_MULTIPLE_TEXT_EDITS":
                 guidance = "选区任务中同一段落只能修改一次文字。请把该段的多处文字修改合并为一次提交。"; break;
             case "SCOPE_UNSUPPORTED_OPERATION":
-                guidance = "该操作不在选区任务允许的范围内。选区内只支持文字与格式修改；其他操作需用户明确要求后用 beyondSelection 并重新选择。"; break;
+                guidance = "该操作不在选区任务允许的范围内。选区内只支持文字与格式修改；其他操作需用户明确要求后用 beyondSelection 并重新选择。表格选区同样只能改选中的文字，整格重写、合并拆分、增删行列都算选区以外的修改。"; break;
             case "SCOPE_UNSUPPORTED_CONTENT":
                 guidance = "选区目标含复杂内容，无法安全修改。请如实报告该部分需人工处理。"; break;
             case "INVALID_SCOPE":

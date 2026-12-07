@@ -1815,7 +1815,41 @@ function runCommand(request) {
                     }
                     return candidates;
                 }
+                // Cell paragraphs are located by table text, cell path and paragraph text in
+                // another editor, and by paragraph ID in the editor that captured them.
+                function resolveCell(value, stale) {
+                    if (value.object !== 'paragraph' || !Number.isInteger(value.table) || !Number.isInteger(value.index)
+                            || !Array.isArray(value.cells) || !value.cells.length || !value.id || !value.identity
+                            || value.cells.some(function (step) { return !step || !Number.isInteger(step.row) || !Number.isInteger(step.col); }))
+                        fail(stale);
+                    var element = doc.GetElement(value.table), table = element, cell, paragraph, index = value.index;
+                    if (element?.GetClassType() !== 'table') fail(stale);
+                    for (var i = 0; i < value.cells.length; i++) {
+                        var step = value.cells[i], row = table.GetRow(step.row);
+                        cell = row?.GetCell(step.col);
+                        if (!cell || cell.Kb.jm() === 2) fail(stale);
+                        if (i + 1 < value.cells.length) {
+                            // Every step but the last names a nested table inside its cell.
+                            table = Number.isInteger(step.table) ? cell.GetContent().GetElement(step.table) : null;
+                            if (table?.GetClassType() !== 'table') fail(stale);
+                        }
+                    }
+                    if (value.epoch === editorEpoch()) {
+                        var found = cellParagraph(value.id, true);
+                        if (!found) fail(stale);
+                        paragraph = found.paragraph;
+                        index = found.index;
+                    } else {
+                        var identity;
+                        try { identity = selectionIdentity(element); } catch (error) { fail(stale); }
+                        if (!value.reopen || identity !== value.tableIdentity) fail(stale);
+                        paragraph = cell.GetContent().GetElement(index);
+                    }
+                    if (paragraph?.GetClassType() !== 'paragraph' || selectionIdentity(paragraph) !== value.identity) fail(stale);
+                    return { index:index, element:paragraph };
+                }
                 function resolveLocation(value, stale) {
+                    if (value?.type === 'word-location' && value.section === 'table-cell') return resolveCell(value, stale);
                     if (value?.type !== 'word-location' || !['body', 'header', 'footer'].includes(value.section)
                             || !['paragraph', 'table'].includes(value.object) || !value.id || !value.identity) fail(stale);
                     var content = contentFor(value.section, false);
@@ -1870,6 +1904,106 @@ function runCommand(request) {
                     if (range.GetText() !== value.slice(start, end)) fail(code);
                     return range;
                 }
+                // Native selection paths point to a run and an offset in its items, including spaces.
+                // A body paragraph is [Document, Paragraph, Run]; each table nesting level adds
+                // [Table, Row, CellContent] between the document and the paragraph.
+                function selectionPoint(path) {
+                    var point = { body:path[0].nd, element:doc.GetElement(path[0].nd), path:path, level:-2 };
+                    if (point.element?.GetClassType() === 'paragraph' && path.length === 3 && path[1].Ba === point.element.Ia) return point;
+                    if (point.element?.GetClassType() !== 'table') fail('UNSUPPORTED_SELECTION');
+                    var table = point.element, cells = [], level = 1;
+                    for (;;) {
+                        // The shortest path at this level is Table, Row, CellContent, Paragraph, Run.
+                        if (path.length < level + 5 || path[level].Ba !== table.Table) fail('UNSUPPORTED_SELECTION');
+                        var row = table.GetRow(path[level].nd), cell = row?.GetCell(path[level + 1].nd);
+                        if (!cell || row.Ra !== path[level + 1].Ba || cell.GetContent().Document !== path[level + 2].Ba
+                                || cell.Kb.jm() === 2) fail('UNSUPPORTED_SELECTION');
+                        cells.push({ row:path[level].nd, col:path[level + 1].nd });
+                        var item = cell.GetContent().GetElement(path[level + 2].nd);
+                        if (path.length === level + 5) {
+                            if (item?.GetClassType() !== 'paragraph' || item.Ia !== path[level + 3].Ba) fail('UNSUPPORTED_SELECTION');
+                            return { body:point.body, element:point.element, table:table, cells:cells, cell:cell,
+                                index:path[level + 2].nd, paragraph:item, path:path, level:level };
+                        }
+                        // Only a nested table continues the pattern; a block control does not.
+                        if (item?.GetClassType() !== 'table') fail('UNSUPPORTED_SELECTION');
+                        cells[cells.length - 1].table = path[level + 2].nd;
+                        table = item;
+                        level += 3;
+                    }
+                }
+                function pathOffset(point, map) {
+                    var entry = map.runs[point.path[point.level + 3].nd], run = point.path[point.level + 4];
+                    if (entry?.raw !== run.Ba || entry.offsets[run.nd] === undefined) fail('UNSUPPORTED_SELECTION');
+                    return entry.offsets[run.nd];
+                }
+                // The editor treats a cross-cell selection as the rectangle between the two cells:
+                // the start cell from its anchor to the end, whole cells inside the rectangle, then
+                // the end cell up to its anchor. Inside one cell it is the text between the anchors.
+                function selectedTableRange(begin, finish) {
+                    // GetElement returns a new wrapper on every call, so compare the native tables.
+                    if (!begin.table || !finish.table || begin.table.Table !== finish.table.Table) fail('UNSUPPORTED_SELECTION');
+                    var table = begin.table, depth = begin.cells.length - 1, outer = begin.cells.slice(0, depth);
+                    var from = begin.cells[depth], to = finish.cells[depth], ranges = [], parts = [], cells = 0, identity;
+                    try { identity = selectionIdentity(begin.element); } catch (error) { fail('UNSUPPORTED_SELECTION'); }
+                    var bounds = [from, to].map(function (at) {
+                        var entry = gridRow(table.GetRow(at.row))[at.col];
+                        return entry && { column:entry.gridColumn, end:entry.gridColumn + entry.gridSpan - 1 };
+                    });
+                    if (bounds.some(function (bound) { return !bound; })) fail('UNSUPPORTED_SELECTION');
+                    var left = Math.min(bounds[0].column, bounds[1].column), right = Math.max(bounds[0].end, bounds[1].end);
+                    for (var r = Math.min(from.row, to.row); r <= Math.max(from.row, to.row); r++) {
+                        var row = table.GetRow(r);
+                        gridRow(row).forEach(function (entry, c) {
+                            var starts = r === from.row && c === from.col, ends = r === to.row && c === to.col;
+                            // The editor selects every cell whose grid columns meet the rectangle, so a
+                            // merged cell counts as soon as one of its columns lies inside it.
+                            if (entry.cell.jm() === 2 || entry.gridColumn > right || entry.gridColumn + entry.gridSpan - 1 < left) return;
+                            var content = row.GetCell(c).GetContent(), count = content.GetElementsCount();
+                            var low = 0, high = count - 1, first = null, last = null, opened = false;
+                            if (starts && ends) { first = begin.index <= finish.index ? begin : finish; last = first === begin ? finish : begin; }
+                            else if (starts) first = begin;
+                            else if (ends) last = finish;
+                            low = first ? first.index : low;
+                            high = last ? last.index : high;
+                            for (var i = low; i <= high; i++) {
+                                var element = content.GetElement(i);
+                                if (element?.GetClassType() !== 'paragraph') fail('UNSUPPORTED_SELECTION');
+                                var map = plainRuns(element);
+                                if (!map) fail('UNSUPPORTED_SELECTION');
+                                var start = first && i === first.index ? pathOffset(first, map) : 0;
+                                var end = last && i === last.index ? pathOffset(last, map) : map.text.length;
+                                if (start > end) { var swap = start; start = end; end = swap; }
+                                if (start === end) continue;
+                                opened = true;
+                                parts.push(map.text.slice(start, end));
+                                // Another editor has different paragraph IDs: the table text, the cell
+                                // path and the paragraph text together identify the same paragraph.
+                                ranges.push({ type:'word-location', epoch:editorEpoch(), section:'table-cell', object:'paragraph',
+                                    id:element.Ia.Ya, identity:selectionIdentity(element), start:start, end:end,
+                                    table:begin.body, cells:outer.concat({ row:r, col:c }), index:i, tableIdentity:identity, reopen:true });
+                                if (ranges.length > 128) fail('UNSUPPORTED_SELECTION');
+                            }
+                            if (opened) cells++;
+                        });
+                    }
+                    if (!ranges.length) fail('NO_SELECTION');
+                    return { label:'表格 · ' + (cells === 1 ? tablePlace(begin.element, begin.cells) + (ranges.length > 1 ? ' · ' + ranges.length + ' 段' : '')
+                            : (outer.length ? tablePlace(begin.element, outer) + ' › 嵌套 ' : '') + cells + ' 格 ' + ranges.length + ' 段'),
+                        preview:preview(parts.join(String.fromCharCode(10))),
+                        anchor:ranges.length === 1 ? ranges[0] : { type:'word-ranges', ranges:ranges } };
+                }
+                // Names a cell path by row and grid column, e.g. "第 3 行第 2 格 › 嵌套 第 1 行第 1 格".
+                // A merged cell counts by its grid column, which is where the user sees it.
+                function tablePlace(table, cells) {
+                    var place = '';
+                    for (var i = 0; i < cells.length; i++) {
+                        var step = cells[i], row = table.GetRow(step.row);
+                        place += (i ? ' › 嵌套 ' : '') + '第 ' + (step.row + 1) + ' 行第 ' + (gridRow(row)[step.col].gridColumn + 1) + ' 格';
+                        if (i + 1 < cells.length) table = row.GetCell(step.col).GetContent().GetElement(step.table);
+                    }
+                    return place;
+                }
                 function selectedRange() {
                     var native = doc.Document;
                     if (native.cc.dd.length && !native.cc.vj()) {
@@ -1884,21 +2018,19 @@ function runCommand(request) {
                     var state = native.jI(false), a = state.ta, b = state.sa;
                     if (native.aj !== native.$xa || state.Selection.vg !== 0 || !a.length || !b.length
                             || a[0].Ba !== native || b[0].Ba !== native) fail('UNSUPPORTED_SELECTION');
+                    // Both ends of a table selection share the body index, so this swap
+                    // keeps the selection's own start and end there.
                     if (a[0].nd > b[0].nd) { var first = a; a = b; b = first; }
+                    var begin = selectionPoint(a), finish = selectionPoint(b);
+                    if (begin.table || finish.table) return selectedTableRange(begin, finish);
                     var ranges = [], parts = [];
-                    function offset(element, map, path) {
-                        if (path.length !== 3 || path[1].Ba !== element.Ia) fail('UNSUPPORTED_SELECTION');
-                        var run = map.runs[path[1].nd], last = path[2];
-                        if (run?.raw !== last.Ba || run.offsets[last.nd] === undefined) fail('UNSUPPORTED_SELECTION');
-                        return run.offsets[last.nd];
-                    }
                     for (var index = a[0].nd; index <= b[0].nd; index++) {
                         var element = doc.GetElement(index);
                         if (element?.GetClassType() !== 'paragraph') fail('UNSUPPORTED_SELECTION');
                         var map = plainRuns(element);
                         if (!map) fail('UNSUPPORTED_SELECTION');
-                        var start = index === a[0].nd ? offset(element, map, a) : 0;
-                        var end = index === b[0].nd ? offset(element, map, b) : map.text.length;
+                        var start = index === a[0].nd ? pathOffset(begin, map) : 0;
+                        var end = index === b[0].nd ? pathOffset(finish, map) : map.text.length;
                         if (start > end) { var swap = start; start = end; end = swap; }
                         if (start === end) continue;
                         parts.push(map.text.slice(start, end));
@@ -2308,6 +2440,13 @@ function runCommand(request) {
                     var targets = request.targets.flatMap(function (value) {
                         return value?.type === 'word-ranges' && Array.isArray(value.ranges) ? value.ranges : [value];
                     }).map(function (value) {
+                        if (value?.type === 'word-location' && value.section === 'table-cell') {
+                            // A cell selection addresses its paragraph by table and cell, not by body index.
+                            var found = resolveCell(value, 'SCOPE_TARGET_EXPIRED'), cellMap = plainRuns(found.element);
+                            if (!cellMap || !textBoundary(cellMap.text, value.start) || !textBoundary(cellMap.text, value.end) || value.start >= value.end)
+                                fail('SCOPE_UNSUPPORTED_TARGET');
+                            return { paragraph:found.element.Ia, start:value.start, end:value.end };
+                        }
                         if (value?.section !== 'body' || value.object !== 'paragraph') fail('SCOPE_UNSUPPORTED_TARGET');
                         // The HUMAN and AI participants have distinct native IDs. Cross-editor edits
                         // require unique matching content and neighbours at the original body index.
@@ -2316,13 +2455,21 @@ function runCommand(request) {
                             fail('SCOPE_UNSUPPORTED_TARGET');
                         return { index:info.index, start:value.start, end:value.end };
                     });
-                    var edited = {};
-                    return request.ops.map(function (op) {
-                        if (op.cellParagraphId || !['set_paragraph_text', 'replace_text', 'set_text_format'].includes(op.op)) fail('SCOPE_UNSUPPORTED_OPERATION');
-                        var ranges = targets.filter(function (target) { return target.index === op.paragraph; });
+                    var edited = new Set();
+                    return request.ops.flatMap(function (op) {
+                        // A scoped task only changes existing text, in body paragraphs or in cells.
+                        if (!['set_paragraph_text', 'replace_text', 'set_text_format'].includes(op.op)) fail('SCOPE_UNSUPPORTED_OPERATION');
+                        // Resolving a missing cell paragraph reports a conflict, as unscoped cell edits do.
+                        var cell = op.cellParagraphId ? cellParagraph(op.cellParagraphId) : null;
+                        // A cell target has no body index, so an op without either would match it by accident.
+                        if (!cell && !Number.isInteger(op.paragraph)) fail('SCOPE_VIOLATION');
+                        var ranges = targets.filter(function (target) {
+                            return cell ? target.paragraph === cell.paragraph.Ia : target.index === op.paragraph;
+                        });
                         if (!ranges.length) fail('SCOPE_VIOLATION');
-                        if (edited[op.paragraph]) fail('SCOPE_MULTIPLE_TEXT_EDITS');
-                        var p = doc.GetElement(op.paragraph), original = text(p);
+                        var key = cell ? cell.paragraph.Ia : op.paragraph;
+                        if (edited.has(key)) fail('SCOPE_MULTIPLE_TEXT_EDITS');
+                        var p = cell ? cell.paragraph : doc.GetElement(op.paragraph), original = text(p);
                         if (original !== op.expectedText || (op.expectedId && op.expectedId !== p.Ia.Ya)) fail('SCOPE_TARGET_EXPIRED');
                         function within(start, end) {
                             if (!textBoundary(original, start) || !textBoundary(original, end) || end < start
@@ -2344,7 +2491,7 @@ function runCommand(request) {
                             plainText(op.text);
                             var delta = textDelta(original, op.text);
                             if (op.text !== original) within(delta.before.slice(0, delta.start).join('').length, delta.before.slice(0, delta.end).join('').length);
-                            edited[op.paragraph] = true;
+                            edited.add(key);
                         }
                         if (op.op === 'replace_text') {
                             plainText(op.replace);
@@ -2352,9 +2499,10 @@ function runCommand(request) {
                             var matches = replacementMatches(original, op.find);
                             if (!matches.length) fail('TEXT_NOT_FOUND');
                             matches.forEach(function (start) { within(start, start + op.find.length); });
-                            edited[op.paragraph] = true;
+                            edited.add(key);
                         }
-                        return p.Ia;
+                        // An edit inside a table locks the table, as an unscoped cell edit does.
+                        return cell ? tableLocks(cell.table) : [p.Ia];
                     });
                 }
                 function writeContent(content, value) {
@@ -3211,26 +3359,32 @@ function runCommand(request) {
                     } else prepared();
                     return;
                 }
-                if (Asc.scope.targetLocked) {
-                    var lockObjects = [];
-                    function lockNative(raw) {
-                        if (raw?.cg && !lockObjects.includes(raw)) lockObjects.push(raw);
-                    }
-                    function lockElement(element) {
-                        if (!element) fail('INVALID_PARAGRAPH');
-                        var raw = element.Ia || element.Table || element.jk;
-                        if (raw && !lockObjects.includes(raw)) lockObjects.push(raw);
-                        if (element.GetClassType() === 'paragraph') element.GetAllImages().forEach(function (image) {
-                            if (!lockObjects.includes(image.fg)) lockObjects.push(image.fg);
-                        });
-                        if (element.GetClassType() === 'table') for (var r = 0; r < element.GetRowsCount(); r++) {
-                            var row = element.GetRow(r);
-                            for (var c = 0; c < row.GetCellsCount(); c++) {
-                                var content = row.GetCell(c).GetContent();
-                                for (var p = 0; p < content.GetElementsCount(); p++) lockElement(content.GetElement(p));
-                            }
+                var lockObjects = [];
+                function lockNative(raw) {
+                    if (raw?.cg && !lockObjects.includes(raw)) lockObjects.push(raw);
+                }
+                function lockElement(element) {
+                    if (!element) fail('INVALID_PARAGRAPH');
+                    var raw = element.Ia || element.Table || element.jk;
+                    if (raw && !lockObjects.includes(raw)) lockObjects.push(raw);
+                    if (element.GetClassType() === 'paragraph') element.GetAllImages().forEach(function (image) {
+                        if (!lockObjects.includes(image.fg)) lockObjects.push(image.fg);
+                    });
+                    if (element.GetClassType() === 'table') for (var r = 0; r < element.GetRowsCount(); r++) {
+                        var row = element.GetRow(r);
+                        for (var c = 0; c < row.GetCellsCount(); c++) {
+                            var content = row.GetCell(c).GetContent();
+                            for (var p = 0; p < content.GetElementsCount(); p++) lockElement(content.GetElement(p));
                         }
                     }
+                }
+                function tableLocks(table) {
+                    var own = [], outer = lockObjects;
+                    lockObjects = own;
+                    try { lockElement(table); } finally { lockObjects = outer; }
+                    return own;
+                }
+                if (Asc.scope.targetLocked) {
                     function lockComment(op) {
                         var comment = doc.Document.Oi.pg(op.commentId);
                         if (!comment) fail('CONFLICT');
