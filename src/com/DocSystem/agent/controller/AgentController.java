@@ -1042,8 +1042,6 @@ public class AgentController {
         }
     }
 
-    @Autowired private OfficeDocumentController officeDocuments;
-
     @GetMapping("/sessions/{sessionId}/office/undo")
     public AgentResponse officeUndoRounds(@PathVariable("sessionId") String sessionId, HttpServletRequest request) {
         AgentResponse denied = sessionAccessError(sessionId, request);
@@ -1070,7 +1068,13 @@ public class AgentController {
                     if (!"ready".equals(round.getString("status"))) {
                         return AgentResponse.error("本轮文件版本未确认，请先核对文档", "UNDO_UNKNOWN");
                     }
-                    AgentResponse result = officeDocuments.restoreRound(round.getJSONArray("files"), force, request, response);
+                    JSONObject envelope = officeCoEditService.undoRound(username, sessionId, runId, force,
+                            getSessionClient(request.getSession().getId()));
+                    AgentResponse result = envelope.getBooleanValue("success")
+                            ? AgentResponse.ok(envelope.getJSONObject("data"))
+                            : AgentResponse.error(envelope.getString("message"), envelope.getString("code"));
+                    JSONObject envelopeData = envelope.getJSONObject("data");
+                    if (envelopeData != null) result = result.withData(envelopeData);
                     if (result.isSuccess()) {
                         officeCoEditService.markRoundRestored(sessionId, runId, "undone");
                         agentRunService.markOfficeRoundUndone(sessionId, username, runId);

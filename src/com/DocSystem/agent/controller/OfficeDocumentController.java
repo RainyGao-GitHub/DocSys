@@ -3,10 +3,6 @@ package com.DocSystem.agent.controller;
 import com.DocSystem.agent.office.OfficeFormat;
 import com.DocSystem.agent.core.AgentResponse;
 import com.DocSystem.agent.office.OfficeSnapshotConversion;
-import com.DocSystem.common.FileUtil;
-import com.DocSystem.common.ActionContext;
-import com.DocSystem.common.EVENT;
-import com.DocSystem.common.Log;
 import com.DocSystem.common.Path;
 import com.DocSystem.common.RunResult;
 import com.DocSystem.common.constants;
@@ -14,7 +10,6 @@ import com.DocSystem.common.entity.ReposAccess;
 import com.DocSystem.entity.Doc;
 import com.DocSystem.entity.DocAuth;
 import com.DocSystem.entity.DocLock;
-import com.DocSystem.entity.LogEntry;
 import com.DocSystem.entity.Repos;
 import com.DocSystem.entity.User;
 import com.DocSystem.websocket.DocData;
@@ -85,22 +80,6 @@ public class OfficeDocumentController extends OfficeBase {
             JSONObject data = new JSONObject(true);
             data.put("editable", file.editable);
             return AgentResponse.ok(data);
-        } catch (Failure failure) {
-            return AgentResponse.error(failure.getMessage(), failure.code);
-        }
-    }
-
-    @PostMapping("/editor-current")
-    public AgentResponse editorCurrent(@RequestParam("vid") Integer vid, @RequestParam("path") String path,
-            @RequestParam("name") String name, @RequestParam("key") String key,
-            HttpServletRequest request, HttpServletResponse response) throws IOException {
-        try {
-            roundFile(vid, path, name, request, response, false);
-            boolean retired = RestoreAwareOfficeSocket.isRetired(key);
-            if (retired) {
-                Log.infoForOffice("editor-current 判定会话已失效(retired) vid:" + vid + " doc:[" + path + "][" + name + "] key:" + key);
-            }
-            return AgentResponse.ok(!retired);
         } catch (Failure failure) {
             return AgentResponse.error(failure.getMessage(), failure.code);
         }
@@ -235,100 +214,6 @@ public class OfficeDocumentController extends OfficeBase {
         return editRecord(edit.getString("userName"), edit.getLongValue("time"));
     }
 
-    /**
-     * 方案B撤销：在活跃编辑会话中回滚 changesIndex（利用协同编辑原生撤销机制）。
-     * 不生成快照文件、不写回仓库——编辑器收到 authChanges 通知后自动回退并后续自动保存。
-     * @return null=成功，否则为错误消息
-     */
-    public String revertChanges(Long docId, String dockey, int targetChangesIndex) {
-        if (dockey == null || dockey.isEmpty()) return "快照引用缺少 dockey";
-        DocData docData = getDocData(dockey);
-        if (docData == null) {
-            return "编辑会话已关闭（DocData 不存在），无法撤销到编辑前状态";
-        }
-        if (isDocSaved(docData)) {
-            return "文件已保存到仓库，无需回滚";
-        }
-        Integer puckerIndex = docData.changesIndex;
-        if (puckerIndex == null || puckerIndex <= targetChangesIndex) {
-            Log.infoForOffice("revertChanges() dockey:" + dockey + " changesIndex(" + puckerIndex + ") 未超过目标(" + targetChangesIndex + ")，无需回滚");
-            return null;
-        }
-        Log.infoForOffice("revertChanges() dockey:" + dockey + " 从 " + puckerIndex + " 回滚到 " + targetChangesIndex);
-        doDeleteChanges(null, dockey, docData, null, puckerIndex, targetChangesIndex);
-        JSONArray participants = buildJsonArrayForParticipants(dockey, docData);
-        sendAuthRespToAllSession(dockey, docData, participants);
-        Log.infoForOffice("revertChanges() 完成，changesIndex 已回滚到 " + targetChangesIndex);
-        return null;
-    }
-
-    public AgentResponse restoreRound(JSONArray files, boolean force, HttpServletRequest request,
-            HttpServletResponse response) throws Exception {
-        List<RoundFile> plan = new ArrayList<>();
-        for (Object value : files) {
-            JSONObject saved = (JSONObject) value, target = saved.getJSONObject("target");
-            RoundFile file;
-            try {
-                file = roundFile(target.getInteger("vid"), target.getString("path"), target.getString("name"), request, response, true);
-            } catch (Failure failure) {
-                return AgentResponse.error(failure.getMessage(), failure.code);
-            }
-            file.saved = saved;
-            plan.add(file);
-        }
-        RestoreAwareOfficeSocket.LIFECYCLE.writeLock().lock();
-        try {
-            synchronized (gDocDataSyncLock) {
-                try {
-                    for (RoundFile file : plan) {
-                        for (DocData editor : unsavedEditors(file.doc)) {
-                            lockEditor(file, editor);
-                            file.editors.put(editor, capture(file.doc, editor, format(file.doc), null, true));
-                        }
-                        lockRoundFile(file);
-                        file.previousKey = buildOfficeEditorKey(fsGetDoc(file.repos, file.doc));
-                    }
-                    JSONArray conflicts = new JSONArray();
-                    for (RoundFile file : plan) {
-                        JSONObject conflict = preflightRestore(file);
-                        if (conflict != null) conflicts.add(conflict);
-                    }
-                    if (!force && !conflicts.isEmpty()) {
-                        JSONObject data = new JSONObject(true);
-                        data.put("conflicts", conflicts);
-                        return AgentResponse.error("恢复会同时丢掉本轮期间或之后的其他编辑。请核对后再确认。", "CONFLICT").withData(data);
-                    }
-                    // 方案B：利用协同编辑原生撤销（回滚 changesIndex），不转换文件不写回仓库
-                    for (RoundFile file : plan) {
-                        Long docId = file.saved.getLong("docId");
-                        String dockey = file.saved.getString("dockey");
-                        Integer changesIndex = file.saved.getInteger("changesIndex");
-                        if (dockey == null || changesIndex == null) {
-                            return AgentResponse.error("快照引用缺失，可能编辑会话数据已被清理", "UNDO_REFERENCE_MISSING");
-                        }
-                        String error = revertChanges(docId, dockey, changesIndex);
-                        if (error != null) {
-                            return AgentResponse.error(error, "UNDO_SESSION_CLOSED");
-                        }
-                    }
-                    for (RoundFile file : plan) retireEditors(file);
-                    JSONObject data = new JSONObject(true);
-                    data.put("message", "已通过回滚 changesIndex 撤销 AI 本轮修改，编辑器将自动同步。");
-                    return AgentResponse.ok(data);
-                } catch (Failure failure) {
-                    return AgentResponse.error(failure.getMessage(), failure.code);
-                } finally {
-                    for (RoundFile file : plan) {
-                        if (file.locked) unlockDoc(file.doc, DocLock.LOCK_TYPE_FORCE, file.user);
-                        unlockEditors(file);
-                    }
-                }
-            }
-        } finally {
-            RestoreAwareOfficeSocket.LIFECYCLE.writeLock().unlock();
-        }
-    }
-
     private RoundFile roundFile(Integer vid, String path, String name, HttpServletRequest request,
             HttpServletResponse response, boolean writing) throws IOException {
         path = path.isEmpty() || path.endsWith("/") ? path : path + "/";
@@ -395,114 +280,10 @@ public class OfficeDocumentController extends OfficeBase {
         file.editors.clear();
     }
 
-    private void lockRoundFile(RoundFile file) {
-        ReturnAjax rt = new ReturnAjax();
-        // The Office sync lock fences the coauthoring session, while the document lock fences normal writers.
-        synchronized (syncLock) {
-            if (checkDocLocked(file.doc, DocLock.LOCK_TYPE_NORMAL, file.user, false, rt)) {
-                throw new Failure(409, "DOC_LOCKED", rt.getMsgInfo());
-            }
-            if (lockDoc(file.doc, DocLock.LOCK_TYPE_FORCE, 10 * 60 * 1000, coEditUser, rt,
-                    false, "Office round restore", EVENT.revertDoc) == null) {
-                throw new Failure(409, "DOC_LOCKED", rt.getMsgInfo());
-            }
-            file.locked = true;
-        }
-    }
-
-    private JSONObject preflightRestore(RoundFile file) throws Exception {
-        Doc current = fsGetDoc(file.repos, file.doc);
-        JSONObject after = file.saved.getJSONObject("after");
-        file.currentBytes = repositoryBytes(file, current);
-        String version = RestoreAwareOfficeSocket.fileVersion(current);
-        JSONArray later = new JSONArray();
-        later.addAll(file.saved.getJSONArray("duringEdits"));
-        JSONArray changes = savedChanges(officeHistory(current), after.getLongValue("historyOffset"));
-        boolean positionPresent = after.getIntValue("changesIndex") == 0;
-        for (JSONObject state : file.editors.values()) {
-            if (!state.getBooleanValue("repositoryStale")) continue;
-            changes.addAll(state.getJSONArray("journal"));
-            if (state.getString("documentKey").equals(after.getString("key"))
-                    && state.getIntValue("changesIndex") >= after.getIntValue("changesIndex")) positionPresent = true;
-        }
-        for (Object value : changes) {
-            JSONObject edit = (JSONObject) value;
-            if (afterPosition(edit, after)) later.add(journalEdit(edit));
-        }
-        String key = after.getString("key");
-        JSONObject save = key == null ? new JSONObject() : readSessionSave(current, key);
-        boolean sameSessionSave = after.getString("repositoryVersion").equals(save.getString("previousVersion"));
-        positionPresent |= sameSessionSave && save.getIntValue("changesIndex") >= after.getIntValue("changesIndex");
-        boolean versionChanged = !version.equals(after.getString("repositoryVersion"))
-                && !(sameSessionSave && version.equals(save.getString("version")));
-        if (isFSM(file.repos)) {
-            String commit = after.getString("commitId");
-            List<LogEntry> history = getCommitHistoryEx(file.repos, current, 10000, null, HistoryType_RealDoc);
-            if (history != null) for (LogEntry edit : history) {
-                if (edit.getCommitId().equals(commit)) break;
-                if (sameSessionSave && RestoreAwareOfficeSocket.isSessionCommit(edit, save)) continue;
-                later.add(editRecord(edit.getCommitUser(), edit.getCommitTime()));
-            }
-        }
-        if (!versionChanged && positionPresent && later.isEmpty()) return null;
-        if (later.isEmpty()) {
-            Doc metadata = dbGetDoc(file.repos, current, false);
-            later.add(editRecord(metadata == null ? null : metadata.getLatestEditorName(), current.getLatestEditTime()));
-        }
-        JSONObject result = new JSONObject(true);
-        result.put("target", file.saved.getJSONObject("target"));
-        result.put("laterEdits", later);
-        return result;
-    }
-
-    private static JSONObject readSessionSave(Doc doc, String key) throws IOException {
-        java.nio.file.Path receipt = RestoreAwareOfficeSocket.sessionSaveReceipt(doc, key);
-        noSymlinks(new File(doc.getReposPath()).toPath(), receipt);
-        return Files.exists(receipt) ? JSON.parseObject(new String(Files.readAllBytes(receipt), StandardCharsets.UTF_8)) : new JSONObject();
-    }
-
     private static JSONObject editRecord(String user, long time) {
         JSONObject edit = new JSONObject(true);
         edit.put("user", user); edit.put("time", time);
         return edit;
-    }
-
-    private JSONObject restoreFile(RoundFile file, HttpServletRequest request, List<RoundFile> attempted) throws Exception {
-        JSONObject receipt = new JSONObject(true);
-        receipt.put("target", file.saved.getJSONObject("target"));
-        receipt.put("previousVersion", RestoreAwareOfficeSocket.fileVersion(fsGetDoc(file.repos, file.doc)));
-        receipt.put("restoredVersion", file.saved.getString("before") != null
-                ? file.saved.getString("before") : "reference-based");
-        attempted.add(file);
-        receipt.put("newVersion", saveRoundBytes(file, file.restoreBytes, "恢复至 AI 本轮修改前", request));
-        return receipt;
-    }
-
-    private String saveRoundBytes(RoundFile file, byte[] bytes, String message, HttpServletRequest request) throws Exception {
-        ReturnAjax rt = new ReturnAjax();
-        ActionContext context = buildBasicActionContext(getRequestIpAddress(request), file.user,
-                "revertDocHistory", "revertDocHistory", message, null, file.repos, file.doc, null, null);
-        context.commitId = generateCommitId(file.repos, file.doc, System.currentTimeMillis());
-        context.commitMsg = message; context.commitUser = file.user.getName();
-        if (!writeFileRestoreVersion(file.repos, file.doc, bytes, context, rt)) {
-            throw new IOException("Could not save restored file: " + rt.getMsgInfo());
-        }
-        return RestoreAwareOfficeSocket.fileVersion(fsGetDoc(file.repos, file.doc));
-    }
-
-    private void retireEditors(RoundFile file) {
-        RestoreAwareOfficeSocket.retire(file.previousKey);
-        String roundKey = file.saved.getJSONObject("after").getString("key");
-        if (roundKey != null) RestoreAwareOfficeSocket.retire(roundKey);
-        for (DocData editor : gDocDataMap.values()) {
-            if (!isFileEditor(file.doc, editor)) continue;
-            RestoreAwareOfficeSocket.retire(editor.dockey);
-            if (redisEn) redisClient.getBucket("docData.isSaved" + editor.dockey).set(true);
-            else editor.isSaved = true;
-            clearOfficeEditUsers(editor);
-            Log.infoForOffice("Round restore retired key " + editor.dockey + " for " + file.doc.getName());
-        }
-        unlockDoc(file.doc, DocLock.LOCK_TYPE_COEDIT, coEditUser);
     }
 
     private byte[] repositoryBytes(RoundFile file, Doc current) throws IOException {
@@ -519,10 +300,6 @@ public class OfficeDocumentController extends OfficeBase {
         final boolean downloadAllowed;
         final boolean editable;
         final Map<DocData, JSONObject> editors = new LinkedHashMap<>();
-        boolean locked;
-        JSONObject saved;
-        String previousKey;
-        byte[] currentBytes, restoreBytes;
 
         RoundFile(Repos repos, Doc doc, User user, boolean downloadAllowed, boolean editable) {
             this.repos = repos; this.doc = doc; this.user = user; this.downloadAllowed = downloadAllowed; this.editable = editable;

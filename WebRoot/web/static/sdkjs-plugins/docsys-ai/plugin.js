@@ -56,7 +56,10 @@ window.addEventListener('message', function (event) {
     window.docsysAI.pending.finish();
 });
 window.docsysAI.command = async function (request) {
-    if (request.action === 'exec') {
+    if (request.action === 'undo') {
+        request.imageKeys = request.imageKeys || {};
+    }
+    if (request.action === 'exec' || request.action === 'undo') {
         // DocumentReady can precede co-editing authentication. Word and Slide's
         // native document vL() also delegates to this SDK editor's Rp().
         var host = window.parent;
@@ -65,6 +68,7 @@ window.docsysAI.command = async function (request) {
         var deadline = performance.now() + 15000;
         while (!editor.Rp() || editor.pl.Nfb() !== host.AscCommon.y8b.K8a) {
             if (performance.now() >= deadline) {
+                if (request.action === 'undo') throw new Error('EDITOR_NOT_READY\n编辑器尚未就绪，请等编辑器加载完成后重试。');
                 var code = 'EDITOR_NOT_READY', message = '编辑器尚未就绪，请等编辑器加载完成后重试。';
                 return {
                     results: request.ops.map(function (op, index) {
@@ -111,7 +115,7 @@ function runCommand(request) {
     Asc.scope.request = encodeURIComponent(JSON.stringify(request));
     Asc.scope.requestId = Date.now() + ':' + Math.random();
     var targetLocked = !['cell', 'slide'].includes(request.documentType) && (
-        request.action === 'exec' && (request.targets !== undefined || request.ops?.some(function (op) { return ['delete_image', 'replace_image', 'set_image_layout', 'insert_word_shape', 'set_word_shape', 'delete_word_shape',
+        request.action === 'undo' || request.action === 'exec' && (request.targets !== undefined || request.ops?.some(function (op) { return ['delete_image', 'replace_image', 'set_image_layout', 'insert_word_shape', 'set_word_shape', 'delete_word_shape',
             'insert_section_break', 'set_page_layout', 'set_page_numbers', 'set_watermark', 'remove_watermark', 'set_header', 'set_footer',
             'insert_table_row', 'delete_table_row', 'insert_table_column', 'delete_table_column', 'set_table_column_widths', 'merge_table_cells', 'split_table_cell', 'set_table_cell_format', 'set_table_cell_text', 'insert_paragraph_after_table', 'insert_toc', 'set_style_format', 'create_style', 'insert_content_control', 'set_content_control_value', 'delete_content_control', 'add_comment', 'reply_comment',
             'add_hyperlink', 'edit_hyperlink', 'remove_hyperlink', 'add_bookmark', 'delete_bookmark', 'insert_cross_reference', 'insert_note', 'edit_note', 'delete_note',
@@ -140,6 +144,7 @@ function runCommand(request) {
                 var doc = Api.GetDocument();
                 var request = JSON.parse(decodeURIComponent(Asc.scope.request));
                 var structureChanges = [];
+                var undoHints = [];
                 function fail(code) { throw new Error(code); }
                 function missingTarget(op, code) {
                     fail(op.expected !== undefined || op.expectedText !== undefined ? 'CONFLICT' : code);
@@ -1172,6 +1177,7 @@ function runCommand(request) {
                             receipt = readComment(comment);
                             addStructureChange({ group:'批注', label:'批注“' + preview(quote) + '”', before:'', after:preview(op.text) });
                             if (receipt.anchorText !== quote) fail('COMMENT_ANCHOR_MISMATCH');
+                            undoHints.push({ kind:'addedComment', commentId:comment.Te() });
                         } else {
                             comment = native.Oi.pg(op.commentId);
                             if (!comment) fail('COMMENT_NOT_FOUND');
@@ -2848,11 +2854,13 @@ function runCommand(request) {
                             return;
                         }
                         if (op.op === 'delete_table') {
+                            undoHints.push({ kind:'deletedTable', native:targetTable.Table, id:targetTable.Table.Ya });
                             if (!targetTable.Delete()) fail('CONFLICT');
                             return deletion('elements', targetTable.Table.Ya);
                         }
                         if (op.op === 'set_table_cell_format') {
                             formatTableCells(targetTable, op);
+                            undoHints.push({ kind:'cellFormat', native:targetTable.Table, row:op.row, col:op.col });
                             doc.Document.kd(true);
                             return { tableId:targetTable.Table.Ya, rowId:targetTable.GetRow(op.row).Ra.Ya };
                         }
@@ -2886,6 +2894,7 @@ function runCommand(request) {
                             targetTable.Table.nna(widths);
                             for (var wr = 0; wr < targetTable.GetRowsCount(); wr++) for (var wc = 0; wc < columns; wc++)
                                 targetTable.GetRow(wr).GetCell(wc).SetWidth('twips', op.widths[wc]);
+                            undoHints.push({ kind:'columnWidths', native:targetTable.Table });
                             doc.Document.kd(true);
                             targetTable.Select();
                             return { tableId: targetTable.Table.Ya, rowCount: targetTable.GetRowsCount(),
@@ -2915,6 +2924,8 @@ function runCommand(request) {
                             }
                             var wanted = columns + (insert ? 1 : -1);
                             if (targetTable.Table.Ns.length !== wanted) fail('COLUMN_EDIT_NOT_APPLIED');
+                            if (insert) undoHints.push({ kind:'insertedColumn', native:targetTable.Table,
+                                col:op.col + (op.position === 'after' ? 1 : 0) });
                             targetTable.Select();
                             return { tableId:targetTable.Table.Ya, rowCount:targetTable.GetRowsCount(), columnCount:wanted,
                                 ...(insert ? {} : deletion('elements.grid.columnWidths', op.col)) };
@@ -2946,6 +2957,7 @@ function runCommand(request) {
                                     entry.cell.UN(undefined);
                             });
                             if (op.values) op.values.forEach(function (value, c) { writeContent(addedRow.GetCell(c).GetContent(), value); });
+                            undoHints.push({ kind:'insertedRow', native:targetTable.Table, row:addedIndex });
                             targetTable.Select();
                             return { tableId:targetTable.Table.Ya, rowId:addedRow.Ra.Ya, rowCount:targetTable.GetRowsCount(), columnCount:columns };
                         } else {
@@ -2979,6 +2991,7 @@ function runCommand(request) {
                                 look.lastColumn, look.lastRow, op.bandedRows === undefined ? look.bandedRows : op.bandedRows, look.bandedColumns);
                         }
                         formattedTable.Select();
+                        undoHints.push({ kind:'tableFormat', native:formattedTable.Table });
                         return { tableId:formattedTable.Table.Ya };
                     }
                     if (op.op === 'set_header' || op.op === 'set_footer') return setRegionText(op);
@@ -3105,16 +3118,20 @@ function runCommand(request) {
                             return { paragraphId:p.Ia.Te() };
                         case 'insert_table':
                             if (!['before', 'after'].includes(op.position) || !Array.isArray(op.rows) || !op.rows.length
-                                || op.rows.length > 100 || !Array.isArray(op.rows[0]) || !op.rows[0].length || op.rows[0].length > 20) fail('INVALID_TABLE');
+                                    || op.rows.length > 100 || !Array.isArray(op.rows[0]) || !op.rows[0].length || op.rows[0].length > 20) fail('INVALID_TABLE');
                             var columns = op.rows[0].length;
                             if (op.rows.some(function (row) { return !Array.isArray(row) || row.length !== columns || row.some(function (value) { return typeof value !== 'string'; }); })) fail('INVALID_TABLE');
                             var newTable = Api.CreateTable(columns, op.rows.length);
                             for (var r = 0; r < op.rows.length; r++) for (var c = 0; c < columns; c++) writeContent(newTable.GetCell(r, c).GetContent(), op.rows[r][c]);
                             doc.AddElement(op.paragraph + (op.position === 'after' ? 1 : 0), newTable);
-                            newTable.Select(); return;
+                            undoHints.push({ kind:'insertedTable', native:newTable.Table });
+                            newTable.Select(); return { tableId:newTable.Table.Ya };
                         case 'insert_image':
                             if (!new RegExp('^data:image/(png|jpeg);base64,[a-z0-9+/]+=*$', 'i').test(op.dataUrl || '') || !(op.width > 0 && op.width <= 400 && op.height > 0 && op.height <= 600)) fail('INVALID_IMAGE');
-                            p.AddDrawing(Api.CreateImage(op.dataUrl, Math.round(op.width * 36000), Math.round(op.height * 36000))); return;
+                            var drawing = Api.CreateImage(op.dataUrl, Math.round(op.width * 36000), Math.round(op.height * 36000));
+                            p.AddDrawing(drawing);
+                            undoHints.push({ kind:'insertedImage', paragraph:p.Ia });
+                            return { imageId:drawing.Image.Ya };
                         case 'set_list':
                             if (!['bullet', 'numbered', 'none'].includes(op.type)) fail('INVALID_LIST');
                             var level = op.level || 0;
@@ -3130,6 +3147,586 @@ function runCommand(request) {
                         case 'insert_page_break': p.AddPageBreak(); return;
                         default: fail('UNKNOWN_OPERATION');
                     }
+                }
+                // ---- AI round undo ----
+                // Each exec batch appends a machine-grade undo payload next to the display diff:
+                // restores (per location, from the same before/after snapshots), inverses (structural
+                // duals recorded while applying) and blockers (ops with no inverse in this build).
+                // Anchors are captured from the AFTER state, so replaying batches newest-first makes
+                // every anchor valid exactly when its batch is undone.
+                var undoBlockerLabels = {
+                    insert_section_break:'插入分节符', set_page_layout:'页面设置', set_page_numbers:'页码', set_watermark:'水印', remove_watermark:'水印',
+                    set_header:'页眉', set_footer:'页脚', set_track_changes:'修订开关', accept_revision:'接受修订', reject_revision:'拒绝修订',
+                    edit_comment:'编辑批注', delete_comment:'删除批注', resolve_comment:'批注状态', reply_comment:'回复批注',
+                    create_style:'新建样式', set_style_format:'修改样式', insert_toc:'插入目录',
+                    add_hyperlink:'插入超链接', edit_hyperlink:'修改超链接', remove_hyperlink:'删除超链接', add_bookmark:'插入书签',
+                    delete_bookmark:'删除书签', insert_cross_reference:'交叉引用', insert_note:'脚注尾注', edit_note:'修改脚注尾注', delete_note:'删除脚注尾注',
+                    insert_content_control:'内容控件', set_content_control_value:'内容控件取值', delete_content_control:'删除内容控件',
+                    delete_image:'删除图片', replace_image:'替换图片', set_image_layout:'图片版式',
+                    insert_word_shape:'插入图形', set_word_shape:'修改图形', delete_word_shape:'删除图形',
+                    merge_table_cells:'合并单元格', split_table_cell:'拆分单元格', set_list:'列表格式', insert_page_break:'插入分页符'
+                };
+                function undoRunFormat(run) {
+                    var value = {};
+                    characterFields.forEach(function (field) {
+                        var current = run.format[field];
+                        if (current !== undefined && current !== null) value[field] = current;
+                    });
+                    return value;
+                }
+                function buildWordUndo(bodyBefore, hints, ops) {
+                    var undo = { kind:'word-undo-v1', restores:[], inverses:[], blockers:[] };
+                    ops.forEach(function (op) {
+                        var label = undoBlockerLabels[op.op];
+                        if (label) undo.blockers.push({ label:label });
+                    });
+                    hints.forEach(function (hint) {
+                        if (hint.kind === 'addedComment')
+                            undo.inverses.push({ kind:'deleteComment', commentId:hint.commentId, label:'删除新增批注' });
+                    });
+                    if (!bodyBefore) return undo;
+                    // Body snapshots keep the receipt shape (paragraph state under .properties, and a
+                    // table's .properties.rows is a count); observations inside cells use the full shape.
+                    var before = bodyBefore.fragments, observed = bodyBefore.observations;
+                    var afterObserved = [], after = snapshot(doc, afterObserved);
+                    var hintTables = new Map();
+                    hints.forEach(function (hint) {
+                        if (!hint.native) return;
+                        var list = hintTables.get(hint.native) || [];
+                        list.push(hint); hintTables.set(hint.native, list);
+                    });
+                    function paragraphShape(observation) {
+                        return observation.properties || observation;
+                    }
+                    function cellText(cell) {
+                        return cell.elements.map(function (element) {
+                            if (element.type === 'paragraph') return element.text;
+                            if (element.type === 'table') return element.cells.map(function (row) {
+                                return row.map(cellText).join(String.fromCharCode(9));
+                            }).join(String.fromCharCode(10));
+                            return '';
+                        }).join(String.fromCharCode(10));
+                    }
+                    function tableShape(observation) {
+                        var p = observation.properties;
+                        return p && p.cells ? { style:p.style, look:p.look, grid:p.grid, heights:p.heights,
+                            cells:p.cells, matrix:p.cells.map(function (row) { return row.map(cellText); }) }
+                            : { style:observation.style, look:observation.look, grid:observation.grid,
+                                heights:observation.rowHeights, cells:observation.cells, matrix:observation.rows };
+                    }
+                    function observedIdentity(observation) {
+                        return fingerprint(JSON.stringify(observation.type === 'table'
+                            ? ['table', tableShape(observation).matrix] : ['paragraph', observation.text]));
+                    }
+                    function paragraphRuns(shape) {
+                        return (shape.runs || []).map(function (run) {
+                            return { start:run.start, end:run.end, format:undoRunFormat(run) };
+                        }).filter(function (run) { return Object.keys(run.format).length; });
+                    }
+                    function textLimit(prior, current, label) {
+                        if (prior.text.length <= 65536 && current.text.length <= 65536) return false;
+                        undo.blockers.push({ label:label + '（段落过长，未记录撤销数据）' });
+                        return true;
+                    }
+                    function bodyRecord(prior, current, index) {
+                        var element = doc.GetElement(index);
+                        if (element?.GetClassType() !== 'paragraph') return;
+                        var label = positionLabel('body', 'paragraph', index);
+                        if (textLimit(prior, current, label)) return;
+                        var identity = selectionIdentity(element);
+                        var record = { kind:'restore', section:'body', object:'paragraph', epoch:editorEpoch(),
+                            id:after[index].id, identity:identity, index:index,
+                            context:locationContext(doc, index, identity),
+                            afterText:current.text, beforeText:prior.text, locationKey:'p:' + after[index].id, label:label };
+                        var priorShape = paragraphShape(prior), currentShape = paragraphShape(current);
+                        if (JSON.stringify(paragraphProperties(priorShape)) !== JSON.stringify(paragraphProperties(currentShape)))
+                            record.beforeProperties = paragraphProperties(priorShape);
+                        if (JSON.stringify(paragraphRuns(priorShape)) !== JSON.stringify(paragraphRuns(currentShape))) {
+                            var runs = paragraphRuns(priorShape);
+                            if (runs.length > 512) record.degraded = '段落格式片段过多，字符格式未恢复';
+                            else record.beforeRuns = runs;
+                        }
+                        var covered = hints.some(function (hint) { return hint.kind === 'insertedImage' && hint.paragraph === element.Ia; });
+                        if (prior.images.length !== current.images.length && !covered) {
+                            undo.blockers.push({ label:label + '（图片变化无法撤销）' });
+                            return;
+                        }
+                        undo.restores.push(record);
+                    }
+                    function cellRecord(prior, current, position, path, liveCell, label) {
+                        var live = liveCell.GetContent().GetElement(position);
+                        if (live?.GetClassType() !== 'paragraph') return;
+                        if (textLimit(prior, current, label)) return;
+                        var record = { kind:'restore', section:'table-cell', object:'paragraph', epoch:editorEpoch(),
+                            id:current.id, identity:selectionIdentity(live), table:path.table, cells:path.cells.slice(),
+                            index:position, tableIdentity:path.tableIdentity, reopen:true,
+                            afterText:current.text, beforeText:prior.text, locationKey:'c:' + current.id, label:label };
+                        if (JSON.stringify(paragraphProperties(prior)) !== JSON.stringify(paragraphProperties(current)))
+                            record.beforeProperties = paragraphProperties(prior);
+                        if (JSON.stringify(paragraphRuns(prior)) !== JSON.stringify(paragraphRuns(current))) {
+                            var runs = paragraphRuns(prior);
+                            if (runs.length > 512) record.degraded = '段落格式片段过多，字符格式未恢复';
+                            else record.beforeRuns = runs;
+                        }
+                        undo.restores.push(record);
+                    }
+                    function compareTable(prior, current, path, liveTable, label) {
+                        var tableHints = hintTables.get(liveTable.Table) || [];
+                        var priorShape = tableShape(prior), currentShape = tableShape(current);
+                        var structural = JSON.stringify(priorShape.grid.cells) !== JSON.stringify(currentShape.grid.cells);
+                        var covered = tableHints.some(function (hint) {
+                            return ['insertedTable', 'insertedRow', 'insertedColumn', 'deletedTable'].includes(hint.kind);
+                        });
+                        if (structural && !covered) undo.blockers.push({ label:label + '（表格结构修改，未撤销）' });
+                        var identity = selectionIdentity(liveTable);
+                        tableHints.forEach(function (hint) {
+                            if (hint.kind === 'columnWidths'
+                                    && JSON.stringify(priorShape.grid.columnWidths) !== JSON.stringify(currentShape.grid.columnWidths))
+                                undo.inverses.push({ kind:'columnWidths', table:{ identity:identity },
+                                    widths:priorShape.grid.columnWidths, label:label + '（列宽）' });
+                            if (hint.kind === 'tableFormat') {
+                                var op = {};
+                                if (priorShape.style && priorShape.style !== currentShape.style) op.style = priorShape.style;
+                                if (priorShape.look?.headerRow !== currentShape.look?.headerRow) op.headerRow = priorShape.look.headerRow;
+                                if (priorShape.look?.bandedRows !== currentShape.look?.bandedRows) op.bandedRows = priorShape.look.bandedRows;
+                                if (Object.keys(op).length) undo.inverses.push(Object.assign({ kind:'tableFormat', table:{ identity:identity } },
+                                    op, { label:label + '（表格样式）' }));
+                            }
+                            if (hint.kind === 'cellFormat') {
+                                // A cell-scoped op restores cell values; a row-scoped op only row height.
+                                var from = priorShape.cells[hint.row]?.[hint.col], to = currentShape.cells[hint.row]?.[hint.col];
+                                var op = {};
+                                if (from && to) {
+                                    if (from.verticalAlignment && from.verticalAlignment !== to.verticalAlignment)
+                                        op.verticalAlignment = from.verticalAlignment;
+                                    if (JSON.stringify(from.shading?.direct) !== JSON.stringify(to.shading?.direct)
+                                            && from.shading?.direct?.pattern === 'clear' && from.shading.direct.color && from.shading.direct.color !== 'auto')
+                                        op.fill = from.shading.direct.color;
+                                }
+                                var fromHeight = priorShape.heights[hint.row], toHeight = currentShape.heights[hint.row];
+                                if (JSON.stringify(fromHeight) !== JSON.stringify(toHeight) && fromHeight.rule !== 'auto' && fromHeight.rule !== 'unsupported')
+                                    op.rowHeight = { rule:fromHeight.rule, mm:fromHeight.twips * 25.4 / 1440 };
+                                if (Object.keys(op).length) undo.inverses.push(Object.assign({ kind:'cellFormat', table:{ identity:identity },
+                                    row:hint.row, col:hint.col }, op, { label:label + '（单元格格式）' }));
+                            }
+                            if (hint.kind === 'insertedRow') undo.inverses.push({ kind:'deleteRow', table:{ identity:identity },
+                                row:hint.row, rowCount:currentShape.cells.length, label:label + '（新增行）' });
+                            if (hint.kind === 'insertedColumn') undo.inverses.push({ kind:'deleteColumn', table:{ identity:identity },
+                                col:hint.col, columnCount:currentShape.grid.columnWidths.length, label:label + '（新增列）' });
+                        });
+                        for (var r = 0; r < Math.min(priorShape.cells.length, currentShape.cells.length); r++) {
+                            for (var c = 0; c < Math.min(priorShape.cells[r].length, currentShape.cells[r].length); c++) {
+                                compareCell(priorShape.cells[r][c], currentShape.cells[r][c], r, c,
+                                    { table:path.table, cells:path.cells.concat({ row:r, col:c }),
+                                        tableIdentity:path.tableIdentity, top:path.top },
+                                    liveTable.GetRow(r).GetCell(c), label);
+                            }
+                        }
+                    }
+                    function compareCell(prior, current, row, col, path, liveCell, label) {
+                        if (!liveCell || liveCell.Kb.jm() === 2) return;
+                        var place = '表格 · ' + tablePlace(path.top, path.cells);
+                        var used = new Set(), paired = new Set();
+                        current.elements.forEach(function (currentElement, position) {
+                            var offset = prior.elements.findIndex(function (priorElement, at) {
+                                return used.has(at) || priorElement.type !== currentElement.type ? false : priorElement.id === currentElement.id;
+                            });
+                            if (offset < 0) return;
+                            used.add(offset);
+                            paired.add(position);
+                            var priorElement = prior.elements[offset];
+                            if (currentElement.type === 'paragraph') {
+                                if (currentElement.text !== priorElement.text
+                                        || JSON.stringify(paragraphRuns(priorElement)) !== JSON.stringify(paragraphRuns(currentElement))
+                                        || JSON.stringify(paragraphProperties(priorElement)) !== JSON.stringify(paragraphProperties(currentElement)))
+                                    cellRecord(priorElement, currentElement, position, path, liveCell, place);
+                            } else if (currentElement.type === 'table') {
+                                var nested = liveCell.GetContent().GetElement(position);
+                                if (nested?.GetClassType() === 'table') compareTable(priorElement, currentElement,
+                                    { table:path.table, cells:path.cells.concat({ row:row, col:col, table:position }),
+                                        tableIdentity:path.tableIdentity, top:path.top }, nested, label + ' › 嵌套');
+                            } else if (JSON.stringify(priorElement) !== JSON.stringify(currentElement))
+                                undo.blockers.push({ label:place + '（单元格含不支持内容的变化）' });
+                        });
+                        current.elements.forEach(function (currentElement, position) {
+                            if (paired.has(position)) return;
+                            if (currentElement.type !== 'paragraph') { undo.blockers.push({ label:place + '（新增内容无法撤销）' }); return; }
+                            var live = liveCell.GetContent().GetElement(position);
+                            if (live?.GetClassType() !== 'paragraph') return;
+                            undo.restores.push({ kind:'deleteAdded', section:'table-cell', object:'paragraph', epoch:editorEpoch(),
+                                id:currentElement.id, identity:selectionIdentity(live), table:path.table, cells:path.cells.slice(),
+                                index:position, tableIdentity:path.tableIdentity, reopen:true,
+                                afterText:currentElement.text, locationKey:'c:' + currentElement.id, label:place });
+                        });
+                        prior.elements.forEach(function (priorElement, offset) {
+                            if (used.has(offset)) return;
+                            if (priorElement.type !== 'paragraph') { undo.blockers.push({ label:place + '（单元格内容删除无法恢复）' }); return; }
+                            var record = { kind:'cellReinsert', section:'table-cell', epoch:editorEpoch(),
+                                table:path.table, cells:path.cells.slice(), tableIdentity:path.tableIdentity,
+                                insertIndex:offset, text:priorElement.text,
+                                properties:paragraphProperties(priorElement), locationKey:'c:' + priorElement.id, label:place };
+                            var runs = paragraphRuns(priorElement);
+                            if (runs.length > 512) record.degraded = '段落格式片段过多，字符格式未恢复';
+                            else if (runs.length) record.beforeRuns = runs;
+                            if (priorElement.images || priorElement.hyperlinks?.length || priorElement.list)
+                                record.degraded = (record.degraded ? record.degraded + '；' : '') + '原段含图片/链接/列表，按纯文本恢复';
+                            undo.restores.push(record);
+                        });
+                    }
+                    // The receipt walker only opens windows where the content signature changed,
+                    // which misses run-format-only edits, so walk the fragments directly.
+                    function emitPair(i, j) {
+                        var prior = observed[i], current = afterObserved[j];
+                        if (prior.type !== current.type) return;
+                        if (current.type === 'paragraph') {
+                            if (current.text !== prior.text
+                                    || JSON.stringify(paragraphRuns(paragraphShape(prior))) !== JSON.stringify(paragraphRuns(paragraphShape(current)))
+                                    || JSON.stringify(paragraphProperties(paragraphShape(prior))) !== JSON.stringify(paragraphProperties(paragraphShape(current))))
+                                bodyRecord(prior, current, j);
+                        } else if (current.type === 'table') {
+                            var live = doc.GetElement(j);
+                            if (live?.GetClassType() === 'table') compareTable(prior, current,
+                                { table:j, cells:[], tableIdentity:selectionIdentity(live), top:live },
+                                live, positionLabel('body', 'table', j));
+                        }
+                    }
+                    function windowPatch(a, endA, b, endB) {
+                        {
+                        var pairs = [];
+                        for (var j = b; j < endB; j++) {
+                            var matched = -1;
+                            for (var i = a; i < endA; i++) {
+                                if (matched < 0 && !pairs.some(function (pair) { return pair.before === i; })
+                                        && before[i].id === after[j].id && observed[i].type === afterObserved[j].type) matched = i;
+                            }
+                            pairs.push({ before:matched, after:j });
+                        }
+                        pairs.forEach(function (pair) {
+                            var current = afterObserved[pair.after], live = doc.GetElement(pair.after);
+                            if (pair.before < 0) {
+                                if (current.type === 'table') {
+                                    if (hints.some(function (hint) { return hint.kind === 'insertedTable' && hint.native === live.Table; }))
+                                        undo.inverses.push({ kind:'deleteTable', table:{ identity:selectionIdentity(live) }, label:'删除新增表格' });
+                                    else undo.blockers.push({ label:positionLabel('body', 'table', pair.after) + '（新增内容无法撤销）' });
+                                    return;
+                                }
+                                if (current.type !== 'paragraph') {
+                                    undo.blockers.push({ label:positionLabel('body', current.type, pair.after) + '（新增内容无法撤销）' });
+                                    return;
+                                }
+                                var identity = selectionIdentity(live);
+                                undo.restores.push({ kind:'deleteAdded', section:'body', object:'paragraph', epoch:editorEpoch(),
+                                    id:after[pair.after].id, identity:identity, index:pair.after,
+                                    context:locationContext(doc, pair.after, identity),
+                                    afterText:current.text, locationKey:'p:' + after[pair.after].id,
+                                    label:positionLabel('body', 'paragraph', pair.after) });
+                                return;
+                            }
+                            emitPair(pair.before, pair.after);
+                        });
+                        for (var i = a; i < endA; i++) {
+                            if (pairs.some(function (pair) { return pair.before === i; })) continue;
+                            var removed = observed[i];
+                            var neighbour = null;
+                            if (endB < afterObserved.length) neighbour = { identity:observedIdentity(observed[endA]), position:'before' };
+                            else if (b > 0) neighbour = { identity:observedIdentity(observed[a - 1]), position:'after' };
+                            if (removed.type === 'paragraph') {
+                                var shape = paragraphShape(removed);
+                                if (!neighbour) { undo.blockers.push({ label:'正文段落删除（无法定位插入位置）' }); continue; }
+                                var record = { kind:'reinsert', section:'body', locationKey:'p:' + before[i].id,
+                                    label:positionLabel('body', 'paragraph', i), text:removed.text,
+                                    properties:paragraphProperties(shape), neighbour:neighbour };
+                                var runs = paragraphRuns(shape);
+                                if (runs.length > 512) record.degraded = '段落格式片段过多，字符格式未恢复';
+                                else if (runs.length) record.beforeRuns = runs;
+                                if (removed.images.length || shape.hyperlinks?.length || shape.list)
+                                    record.degraded = (record.degraded ? record.degraded + '；' : '') + '原段含图片/链接/列表，按纯文本恢复';
+                                undo.restores.push(record);
+                            } else if (removed.type === 'table') {
+                                var hint = hints.find(function (value) { return value.kind === 'deletedTable' && value.id === before[i].id; });
+                                var shapeT = tableShape(removed);
+                                if (!hint) { undo.blockers.push({ label:'表格删除（未记录撤销数据）' }); continue; }
+                                if (!neighbour || !shapeT.grid.rectangular
+                                        || shapeT.matrix.some(function (row) { return row.some(function (cell) {
+                                            return cell.includes(String.fromCharCode(10)); }); })) {
+                                    undo.blockers.push({ label:'表格删除（含合并或多段落单元格，无法重建）' });
+                                    continue;
+                                }
+                                undo.inverses.push({ kind:'insertTable', rows:shapeT.matrix, neighbour:neighbour,
+                                    label:'重建被删表格（按文字，格式不保留）' });
+                            } else undo.blockers.push({ label:'内容删除（无法恢复）' });
+                        }
+                        }
+                    }
+                    (function walkAligned() {
+                        var a = 0, b = 0;
+                        while (a < before.length || b < after.length) {
+                            if (a < before.length && b < after.length && before[a].id === after[b].id) {
+                                emitPair(a, b);
+                                a++; b++;
+                                continue;
+                            }
+                            var nextA = before.length, nextB = after.length;
+                            for (var i = a; i < before.length; i++) {
+                                var found = -1;
+                                for (var j = b; j < after.length; j++) if (after[j].id === before[i].id) { found = j; break; }
+                                if (found !== -1) { nextA = i; nextB = found; break; }
+                            }
+                            windowPatch(a, nextA, b, nextB);
+                            a = nextA; b = nextB;
+                        }
+                    })();
+                    return undo;
+                }
+                // Resolves an undo anchor against the live document. Looser than the selection
+                // machinery: identity first, context only to break ties, no index equality.
+                function undoResolveParagraph(anchor) {
+                    var candidates = [];
+                    for (var i = 0; i < doc.GetElementsCount(); i++) {
+                        var element = doc.GetElement(i);
+                        if (element?.GetClassType() === 'paragraph' && selectionIdentity(element) === anchor.identity) candidates.push(i);
+                    }
+                    if (candidates.length > 1 && anchor.context) {
+                        var narrowed = candidates.filter(function (index) {
+                            return JSON.stringify(locationContext(doc, index, anchor.identity)) === JSON.stringify(anchor.context);
+                        });
+                        if (narrowed.length) candidates = narrowed;
+                    }
+                    if (candidates.length !== 1) fail('ANCHOR_EXPIRED');
+                    return { element:doc.GetElement(candidates[0]), index:candidates[0] };
+                }
+                function undoResolveNeighbour(neighbour) {
+                    for (var i = 0; i < doc.GetElementsCount(); i++) {
+                        var element = doc.GetElement(i);
+                        if (element?.GetClassType() === 'paragraph' && selectionIdentity(element) === neighbour.identity) return i;
+                    }
+                    fail('ANCHOR_EXPIRED');
+                }
+                function undoTableByIdentity(identity) {
+                    var found = null;
+                    for (var i = 0; i < doc.GetElementsCount(); i++) {
+                        var element = doc.GetElement(i);
+                        if (element?.GetClassType() === 'table' && selectionIdentity(element) === identity) {
+                            if (found) fail('ANCHOR_EXPIRED');
+                            found = element;
+                        }
+                    }
+                    if (!found) fail('ANCHOR_EXPIRED');
+                    return found;
+                }
+                function undoResolveCell(record, requireParagraph) {
+                    var table = undoTableByIdentity(record.tableIdentity);
+                    var top = table;
+                    for (var step = 0; step < record.cells.length; step++) {
+                        var path = record.cells[step];
+                        var cell = table.GetRow(path.row)?.GetCell(path.col);
+                        if (!cell || cell.Kb.jm() === 2) fail('ANCHOR_EXPIRED');
+                        if (step + 1 < record.cells.length) {
+                            table = cell.GetContent().GetElement(path.table);
+                            if (table?.GetClassType() !== 'table') fail('ANCHOR_EXPIRED');
+                        } else if (requireParagraph === false) {
+                            return { cell:cell, table:top };
+                        } else {
+                            var paragraph = cell.GetContent().GetElement(record.index);
+                            if (paragraph?.GetClassType() !== 'paragraph' || selectionIdentity(paragraph) !== record.identity) fail('ANCHOR_EXPIRED');
+                            return { element:paragraph, table:top, cell:cell };
+                        }
+                    }
+                    fail('ANCHOR_EXPIRED');
+                }
+                function undoResolveRecord(record, requireParagraph) {
+                    return record.section === 'table-cell' ? undoResolveCell(record, requireParagraph)
+                        : undoResolveParagraph(record);
+                }
+                function restoreParagraphFormat(element, properties) {
+                    var pr = element.GetParaPr();
+                    if (properties.alignment !== undefined) pr.SetJc(properties.alignment);
+                    [['left', 'SetIndLeft'], ['right', 'SetIndRight'], ['firstLine', 'SetIndFirstLine'],
+                        ['before', 'SetSpacingBefore'], ['after', 'SetSpacingAfter']].forEach(function (pair) {
+                        if (properties[pair[0]] !== undefined) pr[pair[1]](properties[pair[0]], false);
+                    });
+                    if (properties.line !== undefined) pr.SetSpacingLine(Math.round(properties.line * 240), 'auto');
+                    if (properties.style !== undefined) {
+                        var style = doc.GetStyle(properties.style);
+                        if (style && style.GetType() === 'paragraph') pr.SetStyle(style);
+                    }
+                    setParagraphDecoration(pr, properties);
+                    [['keepNext', 'SetKeepNext'], ['keepLines', 'SetKeepLines'], ['pageBreakBefore', 'SetPageBreakBefore']].forEach(function (pair) {
+                        if (properties[pair[0]] !== undefined) pr[pair[1]](properties[pair[0]]);
+                    });
+                }
+                function restoreRuns(element, value, runs) {
+                    (runs || []).forEach(function (run) {
+                        if (!Object.keys(run.format).length || run.start >= run.end) return;
+                        setTextFormat(textRange(element, value, run.start, run.end, 'UNSUPPORTED_RANGE_CONTENT'), run.format);
+                    });
+                }
+                function undoReinsertParagraph(record) {
+                    var index = undoResolveNeighbour(record.neighbour) + (record.neighbour.position === 'after' ? 1 : 0);
+                    var paragraph = Api.CreateParagraph();
+                    paragraph.AddText(record.text);
+                    doc.AddElement(index, paragraph);
+                    if (record.properties) restoreParagraphFormat(paragraph, record.properties);
+                    restoreRuns(paragraph, record.text, record.beforeRuns);
+                    doc.Document.kd(true);
+                }
+                function undoReinsertCellParagraph(record) {
+                    var found = undoResolveRecord(record, false), content = found.cell.GetContent();
+                    var paragraph = Api.CreateParagraph();
+                    paragraph.AddText(record.text);
+                    content.AddElement(Math.min(record.insertIndex, content.GetElementsCount()), paragraph);
+                    if (record.properties) restoreParagraphFormat(paragraph, record.properties);
+                    restoreRuns(paragraph, record.text, record.beforeRuns);
+                    doc.Document.kd(true);
+                }
+                function runUndoOp(op) {
+                    var target = bindOperation(op);
+                    if (target.code) fail(target.code);
+                    apply(target.locate(op), target);
+                }
+                function applyUndoInverse(inverse) {
+                    var table, index;
+                    if (inverse.kind === 'deleteComment') { runUndoOp({ op:'delete_comment', commentId:inverse.commentId }); return 1; }
+                    if (inverse.kind === 'deleteImage') {
+                        var found = undoResolveParagraph(inverse.paragraph), images = found.element.GetAllImages();
+                        if (inverse.beforeCount !== 0 || images.length !== 1) fail('ANCHOR_EXPIRED');
+                        if (!images[0].Delete()) fail('CONFLICT');
+                        doc.Document.kd(true);
+                        return 1;
+                    }
+                    if (inverse.kind === 'insertTable') {
+                        var at = undoResolveNeighbour(inverse.neighbour) + (inverse.neighbour.position === 'after' ? 1 : 0);
+                        runUndoOp({ op:'insert_table', rows:inverse.rows, paragraph:at, position:'before' });
+                        return 1;
+                    }
+                    table = undoTableByIdentity(inverse.table.identity);
+                    index = doc.Document.aa.indexOf(table.Table);
+                    if (inverse.kind === 'deleteTable') { runUndoOp({ op:'delete_table', table:index }); return 1; }
+                    if (inverse.kind === 'deleteRow') {
+                        if (table.GetRowsCount() !== inverse.rowCount) fail('CHANGED');
+                        runUndoOp({ op:'delete_table_row', table:index, row:inverse.row });
+                        return 1;
+                    }
+                    if (inverse.kind === 'deleteColumn') {
+                        if (table.Table.Ns.length !== inverse.columnCount) fail('CHANGED');
+                        runUndoOp({ op:'delete_table_column', table:index, col:inverse.col });
+                        return 1;
+                    }
+                    if (inverse.kind === 'columnWidths') { runUndoOp({ op:'set_table_column_widths', table:index, widths:inverse.widths }); return 1; }
+                    if (inverse.kind === 'tableFormat') {
+                        var op = { op:'set_table_format', table:index };
+                        if (inverse.style !== undefined) op.style = inverse.style;
+                        if (inverse.headerRow !== undefined) op.headerRow = inverse.headerRow;
+                        if (inverse.bandedRows !== undefined) op.bandedRows = inverse.bandedRows;
+                        runUndoOp(op);
+                        return 1;
+                    }
+                    if (inverse.kind === 'cellFormat') {
+                        var cell = { op:'set_table_cell_format', table:index, row:inverse.row, col:inverse.col };
+                        if (inverse.verticalAlignment !== undefined) cell.verticalAlignment = inverse.verticalAlignment;
+                        if (inverse.fill !== undefined) cell.fill = inverse.fill;
+                        if (inverse.rowHeight !== undefined) cell.rowHeight = inverse.rowHeight;
+                        runUndoOp(cell);
+                        return 1;
+                    }
+                    fail('UNKNOWN_OPERATION');
+                }
+                function undoPrepare(batches, force) {
+                    var chains = new Map(), conflicts = [], blockers = [];
+                    batches.forEach(function (batch) {
+                        (batch.blockers || []).forEach(function (blocker) { blockers.push(blocker); });
+                        (batch.restores || []).forEach(function (record) {
+                            var list = chains.get(record.locationKey) || [];
+                            list.push(record); chains.set(record.locationKey, list);
+                        });
+                    });
+                    var skipped = new Set();
+                    chains.forEach(function (records) {
+                        var latest = records[0];
+                        // Reinsertions resolve their neighbour at apply time.
+                        if (latest.kind === 'reinsert' || latest.kind === 'cellReinsert') return;
+                        try {
+                            var found = undoResolveRecord(latest);
+                            if (text(found.element) !== latest.afterText) fail('CHANGED');
+                            lockElement(latest.section === 'table-cell' ? found.table : found.element);
+                        } catch (error) {
+                            conflicts.push({ label:latest.label, reason:'该处在 AI 修改后又被编辑或无法再定位' });
+                            skipped.add(latest.locationKey);
+                        }
+                    });
+                    batches.forEach(function (batch) {
+                        (batch.restores || []).forEach(function (record) {
+                            if (record.kind !== 'reinsert' || skipped.has(record.locationKey)) return;
+                            try { lockElement(doc.GetElement(undoResolveNeighbour(record.neighbour))); }
+                            catch (error) { lockNative(doc.Document); }
+                        });
+                        (batch.inverses || []).forEach(function (inverse) {
+                            try {
+                                if (inverse.commentId) {
+                                    var comment = doc.Document.Oi.pg(inverse.commentId);
+                                    if (comment) lockNative(comment);
+                                } else if (inverse.neighbour) {
+                                    try { lockElement(doc.GetElement(undoResolveNeighbour(inverse.neighbour))); }
+                                    catch (error) { lockNative(doc.Document); }
+                                } else if (inverse.paragraph) lockElement(undoResolveParagraph(inverse.paragraph).element);
+                                else if (inverse.table) lockElement(undoTableByIdentity(inverse.table.identity));
+                            } catch (error) { /* Locking is best effort; applying verifies again. */ }
+                        });
+                    });
+                    if (conflicts.length && !force)
+                        fail('UNDO_CONFLICT\n以下位置在 AI 修改后又被编辑，未做任何撤销：'
+                            + conflicts.map(function (conflict) { return conflict.label; }).join('；'));
+                    return { chains:chains, skipped:skipped, blockers:blockers, conflicts:conflicts };
+                }
+                function applyWordUndo(batches, force, prepared) {
+                    var plan = prepared || undoPrepare(batches, force);
+                    var restored = 0;
+                    var skipped = plan.conflicts.map(function (conflict) { return { label:conflict.label, reason:conflict.reason }; });
+                    function failed(label, error) {
+                        skipped.push({ label:label, reason:'未能恢复：' + String(error.message || error) });
+                    }
+                    batches.forEach(function (batch) {
+                        (batch.restores || []).forEach(function (record) {
+                            if (record.kind !== 'restore' || plan.skipped.has(record.locationKey)) return;
+                            try {
+                                var found = undoResolveRecord(record), element = found.element;
+                                if (text(element) !== record.afterText) fail('CHANGED');
+                                if (record.beforeText !== record.afterText) writeParagraph(element, record.beforeText);
+                                restoreRuns(element, record.beforeText, record.beforeRuns);
+                                if (record.beforeProperties) restoreParagraphFormat(element, record.beforeProperties);
+                                if (record.section === 'table-cell') doc.Document.kd(true);
+                                restored++;
+                            } catch (error) { failed(record.label, error); }
+                        });
+                        (batch.restores || []).forEach(function (record) {
+                            if (record.kind !== 'deleteAdded' || plan.skipped.has(record.locationKey)) return;
+                            try {
+                                var found = undoResolveRecord(record), element = found.element;
+                                if (text(element) !== record.afterText) fail('CHANGED');
+                                var container = record.section === 'table-cell' ? found.cell.GetContent() : doc;
+                                if (container.GetElementsCount() <= 1) fail('CANNOT_DELETE_LAST_PARAGRAPH');
+                                if (!element.Delete()) fail('CONFLICT');
+                                if (record.section === 'table-cell') doc.Document.kd(true);
+                                restored++;
+                            } catch (error) { failed(record.label, error); }
+                        });
+                        (batch.inverses || []).forEach(function (inverse) {
+                            try { restored += applyUndoInverse(inverse); }
+                            catch (error) { failed(inverse.label, error); }
+                        });
+                        (batch.restores || []).forEach(function (record) {
+                            if (record.kind === 'reinsert') {
+                                if (plan.skipped.has(record.locationKey)) return;
+                                try { undoReinsertParagraph(record); restored++; }
+                                catch (error) { failed(record.label, error); }
+                            } else if (record.kind === 'cellReinsert') {
+                                if (plan.skipped.has(record.locationKey)) return;
+                                try { undoReinsertCellParagraph(record); restored++; }
+                                catch (error) { failed(record.label, error); }
+                            }
+                        });
+                    });
+                    return { restored:restored, skipped:skipped, blockers:plan.blockers };
                 }
                 // Bind native identity once, after the editor grants the locks. Readers return
                 // the same signature used by office_read, independent of the current address.
@@ -3254,6 +3851,10 @@ function runCommand(request) {
                         else if (request.action === 'read') response.result = request.find ? findWord(request.find, wordStories()).result : read(request.bodyRange);
                         else if (request.action === 'selection') response.result = selectedRange();
                         else if (request.action === 'locate') response.result = locate(request.anchor);
+                        else if (request.action === 'undo') {
+                            if (request.documentType !== undefined && request.documentType !== 'word') fail('UNSUPPORTED_ACTION');
+                            response.result = applyWordUndo(request.batches, request.force === true, undoPrepared);
+                        }
                         else if (request.action === 'exec') {
                             if (!Array.isArray(request.ops) || !request.ops.length || request.ops.length > 50) fail('INVALID_OPS');
                             var structured = request.ops.some(structuredOperation);
@@ -3308,6 +3909,8 @@ function runCommand(request) {
                                         describePatch(kind, content, observations[kind], current, a, endA, b, endB, before[kind], after));
                                 });
                             });
+                            response.result.undo = buildWordUndo(kinds.includes('body')
+                                ? { fragments:before.body, observations:observations.body } : null, undoHints, request.ops);
                         } else fail('UNSUPPORTED_ACTION');
                     } catch (error) { reject(error); }
                 }
@@ -3360,6 +3963,7 @@ function runCommand(request) {
                     return;
                 }
                 var lockObjects = [];
+                var undoPrepared = null;
                 function lockNative(raw) {
                     if (raw?.cg && !lockObjects.includes(raw)) lockObjects.push(raw);
                 }
@@ -3465,6 +4069,9 @@ function runCommand(request) {
                     if (scoped) {
                         // Resolve permanent objects before asking for locks; recheck after the server grants them.
                         lockObjects = Array.from(new Set(scopedBatch()));
+                    } else if (request.action === 'undo') {
+                        try { undoPrepared = undoPrepare(request.batches, request.force === true); }
+                        catch (error) { reject(error); send(); return; }
                     } else for (var index = 0; index < request.ops.length; index++) {
                         try { lockOperation(request.ops[index]); }
                         catch (error) { reject(error, index); send(); return; }

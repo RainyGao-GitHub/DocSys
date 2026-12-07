@@ -4012,15 +4012,21 @@
     function buildOfficeUndoFooterHtml(msg, index) {
         var item = state.officeUndo && state.officeUndo[msg.runId];
         if (msg.role !== 'assistant' || msg.isGenerating || !item) return '';
-        var disabled = state.isGenerating || state.undoingRunId || item.status !== 'ready';
+        var anyUndoable = (item.undoFiles || []).some(function (file) { return file.undoable; });
+        var blocked = item.status === 'ready' && !anyUndoable;
+        var disabled = state.isGenerating || state.undoingRunId || item.status !== 'ready' || blocked;
         var label = item.status === 'undone' ? '已撤销 AI 本轮修改'
             : item.status === 'unknown' ? '撤销结果待核对'
+            : blocked ? '本轮无法撤销'
             : state.undoingRunId === msg.runId ? '正在撤销…' : '撤销 AI 本轮修改';
+        var hint = blocked && item.undoFiles && item.undoFiles.length
+            ? item.undoFiles[0].reason || '本轮没有可撤销的修改' : '';
         return '<div class="office-undo-footer" style="margin-top:12px;padding-top:10px;border-top:1px solid #eee">'
             + '<button class="office-undo-btn" onclick="undoOfficeRound(' + index + ')"'
             + (disabled ? ' disabled' : '') + ' style="padding:6px 12px;border:1px solid #ccc;border-radius:5px;background:#fff;color:#555;cursor:pointer">'
-            + label + '</button>' + (msg.officeUndoMessage ? '<div role="status" style="margin-top:6px;font-size:13px">'
-                + escapeHtml(msg.officeUndoMessage) + '</div>' : '') + '</div>';
+            + label + '</button>' + (msg.officeUndoMessage ? '<div role="status" style="margin-top:6px;font-size:13px;white-space:pre-line">'
+                + escapeHtml(msg.officeUndoMessage) + '</div>' : (hint ? '<div role="status" style="margin-top:6px;font-size:13px">'
+                + escapeHtml(hint) + '</div>' : '')) + '</div>';
     }
 
     async function refreshOfficeUndo(sessionId) {
@@ -4050,17 +4056,30 @@
             var result = await (await fetch(url, { method: 'POST' })).json();
             if (state.sessionId !== sessionId) return;
             if (result.errorCode === 'CONFLICT') {
-                var edits = result.data.conflicts.map(function (file) {
-                    return file.target.path + file.target.name + '\n' + file.laterEdits.map(function (edit) {
-                        return '  ' + (edit.user || '未知用户') + ' · ' + new Date(edit.time).toLocaleString();
-                    }).join('\n');
-                }).join('\n\n');
-                if (window.confirm(result.message + '\n\n' + edits + '\n\n点击「确定」强制恢复。')) {
+                var locations = (result.data.conflicts || []).map(function (conflict) {
+                    return conflict.label || '未知位置';
+                }).join('\n');
+                if (window.confirm(result.message + '\n\n' + locations + '\n\n点击「确定」跳过这些位置并撤销其余修改。')) {
                     result = await (await fetch(url + '?force=true', { method: 'POST' })).json();
                     if (state.sessionId !== sessionId) return;
                 }
             }
-            msg.officeUndoMessage = result.success ? result.data.message : result.message || '恢复失败，请先核对文档';
+            if (result.success) {
+                var lines = [result.data.message];
+                (result.data.skipped || []).forEach(function (skipped) {
+                    lines.push('跳过：' + (skipped.label || '位置') + (skipped.reason ? '（' + skipped.reason + '）' : '')
+                        + (skipped.file ? ' · ' + skipped.file : ''));
+                });
+                (result.data.blockers || []).forEach(function (blocker) {
+                    lines.push('未自动撤销：' + (blocker.label || '修改') + (blocker.file ? ' · ' + blocker.file : ''));
+                });
+                (result.data.files || []).forEach(function (file) {
+                    lines.push((file.name || '文件') + '：' + (file.reason || '暂不支持撤销'));
+                });
+                msg.officeUndoMessage = lines.join('\n');
+            } else {
+                msg.officeUndoMessage = result.message || '撤销失败，请先核对文档';
+            }
         } catch (error) {
             if (state.sessionId === sessionId) msg.officeUndoMessage = '连接中断，请先核对文档和撤销状态，不要重复点击';
         } finally {

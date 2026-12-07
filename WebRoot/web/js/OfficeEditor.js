@@ -350,35 +350,7 @@ var OfficeEditor = (function () {
 		console.log("showOffice() config:", config);
         if (!isExternalOffice) OfficeAgentPanel.install(docInfo, documentType, config);
         docEditor = new DocsAPI.DocEditor("placeholder", config);
-        if (!isExternalOffice && !docInfo.shareId && !docInfo.commitId && !docInfo.isZip
-                && /^(docx?|xlsx?|pptx?)$/i.test(fileType)) {
-            var reloadGuardKey = 'docsys.office.reload.' + dockey;
-            var checkVersion = function () {
-                $.post('/DocSystem/agent/office/editor-current', {
-                    vid: docInfo.vid, path: docInfo.path || '', name: docInfo.name, key: dockey
-                }).done(function (reply) {
-                    if (reply.success && reply.data === false) {
-                        var attempts = Number(sessionStorage.getItem(reloadGuardKey) || 0) + 1;
-                        sessionStorage.setItem(reloadGuardKey, String(attempts));
-                        console.warn('[OfficeEditor] editor-current返回false(会话失效)，第' + attempts + '次触发重载', {
-                            vid: docInfo.vid, path: docInfo.path, name: docInfo.name, key: dockey, reply: reply
-                        });
-                        if (attempts > 3) {
-                            console.warn('[OfficeEditor] 重载次数已达上限，停止自动重载(服务端持续判定会话失效，请手动重新打开文件)');
-                            return;
-                        }
-                        docEditor.destroyEditor();
-                        // 延迟重载，给编辑器留出关闭协同连接的时间，避免泄漏WebSocket
-                        setTimeout(function () { location.reload(); }, 500);
-                    } else {
-                        sessionStorage.removeItem(reloadGuardKey);
-                        setTimeout(checkVersion, 2500);
-                    }
-                }).fail(function () { setTimeout(checkVersion, 2500); });
-            };
-            setTimeout(checkVersion, 2500);
-        }
-        
+
         function getOfficeDocHistoryList(docInfo, successCallback, errorCallback)
         {	
         	console.log("getOfficeDocHistoryList()  docInfo:", docInfo);

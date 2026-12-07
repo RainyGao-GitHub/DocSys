@@ -85,9 +85,11 @@ public class TestOfficeCoEditLifecycle {
                 check(worker.isAlive() && worker.eofSignals.get() == 0, "round positions are recorded with the worker attached");
                 boolean flushed = worker.requests.stream().anyMatch(r -> "flush".equals(r.getString("action")));
                 check(flushed == "after".equals(action), "the after position includes the worker's flushed increments");
-                return "before".equals(action) ? JSON.parseObject("{position:{key:'12',changesIndex:1},snapshotBase64:'Kg==',version:'before'}")
+                return "before".equals(action) ? JSON.parseObject("{position:{key:'12',changesIndex:1},reference:{docId:55,dockey:'12',changesIndex:1},version:'before'}")
                         : JSON.parseObject("{position:{key:'12',changesIndex:2},changed:true,duringEdits:[]}");
             };
+            worker.overrides.put("exec", JSON.parseObject(
+                    "{success:true,data:{acknowledged:true,undo:{kind:'word-undo-v1',restores:[{label:'正文'}],inverses:[],blockers:[]}}}"));
             args.put("ops", JSON.parseArray("[{op:'set_paragraph_text'}]"));
             runs.attachWorker(run);
             try {
@@ -95,8 +97,14 @@ public class TestOfficeCoEditLifecycle {
                 f.service.finishRound(run);
             } finally { runs.detachWorker(run); }
             JSONObject saved = f.service.roundToRestore("alice", "chat-a", run.id).getJSONArray("files").getJSONObject(0);
-            check(Arrays.equals(saved.getBytes("bytes"), new byte[]{42}) && saved.getJSONObject("after").getIntValue("changesIndex") == 2,
-                    "the round can restore private bytes and compares the final journal position");
+            check(saved.getLongValue("docId") == 55 && "12".equals(saved.getString("dockey"))
+                    && saved.getIntValue("changesIndex") == 1,
+                    "the round records the before reference instead of private bytes");
+            check(saved.getJSONObject("after").getIntValue("changesIndex") == 2,
+                    "the round compares the final journal position");
+            check(saved.getJSONArray("undoBatches").size() == 1 && saved.getJSONArray("undoBatches").getJSONObject(0)
+                    .getJSONArray("restores").getJSONObject(0).getString("label").equals("正文"),
+                    "each exec receipt's undo payload is appended to the round file");
         }
     }
 
@@ -183,7 +191,9 @@ public class TestOfficeCoEditLifecycle {
                     "worker and authorization use the same normalized path");
             check(open.getIntValue("reposId") == 1 && "test-ticket-1".equals(open.getString("ticket")), "open receives the fresh ticket");
             check(process.requests.get(1).getJSONObject("params").isEmpty(), "read has empty params");
-            check(f.command.get(0).equals(Paths.get(System.getProperty("java.home"), "bin", "java").toString())
+            String expectedJava = Paths.get(System.getProperty("java.home"), "bin",
+                    System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win") ? "java.exe" : "java").toString();
+            check(f.command.get(0).equals(expectedJava)
                     && f.command.contains("-Dplaywright.cli.dir=" + f.root.resolve("driver"))
                     && f.command.contains("-Dfile.encoding=UTF-8")
                     && f.command.get(f.command.size() - 1).equals(BrowserRuntime.OFFICE_WORKER),
@@ -605,14 +615,24 @@ public class TestOfficeCoEditLifecycle {
             Files.setLastModifiedTime(unrelated, Files.getLastModifiedTime(expired));
             Path outside = f.root.resolve("outside.png"); Files.write(outside, PNG);
             Files.setLastModifiedTime(outside, Files.getLastModifiedTime(expired));
-            Path link = directory.resolve(UUID.randomUUID() + ".png"); Files.createSymbolicLink(link, outside);
-            Path linkedDirectory = directory.getParent().resolve(String.join("", Collections.nCopies(64, "f")));
-            Files.createSymbolicLink(linkedDirectory, f.root.resolve("bin"));
+            Path link = directory.resolve(UUID.randomUUID() + ".png"), linkedDirectory = null;
+            boolean symlinks = false;
+            try {
+                Files.createSymbolicLink(link, outside);
+                linkedDirectory = directory.getParent().resolve(String.join("", Collections.nCopies(64, "f")));
+                Files.createSymbolicLink(linkedDirectory, f.root.resolve("bin"));
+                symlinks = true;
+            } catch (java.nio.file.FileSystemException privilege) {
+                // Windows without the symlink privilege cannot plant the fixtures; skip the link checks.
+                System.out.println("[SKIP] symlink retention checks require symlink privilege");
+            }
             check(f.service.sweepExpiredArtifacts() == 1 && !Files.exists(expired), "retention sweep removes only PNG files older than seven days");
             check(Files.exists(file) && Files.exists(otherFile) && Files.exists(unrelated) && Files.exists(outside)
-                    && Files.isSymbolicLink(link) && Files.isSymbolicLink(linkedDirectory), "retention preserves younger files, unrelated files and symlink targets");
-            expect(FileNotFoundException.class, () -> f.service.readArtifact("alice", "chat-a", link.getFileName().toString().replace(".png", "")),
-                    "artifact reads never follow symlinks");
+                    && (!symlinks || Files.isSymbolicLink(link) && Files.isSymbolicLink(linkedDirectory)), "retention preserves younger files, unrelated files and symlink targets");
+            if (symlinks) {
+                expect(FileNotFoundException.class, () -> f.service.readArtifact("alice", "chat-a", link.getFileName().toString().replace(".png", "")),
+                        "artifact reads never follow symlinks");
+            }
             f.service.purgeArtifacts("alice", "chat-a");
             check(!Files.exists(directory) && Files.exists(otherFile) && Files.exists(outside), "purge deletes one chat and preserves other chats and symlink targets");
             f.owned.remove("chat-b");

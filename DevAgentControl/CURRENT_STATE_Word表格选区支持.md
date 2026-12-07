@@ -71,7 +71,10 @@
 ### 未验证 / 未做
 
 - PPT、XLSX 的选区与编辑回归：代码未改动（`presentation.js`、`spreadsheet.js` 没碰），本次也没测。
-- 撤销、修订模式（track changes）下的表格选区任务、"另一用户正在同一张表里打字"时的锁冲突。
+- 修订模式（track changes）下的表格选区任务、"另一用户正在同一张表里打字"时的锁冲突。
+- **"撤销 AI 本轮修改"有缺陷（2026-12-07 22:03 用户实测：整页刷新 + `errorCode=-100`，已做只读分析，未改代码，待用户定方向）**：
+  - 直接原因：`restoreRound` 走"方案B"（只回滚服务端会话的 changesIndex，文件不动、key 不变），随后却调用 `retireEditors` 把**当前这个 key** 标成失效；页面轮询 `editor-current` 得到 false 后整页重载，重载后仍用同一个 key 握手，被 `RestoreAwareOfficeSocket.auth` 以 `{type:"error"}` 拒绝 → OnlyOffice `UserDrop`(-100) → 弹框。"清除缓存后重试"不会改变 key，所以循环，直到 dev Tomcat 重启。失效 key 在内存里：`表格选区测试.docx` 的 `-1467312964` 在重启前打不开。
+  - 更深一层：方案B 即使不报错也没有真正撤销——客户端的 `authChanges` 是"排队后应用"，不是撤销；服务端回滚后只广播了不含变更的 `auth`；`retireEditors` 置 `isSaved=true` 导致延迟存盘被拒（"已经被保存，无法再次保存"），本轮之前的未保存修改随会话一起丢失（按日志和文件 mtime 推断）。
 - 顺带发现的一处既有文案问题（**未改，待裁定**）：`officeFailure` 的 `SCOPE_VIOLATION` 指引写的是"用 textRange.exactText 精确引用选区文字"，那是 PPT 的写法；DOCX 的 `set_text_format` 在插件层用 `find` 或 `start/end` 指定范围，不带范围会被拒。
 
 ### 下一步

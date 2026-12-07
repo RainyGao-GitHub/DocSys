@@ -305,6 +305,10 @@ public class OfficeCoEditService {
             }
             if ("close".equals(action)) worker.closing = true;
             JSONObject reply = worker.call(action, params, cancelled);
+            if (run != null && "exec".equals(action) && reply.getBooleanValue("success")) {
+                JSONObject undoBatch = OfficeUndoRecords.capture(reply.getJSONObject("data"));
+                if (undoBatch != null) rememberUndo(run, worker.target, undoBatch);
+            }
             if (!reply.getBooleanValue("success") && ("COMMAND_TIMEOUT".equals(reply.getString("code"))
                     || "ACTION_TIMEOUT".equals(reply.getString("code"))
                     || "COMMAND_NO_RESULT".equals(reply.getString("code")))) {
@@ -410,6 +414,20 @@ public class OfficeCoEditService {
         }
     }
 
+    /** One undo batch per exec call, appended in call order; the budget is enforced per file. */
+    private void rememberUndo(AgentRunService.Run run, JSONObject target, JSONObject batch) throws IOException {
+        JSONObject versions = versions(run.sessionId);
+        JSONObject round = versions.getJSONObject(run.id);
+        if (round == null) return;
+        for (Object value : round.getJSONArray("files")) {
+            JSONObject file = (JSONObject) value;
+            if (!target.equals(file.getJSONObject("target"))) continue;
+            OfficeUndoRecords.append(file, batch);
+            saveVersions(run.sessionId, versions);
+            return;
+        }
+    }
+
     /** Finalize before publishing the terminal run state. The editor flush only acknowledges increments. */
     public void finishRound(AgentRunService.Run run) throws Exception {
         DocSysClient client = roundClients.remove(run.id);
@@ -470,10 +488,16 @@ public class OfficeCoEditService {
             if ("pending".equals(round.getString("status"))) return;
             JSONObject item = new JSONObject(true);
             item.put("runId", runId); item.put("status", round.getString("status"));
-            item.put("createdAt", round.getLong("createdAt"));
-            JSONArray files = new JSONArray();
-            for (Object file : round.getJSONArray("files")) files.add(((JSONObject) file).getJSONObject("target").getString("name"));
-            item.put("files", files); result.add(item);
+            item.put("createdAt", round.getLongValue("createdAt"));
+            JSONArray files = new JSONArray(), undoFiles = new JSONArray();
+            for (Object file : round.getJSONArray("files")) {
+                JSONObject entry = (JSONObject) file;
+                files.add(entry.getJSONObject("target").getString("name"));
+                undoFiles.add(OfficeUndoRecords.fileSummary(entry));
+            }
+            item.put("files", files);
+            item.put("undoFiles", undoFiles);
+            result.add(item);
         });
         return result;
     }
@@ -484,6 +508,230 @@ public class OfficeCoEditService {
         if (round == null || !"ready".equals(round.getString("status"))) return round;
         // 引用式快照：返回引用元数据（docId/dockey/changesIndex），由控制器负责转换
         return round;
+    }
+
+    private static JSONObject errorEnvelope(String code, String message, JSONObject data) {
+        JSONObject result = new JSONObject();
+        result.put("success", false);
+        result.put("code", code);
+        result.put("message", message);
+        if (data != null) result.put("data", data);
+        return result;
+    }
+
+    private static final class Acquired {
+        Worker worker;
+        JSONObject failure;
+    }
+
+    /**
+     * 撤销 AI 本轮修改：AI 以协同参与者身份重新加入编辑会话，把记录的撤销批次倒序回放。
+     * 冲突默认整轮拒绝；force 跳过冲突位置、恢复其余并在结果中报告。
+     */
+    public JSONObject undoRound(String username, String chat, String runId, boolean force, DocSysClient client)
+            throws Exception {
+        requireOwner(username, chat);
+        JSONObject round = roundToRestore(username, chat, runId);
+        if (round == null) return failure("UNDO_NOT_FOUND", "本轮没有可恢复的 Office 文件");
+        List<JSONObject> replay = new ArrayList<>();
+        JSONArray unsupported = new JSONArray();
+        for (Object value : round.getJSONArray("files")) {
+            JSONObject file = (JSONObject) value;
+            JSONObject summary = OfficeUndoRecords.fileSummary(file);
+            if (summary.getBooleanValue("undoable")) replay.add(file);
+            else unsupported.add(summary);
+        }
+        if (replay.isEmpty()) {
+            JSONObject data = new JSONObject(true);
+            data.put("files", unsupported);
+            String reason = unsupported.isEmpty() ? "本轮没有撤销记录" : unsupported.getJSONObject(0).getString("reason");
+            return errorEnvelope("UNDO_NO_RECORD", "无法撤销：" + reason, data);
+        }
+        int restored = 0;
+        JSONArray skippedAll = new JSONArray(), blockersAll = new JSONArray();
+        for (JSONObject file : replay) {
+            JSONObject target = file.getJSONObject("target");
+            Acquired acquired = acquireUndoWorker(username, chat, client, target);
+            if (acquired.failure != null) return acquired.failure;
+            Worker worker = acquired.worker;
+            boolean locked = false;
+            try {
+                worker.lock.lockInterruptibly();
+                locked = true;
+                worker.lastUsedNanos = idleClock.getAsLong();
+                if (worker.openParams != null) {
+                    JSONObject authorization = new JSONObject(client.getAIOfficeTicket(
+                            target.getIntValue("vid"), target.getString("path"), target.getString("name")));
+                    if (!"ok".equals(authorization.getString("status"))) {
+                        stopWorkers(Collections.singletonList(worker));
+                        return errorEnvelope(authorization.getString("errorCode"), authorization.getString("msgInfo"), null);
+                    }
+                    worker.openParams.put("ticket", authorization.getJSONObject("data").getString("ticket"));
+                    JSONObject opened;
+                    try {
+                        opened = worker.call("open", worker.openParams, new AtomicBoolean());
+                    } finally {
+                        worker.openParams = null;
+                    }
+                    if (!opened.getBooleanValue("success")) {
+                        stopWorkers(Collections.singletonList(worker));
+                        return opened;
+                    }
+                    worker.participantId = opened.getJSONObject("data").getString("participantId");
+                }
+                JSONArray batches = file.getJSONArray("undoBatches");
+                JSONArray reversed = new JSONArray();
+                for (int i = batches.size() - 1; i >= 0; i--) reversed.add(batches.get(i));
+                JSONObject params = new JSONObject();
+                params.put("batches", reversed);
+                params.put("force", force);
+                JSONObject reply = worker.call("undo", params, new AtomicBoolean());
+                if (!reply.getBooleanValue("success")) {
+                    if ("UNDO_CONFLICT".equals(reply.getString("code"))) {
+                        JSONObject data = new JSONObject(true);
+                        String message = reply.getString("message");
+                        // Worker 只回填位置明细单行（不带错误码前缀），整行即为明细。
+                        String detail = message == null ? "" : message.contains("\n")
+                                ? message.substring(message.indexOf('\n') + 1) : message;
+                        JSONArray conflicts = new JSONArray();
+                        if (!detail.isEmpty()) {
+                            JSONObject item = new JSONObject(true);
+                            item.put("label", detail);
+                            conflicts.add(item);
+                        }
+                        data.put("conflicts", conflicts);
+                        data.put("message", "以下位置在 AI 修改后又被编辑，未做任何撤销：" + detail);
+                        return errorEnvelope("CONFLICT", "以下位置在 AI 修改后又被编辑，是否跳过这些位置强制撤销？", data);
+                    }
+                    stopWorkers(Collections.singletonList(worker));
+                    return reply;
+                }
+                JSONObject data = reply.getJSONObject("data");
+                restored += data.getIntValue("restored");
+                JSONArray skipped = data.getJSONArray("skipped");
+                if (skipped != null) for (Object entry : skipped) {
+                    JSONObject item = (JSONObject) entry;
+                    item.put("file", target.getString("name"));
+                    skippedAll.add(item);
+                }
+                JSONArray blockers = data.getJSONArray("blockers");
+                if (blockers != null) for (Object entry : blockers) {
+                    JSONObject item = (JSONObject) entry;
+                    item.put("file", target.getString("name"));
+                    blockersAll.add(item);
+                }
+                JSONObject flushed = worker.call("flush", new JSONObject(), new AtomicBoolean());
+                if (!flushed.getBooleanValue("success")) {
+                    return errorEnvelope("RESTORE_NOT_VERIFIED", "撤销已执行但协同保存未确认，请先核对文档", null);
+                }
+            } finally {
+                try { stopWorkers(Collections.singletonList(worker)); }
+                finally { if (locked) worker.lock.unlock(); }
+            }
+        }
+        JSONObject data = new JSONObject(true);
+        data.put("message", undoMessage(restored, skippedAll, blockersAll, unsupported));
+        data.put("restored", restored);
+        data.put("skipped", skippedAll);
+        data.put("blockers", blockersAll);
+        data.put("files", unsupported);
+        JSONObject result = new JSONObject();
+        result.put("success", true);
+        result.put("data", data);
+        return result;
+    }
+
+    /** Acquires (or reuses) the AI edit worker for an undo replay of one round file. */
+    private Acquired acquireUndoWorker(String username, String chat, DocSysClient client, JSONObject target)
+            throws Exception {
+        Acquired acquired = new Acquired();
+        Integer vid;
+        try {
+            int value = target.getIntValue("vid");
+            if (value <= 0) throw new NumberFormatException();
+            vid = value;
+        } catch (NumberFormatException invalid) {
+            acquired.failure = failure("UNDO_TARGET_INVALID", "撤销目标的仓库 ID 无效");
+            return acquired;
+        }
+        String path = target.getString("path"), name = target.getString("name");
+        URI base;
+        try {
+            base = new URI(client.getBaseUrl());
+        } catch (URISyntaxException invalid) {
+            acquired.failure = failure("UNDO_TARGET_INVALID", "Office 服务地址无效");
+            return acquired;
+        }
+        String scheme = base.getScheme() == null ? "" : base.getScheme().toLowerCase(Locale.ROOT);
+        String host = base.getHost() == null ? "" : base.getHost().toLowerCase(Locale.ROOT);
+        String basePath = base.getRawPath();
+        int port = base.getPort();
+        if (!("http".equals(scheme) || "https".equals(scheme))
+                || !("127.0.0.1".equals(host) || "[::1]".equals(host) || "localhost".equals(host))
+                || base.getRawUserInfo() != null || base.getRawQuery() != null || base.getRawFragment() != null
+                || port > 65535 || basePath == null || !basePath.matches("(?:/[A-Za-z0-9_/-]*)?")) {
+            acquired.failure = failure("UNDO_TARGET_INVALID", "Office 服务地址必须是本机 HTTP/HTTPS 地址");
+            return acquired;
+        }
+        if (("http".equals(scheme) && port == 80) || ("https".equals(scheme) && port == 443)) port = -1;
+        String baseUrl = scheme + "://" + host + (port == -1 ? "" : ":" + port) + basePath.replaceAll("/+$", "");
+        JSONObject access = client.getOfficeAccess(vid, path, name);
+        if (!access.getBooleanValue("success")) {
+            acquired.failure = failure(access.getString("errorCode"), access.getString("message"));
+            return acquired;
+        }
+        if (!access.getJSONObject("data").getBooleanValue("editable")) {
+            acquired.failure = failure("NO_EDIT_PERMISSION", "没有该文件的编辑权限");
+            return acquired;
+        }
+        String owner = ownerKey(username, chat);
+        String document = baseUrl + "|" + vid + ":" + path + name;
+        synchronized (workers) {
+            if (shuttingDown) {
+                acquired.failure = failure("SERVICE_STOPPED", "Office 服务已停止");
+                return acquired;
+            }
+            workers.values().removeIf(existing -> !existing.process.isAlive());
+            Worker worker = workers.get(document);
+            if (worker != null && !owner.equals(worker.owner)) {
+                acquired.failure = failure("DOCUMENT_BUSY", "文档正由其他聊天使用或正在保存关闭");
+                return acquired;
+            }
+            if (worker != null && worker.closing) {
+                acquired.failure = failure("WORKER_CLOSING", "Office 正在保存关闭，请稍后重试");
+                return acquired;
+            }
+            if (worker == null) {
+                if (workers.size() >= MAX_WORKERS) {
+                    acquired.failure = failure("WORKER_LIMIT", "Office 并发已达 4 个文档");
+                    return acquired;
+                }
+                String unavailable = BrowserRuntime.missing(home);
+                if (unavailable == null) unavailable = BrowserRuntime.chromiumMissing(home);
+                if (unavailable != null) {
+                    unavailable = BrowserRuntime.installChromium(home);
+                    if (unavailable != null) {
+                        acquired.failure = failure("WORKER_UNAVAILABLE", unavailable);
+                        return acquired;
+                    }
+                }
+                worker = startWorker(owner, username, chat, baseUrl, vid, path, name);
+                workers.put(document, worker);
+            }
+            worker.lastUsedNanos = idleClock.getAsLong();
+            acquired.worker = worker;
+        }
+        return acquired;
+    }
+
+    private static String undoMessage(int restored, JSONArray skipped, JSONArray blockers, JSONArray unsupported) {
+        StringBuilder message = new StringBuilder("已撤销 AI 本轮修改：恢复 ").append(restored).append(" 处");
+        if (!skipped.isEmpty()) message.append("，跳过 ").append(skipped.size()).append(" 处（AI 修改后又被编辑或未能恢复）");
+        if (!blockers.isEmpty()) message.append("，").append(blockers.size()).append(" 项修改无法自动撤销");
+        if (!unsupported.isEmpty()) {
+            message.append("；另有文件不支持撤销：").append(unsupported.getJSONObject(0).getString("name"));
+        }
+        return message.append("。").toString();
     }
 
     public void markRoundRestored(String chat, String runId, String status) throws IOException {

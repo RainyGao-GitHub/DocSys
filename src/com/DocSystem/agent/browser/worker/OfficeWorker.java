@@ -44,7 +44,7 @@ public final class OfficeWorker extends WorkerLoop {
             "SCOPE_VIOLATION", "SCOPE_TARGET_EXPIRED", "SCOPE_UNSUPPORTED_TARGET", "IMAGE_SOURCE_UNAVAILABLE",
             "UNSUPPORTED_CELL_FORMAT", "PLUGIN_NOT_READY", "EDITOR_NOT_READY", "OFFICE_NOT_OPEN",
             "SCREENSHOT_TOO_LARGE", "PAGE_NOT_READY", "PAGE_OUT_OF_RANGE", "CONFLICT_OR_BUSY", "COMMAND_TIMEOUT",
-            "COMMAND_NO_RESULT", "SAVE_TIMEOUT", "SAVE_FAILED");
+            "COMMAND_NO_RESULT", "SAVE_TIMEOUT", "SAVE_FAILED", "UNDO_CONFLICT", "UNSUPPORTED_ACTION");
 
     private final String editorInstance = UUID.randomUUID().toString();
     private Playwright playwright;
@@ -77,7 +77,8 @@ public final class OfficeWorker extends WorkerLoop {
 
     @Override
     void decorateFailure(JsonObject reply, String code, String guidance) {
-        if ("EDITOR_NOT_READY".equals(code)) reply.addProperty("message", guidance);
+        // UNDO_CONFLICT 的 guidance 是插件给出的冲突位置明细，撤销服务要透传给前端确认框。
+        if ("EDITOR_NOT_READY".equals(code) || "UNDO_CONFLICT".equals(code)) reply.addProperty("message", guidance);
     }
 
     @Override
@@ -204,7 +205,7 @@ public final class OfficeWorker extends WorkerLoop {
     JsonObject execute(JsonObject message) throws Exception {
         String action = stringOrNull(message.get("action"));
         if (!isSafeInteger(message.get("id"))
-                || !Arrays.asList("open", "read", "exec", "screenshot", "flush", "close").contains(action)
+                || !Arrays.asList("open", "read", "exec", "undo", "screenshot", "flush", "close").contains(action)
                 || !(message.get("params") instanceof JsonObject)) throw new WorkerError("INVALID_ARGUMENTS");
         for (String key : message.keySet()) {
             if (!Arrays.asList("id", "action", "params").contains(key)) throw new WorkerError("INVALID_ARGUMENTS");
@@ -531,8 +532,19 @@ public final class OfficeWorker extends WorkerLoop {
         List<String> allowed = "read".equals(action)
                 ? ("cell".equals(documentType) ? Arrays.asList("sheet", "sheetId", "range", "find")
                         : "slide".equals(documentType) ? Arrays.asList("slide") : Arrays.asList("find", "bodyRange"))
+                : "undo".equals(action) ? Arrays.asList("batches", "force")
                 : Arrays.asList("ops", "targets");
         for (String key : p.keySet()) if (!allowed.contains(key)) throw new WorkerError("INVALID_ARGUMENTS");
+        if ("undo".equals(action)) {
+            if (!"word".equals(documentType)) throw new WorkerError("UNSUPPORTED_ACTION");
+            if (!(p.get("batches") instanceof JsonArray) || p.getAsJsonArray("batches").size() < 1
+                    || p.getAsJsonArray("batches").size() > 200) throw new WorkerError("INVALID_ARGUMENTS");
+            for (JsonElement batch : p.getAsJsonArray("batches")) {
+                if (!batch.isJsonObject() || !batch.getAsJsonObject().has("restores")) {
+                    throw new WorkerError("INVALID_ARGUMENTS");
+                }
+            }
+        }
         if ("exec".equals(action) && (!(p.get("ops") instanceof JsonArray)
                 || p.getAsJsonArray("ops").size() < 1 || p.getAsJsonArray("ops").size() > 50)) {
             throw new WorkerError("INVALID_ARGUMENTS");
