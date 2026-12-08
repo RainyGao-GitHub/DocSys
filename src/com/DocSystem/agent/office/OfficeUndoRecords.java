@@ -4,6 +4,9 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Undo batches captured from editor exec receipts and stored on the round's file entries.
@@ -15,11 +18,15 @@ public final class OfficeUndoRecords {
     /** Undo payloads live in the session metadata, so keep them bounded per round. */
     public static final int MAX_BYTES = 512 * 1024;
 
-    /** Extracts a word undo payload from a worker exec reply; null when absent or malformed. */
+    /** Undo payload kinds produced by the editor plugins, one per document family. */
+    private static final Set<String> KINDS = new HashSet<>(Arrays.asList(
+            "word-undo-v1", "spreadsheet-undo-v1", "presentation-undo-v1"));
+
+    /** Extracts an undo payload from a worker exec reply; null when absent or malformed. */
     public static JSONObject capture(JSONObject data) {
         if (data == null) return null;
         JSONObject undo = data.getJSONObject("undo");
-        if (undo == null || !"word-undo-v1".equals(undo.getString("kind"))) return null;
+        if (undo == null || !KINDS.contains(undo.getString("kind"))) return null;
         if (!(undo.get("restores") instanceof JSONArray) || !(undo.get("inverses") instanceof JSONArray)
                 || !(undo.get("blockers") instanceof JSONArray)) return null;
         return undo;
@@ -53,9 +60,9 @@ public final class OfficeUndoRecords {
         String name = file.getJSONObject("target").getString("name");
         String lower = name.toLowerCase();
         summary.put("name", name);
-        if (!lower.endsWith(".docx") && !lower.endsWith(".doc")) {
+        if (!lower.endsWith(".docx") && !lower.endsWith(".doc") && !lower.endsWith(".xlsx") && !lower.endsWith(".pptx")) {
             summary.put("undoable", false);
-            summary.put("reason", "暂只支持 Word 文件的撤销");
+            summary.put("reason", "暂只支持 Word/Excel/PPT 文件的撤销");
         } else if (file.getBooleanValue("undoTruncated")) {
             summary.put("undoable", false);
             summary.put("reason", "撤销记录超出存储上限，本轮无法撤销");

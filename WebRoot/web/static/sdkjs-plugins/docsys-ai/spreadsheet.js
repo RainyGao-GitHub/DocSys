@@ -3185,6 +3185,8 @@ window.docsysAI.spreadsheetCommand = function () {
                 if (!old) old = blankLike(next);
                 if (canonicalCellSignature(old) !== canonicalCellSignature(next)) patches.push({ before:old, after:next });
             });
+            // Shift/copy/cut/fill moves are fully reversible through per-address cell states.
+            patches.forEach(function (change) { summaries.push({ kind: 'spreadsheet-cell-v1', before: change.before, after: change.after }); });
             if (shift) {
                 changed = b.clone();
                 patches.forEach(function (change) {
@@ -3334,7 +3336,8 @@ window.docsysAI.spreadsheetCommand = function () {
             }
             var insertOptions = window.Asc.c_oAscInsertOptions, deleteOptions = window.Asc.c_oAscDeleteOptions;
             function summarize(extra) {
-                summaries.push(Object.assign({ kind: 'spreadsheet-structure-v1', action: op.op, sheet: target.GetName() }, extra));
+                // sheetId anchors undo records; the sheet name alone breaks when a later op renames it.
+                summaries.push(Object.assign({ kind: 'spreadsheet-structure-v1', action: op.op, sheet: target.GetName(), sheetId: identity(target).id }, extra));
             }
             if (protectionOps.includes(op.op)) {
                 return { summaries:summaries, receipt:protectionApply(op, target, summarize), observed:resolved };
@@ -3435,8 +3438,10 @@ window.docsysAI.spreadsheetCommand = function () {
                 if (!visibleAfterRemoving(target)) fail('LAST_VISIBLE_SHEET');
                 if (chartSourcesIntersect(model, wholeSheet(), model)) fail('UNSUPPORTED_SHEET_REFERENCES');
                 var formulas = formulaStates(function (owner) { return owner.Hb === model; }), index = target.GetIndex();
+                // Undo capture taken before the deletion; oversized sheets degrade to a blocker.
+                var removed = sheetUndoCapture(target);
                 deleteSheet(target);
-                summarize({ index: index, formulaCount: changedFormulas(formulas).length });
+                summarize(Object.assign({ index: index, formulaCount: changedFormulas(formulas).length }, removed ? { removed: removed } : {}));
                 receipt = { sheet:name, sheetIndex:index, ...deletion('sheets', identity(target).id) };
                 observed = sheetView(Api.GetActiveSheet());
             } else if (op.op === 'move_sheet') {
@@ -3699,6 +3704,295 @@ window.docsysAI.spreadsheetCommand = function () {
                 return rangeMatches(target, selected, rangeStates(target, selected), op.expected, op.op === 'sort_range', changes);
             return matches(structureExpected(target));
         }
+        // ---- AI round undo (spreadsheet-undo-v1) ----
+        // Entries keep the op sequence they were captured in; replaying the flattened
+        // timeline newest-first (Java already reverses the batch array) makes every
+        // anchor exact at its own undo moment: addresses shifted by later structural
+        // ops are still at their recorded positions when that op's turn comes.
+        function compactUndoCellState(state) {
+            var copy = Object.assign({}, state);
+            delete copy.effective; // derived; cellExpected ignores it and it doubles the payload
+            return copy;
+        }
+        var undoBlockerLabels = {
+            delete_columns: '删除的列', sort_range: '排序', set_autofilter: '自动筛选', remove_autofilter: '自动筛选',
+            set_filter_criteria: '筛选条件', clear_filter_criteria: '筛选条件', set_print_settings: '打印设置',
+            add_conditional_format: '条件格式', set_conditional_format: '条件格式', delete_conditional_format: '条件格式',
+            insert_chart: '图表', set_chart: '图表', delete_chart: '图表',
+            insert_sheet_image: '图片', insert_sheet_text_box: '文本框', insert_sheet_shape: '形状',
+            set_sheet_drawing: '绘图对象', delete_sheet_drawing: '绘图对象',
+            set_sheet_protection: '工作表保护', set_workbook_protection: '工作簿保护',
+            create_excel_table: '表格', set_excel_table: '表格', convert_excel_table: '表格',
+            create_pivot_table: '透视表', set_pivot_fields: '透视表', refresh_pivot_table: '透视表', delete_pivot_table: '透视表',
+            set_data_validation: '数据验证', remove_data_validation: '数据验证',
+            add_cell_note: '批注', edit_cell_note: '批注', delete_cell_note: '批注'
+        };
+        function sheetUndoCapture(target) {
+            try {
+                var cells = {}, count = 0;
+                visitRangeCells(target.Hb, wholeSheet(), function (raw) {
+                    var state = snapshot(target, target.GetRangeByNumber(raw.Uc, raw.bd));
+                    if (state.content || state.style || state.hyperlink) { cells[state.address] = compactUndoCellState(state); count++; }
+                    return count < 4096;
+                });
+                if (count >= 4096) return null;
+                var rows = {};
+                target.Hb.EUc(function (raw) {
+                    var state = dimensionSnapshot(target, 'row', raw.index);
+                    state.style = pack(raw.Rd);
+                    var empty = { sheet: state.sheet, axis: 'row', index: raw.index, props: new sdk.rPe(), autoHeight: false };
+                    if (state.style || structuralRowSignature(state) !== structuralRowSignature(empty)) rows[raw.index] = state;
+                });
+                var columns = {};
+                target.Hb.JG.forEach(function (raw, index) {
+                    if (!raw) return;
+                    var state = dimensionSnapshot(target, 'column', index);
+                    var empty = { sheet: state.sheet, axis: 'column', index: index, props: new sdk.qPe(), autoHeight: false };
+                    if (dimensionSignature(state) !== dimensionSignature(empty)) columns[index] = state;
+                });
+                return { name: target.GetName(), properties: sheetProperties(target), tab: pack(target.Hb.kv ? target.Hb.kv.fea : null),
+                    cells: cells, rows: rows, columns: columns };
+            } catch (error) { return null; }
+        }
+        function buildSpreadsheetUndo(changes) {
+            var undo = { kind: 'spreadsheet-undo-v1', restores: [], inverses: [], blockers: [] }, seq = 0;
+            var seenBlockers = new Set();
+            function blocker(label) { if (!seenBlockers.has(label)) { seenBlockers.add(label); undo.blockers.push({ label: label }); } }
+            function cell(entry) {
+                undo.restores.push(Object.assign({ seq: seq++, type: 'cell', sheetId: entry.sheet.id,
+                    locationKey: 'c:' + entry.sheet.id + ':' + entry.address,
+                    label: '工作表「' + entry.sheet.name + '」' + entry.address }, entry));
+            }
+            changes.forEach(function (change) {
+                if (change.kind === 'spreadsheet-cell-v1')
+                    cell({ sheet: change.before.sheet, address: change.before.address, before: compactUndoCellState(change.before), after: compactUndoCellState(change.after) });
+                else if (change.kind === 'spreadsheet-dimension-v1')
+                    undo.restores.push({ seq: seq++, type: 'dimension', sheet: change.before.sheet, sheetId: change.before.sheet.id,
+                        axis: change.before.axis, index: change.before.index, before: change.before, after: change.after,
+                        locationKey: 'd:' + change.before.sheet.id + ':' + change.before.axis + ':' + change.before.index,
+                        label: '工作表「' + change.before.sheet.name + '」' + (change.before.axis === 'row' ? '第 ' + (change.before.index + 1) + ' 行' : columnLetters(change.before.index) + ' 列') });
+                else if (change.kind === 'spreadsheet-delete-rows-v1')
+                    undo.inverses.push({ seq: seq++, type: 'reinsert_rows', sheetId: change.sheetId, name: change.sheet,
+                        row: change.row, count: change.count, before: change.before, formulaChanges: change.formulaChanges || [],
+                        label: '工作表「' + change.sheet + '」第 ' + change.row + '–' + (change.row + change.count - 1) + ' 行' });
+                else if (change.kind === 'spreadsheet-name-v1')
+                    blocker('定义名称「' + ((change.after || change.before) || {}).name + '」');
+                else if (change.kind === 'spreadsheet-structure-v1') {
+                    var action = change.action;
+                    if (action === 'insert_rows')
+                        undo.inverses.push({ seq: seq++, type: 'delete_rows', sheetId: change.sheetId, name: change.sheet, row: change.row, count: change.count,
+                            label: '工作表「' + change.sheet + '」第 ' + change.row + '–' + (change.row + change.count - 1) + ' 行' });
+                    else if (action === 'insert_columns')
+                        undo.inverses.push({ seq: seq++, type: 'delete_columns', sheetId: change.sheetId, name: change.sheet, column: change.column, count: change.count,
+                            label: '工作表「' + change.sheet + '」' + change.column + '–' + (change.column + change.count - 1) + ' 列' });
+                    else if (action === 'add_sheet' || action === 'copy_sheet')
+                        undo.inverses.push({ seq: seq++, type: 'delete_sheet', sheetId: change.sheetId, name: change.sheet,
+                            label: (action === 'add_sheet' ? '新增工作表' : '复制的工作表') + '「' + change.sheet + '」' });
+                    else if (action === 'rename_sheet')
+                        undo.restores.push({ seq: seq++, type: 'rename', sheetId: change.sheetId, beforeName: change.from, afterName: change.to,
+                            locationKey: 'n:' + change.sheetId, label: '工作表改名「' + change.from + '」→「' + change.to + '」' });
+                    else if (action === 'delete_sheet') {
+                        if (change.removed) undo.inverses.push({ seq: seq++, type: 'reinsert_sheet', index: change.index, capture: change.removed,
+                            label: '删除的工作表「' + change.removed.name + '」' });
+                        else blocker('删除的工作表「' + change.sheet + '」（内容较多，未记录完整撤销数据）');
+                    }
+                    else if (action === 'move_sheet')
+                        undo.inverses.push({ seq: seq++, type: 'move_sheet', sheetId: change.sheetId, backTo: change.index, label: '工作表位置「' + change.sheet + '」' });
+                    else if (action === 'set_sheet_properties')
+                        undo.restores.push({ seq: seq++, type: 'sheet_properties', sheetId: change.sheetId, name: change.sheet,
+                            before: change.before, after: change.after, tabBefore: change.tabBefore, tabChanged: change.tabChanged,
+                            locationKey: 'p:' + change.sheetId, label: '工作表属性「' + change.sheet + '」' });
+                    else if (action === 'freeze_panes')
+                        undo.restores.push({ seq: seq++, type: 'freeze', sheetId: change.sheetId, name: change.sheet,
+                            before: change.before, after: change.after, locationKey: 'f:' + change.sheetId, label: '冻结窗格「' + change.sheet + '」' });
+                    else if (action === 'merge_cells')
+                        undo.inverses.push({ seq: seq++, type: 'unmerge', sheetId: change.sheetId, name: change.sheet, range: change.range,
+                            label: '工作表「' + change.sheet + '」合并单元格 ' + change.range });
+                    else if (action === 'unmerge_cells')
+                        undo.inverses.push({ seq: seq++, type: 'merge', sheetId: change.sheetId, name: change.sheet, range: change.range,
+                            label: '工作表「' + change.sheet + '」取消合并 ' + change.range });
+                    else if (action === 'set_cell_hyperlink')
+                        cell({ sheet: change.before.sheet, address: change.cell, before: compactUndoCellState(change.before), after: compactUndoCellState(change.after) });
+                    else if (['insert_cells', 'delete_cells', 'copy_range', 'cut_range', 'fill_series'].includes(action)) return; // per-cell patches cover these
+                    else blocker(undoBlockerLabels[action] || '结构修改（' + action + '）');
+                }
+            });
+            return undo;
+        }
+        function undoResolveSheet(sheetId, name) {
+            // Runtime sheet ids regenerate when the editor reopens; names survive. Prefer an id
+            // match, then a unique name match, so cross-editor undo still anchors correctly.
+            var sheets = Api.GetSheets();
+            var byId = sheetId !== undefined && sheetId !== null
+                ? sheets.find(function (item) { return String(item.Hb.Cd()) === String(sheetId); }) : null;
+            if (byId && (name === undefined || byId.GetName() === name)) return byId;
+            if (name !== undefined) {
+                var byName = sheets.filter(function (item) { return item.GetName() === name; });
+                if (byName.length === 1) return byName[0];
+            }
+            if (byId) return byId;
+            fail('SHEET_NOT_FOUND');
+        }
+        function undoRestoreConflict(entry) {
+            try {
+                if (entry.type === 'cell') {
+                    var target = undoResolveSheet(entry.sheetId, entry.sheet && entry.sheet.name);
+                    // Merge state is owned by the merge/unmerge inverses, not by cell restores.
+                    return canonicalCellSignature(snapshot(target, range(target, entry.address, true))) === canonicalCellSignature(entry.after)
+                        ? null : '该处在 AI 修改后又被编辑或无法再定位';
+                }
+                if (entry.type === 'dimension') {
+                    var dim = undoResolveSheet(entry.sheetId, entry.sheet && entry.sheet.name);
+                    return dimensionSignature(dimensionSnapshot(dim, entry.axis, entry.index)) === dimensionSignature(entry.after)
+                        ? null : '该处在 AI 修改后又被编辑或无法再定位';
+                }
+                if (entry.type === 'rename')
+                    return undoResolveSheet(entry.sheetId, entry.afterName).GetName() === entry.afterName ? null : '该处在 AI 修改后又被编辑或无法再定位';
+                if (entry.type === 'sheet_properties') {
+                    var owner = undoResolveSheet(entry.sheetId, entry.name);
+                    return JSON.stringify(sheetProperties(owner)) === JSON.stringify(entry.after)
+                        ? null : '该处在 AI 修改后又被编辑或无法再定位';
+                }
+                if (entry.type === 'freeze') {
+                    var pane = undoResolveSheet(entry.sheetId, entry.name);
+                    return JSON.stringify(sheetFreeze(pane)) === JSON.stringify(entry.after) ? null : '该处在 AI 修改后又被编辑或无法再定位';
+                }
+            } catch (error) { return '无法再定位该位置'; }
+            return null;
+        }
+        function flattenSpreadsheetUndo(batches) {
+            var units = [];
+            batches.forEach(function (batch) {
+                if (!batch || typeof batch !== 'object') return;
+                var entries = [];
+                (batch.restores || []).forEach(function (entry) { entries.push({ entry: entry, kind: 'restore' }); });
+                (batch.inverses || []).forEach(function (entry) { entries.push({ entry: entry, kind: 'inverse' }); });
+                entries.sort(function (a, b) { return (b.entry.seq || 0) - (a.entry.seq || 0); });
+                units.push(entries);
+            });
+            return units; // batch order is already newest-first from the Java service
+        }
+        function undoSpreadsheetPrepare(batches, force) {
+            var units = flattenSpreadsheetUndo(batches), conflicts = [], latest = new Set(), blockers = [];
+            batches.forEach(function (batch) {
+                (batch && batch.blockers || []).forEach(function (item) { if (item && item.label) blockers.push({ label: item.label }); });
+            });
+            units.forEach(function (entries) {
+                entries.forEach(function (unit) {
+                    if (unit.kind !== 'restore' || !unit.entry.locationKey || latest.has(unit.entry.locationKey)) return;
+                    latest.add(unit.entry.locationKey);
+                    var reason = undoRestoreConflict(unit.entry);
+                    if (reason) conflicts.push({ label: unit.entry.label, reason: reason, key: unit.entry.locationKey });
+                });
+            });
+            if (conflicts.length && !force)
+                fail('UNDO_CONFLICT\n以下位置在 AI 修改后又被编辑，未做任何撤销：'
+                    + conflicts.map(function (item) { return item.label; }).join('；'));
+            return { units: units, conflicts: conflicts, blockers: blockers };
+        }
+        function applySpreadsheetRestore(entry) {
+            if (entry.type === 'cell') {
+                var target = undoResolveSheet(entry.sheetId, entry.sheet && entry.sheet.name);
+                var cell = range(target, entry.address, true);
+                var reason = undoRestoreConflict(entry);
+                if (reason) fail('CHANGED');
+                restoreCellHyperlink(cell, entry.before, entry.after);
+            } else if (entry.type === 'dimension') {
+                var dim = undoResolveSheet(entry.sheetId, entry.sheet && entry.sheet.name);
+                if (dimensionSignature(dimensionSnapshot(dim, entry.axis, entry.index)) !== dimensionSignature(entry.after)) fail('CHANGED');
+                restoreDimension(dim, entry.before);
+            } else if (entry.type === 'rename') {
+                var owner = undoResolveSheet(entry.sheetId, entry.afterName);
+                if (owner.GetName() !== entry.afterName) fail('CHANGED');
+                owner.SetName(entry.beforeName);
+                if (owner.GetName() !== entry.beforeName) fail('STRUCTURE_NOT_APPLIED');
+            } else if (entry.type === 'sheet_properties') {
+                var sheetTarget = undoResolveSheet(entry.sheetId, entry.name);
+                if (JSON.stringify(sheetProperties(sheetTarget)) !== JSON.stringify(entry.after)) fail('CHANGED');
+                setSheetProperties(sheetTarget, entry.before.hidden, entry.tabChanged === true ? entry.tabBefore : undefined);
+            } else if (entry.type === 'freeze') {
+                var pane = undoResolveSheet(entry.sheetId, entry.name);
+                if (JSON.stringify(sheetFreeze(pane)) !== JSON.stringify(entry.after)) fail('CHANGED');
+                var view = Api.zc.Qf(pane.GetIndex());
+                view.jud(entry.before.columns, entry.before.rows);
+            } else fail('UNSUPPORTED_ACTION');
+        }
+        function blankUndoAfter(state) {
+            return { sheet: state.sheet, address: state.address, content: null, style: null, hyperlink: null, mergedRange: null };
+        }
+        function applySpreadsheetInverse(entry) {
+            var target = undoResolveSheet(entry.sheetId, entry.name);
+            if (entry.type === 'delete_rows' || entry.type === 'delete_columns') {
+                var rows = entry.type === 'delete_rows';
+                var first = rows ? entry.row : entry.column, last = first + entry.count - 1;
+                showSheet(target);
+                if (rows) target.GetRows(first + ':' + last).Select();
+                else target.GetCols(columnLetters(first - 1) + ':' + columnLetters(last - 1)).Select();
+                nativeStep(function () { Api.asc_deleteCells(window.Asc.c_oAscDeleteOptions[rows ? 'DeleteRows' : 'DeleteColumns']); });
+            } else if (entry.type === 'reinsert_rows') {
+                showSheet(target);
+                target.GetRows(entry.row + ':' + (entry.row + entry.count - 1)).Select();
+                nativeStep(function () { Api.asc_insertCells(window.Asc.c_oAscInsertOptions.InsertRows); });
+                Object.keys(entry.before.cells || {}).forEach(function (address) {
+                    var state = entry.before.cells[address];
+                    restoreCellHyperlink(range(target, address, true), state, blankUndoAfter(state));
+                });
+                Object.keys(entry.before.rows || {}).forEach(function (index) { restoreDimension(target, entry.before.rows[index]); });
+                (entry.formulaChanges || []).forEach(function (change) {
+                    try {
+                        var owner = undoResolveSheet(change.sheet && change.sheet.id, change.sheet && change.sheet.name);
+                        var cell = range(owner, change.address, true);
+                        if (cell.Zh.$K() && cell.Zh.Ps() === change.after) cell.Zh.Fca(new sdk.IVa(change.before, new sdk.ora()));
+                    } catch (error) { /* formula rebasing is best-effort */ }
+                });
+            } else if (entry.type === 'delete_sheet') {
+                if (!visibleAfterRemoving(target)) fail('CHANGED');
+                deleteSheet(target);
+            } else if (entry.type === 'reinsert_sheet') {
+                var capture = entry.capture;
+                Api.asc_showWorksheet(Api.GetSheets().length - 1);
+                nativeStep(function () { Api.asc_addWorksheet(capture.name); });
+                var added = Api.GetSheet(capture.name);
+                if (!added) fail('STRUCTURE_NOT_APPLIED');
+                if (entry.index !== undefined && added.GetIndex() !== entry.index) moveSheet(added, entry.index);
+                setSheetProperties(added, capture.properties.hidden, capture.tab);
+                Object.keys(capture.cells || {}).forEach(function (address) {
+                    restoreCellHyperlink(range(added, address, true), capture.cells[address], blankUndoAfter(capture.cells[address]));
+                });
+                Object.keys(capture.rows || {}).forEach(function (index) { restoreDimension(added, capture.rows[index]); });
+                Object.keys(capture.columns || {}).forEach(function (index) { restoreDimension(added, capture.columns[index]); });
+            } else if (entry.type === 'move_sheet') {
+                moveSheet(target, entry.backTo);
+            } else if (entry.type === 'unmerge') {
+                var merge = range(target, entry.range, false);
+                merge.UnMerge();
+            } else if (entry.type === 'merge') {
+                var unmerge = range(target, entry.range, false);
+                unmerge.Merge(false);
+            } else fail('UNSUPPORTED_ACTION');
+        }
+        function applySpreadsheetUndo(prepared) {
+            var restored = 0, skipped = [];
+            var conflictReasons = new Map(prepared.conflicts.map(function (item) { return [item.key, item.reason]; }));
+            prepared.units.forEach(function (entries) {
+                entries.forEach(function (unit) {
+                    if (unit.kind === 'restore' && unit.entry.locationKey && conflictReasons.has(unit.entry.locationKey)) {
+                        skipped.push({ label: unit.entry.label, reason: conflictReasons.get(unit.entry.locationKey) });
+                        return;
+                    }
+                    try {
+                        if (unit.kind === 'restore') applySpreadsheetRestore(unit.entry);
+                        else applySpreadsheetInverse(unit.entry);
+                        restored++;
+                    } catch (error) {
+                        var code = String(error.message || error);
+                        skipped.push({ label: unit.entry.label || unit.entry.type || '位置',
+                            reason: code === 'CHANGED' ? '该处在 AI 修改后又被编辑或无法再定位' : '恢复失败：' + code });
+                    }
+                });
+            });
+            return { restored: restored, skipped: skipped, blockers: prepared.blockers };
+        }
         if (request.action === 'selection') response.result = readSelection();
         else if (request.action === 'locate') response.result = locate(request.anchor);
         else if (request.action === 'image_sources') {
@@ -3739,6 +4033,32 @@ window.docsysAI.spreadsheetCommand = function () {
                 var target = sheet(request.sheet, request.sheetId), selected = request.range === undefined ? target.GetUsedRange() : range(target, request.range, false);
                 response.result = readDocument(target, selected);
             }
+        } else if (request.action === 'undo') {
+            if (request.documentType !== undefined && request.documentType !== 'cell') fail('UNSUPPORTED_ACTION');
+            if (!Array.isArray(request.batches) || !request.batches.length || request.batches.length > 200) fail('INVALID_ARGUMENTS');
+            // Conflicts abort before any mutation or lock request, mirroring the Word undo flow.
+            var undoPrepared = undoSpreadsheetPrepare(request.batches, request.force === true);
+            // Any structural inverse (row/column/sheet/merge) locks every sheet plus the
+            // workbook; reinserted sheets do not exist yet, so lock choice cannot depend
+            // on resolving their anchors here.
+            var undoStructural = undoPrepared.units.some(function (entries) {
+                return entries.some(function (unit) { return unit.kind === 'inverse'; });
+            }), undoTargets = [];
+            undoPrepared.units.forEach(function (entries) {
+                entries.forEach(function (unit) {
+                    try {
+                        var target = undoResolveSheet(unit.entry.sheetId, unit.entry.name || unit.entry.sheet && unit.entry.sheet.name);
+                        if (unit.entry.type === 'cell') undoTargets.push(range(target, unit.entry.address, true));
+                        else if (unit.entry.type === 'dimension') undoTargets.push(dimensionRange(target, unit.entry.axis, unit.entry.index));
+                        else if (unit.kind === 'restore') undoTargets.push(target.GetRangeByNumber(0, 0));
+                    } catch (error) { /* unresolved anchors surface as per-entry skips at apply */ }
+                });
+            });
+            if (!undoTargets.length && !undoStructural) { response.result = applySpreadsheetUndo(undoPrepared); send(); }
+            else locked(undoTargets, function () {
+                response.result = applySpreadsheetUndo(undoPrepared);
+            }, undoStructural, false, null);
+            return;
         } else if (request.action === 'exec') {
             if (!Array.isArray(request.ops) || request.ops.length < 1 || request.ops.length > 50) fail('INVALID_OPS');
             // Invalid later operations still yield receipts for preceding valid operations.
@@ -3903,6 +4223,9 @@ window.docsysAI.spreadsheetCommand = function () {
                 });
                 Object.assign(response.result, changeReceipts(changes));
                 if (observed) response.result.document = receiptDocument(observed.target, observed.selected, observed.axis, observed.index);
+                var undoPayload = buildSpreadsheetUndo(changes);
+                // No-diff batches stay recordless so the round keeps reporting "no undo records".
+                if (undoPayload.restores.length || undoPayload.inverses.length || undoPayload.blockers.length) response.result.undo = undoPayload;
             }
             // With no resolved first target, there is no write to lock and the batch can return its failure immediately.
             if (!targets.length) { executeBatch(); send(); }

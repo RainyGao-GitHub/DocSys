@@ -2806,6 +2806,231 @@ window.docsysAI.presentationCommand = function () {
                 continuation(paths);
             }, null, true);
         }
+        // ---- AI round undo (presentation-undo-v1) ----
+        // Entries carry the op index; replaying the flattened timeline newest-first
+        // (the Java service already reverses the batch array) keeps every anchor valid
+        // at its own undo moment, mirroring the spreadsheet undo design.
+        var undoEntries = null;
+        var undoBlockerKinds = {
+            'presentation-delete-shape': '删除的形状', 'presentation-delete-slide': '删除的幻灯片',
+            'presentation-group': '分组变更', 'presentation-style': '形状样式', 'presentation-background': '幻灯片背景',
+            'presentation-animation': '动画', 'presentation-sections': '分节', 'presentation-visibility': '形状可见性',
+            'presentation-comment': '批注', 'presentation-transition': '切换效果',
+            'set_shape_text_format': '字符与段落格式', 'set_shape_style': '形状样式', 'set_slide_background': '幻灯片背景',
+            'set_slide_animation': '动画', 'set_slide_transition': '切换效果', 'set_slide_notes': '演讲者备注',
+            'set_slide_layout': '版式', 'set_slide_size': '幻灯片尺寸', 'set_theme_fonts': '主题字体', 'set_theme_colors': '主题颜色',
+            'set_shape_hyperlink': '超链接', 'set_text_hyperlink': '文字超链接', 'replace_slide_image': '图片替换',
+            'set_chart': '图表修改', 'delete_chart': '图表删除', 'replace_matches': '批量替换',
+            'insert_table_row': '表格插行', 'delete_table_row': '表格删行', 'insert_table_column': '表格插列',
+            'delete_table_column': '表格删列', 'set_table_column_widths': '表格列宽', 'set_table_cell_format': '表格单元格格式',
+            'set_table_cell_text': '表格单元格文字', 'group_shapes': '组合', 'ungroup_shapes': '取消组合',
+            'reorder_shape': '形状层级', 'move_slide': '幻灯片顺序', 'set_master_text_style': '母版文字样式',
+            'set_master_background': '母版背景', 'replace_master_image': '母版图片', 'move_master_object': '母版对象位置',
+            'delete_master_object': '母版对象删除', 'insert_master_image': '母版图片插入', 'insert_master_text_box': '母版文本框插入',
+            'add_slide_comment': '幻灯片批注', 'reply_slide_comment': '批注回复', 'edit_slide_comment': '批注编辑',
+            'delete_slide_comment': '批注删除', 'set_shape_visibility': '形状可见性'
+        };
+        function undoShapeLabel(slide, shape) {
+            try { return objectLabel(slide, shape); } catch (error) { return '形状'; }
+        }
+        function undoUniformFormatFields(before, after) {
+            // Whole-text uniform fields only: a range format change on previously
+            // uniform runs is exactly undone by writing the before value over all runs.
+            var fields = {};
+            Object.keys(runFieldTable).forEach(function (key) {
+                function uniform(state) {
+                    var values = new Set();
+                    state.paragraphs.forEach(function (paragraph) {
+                        paragraph.runs.forEach(function (run) { values.add(JSON.stringify(run.format[key] == null ? null : run.format[key])); });
+                    });
+                    return values.size === 1 ? Array.from(values)[0] : undefined;
+                }
+                var from = uniform(before), to = uniform(after);
+                if (from !== undefined && from !== to) fields[key] = JSON.parse(from);
+            });
+            return fields;
+        }
+        function collectUndoEntry(index, op, change, target) {
+            if (!undoEntries || !change) return;
+            var kind = change.kind;
+            function shapeIds() {
+                return { slideId: String(target.slide.Ya), shapeId: String(target.shape.Ya), name: undoShapeLabel(target.slide, target.shape) };
+            }
+            if (kind === 'presentation-text') {
+                if (change.before.text !== change.after.text)
+                    undoEntries.push(Object.assign({ seq: index, type: 'text', beforeText: change.before.text, afterText: change.after.text,
+                        locationKey: 't:' + target.slide.Ya + ':' + target.shape.Ya, label: shapeIds().name + ' · 文字' }, shapeIds()));
+                else {
+                    var fields = undoUniformFormatFields(change.before, change.after);
+                    if (Object.keys(fields).length)
+                        undoEntries.push(Object.assign({ seq: index, type: 'format', fields: fields,
+                            beforeText: change.before.text, afterText: change.after.text,
+                            locationKey: 'f:' + target.slide.Ya + ':' + target.shape.Ya, label: shapeIds().name + ' · 格式' }, shapeIds()));
+                    else undoEntries.push({ seq: index, type: 'blocker', label: '「' + shapeIds().name + '」的局部字符格式' });
+                }
+            } else if (kind === 'presentation-geometry') {
+                undoEntries.push(Object.assign({ seq: index, type: 'geometry', before: change.before, after: change.after,
+                    locationKey: 'g:' + target.slide.Ya + ':' + target.shape.Ya, label: shapeIds().name + ' · 位置尺寸' }, shapeIds()));
+            } else if (kind === 'presentation-insert-slide') {
+                undoEntries.push({ seq: index, type: 'delete_slide', slideId: change.slideId,
+                    slideIndex: change.index, label: '新增幻灯片' });
+            } else if (kind === 'presentation-insert-shape' || kind === 'duplicate_shape') {
+                undoEntries.push({ seq: index, type: 'delete_shape', slideId: change.shapeId && String(target.slide.Ya),
+                    shapeId: change.shapeId, slideIndex: change.slideIndex, shapeIndex: change.shapeIndex,
+                    label: '新增的形状（第 ' + ((change.slideIndex !== undefined ? change.slideIndex : native.Le.indexOf(target.slide)) + 1) + ' 页）' });
+            } else undoEntries.push({ seq: index, type: 'blocker', label: undoBlockerKinds[kind] || '结构修改（' + kind + '）' });
+        }
+        function buildPresentationUndo(entries) {
+            var undo = { kind: 'presentation-undo-v1', restores: [], inverses: [], blockers: [] }, seen = new Set();
+            entries.forEach(function (entry) {
+                if (entry.type === 'blocker') {
+                    if (!seen.has(entry.label)) { seen.add(entry.label); undo.blockers.push({ label: entry.label }); }
+                } else if (entry.type === 'delete_slide' || entry.type === 'delete_shape') undo.inverses.push(entry);
+                else undo.restores.push(entry);
+            });
+            return undo;
+        }
+        function undoFindSlide(slideId) {
+            return native.Le.find(function (slide) { return String(slide.Ya) === String(slideId); }) || null;
+        }
+        function undoFindShape(slide, shapeId) {
+            var found = null;
+            (function walk(shapes) {
+                shapes.forEach(function (shape) {
+                    if (String(shape.Ya) === String(shapeId)) found = shape;
+                    if (shape.Kc) walk(shape.Kc);
+                });
+            })(slide.rg.Kc);
+            return found;
+        }
+        function undoResolveTarget(entry) {
+            var slide = undoFindSlide(entry.slideId);
+            if (!slide) return null;
+            var shape = entry.shapeId !== undefined ? undoFindShape(slide, entry.shapeId) : null;
+            return shape || entry.shapeId === undefined ? { slide: slide, shape: shape } : null;
+        }
+        function undoRestoreConflict(entry) {
+            try {
+                var located = undoResolveTarget(entry);
+                if (!located) return '该处在 AI 修改后又被编辑或无法再定位';
+                if (entry.type === 'text' || entry.type === 'format')
+                    return state(located.shape).text === entry.afterText ? null : '该处在 AI 修改后又被编辑或无法再定位';
+                if (entry.type === 'geometry')
+                    return equal(geometry(located.shape), entry.after) ? null : '该处在 AI 修改后又被编辑或无法再定位';
+            } catch (error) { return '无法再定位该位置'; }
+            return null;
+        }
+        function flattenPresentationUndo(batches) {
+            var units = [];
+            batches.forEach(function (batch) {
+                if (!batch || typeof batch !== 'object') return;
+                var entries = [];
+                (batch.restores || []).forEach(function (entry) { entries.push({ entry: entry, kind: 'restore' }); });
+                (batch.inverses || []).forEach(function (entry) { entries.push({ entry: entry, kind: 'inverse' }); });
+                entries.sort(function (a, b) { return (b.entry.seq || 0) - (a.entry.seq || 0); });
+                units.push(entries);
+            });
+            return units; // batch order is already newest-first from the Java service
+        }
+        function undoPresentationPrepare(batches, force) {
+            var units = flattenPresentationUndo(batches), conflicts = [], latest = new Set(), blockers = [], targets = [], seenTargets = new Set();
+            batches.forEach(function (batch) {
+                (batch && batch.blockers || []).forEach(function (item) { if (item && item.label) blockers.push({ label: item.label }); });
+            });
+            units.forEach(function (entries) {
+                entries.forEach(function (unit) {
+                    var entry = unit.entry;
+                    if (unit.kind === 'restore' && entry.locationKey && latest.has(entry.locationKey)) return;
+                    if (entry.locationKey) latest.add(entry.locationKey);
+                    try {
+                        var located = undoResolveTarget(entry);
+                        if (located) {
+                            var shape = located.shape;
+                            while (shape && shape.group) shape = shape.group;
+                            var key = located.slide.Ya + ':' + (shape ? shape.Ya : 'slide');
+                            if (!seenTargets.has(key)) {
+                                seenTargets.add(key);
+                                targets.push(shape ? { slide: located.slide, shape: shape } : { slide: located.slide });
+                            }
+                        }
+                    } catch (error) { /* unresolved anchors surface as per-entry skips at apply */ }
+                    if (unit.kind !== 'restore') return;
+                    var reason = undoRestoreConflict(entry);
+                    if (reason) conflicts.push({ label: entry.label, reason: reason, key: entry.locationKey });
+                });
+            });
+            if (conflicts.length && !force)
+                fail('UNDO_CONFLICT\n以下位置在 AI 修改后又被编辑，未做任何撤销：'
+                    + conflicts.map(function (item) { return item.label; }).join('；'));
+            return { units: units, conflicts: conflicts, blockers: blockers, targets: targets };
+        }
+        function applyPresentationRestore(entry) {
+            var located = undoResolveTarget(entry);
+            if (!located) fail('CHANGED');
+            var reason = undoRestoreConflict(entry);
+            if (reason) fail('CHANGED');
+            if (entry.type === 'text') {
+                native.Nga(AscDFH.hod);
+                apply(located.shape, { op: 'set_shape_text', text: entry.beforeText });
+                native.kd();
+            } else if (entry.type === 'format') {
+                native.Nga(AscDFH.hod);
+                apply(located.shape, Object.assign({ op: 'set_shape_text_format' }, entry.fields));
+                native.kd();
+            } else if (entry.type === 'geometry') {
+                native.Nga(AscDFH.hod);
+                apply(located.shape, { op: 'set_shape_geometry', x: entry.before.x, y: entry.before.y, width: entry.before.width, height: entry.before.height });
+                native.kd();
+            } else fail('UNSUPPORTED_ACTION');
+        }
+        function applyPresentationInverse(entry) {
+            if (entry.type === 'delete_slide') {
+                // Freshly inserted slides carry temporary ids that reconcile rewrites,
+                // so the recorded position is the only stable anchor.
+                var slide = entry.slideIndex !== undefined && entry.slideIndex >= 0 && entry.slideIndex < native.Le.length
+                    ? native.Le[entry.slideIndex] : undoFindSlide(entry.slideId);
+                if (!slide) fail('CHANGED');
+                if (native.Le.length <= 1) fail('CHANGED');
+                var position = native.Le.indexOf(slide);
+                native.Nga(AscDFH.hod);
+                native.Mfd(position);
+                native.Le.forEach(function (item, index) { item.rgh(index); });
+                native.kd();
+                native.pb.Kd.LX(Math.min(position, native.Le.length - 1));
+            } else if (entry.type === 'delete_shape') {
+                var owner = entry.slideIndex !== undefined && entry.slideIndex >= 0 && entry.slideIndex < native.Le.length
+                    ? native.Le[entry.slideIndex] : undoFindSlide(entry.slideId);
+                if (!owner) fail('CHANGED');
+                var shape = entry.shapeIndex !== undefined && entry.shapeIndex >= 0 && entry.shapeIndex < owner.rg.Kc.length
+                    ? owner.rg.Kc[entry.shapeIndex] : undoFindShape(owner, entry.shapeId);
+                if (!shape) fail('CHANGED');
+                native.Nga(AscDFH.hod);
+                owner.o6a(shape.Ib());
+                native.kd();
+            } else fail('UNSUPPORTED_ACTION');
+        }
+        function applyPresentationUndo(prepared) {
+            var restored = 0, skipped = [];
+            var conflictReasons = new Map(prepared.conflicts.map(function (item) { return [item.key, item.reason]; }));
+            prepared.units.forEach(function (entries) {
+                entries.forEach(function (unit) {
+                    if (unit.kind === 'restore' && unit.entry.locationKey && conflictReasons.has(unit.entry.locationKey)) {
+                        skipped.push({ label: unit.entry.label, reason: conflictReasons.get(unit.entry.locationKey) });
+                        return;
+                    }
+                    try {
+                        if (unit.kind === 'restore') applyPresentationRestore(unit.entry);
+                        else applyPresentationInverse(unit.entry);
+                        restored++;
+                    } catch (error) {
+                        var code = String(error.message || error);
+                        skipped.push({ label: unit.entry.label || unit.entry.type || '位置',
+                            reason: code === 'CHANGED' ? '该处在 AI 修改后又被编辑或无法再定位' : '恢复失败：' + code });
+                    }
+                });
+            });
+            return { restored: restored, skipped: skipped, blockers: prepared.blockers };
+        }
         if (request.action === 'read') response.result = readOnly(request.slide);
         else if (request.action === 'selection') response.result = selection();
         else if (request.action === 'locate') response.result = locateCollaborationAnchor(request.anchor);
@@ -2821,8 +3046,24 @@ window.docsysAI.presentationCommand = function () {
                 return { source:source, url:AscCommon.dH.Ryc(source) || AscCommon.dH.B2(source) || source };
             }) };
         }
+        else if (request.action === 'undo') {
+            if (request.documentType !== undefined && request.documentType !== 'slide') fail('UNSUPPORTED_ACTION');
+            if (!Array.isArray(request.batches) || !request.batches.length || request.batches.length > 200) fail('INVALID_ARGUMENTS');
+            // Conflicts abort before any mutation or lock request, mirroring the Word/spreadsheet undo flow.
+            var undoPrepared = undoPresentationPrepare(request.batches, request.force === true);
+            if (!undoPrepared.targets.length) {
+                response.result = applyPresentationUndo(undoPrepared);
+                send();
+                return;
+            }
+            acquired(undoPrepared.targets, function () {
+                response.result = applyPresentationUndo(undoPrepared);
+            });
+            return;
+        }
         else if (request.action === 'exec') {
             if (!Array.isArray(request.ops) || !request.ops.length || request.ops.length > 50) fail('INVALID_OPS');
+            undoEntries = [];
             var scoped = request.targets !== undefined;
             if (scoped) assertScope(request.targets, request.ops);
             var targets = [], operationTargets = [], fonts = new Set(), preparationError;
@@ -3112,7 +3353,10 @@ window.docsysAI.presentationCommand = function () {
                             drawing.fg.Yd(target.slide); target.slide.sGb(undefined, drawing.fg);
                             if (op.op === 'insert_text_box' || op.op === 'insert_shape' && op.text !== undefined) apply(drawing.fg, Object.assign({}, op, { op:'set_shape_text' }));
                             native.kd();
-                            change = { kind:'presentation-insert-shape', shapeId:String(drawing.fg.Ya) };
+                            // Freshly inserted shapes get temporary ids that the collaboration
+                            // reconcile rewrites; undo anchors them by position instead.
+                            change = { kind:'presentation-insert-shape', shapeId:String(drawing.fg.Ya),
+                                slideIndex: native.Le.indexOf(target.slide), shapeIndex: target.slide.rg.Kc.indexOf(drawing.fg) };
                             results.push({ index:i, op:op.op, status:'applied', shapeId:String(drawing.fg.Ya), shapeIds:[String(drawing.fg.Ya)], slideId:String(target.slide.Ya),
                                 pixels:op.op === 'insert_slide_image' ? imagePixels(drawing.fg) : undefined });
                         } else if (op.op === 'group_shapes' || op.op === 'ungroup_shapes') {
@@ -3230,7 +3474,7 @@ window.docsysAI.presentationCommand = function () {
                             native.Nga(AscDFH.hod);
                             var inserted = insert(target, op);
                             native.kd();
-                            change = { kind:'presentation-insert-slide', slideId:String(inserted.Ya) };
+                            change = { kind:'presentation-insert-slide', slideId:String(inserted.Ya), index: native.Le.indexOf(inserted) };
                             results.push({ index:i, op:op.op, status:'applied', slideId:String(inserted.Ya),
                                 shapeIds:inserted.rg.Kc.map(function (shape) { return String(shape.Ya); }) });
                         } else {
@@ -3271,6 +3515,7 @@ window.docsysAI.presentationCommand = function () {
                         }
                     }
                     if (change) {
+                        if (results[i].status === 'applied') collectUndoEntry(i, op, change, target);
                         var summary = changeSummary(change, target, observed);
                         if (summary) changes.push(summary);
                     }
@@ -3283,6 +3528,9 @@ window.docsysAI.presentationCommand = function () {
                 response.result = { results: results, applied: results.filter(function (r) { return r.status === 'applied'; }).length,
                     complete: results.every(function (r) { return r.status === 'applied'; }), persistence: 'live-session',
                     document:readOnly(), changes:finishChanges(changes) };
+                var undoPayload = buildPresentationUndo(undoEntries || []);
+                // No-diff batches stay recordless so the round keeps reporting "no undo records".
+                if (undoPayload.restores.length || undoPayload.inverses.length || undoPayload.blockers.length) response.result.undo = undoPayload;
                 });
                 } catch (error) { response.error = String(error.message || error); send(); }
             }

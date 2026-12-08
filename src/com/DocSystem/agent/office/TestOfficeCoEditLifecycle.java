@@ -58,6 +58,7 @@ public class TestOfficeCoEditLifecycle {
         testExclusivityAndLimit();
         testIdleChatHandoff();
         testRoundRecordsBeforeClosingWorker();
+        testSpreadsheetUndoRecord();
         testConcurrentOpen();
         testCancelWhileSaving();
         testCancelDuringWrite();
@@ -105,6 +106,37 @@ public class TestOfficeCoEditLifecycle {
             check(saved.getJSONArray("undoBatches").size() == 1 && saved.getJSONArray("undoBatches").getJSONObject(0)
                     .getJSONArray("restores").getJSONObject(0).getString("label").equals("正文"),
                     "each exec receipt's undo payload is appended to the round file");
+        }
+    }
+
+    private static void testSpreadsheetUndoRecord() throws Exception {
+        try (Fixture f = new Fixture()) {
+            AgentRunService runs = new AgentRunService();
+            java.lang.reflect.Field sessions = AgentRunService.class.getDeclaredField("sessions");
+            sessions.setAccessible(true);
+            sessions.set(runs, f.sessions);
+            AgentRunService.Run run = runs.start("chat-b", "alice", "Sort the budget sheet");
+            JSONObject args = target("budget.xlsx");
+            f.execute("chat-b", "read", args);
+            FakeProcess worker = f.started.get(0);
+            f.client.roundVersion = action -> "before".equals(action)
+                    ? JSON.parseObject("{position:{key:'31',changesIndex:1},reference:{docId:77,dockey:'31',changesIndex:1},version:'before'}")
+                    : JSON.parseObject("{position:{key:'31',changesIndex:2},changed:true,duringEdits:[]}");
+            worker.overrides.put("exec", JSON.parseObject(
+                    "{success:true,data:{acknowledged:true,undo:{kind:'spreadsheet-undo-v1',restores:[{locationKey:'c:3:B2'}],inverses:[],blockers:[]}}}"));
+            args.put("ops", JSON.parseArray("[{op:'set_range_values'}]"));
+            runs.attachWorker(run);
+            try {
+                check(f.execute("chat-b", "exec", args).getBooleanValue("success"), "the spreadsheet worker applies the edit");
+                f.service.finishRound(run);
+            } finally { runs.detachWorker(run); }
+            JSONObject saved = f.service.roundToRestore("alice", "chat-b", run.id).getJSONArray("files").getJSONObject(0);
+            check(saved.getJSONArray("undoBatches").size() == 1 && "spreadsheet-undo-v1"
+                    .equals(saved.getJSONArray("undoBatches").getJSONObject(0).getString("kind")),
+                    "spreadsheet exec receipts append undo batches to the round file");
+            JSONObject summary = OfficeUndoRecords.fileSummary(saved);
+            check(summary.getBooleanValue("undoable") && summary.getIntValue("batches") == 1,
+                    "an excel round with spreadsheet undo batches is undoable");
         }
     }
 

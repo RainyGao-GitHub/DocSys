@@ -129,13 +129,31 @@ abstract class WorkerLoop {
         if (error instanceof WorkerError) return new String[]{error.getMessage(), null};
         String message = error.getMessage() == null ? "" : error.getMessage();
         if (!(error instanceof PlaywrightException)) return new String[]{message, null};
-        int index = message.lastIndexOf("Error: ");
-        String tail = index < 0 ? message : message.substring(index + "Error: ".length());
-        String[] lines = tail.split("\n", 3);
+        return playwrightReport(error, message);
+    }
+
+    private static String[] playwrightReport(Throwable error, String message) {
+        // The driver pretty-prints page errors as "Error { message='…\\n…' name='…' stack='…' }";
+        // escaped \\n separates the page's own message lines, real newlines separate fields.
+        int marker = message.indexOf("message='");
+        String body = marker >= 0 ? message.substring(marker + "message='".length()) : message;
+        body = body.replace("\\n", "\n").replace("\\'", "'");
+        int index = body.indexOf("Error: ");
+        String tail = index < 0 ? body : body.substring(index + "Error: ".length());
+        String[] lines = tail.split("\n");
         String code = lines[0].trim();
         int end = 0;
         while (end < code.length() && (Character.isUpperCase(code.charAt(end)) || code.charAt(end) == '_')) end++;
-        return new String[]{code.substring(0, end), lines.length > 1 ? lines[1] : null};
+        StringBuilder guidance = new StringBuilder();
+        for (int i = 1; i < lines.length; i++) {
+            String line = lines[i].trim();
+            if (line.startsWith("at ")) break; // stack frames end the page message
+            if (line.isEmpty()) continue;
+            if (guidance.length() > 0) guidance.append('\n');
+            guidance.append(line);
+            if (guidance.length() > 400) break; // guidance is a hint, never a stack dump
+        }
+        return new String[]{code.substring(0, end), guidance.length() == 0 ? null : guidance.toString()};
     }
 
     static String stringOrNull(JsonElement value) {

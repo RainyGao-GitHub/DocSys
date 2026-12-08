@@ -13,8 +13,14 @@ public final class TestOfficeUndoRecords {
         JSONObject valid = JSON.parseObject("{kind:'word-undo-v1',restores:[],inverses:[],blockers:[{label:'列表格式'}]}");
         check("capture extracts the undo payload",
                 OfficeUndoRecords.capture(JSON.parseObject("{undo:" + valid.toJSONString() + ",applied:2}")).equals(valid));
+        JSONObject sheet = JSON.parseObject("{kind:'spreadsheet-undo-v1',restores:[{address:'A1'}],inverses:[],blockers:[]}");
+        check("capture accepts spreadsheet undo payloads",
+                OfficeUndoRecords.capture(JSON.parseObject("{undo:" + sheet.toJSONString() + "}")).equals(sheet));
+        JSONObject deck = JSON.parseObject("{kind:'presentation-undo-v1',restores:[],inverses:[{shapeId:7}],blockers:[]}");
+        check("capture accepts presentation undo payloads",
+                OfficeUndoRecords.capture(JSON.parseObject("{undo:" + deck.toJSONString() + "}")).equals(deck));
         check("capture rejects another kind",
-                OfficeUndoRecords.capture(JSON.parseObject("{undo:{kind:'spreadsheet-undo-v1',restores:[],inverses:[],blockers:[]}}")) == null);
+                OfficeUndoRecords.capture(JSON.parseObject("{undo:{kind:'vector-undo-v1',restores:[],inverses:[],blockers:[]}}")) == null);
         check("capture rejects a payload without arrays",
                 OfficeUndoRecords.capture(JSON.parseObject("{undo:{kind:'word-undo-v1'}}")) == null);
         check("capture tolerates a reply without undo", OfficeUndoRecords.capture(new JSONObject()) == null);
@@ -35,7 +41,11 @@ public final class TestOfficeUndoRecords {
                 "{target:{vid:1,path:'',name:'report.docx'},undoBatches:[{},{}]}"));
         check("word file with batches is undoable", summary.getBooleanValue("undoable") && summary.getIntValue("batches") == 2);
         summary = OfficeUndoRecords.fileSummary(JSON.parseObject("{target:{vid:1,path:'',name:'report.xlsx'},undoBatches:[{}]}"));
-        check("non-word files are not undoable", !summary.getBooleanValue("undoable") && summary.getString("reason").contains("Word"));
+        check("excel files with batches are undoable", summary.getBooleanValue("undoable") && summary.getIntValue("batches") == 1);
+        summary = OfficeUndoRecords.fileSummary(JSON.parseObject("{target:{vid:1,path:'',name:'deck.pptx'},undoBatches:[{}]}"));
+        check("powerpoint files with batches are undoable", summary.getBooleanValue("undoable") && summary.getIntValue("batches") == 1);
+        summary = OfficeUndoRecords.fileSummary(JSON.parseObject("{target:{vid:1,path:'',name:'notes.txt'},undoBatches:[{}]}"));
+        check("other formats are not undoable", !summary.getBooleanValue("undoable") && summary.getString("reason").contains("Word/Excel/PPT"));
         summary = OfficeUndoRecords.fileSummary(JSON.parseObject("{target:{vid:1,path:'',name:'report.docx'}}"));
         check("word file without batches reports no records", !summary.getBooleanValue("undoable"));
         summary = OfficeUndoRecords.fileSummary(JSON.parseObject(

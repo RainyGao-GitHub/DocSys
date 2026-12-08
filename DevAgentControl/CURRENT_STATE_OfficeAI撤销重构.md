@@ -59,7 +59,20 @@ AI 每次 exec 已对文档做前后快照（`plugin.js` 的 `snapshot()/changeO
 - Java：截获点 `OfficeCoEditService.execute()` L307（worker.call 返回后；run/target/versions 全在手）；工具层 editResult 白名单会自动把 `undo` 字段挡在模型视野外；worker 复用/票据/锁在 execute() L160-293；`undoRounds/roundToRestore/markRoundRestored` L465-493；versions 存 DB 会话元数据（`sessions.putMetaJson(chat,"officeRoundVersions",…)`），`versionDirectory` 是无写入的遗留路径；AgentController 端点 L1047-1097（GET 列表 / POST undo?force，whileIdle 串行，审计 office_undo，markOfficeRoundUndone 防续跑恢复）。
 - 待删：`OfficeDocumentController` restoreRound 方案B L301-313 / revertChanges L243-263 / retireEditors L493-506 / preflightRestore L413-456 / `/editor-current` L93-107 / RoundFile.previousKey；`RestoreAwareOfficeSocket` RETIRED_KEYS/retire/isRetired/auth 覆盖/LIFECYCLE（保留 updateDoc 收据等功能）；`OfficeEditor.js` L355-380 editor-current 轮询；restoreFile/saveRoundBytes L470-491。
 
-## 风险与边界
+## 压测问题记录（2026-12-08 10:44 旅游小镇论文字号任务）
+
+**现象**：用户对《旅游小镇…ConvertWithJava.docx》（2.25MB，带大量图片）做"各级标题改字号+正文五号"任务，样式定义修改成功（Heading 1-6 = 26/22/16/14/10.5/10.5），随后文件状态报 INVALID、office_edit 持续报错。
+
+**结论：与本次撤销重构无关**，证据：
+1. **撤销回放从未执行**——该会话全部轮次 status=ready、无一 undone、全部"本轮没有撤销记录"（本轮成功的 exec 只有样式定义修改，body 快照无差异 → 设计上不产 undo 记录）；applyWordUndo 从未运行。
+2. **"INVALID"实为 Agent 侧工作集保护（INVALIDATED）**——写入回执未知后工具要求先只读核验；期间只读又失败 → 卡住。10:56 起读取恢复正常（核验成功），编辑器与协同会话本身健康。
+3. **只读失败 = IMAGE_SOURCE_UNAVAILABLE（预存机制）**——`OfficeWorker.command()` 每条命令前枚举文档全部图片源并逐个 HTTP 拉取算哈希（imageKeys），任一失败整条命令报废。该论文图片多且为 ConvertWithJava 产物，10:44-10:46 拉取临时失败。代码在撤销改造前就存在（32f270642 已有）。
+4. **set_text_format 报 UNSUPPORTED_CONTENT（预存护栏）**——目标段落含复杂内容/样式链接不一致（ConvertWithJava 的已知问题，plugin.js 有专门护栏与注释）。只发生在特定段落，AI 的"如实报告+建议桌面处理"符合设计。
+
+**暴露的跟进项**：
+- **A（撤销范围内缺口，用户确认 defer 2026-12-08："编辑成功了，但是显示 本轮无法撤销"，以后再修）**：样式定义类批次（set_style 等）不产生 undo 记录 → 整轮显示"本轮没有撤销记录"。应改为非 body 批次也产出 `{restores:[], inverses:[], blockers:[{label:'样式定义'}]}`，轮次显示"可撤（实际恢复 0 处+未撤销项报告）"。低优先级。
+- **B（编辑链路预存问题，建议单独立卡）**：单张图片源拉取失败导致整条命令（含纯文本读）报废太脆；图片哈希应仅图片相关操作需要。
+- **C**：正文旧 12pt 直接格式覆盖样式的段落（61/62/66/71/469…）被 UNSUPPORTED_CONTENT 拒绝——需查这些段落具体含什么复杂内容（目录域？图？），属于编辑能力问题非撤销问题。
 
 - 极端交错的同批增删组合可能定位失败 → 按未撤销项报告，不中断其余。
 - 撤销记录存 DB 会话元数据，设上限；超限该文件禁撤并说明（不能半记录半撤）。

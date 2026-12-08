@@ -536,7 +536,7 @@ public final class OfficeWorker extends WorkerLoop {
                 : Arrays.asList("ops", "targets");
         for (String key : p.keySet()) if (!allowed.contains(key)) throw new WorkerError("INVALID_ARGUMENTS");
         if ("undo".equals(action)) {
-            if (!"word".equals(documentType)) throw new WorkerError("UNSUPPORTED_ACTION");
+            if (!Arrays.asList("word", "cell", "slide").contains(documentType)) throw new WorkerError("UNSUPPORTED_ACTION");
             if (!(p.get("batches") instanceof JsonArray) || p.getAsJsonArray("batches").size() < 1
                     || p.getAsJsonArray("batches").size() > 200) throw new WorkerError("INVALID_ARGUMENTS");
             for (JsonElement batch : p.getAsJsonArray("batches")) {
