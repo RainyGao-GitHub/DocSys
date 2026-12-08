@@ -314,6 +314,14 @@ public class OfficeCoEditService {
                     || "COMMAND_NO_RESULT".equals(reply.getString("code")))) {
                 stopWorkers(Collections.singletonList(worker));
             }
+            if (reply.getBooleanValue("success")) worker.conflictStrikes = 0;
+            else if ("exec".equals(action) && "CONFLICT_OR_BUSY".equals(reply.getString("code"))) {
+                // A wedged editor session answers every exec with CONFLICT_OR_BUSY forever while
+                // reads still succeed on the local model, so the worker never recycles on its own.
+                // Two consecutive strikes means stuck, not momentarily busy; reopen a fresh editor.
+                worker.conflictStrikes++;
+                if (worker.conflictStrikes >= 2) stopWorkers(Collections.singletonList(worker));
+            }
             if ("close".equals(action)) {
                 stopWorkers(Collections.singletonList(worker));
                 if (reply.getBooleanValue("success") && worker.process.isAlive()) {
@@ -991,6 +999,7 @@ public class OfficeCoEditService {
         final ReentrantLock lock = new ReentrantLock();
         final AtomicBoolean stopSent = new AtomicBoolean();
         volatile boolean closing;
+        int conflictStrikes;
         long lastUsedNanos;
         long sequence;
         JSONObject openParams;
