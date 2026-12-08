@@ -1,7 +1,7 @@
 # Excel/PPT 撤销支持（规划卡）
 
 > 创建：2026-12-08。前因：Word 撤销重构（`CURRENT_STATE_OfficeAI撤销重构.md`，commit 33eb4f712）已交付并通过真实任务 E2E；用户压测后确认转入本任务（Word 侧遗留缺陷 defer，见 Word 卡「压测问题记录」跟进项 A——样式批次不产 undo 记录显示"本轮无法撤销"，以后再修）。
-> 状态：**M0-M3 全部完成并 E2E 通过（2026-12-08 13:5x），清理版已部署 dev 并重启（守护测试 17/0 + 176 checks 复验）。待用户验收与提交裁定。**
+> 状态：**M0-M3 全部完成并 E2E 通过（2026-12-08 13:5x），清理版已部署 dev 并重启（守护测试 17/0 + 176 checks 复验）。✅ 用户验收通过（2026-12-08 15:2x：「撤销功能我测试过了没有问题」）。验证过程中衍生的两个选区缺陷（Gitee IL1B92 Excel 单格选区 / IL1B7L PPT 多行选区）已于同日修复并 E2E 通过（见下「选区缺陷修复」节），待用户复验。**
 
 ## 当前进展（2026-12-08）
 
@@ -45,6 +45,18 @@
 - 全程无 -100、无整页刷新。
 - 清理：WorkerLoop 临时文件日志调试已删（playwrightReport 修复本体保留），重编译部署重启，守护测试 17/0 + 176 checks 复验全绿。
 
+## 选区缺陷修复（2026-12-08 16:3x，Gitee IL1B92 / IL1B7L）
+
+用户验收撤销功能时发现两个选区缺陷，根因均已在代码+活编辑器实证，修复已部署 dev 并 E2E 通过：
+
+- **Excel 单格选区（IL1B92）**：spreadsheet.js `readSelection()` 的 1×1 守卫把"单个选中格"（＝光标所在格）当作无选区拒绝——ONLYOFFICE 里单格选区本就是 `Hb.Fj.Lf` 的 1×1 区域，不存在更强的"已选中"状态。修复：删掉 1×1 全等守卫，只保留 `!areas || !areas.length` 判空（其余守卫不变）。
+- **PPT 多行选区（IL1B7L）**：presentation.js `selection()` 用 `Api.asc_GetSelectedText()` 取选中文本，该 API 固定 `tn(true)`＝只取**当前段**——跨段选区（`Selection.ta !== sa`）直接 `return null` → `fail('NO_SELECTION')`（单行 ta===sa 正常，与用户现象吻合）。修复：新增 `selectedRangeText(controller)` 兜底——`controller.vj()` 拿文本选区目标后 `tn(false)` 走范围路径（非空才继续＝天然区分"无文字选区"），再按段 `aa[min..max].tn(false)` 取片段、滤空段、`\n` 连接（与 objectText 全文约定一致，textRange 坐标系不漂移）。
+- **E2E（新标签页直驱 `docsysAI.selection(type)`，dev 新版插件）**：
+  - PPT：三行全选 → `anchor.text = 选区A\n选区B\n选区C` ✓（修复前 NO_SELECTION）；部分跨行（尾部缩 3 字符）→ `选区A\n选区B\n选`（片段精确）✓；单行回归 → `选区A`（原路径保留）✓。
+  - Excel：空白单格 B3 → `工作表「Sheet1」 B3 / B3：（空白）` ✓（修复前 NO_SELECTION）；带内容单格 → `A3：五` ✓；多格 A3:B4 回归 → 4 格预览 ✓。
+  - `watchSelection` 是 asc_onSelectionEnd 等事件驱动（非轮询），放开单格后面板在选区结束时上报光标格，即所需行为，无刷屏风险。
+- **测试技巧（追加）**：project.html 里可 `showOfficeInArtDialog({id, docId, vid, path, name, isZip:0})` 直接开 office 编辑 artDialog（**officeForArt.html 不能直开**——initForArtDialog 要从 `window.top.artDialogList['ArtDialog'+docid]` 取 docInfo，顶层直开取不到直接哑掉）；cua.double_click 进不了 PPT 文本编辑（只选形状），改用内部 API 选中形状（`slide.An`: `Xh()`+`yj(shape,0)`+`Nz/Gk/mf/vp`，即 locate 的同款序列）后按 ENTER 进文本编辑；坐标输入通道是 `tab.cua.click/double_click/keypress({keys})`，视觉估的格子坐标常有 1-2 行偏差，断言要用返回的 label 兜底。
+
 ## 遗留观察项（如实记录，未定性为缺陷）
 
 1. **撤销首击偶发失败**：任务完成后 ~15s 内首次点撤销，偶现「撤销失败，请先核对文档」（M1 基础组一次），重试即成功。疑 exec 收尾/编辑器切换窗口；未复现定位。
@@ -57,8 +69,8 @@
 - 主仓库 `src/com/DocSystem/agent/browser/worker/OfficeWorker.java`（undo 门槛 word/cell/slide）
 - 主仓库 `src/com/DocSystem/agent/browser/worker/WorkerLoop.java`（playwrightReport：Playwright pretty-print 转义 \n 还原 + 明细聚合——**顺带修复 Word 轮 CONFLICT 明细透传遗留**）
 - 主仓库 `src/com/DocSystem/agent/office/TestOfficeUndoRecords.java`、`TestOfficeCoEditLifecycle.java`（守护测试扩展）
-- 主仓库 `WebRoot/web/static/sdkjs-plugins/docsys-ai/spreadsheet.js`（spreadsheet-undo-v1 全量）
-- 主仓库 `WebRoot/web/static/sdkjs-plugins/docsys-ai/presentation.js`（presentation-undo-v1 全量）
+- 主仓库 `WebRoot/web/static/sdkjs-plugins/docsys-ai/spreadsheet.js`（spreadsheet-undo-v1 全量 + 单格选区修复 IL1B92）
+- 主仓库 `WebRoot/web/static/sdkjs-plugins/docsys-ai/presentation.js`（presentation-undo-v1 全量 + 多行选区修复 IL1B7L）
 - `DevAgentControl/CURRENT_STATE_ExcelPPT撤销支持.md`（本卡）
 - `build-test/`（AgentTestLauncher 手动测试环境，临时产物，不提交）
 - 部署状态：以上 class+静态 js 均已同步 dev（cmp 一致），dev Tomcat 已重启运行清理版。

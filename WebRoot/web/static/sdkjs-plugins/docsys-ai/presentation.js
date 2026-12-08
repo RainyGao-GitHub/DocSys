@@ -1826,6 +1826,29 @@ window.docsysAI.presentationCommand = function () {
             if (new Set(shapes).size !== shapes.length) fail('ANCHOR_EXPIRED');
             return { slide:slide, shapes:shapes };
         }
+        // asc_GetSelectedText() reads only the CURRENT paragraph and returns null once the
+        // selection spans paragraphs; read the selected range from the text controller
+        // instead, joining per-paragraph fragments the way objectText joins whole paragraphs.
+        function selectedRangeText(controller) {
+            try {
+                var target = controller.vj();
+                if (!target || typeof target.tn !== 'function') return '';
+                var whole = target.tn(false);
+                if (typeof whole !== 'string' || !whole) return '';
+                if (!Array.isArray(target.aa) || !target.Selection) return whole;
+                var ranged = target.Selection.Ha ? target.Selection : null;
+                var from = ranged ? Math.min(ranged.ta, ranged.sa) : target.oa.Ka;
+                var to = ranged ? Math.max(ranged.ta, ranged.sa) : target.oa.Ka;
+                var parts = [];
+                for (var i = from; i <= to && i < target.aa.length; i++) {
+                    var fragment = target.aa[i].tn(false);
+                    if (fragment) parts.push(fragment);
+                }
+                return parts.length ? parts.join(String.fromCharCode(10)) : '';
+            } catch (error) {
+                return '';
+            }
+        }
         function selection() {
             var slide = native.Le[native.jc];
             if (!slide) fail('NO_SELECTION');
@@ -1833,7 +1856,7 @@ window.docsysAI.presentationCommand = function () {
             if (!controller) fail('NO_SELECTION');
             var active = controller.selection;
             if (active.Zc || active.og || active.DL || active.gra) fail('UNSUPPORTED_SELECTION');
-            var selectedText = active.Ae ? Api.asc_GetSelectedText() : '';
+            var selectedText = active.Ae ? (Api.asc_GetSelectedText() || selectedRangeText(controller)) : '';
             if (active.Ae && !selectedText) fail('NO_SELECTION');
             if (!controller.dd.length) fail('NO_SELECTION');
             if (native.PY || controller.dd.some(function (shape) { return !slide.rg.Kc.includes(shape); })) fail('UNSUPPORTED_SELECTION');
