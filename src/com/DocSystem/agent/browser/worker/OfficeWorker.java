@@ -79,6 +79,8 @@ public final class OfficeWorker extends WorkerLoop {
     void decorateFailure(JsonObject reply, String code, String guidance) {
         // UNDO_CONFLICT 的 guidance 是插件给出的冲突位置明细，撤销服务要透传给前端确认框。
         if ("EDITOR_NOT_READY".equals(code) || "UNDO_CONFLICT".equals(code)) reply.addProperty("message", guidance);
+        //DBG-TEMP 透传 CONFLICT_OR_BUSY 的 DBG 标记到日志（诊断 worker 侧拒绝点，事后移除）
+        if ("CONFLICT_OR_BUSY".equals(code) && guidance != null) reply.addProperty("message", guidance);
     }
 
     @Override

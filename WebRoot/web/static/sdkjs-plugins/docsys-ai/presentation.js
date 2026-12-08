@@ -2173,7 +2173,9 @@ window.docsysAI.presentationCommand = function () {
         }
         function acquired(targets, callback) {
             var collaboration = AscCommon.Gd, pending = [], seen = {};
-            if (!native.vL() || collaboration.Wra() || !Api.pl.qM || !Api.pl.lm) fail('CONFLICT_OR_BUSY');
+            //DBG-TEMP gate markers, remove after diagnosis
+            if (!native.vL() || collaboration.Wra() || !Api.pl.qM || !Api.pl.lm)
+                fail('CONFLICT_OR_BUSY\nDBG1 entry vL=' + native.vL() + ' wr=' + collaboration.Wra() + ' qM=' + !!Api.pl.qM + ' lm=' + !!Api.pl.lm);
             targets = targets.map(function (target) {
                 var shape = target.shape;
                 while (shape?.group) shape = shape.group;
@@ -2184,10 +2186,12 @@ window.docsysAI.presentationCommand = function () {
                 if (seen[object.Ya]) return;
                 seen[object.Ya] = true;
                 if (![AscCommon.Rva, AscCommon.Gba].includes(slide.Yna.cg.ea)
-                        || ![AscCommon.Rva, AscCommon.Gba].includes(object.cg.ea)) fail('CONFLICT_OR_BUSY');
+                        || ![AscCommon.Rva, AscCommon.Gba].includes(object.cg.ea))
+                    fail('CONFLICT_OR_BUSY\nDBG2 lockstate slide=' + slide.Yna.cg.ea + ' obj=' + object.cg.ea);
                 var held = Api.pl.lm.pM[object.Ya];
                 if (held && held.state === 2) return;
-                if (held && held.state !== 0) fail('CONFLICT_OR_BUSY');
+                if (held && held.state !== 0)
+                    fail('CONFLICT_OR_BUSY\nDBG3 held ya=' + object.Ya + ' state=' + held.state);
                 // Type 2 is the SDK's slide deletion lock; it also protects the insertion anchor.
                 pending.push({ object:object, block:(target.comment || shape) && !target.lock
                     ? { type:1, slideId:target.notes ? target.notes.Ib() : slide.Yna.Ib(), objId:object.Ib(), guid:object.Ib() }
@@ -2196,20 +2200,39 @@ window.docsysAI.presentationCommand = function () {
             var index = 0;
             function finish(error) {
                 if (error) { response.error = error; send(); return; }
-                if (collaboration.Wra() || !native.vL() || targets.some(function (target) {
-                    var held = Api.pl.lm.pM[(target.lock || target.comment || target.shape || target.slide.Yna).Ya];
-                    return !held || held.state !== 2 || ![AscCommon.Rva, AscCommon.Gba].includes(target.slide.Yna.cg.ea);
-                })) { response.error = 'CONFLICT_OR_BUSY'; send(); return; }
-                try { callback(); } catch (error) { response.error = String(error.message || error); }
-                // The bridge uses interface=true; font loading and repaint finish here.
-                Api.fUc(send);
+                function settled() {
+                    return !collaboration.Wra() && native.vL() && !targets.some(function (target) {
+                        var held = Api.pl.lm.pM[(target.lock || target.comment || target.shape || target.slide.Yna).Ya];
+                        return !held || held.state !== 2 || ![AscCommon.Rva, AscCommon.Gba].includes(target.slide.Yna.cg.ea);
+                    });
+                }
+                function proceed() {
+                    try { callback(); } catch (error) { response.error = String(error.message || error); }
+                    // The bridge uses interface=true; font loading and repaint finish here.
+                    Api.fUc(send);
+                }
+                // The SDK applies granted locks to its local table on its collaboration tick; with
+                // another editor online that tick lags behind the m4b grant callbacks. Wait for it,
+                // then trust the server grants every callback already verified over the stale table.
+                var attempts = 0;
+                (function settle() {
+                    if (settled()) { proceed(); return; }
+                    if (attempts++ >= 10) {
+                        if (native.vL() && pending.every(function (item) { return item.granted; })) { proceed(); return; }
+                        response.error = 'CONFLICT_OR_BUSY\nDBG4 finish unsettled wr=' + collaboration.Wra()
+                            + ' vL=' + native.vL();
+                        send(); return;
+                    }
+                    window.setTimeout(settle, 300);
+                })();
             }
             function next() {
                 if (index === pending.length) { finish(); return; }
                 var item = pending[index++];
                 // r0b/Ekd are optimistic and can globally undo on refusal; use our own callback.
                 Api.pl.m4b([item.block], function (result) {
-                    if (!result || !result.lock || result.error) { finish('CONFLICT_OR_BUSY'); return; }
+                    if (!result || !result.lock || result.error) { finish('CONFLICT_OR_BUSY\nDBG5 m4b refused ' + JSON.stringify(result)); return; }
+                    item.granted = true;
                     item.object.cg.gJ(AscCommon.Gba, false);
                     collaboration.ilb(item.object);
                     next();
@@ -3571,7 +3594,8 @@ window.docsysAI.presentationCommand = function () {
             // SetFontFamily returns false while a registered font is still loading.
             var fontsToLoad = Array.from(fonts, function (name) { return { name:name }; });
             if (AscCommon.QJ.Snb(fontsToLoad)) {
-                if (AscCommon.QJ.Ltg() || Api.Bpa !== undefined) fail('CONFLICT_OR_BUSY');
+                if (AscCommon.QJ.Ltg() || Api.Bpa !== undefined)
+                    fail('CONFLICT_OR_BUSY\nDBG6 fonts ltg=' + AscCommon.QJ.Ltg() + ' bpa=' + (Api.Bpa !== undefined));
                 // QCe ends the SDK loading action before invoking this continuation.
                 Api.Bpa = function () { uploadStyleImages(execute); };
                 AscCommon.QJ.nOa(fontsToLoad);
