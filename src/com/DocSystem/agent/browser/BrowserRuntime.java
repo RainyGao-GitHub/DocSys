@@ -461,7 +461,13 @@ public final class BrowserRuntime {
                 java.util.zip.ZipEntry entry = entries.nextElement();
                 String name = entry.getName().replace('\\', '/');
                 String relative = wrapped ? name.substring("browsers/".length()) : name;
-                if (relative.isEmpty() || relative.startsWith("/") || relative.contains("..")) {
+                if (relative.isEmpty()) {
+                    // the "browsers/" wrapper entry itself maps to the staging root — skip it,
+                    // or every zip packed with its folder entry (Explorer / zip -r) is rejected
+                    if (entry.isDirectory()) continue;
+                    return "压缩包含不安全条目：" + name;
+                }
+                if (relative.startsWith("/") || relative.contains("..")) {
                     return "压缩包含不安全条目：" + name;
                 }
                 String base = relative.substring(relative.lastIndexOf('/') + 1);

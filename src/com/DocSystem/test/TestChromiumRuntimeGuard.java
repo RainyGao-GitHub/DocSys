@@ -108,6 +108,8 @@ public class TestChromiumRuntimeGuard {
 				&& mainJs.contains("最近一次安装失败"));
 		check("运行时支持 zip 手动安装（版本校验+暂存入位）",
 				browserRuntime.contains("installChromiumBundledFromZip") && browserRuntime.contains("压缩包缺少当前版本对应的 chromium_headless_shell-"));
+		check("上传 zip 顶层 browsers/ 目录条目被容忍（空 relative 仅放行目录）",
+				browserRuntime.contains("if (entry.isDirectory()) continue;"));
 		check("第一阶段（convert_war）也删除开发材料（docs/devDocs/test）", countOf(buildRelease, "drop_dev_material(") >= 2);
 		String officialWarScript = new File("WebRoot/web/sales/docsysReleaseScripts/build_official_war.py").isFile()
 				? read("WebRoot/web/sales/docsysReleaseScripts/build_official_war.py") : "";
