@@ -3,10 +3,8 @@
 # DocSys 开发环境构建脚本
 #
 # 用途：在新 clone 的 DocSys 仓库上执行，自动完成：
-#   1. 初始化其余 git submodule（office-editor / Docs / websocket / sales 等）
-#   2. clone / 更新 WebRoot/WEB-INF/lib（DocSys-Lib 仓库，不含 mxsdoc.jar
-#      和 driver-bundle，这两个走 Release 安装包渠道）
-#   3. 按 manifest 下载二进制制品并放置到位：
+#   1. 初始化全部 git submodule（含 WebRoot/WEB-INF/lib 的 DocSys-Lib）
+#   2. 按 manifest 下载二进制制品并放置到位：
 #        - mxsdoc.jar                    -> WebRoot/WEB-INF/lib/
 #        - driver-bundle jar             -> WebRoot/WEB-INF/lib/
 #        - chromium-runtime-<平台>.zip   -> WebRoot/WEB-INF/browsers/（按操作系统自动选择，
@@ -29,8 +27,7 @@ set -u
 
 # ------------------------------------------------------------------ 配置区 --
 GITHUB_REPO="RainyGao-GitHub/DocSys"          # Release 制品托管仓库
-LIB_GIT="https://gitee.com/RainyGao/DocSys-Lib.git"
-LIB_BRANCH="master"
+EXPECTED_SUBMODULES=6                         # 子模块期望数量（gitlink 被误删时用于告警）
 
 DOCSYS_VERSION="2.02.93"                      # mxsdoc.jar 版本（随发版更新）
 DOCSYS_TAG="DocSys_V2.02.93"                  # 对应 GitHub Release tag
@@ -274,7 +271,7 @@ main() {
   [ -n "$browsers_sha_var" ] && browsers_sha="${!browsers_sha_var}"
 
   echo
-  info "========== 步骤 1/4: git submodule =========="
+  info "========== 步骤 1/3: git submodule =========="
   if [ $SKIP_SUBMODULES -eq 1 ]; then
     info "已跳过（--skip-submodules）"
   elif [ $DRY_RUN -eq 1 ]; then
@@ -282,41 +279,16 @@ main() {
   else
     git submodule update --init --recursive \
       || die "submodule 初始化失败（网络问题可重试，或用 --skip-submodules 跳过）"
-    ok "submodule 就绪: $(git submodule status | wc -l | tr -d ' ') 个"
-  fi
-
-  echo
-  info "========== 步骤 2/4: DocSys-Lib (WebRoot/WEB-INF/lib) =========="
-  if [ -d "$LIB_DIR/.git" ]; then
-    info "lib 目录已是 git 仓库，尝试更新..."
-    if [ $DRY_RUN -eq 0 ]; then
-      git -C "$LIB_DIR" fetch origin 2>/dev/null || warn "lib 仓库 fetch 失败（可继续使用本地版本）"
-      local branch
-      branch="$(git -C "$LIB_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")"
-      if [ "$branch" != "$LIB_BRANCH" ]; then
-        git -C "$LIB_DIR" checkout "$LIB_BRANCH" 2>/dev/null \
-          || warn "lib 仓库切换分支 $LIB_BRANCH 失败，保持 $branch"
-      fi
-      if git -C "$LIB_DIR" pull --ff-only origin "$LIB_BRANCH" 2>/dev/null; then
-        ok "lib 仓库已更新: $(git -C "$LIB_DIR" log --oneline -1)"
-      else
-        warn "lib 仓库本地领先或与远端分叉，保留本地状态: $(git -C "$LIB_DIR" log --oneline -1)"
-      fi
-    fi
-  elif [ -d "$LIB_DIR" ] && [ -n "$(ls -A "$LIB_DIR" 2>/dev/null)" ]; then
-    warn "lib 目录已存在且非空但不是 git 仓库，跳过 clone（如需重建请手动删除后重跑）"
-  else
-    if [ $DRY_RUN -eq 1 ]; then
-      info "[dry-run] 将 clone $LIB_GIT -> $LIB_DIR"
-    else
-      git clone -b "$LIB_BRANCH" "$LIB_GIT" "$LIB_DIR" \
-        || die "clone DocSys-Lib 失败: $LIB_GIT"
-      ok "DocSys-Lib 已 clone: $(git -C "$LIB_DIR" log --oneline -1)"
+    local nsub
+    nsub="$(git submodule status | wc -l | tr -d ' ')"
+    ok "submodule 就绪: ${nsub} 个"
+    if [ "$nsub" -lt "$EXPECTED_SUBMODULES" ]; then
+      warn "submodule 数量 ${nsub}/${EXPECTED_SUBMODULES}，缺少的 gitlink 可能被误删（.gitignore 会掩盖此问题），请对比 .gitmodules 检查"
     fi
   fi
 
   echo
-  info "========== 步骤 3/4: mxsdoc.jar + driver-bundle =========="
+  info "========== 步骤 2/3: mxsdoc.jar + driver-bundle =========="
   install_jar "mxsdoc.jar" \
     "$GITHUB_BASE/$DOCSYS_TAG/mxsdoc-$DOCSYS_VERSION.jar" \
     "$SHA256_MXSDOC" \
@@ -328,7 +300,7 @@ main() {
     "$LIB_DIR/driver-bundle-$PLAYWRIGHT_VERSION.jar" || die "driver-bundle 获取失败（见上方手动下载提示）"
 
   echo
-  info "========== 步骤 4/4: playwright browsers ($PLATFORM) =========="
+  info "========== 步骤 3/3: playwright browsers ($PLATFORM) =========="
   local browsers_zip browsers_url browsers_cache
   browsers_zip="$(browsers_asset_name "$PLATFORM")"
   browsers_url="$GITHUB_BASE/$PLAYWRIGHT_TAG/$browsers_zip"

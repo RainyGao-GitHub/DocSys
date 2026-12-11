@@ -2,16 +2,17 @@
 *.iml
 /.idea/
 /src/rebel.xml
+# 子模块目录加入 ignore：防止 gitlink 被误删后 git add . 把目录内容当普通文件提交进主仓库（历史发生过）
 /Docs
 /WebRoot/WEB-INF/lib
-# 随安装包分发的 Chromium，体积过大不入库
-/WebRoot/WEB-INF/browsers
-# setup-env.sh 下载的制品缓存（mxsdoc.jar / driver-bundle / browsers.zip）
-/.deps-cache/
 /WebRoot/web/sales
 /WebRoot/web/static/office-editor
 /src/com/DocSystem/sales
 /src/com/DocSystem/websocket
+# 随安装包分发的 Chromium，体积过大不入库
+/WebRoot/WEB-INF/browsers
+# setup-env.sh 下载的制品缓存（mxsdoc.jar / driver-bundle / browsers.zip）
+/.deps-cache/
 /WebRoot/tmp
 # Gitee API 私人令牌（本地使用，绝不入库）
 DevAgentControl/.gitee_token
