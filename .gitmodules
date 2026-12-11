@@ -6,7 +6,7 @@
 	url = https://gitee.com/RainyGao/DocSys-Docs.git
 [submodule "WebRoot/WEB-INF/lib"]
 	path = WebRoot/WEB-INF/lib
-	url = https://gitee.com/RainyGao/DocSys-Lib.git
+	url = https://gitee.com/RainyGao/DocSys-Libs.git
 [submodule "src/com/DocSystem/websocket"]
 	path = src/com/DocSystem/websocket
 	url = https://gitee.com/RainyGao/websocket.git
