@@ -6,6 +6,8 @@
 /WebRoot/WEB-INF/lib
 # 随安装包分发的 Chromium，体积过大不入库
 /WebRoot/WEB-INF/browsers
+# setup-env.sh 下载的制品缓存（mxsdoc.jar / driver-bundle / browsers.zip）
+/.deps-cache/
 /WebRoot/web/sales
 /WebRoot/web/static/office-editor
 /src/com/DocSystem/sales
