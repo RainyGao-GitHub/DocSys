@@ -58,6 +58,7 @@ public class TestOfficeCoEditLifecycle {
         testExclusivityAndLimit();
         testIdleChatHandoff();
         testRoundRecordsBeforeClosingWorker();
+        testRoundTrackFailureKeepsWorker();
         testSpreadsheetUndoRecord();
         testConcurrentOpen();
         testCancelWhileSaving();
@@ -106,6 +107,40 @@ public class TestOfficeCoEditLifecycle {
             check(saved.getJSONArray("undoBatches").size() == 1 && saved.getJSONArray("undoBatches").getJSONObject(0)
                     .getJSONArray("restores").getJSONObject(0).getString("label").equals("正文"),
                     "each exec receipt's undo payload is appended to the round file");
+        }
+    }
+
+    /** A pre-dispatch baseline failure reports its own code, keeps the worker and dispatches nothing. */
+    private static void testRoundTrackFailureKeepsWorker() throws Exception {
+        try (Fixture f = new Fixture()) {
+            AgentRunService runs = new AgentRunService();
+            java.lang.reflect.Field sessions = AgentRunService.class.getDeclaredField("sessions");
+            sessions.setAccessible(true);
+            sessions.set(runs, f.sessions);
+            AgentRunService.Run run = runs.start("chat-a", "alice", "Improve the memo");
+            JSONObject args = target("memo.docx");
+            f.execute("chat-a", "read", args);
+            FakeProcess worker = f.started.get(0);
+            f.client.roundVersion = action -> {
+                throw new IllegalStateException("round-version unavailable");
+            };
+            args.put("ops", JSON.parseArray("[{op:'set_paragraph_text'}]"));
+            runs.attachWorker(run);
+            try {
+                JSONObject reply = f.execute("chat-a", "exec", args);
+                check(!reply.getBooleanValue("success") && "OFFICE_ROUND_TRACK_FAILED".equals(reply.getString("code")),
+                        "a pre-dispatch baseline failure reports its own code: " + reply.getString("code"));
+                check(reply.getString("message") != null && reply.getString("message").contains("round-version unavailable"),
+                        "the envelope carries the underlying reason: " + reply.getString("message"));
+                check(worker.isAlive() && worker.eofSignals.get() == 0 && worker.killSignals.get() == 0,
+                        "the worker is neither stopped nor killed by a baseline failure");
+                check(worker.requests.stream().noneMatch(request -> "exec".equals(request.getString("action"))),
+                        "no edit is dispatched when the baseline cannot be recorded");
+                f.client.roundVersion = action -> JSON.parseObject(
+                        "{position:{key:'9',changesIndex:0},reference:{docId:9,dockey:'9',changesIndex:0}}");
+                check(f.execute("chat-a", "exec", args).getBooleanValue("success"),
+                        "the same worker completes the edit once the baseline is recordable");
+            } finally { runs.detachWorker(run); }
         }
     }
 

@@ -102,5 +102,17 @@
 **环境备注**：
 - `WebRoot/WEB-INF/lib/mxsdoc.jar`（21MB 混淆包，与 websocket 源码类重复映射，Spring Ambiguous mapping 致 Context 启动失败）已从工作区和 dev 部署副本删除——websocket 源码齐全时不需要它；
 - 生产实例 C:\MxsDoc 仍是旧代码，需随下次发布带上本修复；
-- 遗留建议（未实施，待裁定）：`OfficeCoEditService.execute` 对 rememberBefore 阶段（编辑未派发）的失败应报真实原因（如 OFFICE_ROUND_TRACK_FAILED）且不必杀 worker，避免再出现「连接已中断，请核对已执行修改」误导。
+- 遗留建议（**已实施**，见下节）：`OfficeCoEditService.execute` 对 rememberBefore 阶段（编辑未派发）的失败应报真实原因（如 OFFICE_ROUND_TRACK_FAILED）且不必杀 worker，避免再出现「连接已中断，请核对已执行修改」误导。
 - dev 仓库 11（搜索测试仓库）残留一个测试文档 `AI撤销测试-空文档.docx`（已调 deleteDoc，rdata 尚有一份）。
+
+## 追加：rememberBefore 失败改为 OFFICE_ROUND_TRACK_FAILED 且保留 worker（2026-12-12 用户已同意，已实施验证）
+
+**变更**（devInt 未提交，共 4 个文件）：
+1. `OfficeCoEditService.execute`：`rememberBefore` 单独 try/catch——失败时 `checkCancellation` 后返回 `failure("OFFICE_ROUND_TRACK_FAILED", "记录撤销基线失败，本次未执行任何修改：" + boundedReason(cause))`，**不 stopWorkers**（Cancellation/Security 仍走原传播路径，语义不变）；`boundedReason` 输出单行、200 字符截断的原因。
+2. `OfficeToolFactory.editResult`：`OFFICE_ROUND_TRACK_FAILED && data==null` 并入 `rejectedBeforeEdit`（回执 status=failed/skipped、outcome=NO_EFFECT、不计 uncertain write）；`next` 提示对齐（不再追加“文档恢复可读取后…”）。
+3. `OfficeToolFactory.officeFailure`：新增该码指引——“编辑未派发、文件没有改动，可直接重试；若持续失败先让用户在编辑器保存一次”。
+4. `TestOfficeCoEditLifecycle` 新增 `testRoundTrackFailureKeepsWorker`：断言错误码、message 带根因、worker 存活（eof/kill=0）、未派发 exec、恢复后同一 worker 重试成功。
+
+**验证**：守护测试 181（+5）/ 322 / 691 / 17 全绿；发布 dev Tomcat 重启后 0 字节 docx round-version before 仍 200（修复一无回归）。
+
+**环境**：build-test 下 AgentTestLauncher 与 tomcat-servlet-api.jar 曾被外部清理，已重建（工作卡记录的运行方式仍有效）；dev 仓库 11 另有一个测试空文档 `AI撤销测试-空文档2.docx`。

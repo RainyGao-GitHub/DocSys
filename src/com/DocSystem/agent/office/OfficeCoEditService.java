@@ -262,7 +262,19 @@ public class OfficeCoEditService {
             if (worker.closing) throw new CancellationException("Office 正在关闭");
             worker.lastUsedNanos = idleClock.getAsLong();
             AgentRunService.Run run = "exec".equals(action) ? AgentRunService.current() : null;
-            if (run != null) rememberBefore(run, client, worker.target);
+            if (run != null) {
+                try {
+                    rememberBefore(run, client, worker.target);
+                } catch (CancellationException | SecurityException propagate) {
+                    throw propagate;
+                } catch (Exception tracking) {
+                    // 轮前基线是撤销依据，拿不到就不派发编辑。此刻未执行任何修改：
+                    // 报告真实原因并保留 worker（2026-12-12 前误报“连接已中断”并强杀健康 worker）。
+                    checkCancellation(cancelled);
+                    return failure("OFFICE_ROUND_TRACK_FAILED",
+                            "记录撤销基线失败，本次未执行任何修改：" + boundedReason(tracking));
+                }
+            }
             if (worker.openParams != null) {
                 JSONObject opened;
                 try {
@@ -980,6 +992,14 @@ public class OfficeCoEditService {
         result.put("code", code);
         result.put("message", message);
         return result;
+    }
+
+    /** One bounded line for the round-track failure envelope; never a stack dump. */
+    private static String boundedReason(Exception failure) {
+        String message = failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
+        message = message.replace('\r', ' ').replace('\n', ' ').trim();
+        if (message.isEmpty()) message = failure.getClass().getSimpleName();
+        return message.length() > 200 ? message.substring(0, 200) + "…" : message;
     }
 
     private static void validatePng(byte[] png) throws IOException {

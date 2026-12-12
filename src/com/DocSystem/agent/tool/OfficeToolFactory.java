@@ -265,6 +265,8 @@ public final class OfficeToolFactory {
                 guidance = "Office 打开票据无效，请联系管理员检查授权；修复前停止重复调用，不要索取或回显票据。"; break;
             case "SERVICE_STOPPED":
                 guidance = "Office 服务已停止，请联系管理员恢复服务；恢复前停止重复调用。"; break;
+            case "OFFICE_ROUND_TRACK_FAILED":
+                guidance = "撤销基线（轮前引用）记录失败，编辑未派发、文件没有改动，可直接重试；若持续失败，先让用户在编辑器中保存一次该文档。"; break;
             case "SAVE_FAILED":
                 guidance = "编辑器尚未确认保存成功，不能宣称文件已保存。停止重复调用并报告保存未确认，请检查服务保存状态，不要重放已执行的编辑或要求用户关闭人工网页编辑器。"; break;
             default:
@@ -502,7 +504,9 @@ public final class OfficeToolFactory {
         }
         boolean scopeRejected = code != null && (code.startsWith("SCOPE_") || "INVALID_SCOPE".equals(code));
         boolean permissionRejected = "NO_EDIT_PERMISSION".equals(code) || "NO_PERMISSION".equals(code);
-        boolean rejectedBeforeEdit = (scopeRejected || permissionRejected) && data == null;
+        // 基线记录失败发生在编辑派发之前：没有任何修改发出，回执按未生效处理。
+        boolean trackingRejected = "OFFICE_ROUND_TRACK_FAILED".equals(code) && data == null;
+        boolean rejectedBeforeEdit = (scopeRejected || permissionRejected || trackingRejected) && data == null;
         EditOutcome outcome = rejectedBeforeEdit ? EditOutcome.NO_EFFECT : editOutcome(args, data);
         boolean complete = success && outcome == EditOutcome.APPLIED && Boolean.TRUE.equals(data.get("complete"));
         JSONArray results = new JSONArray();
@@ -706,7 +710,8 @@ public final class OfficeToolFactory {
             boolean hasCurrentDocument = receipt.get("document") instanceof JSONObject;
             String next = !unknown && hasCurrentDocument
                     ? "先用本回执 document 核对最新内容，按最新索引、对象身份和实际旧值补做尚未完成的要求。发生 CONFLICT 时旧锚点已失效。缺少目标覆盖才用 office_read。"
-                    : code == null ? "请先 office_read 核对。" : officeFailure(code) + "文档恢复可读取后，先 office_read 核对再决定后续修改。";
+                    : code == null ? "请先 office_read 核对。" : officeFailure(code)
+                        + ("OFFICE_ROUND_TRACK_FAILED".equals(code) ? "" : "文档恢复可读取后，先 office_read 核对再决定后续修改。");
             return ToolResult.error((noEffect ? "编辑器明确报告此批未生效，文件没有改动。请按失败项的提示修正后再提交。"
                     : "Office 编辑未全部完成，先前操作可能已生效；禁止自动重试。")
                     + next
