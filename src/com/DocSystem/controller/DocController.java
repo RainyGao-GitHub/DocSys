@@ -1611,7 +1611,13 @@ public class DocController extends BaseController{
 				+ " usage:" + usage);
 
 		ReturnAjax rt = new ReturnAjax(new Date().getTime());
-		
+
+		//文件类型未指定当文件处理
+		if(type == null)
+		{
+			type = 1;
+		}
+
 		if("".equals(checkSum))
 		{
 			//CheckSum is empty, mean no need to check
@@ -1736,7 +1742,13 @@ public class DocController extends BaseController{
 				+ " dirPath:" + dirPath + " batchStartTime:" + batchStartTime + " totalCount:" + totalCount);
 			
 		ReturnAjax rt = new ReturnAjax(new Date().getTime());
-		
+
+		//文件类型未指定当文件处理
+		if(type == null)
+		{
+			type = 1;
+		}
+
 		if(usage != null)
 		{
 			User accessUser = superAdminAccessCheck(null, null, session, rt);

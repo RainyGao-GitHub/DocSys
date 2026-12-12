@@ -4375,7 +4375,8 @@ public class BaseController  extends BaseFunction{
 		BuildAsyncActionListForDocAdd(asyncActionList, repos, doc, commitMsg, commitUser, context);
 
 		// A successful standalone folder creation must be usable immediately by its next request.
-		if (doc.getType() == 2 && context.folderUploadAction == null) {
+		//注意: doc.getType()可能为null（如combineChunks.do未传type参数），null时不能拆箱比较，否则NPE
+		if (doc.getType() != null && doc.getType() == 2 && context.folderUploadAction == null) {
 			try {
 				if (!executeCommonActionList(asyncActionList, rt)) {
 					docSysErrorLog("目录已创建，但后续处理失败，请核对目录状态", rt);
