@@ -77,3 +77,30 @@
 - `WebRoot/WEB-INF/lib` 在 .gitignore 里（jar 走 DocSys-Libs 分发管道），新 jar 需放入分发管道
 - `PublishDev.bat` 的 /XD 排除 bug：fonts 目录用源侧路径排除，源里无该目录 → /MIR 删掉目标侧 fonts。临时方案：publish 后手工从 Eclipse 运行空间拷回 fonts。根治：/XD 加目标侧绝对路径
 - Eclipse 重启后 Project → Clean 确保新 class 生效
+
+## 追加：office_edit 连续报「Office 连接已中断」（2026-12-12 已修复并验证）
+
+**现象**（MxsDoc 实例 C:\MxsDoc，docsys.log）：14:06–14:08 对新建空 docx `测试报告模型.docx`（vid=5）连续 3 次 office_edit 失败，报「Office 连接已中断；未自动重试，请核对已执行修改」，同一秒伴随 AI 协同 websocket handleTransportError。office_read 全部成功。
+
+**根因链**（四重证据闭环：docsys.log + access log + localhost.log 堆栈 + 磁盘）：
+1. 新建 docx 在仓库磁盘上是 **0 字节**（内容只在协同会话 Editor.bin 里）；
+2. office_edit 执行前 `rememberBefore()` → `POST /agent/office/round-version?action=before`，`captureRoundPosition` 里 `Files.write(temporary/snapshot.xxx, repositoryBytes(...))` 读磁盘文件，而 `FileUtil.readBufferFromFile` 对 `fileSize<=0` 返回 null → `IOException: Office file could not be read` → **HTTP 500**（access log 两次 500 与两次失败秒级吻合）；
+3. `OfficeCoEditService.execute` 的 `catch(IOException)` 把这个**编辑尚未派发**的异常包装成「连接已中断」并 `stopWorkers()` 强杀 worker → worker 退出时 focus+Ctrl+S+关浏览器 → 服务端看到 websocket 异常断开（**是结果不是原因**）；
+4. turn=8 的 16ms 快速失败是 worker 刚被关闭的连带反应。
+
+**撤销逻辑确认**：现行撤销是语义反向编辑（33eb4f712）：undoBatches 取自每次 exec 回执（`OfficeUndoRecords.capture`），`undoRound` 仅回放 batches，不消费任何文件快照。round-version "before" 残存价值仅为 finishRound 的 changed/duringEdits 基线；而那次 `Files.write` 本身是**死代码**——写进临时目录，请求 `finally cleanSnapshot(temporary)` 立即删除，无任何读取方（引用式快照改造 c82297212/33eb4f712 后的遗留）。
+
+**修复**（`OfficeDocumentController.java`，devInt 未提交）：
+- 删除 `captureRoundPosition` 中 before 分支的 `Files.write(... repositoryBytes ...)`；
+- 删除随之无引用的 `repositoryBytes()` 方法。
+
+**验证**（dev Tomcat，遵循《本地开发Tomcat部署与启动指南》）：
+- 复现：修复前对 0 字节注册文档 POST round-version before → `500 Office file could not be read`（与生产堆栈逐行一致）；
+- 修复后：同请求 → 200，返回 position+reference（空文件 SHA-256 `e3b0c442…` 基线正确）；action=after 带 start → 200 changed=false；16KB 真实 docx before → 200；
+- 守护测试全绿：TestOfficeDocumentController 322 / TestOfficeCoEditLifecycle 176 / TestOfficeUndoRecords 17 / TestOfficeToolFactory 691（AgentTestLauncher 方式）。
+
+**环境备注**：
+- `WebRoot/WEB-INF/lib/mxsdoc.jar`（21MB 混淆包，与 websocket 源码类重复映射，Spring Ambiguous mapping 致 Context 启动失败）已从工作区和 dev 部署副本删除——websocket 源码齐全时不需要它；
+- 生产实例 C:\MxsDoc 仍是旧代码，需随下次发布带上本修复；
+- 遗留建议（未实施，待裁定）：`OfficeCoEditService.execute` 对 rememberBefore 阶段（编辑未派发）的失败应报真实原因（如 OFFICE_ROUND_TRACK_FAILED）且不必杀 worker，避免再出现「连接已中断，请核对已执行修改」误导。
+- dev 仓库 11（搜索测试仓库）残留一个测试文档 `AI撤销测试-空文档.docx`（已调 deleteDoc，rdata 尚有一份）。

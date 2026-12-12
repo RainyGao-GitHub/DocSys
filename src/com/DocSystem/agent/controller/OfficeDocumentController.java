@@ -165,9 +165,9 @@ public class OfficeDocumentController extends OfficeBase {
         JSONObject result = new JSONObject(true);
         result.put("position", position);
         if (start == null) {
-            if (state == null || !state.getBooleanValue("repositoryStale")) {
-                Files.write(temporary.resolve("snapshot." + format(current)), repositoryBytes(file, current));
-            }
+            // 引用式快照 + 语义撤销（反向编辑）：before 只返回位置/引用元数据，
+            // 不再落磁盘副本——临时目录请求结束即删，且新建文档在仓库里是 0 字节，
+            // 读它会抛 "Office file could not be read"（2026-12-12 office_edit 连环失败根因）。
             result.put("state", state);
         } else {
             JSONArray changes = savedChanges(history, start.getLongValue("historyOffset"));
@@ -284,13 +284,6 @@ public class OfficeDocumentController extends OfficeBase {
         JSONObject edit = new JSONObject(true);
         edit.put("user", user); edit.put("time", time);
         return edit;
-    }
-
-    private byte[] repositoryBytes(RoundFile file, Doc current) throws IOException {
-        if (current.getSize() > 64L * 1024 * 1024) throw new Failure(413, "OFFICE_SNAPSHOT_TOO_LARGE", "文件超过 64 MiB");
-        byte[] bytes = readRealDocData(file.repos, current);
-        if (bytes == null) throw new IOException("Office file could not be read");
-        return bytes;
     }
 
     private static class RoundFile {
