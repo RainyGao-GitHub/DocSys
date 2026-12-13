@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -202,10 +203,18 @@ public class BaseFunction{
     protected static String serverMAC = null;
     protected static String serverSN = null;
     
-    //RemoteDocumentEdit配置信息（第三方Office在线编辑）
+	//RemoteDocumentEdit配置信息（第三方Office在线编辑）
     protected static Integer reposIdForRemoteDocumentEdit = 1;
     protected static String rootPathForRemoteDocumentEdit = "";
-    
+
+    //LocalFileEdit配置信息（个人版本地文件编辑）
+    protected static Integer reposIdForLocalFileEdit = null;	//专用缓存仓库ID（首次使用时自动创建并缓存）
+    protected static int localFileEditEnabled = 1;				//个人版本地文件编辑开关
+    protected static String localFileEditPathPrefix = "LocalFileEdit_";	//缓存目录前缀 LocalFileEdit_<文件标识>/
+
+	//LocalFileEdit同步标记：缓存同步触发的addDoc/updateDoc无需回存原文件（key为LocalFileEdit_<文件标识>）
+	protected static Set<String> localFileEditSyncingKeys = ConcurrentHashMap.newKeySet();
+
 	    
 	//分享代理服务线程（一个服务器只允许启动一个）
 	protected static ProxyThread proxyThread = null;
@@ -237,6 +246,7 @@ public class BaseFunction{
 	protected static User coEditUser = new User();
     protected static User systemUser = new User();
     protected static User anyUser = new User();	//EveryOne
+    protected static User localFileUser = new User();	//个人版本地文件编辑用户
     
 	public static boolean redisEn = false;
 	public static String redisUrl = null;
@@ -370,37 +380,49 @@ public class BaseFunction{
 			//系统用户
 			systemUser.setId(0);
 			systemUser.setType(2);	//virtual admin user
-			systemUser.setName("System");	
+			systemUser.setName("System");
 			anyUser.setRealName("System");
-			anyUser.setNickName("System");			
+			anyUser.setNickName("System");
 			//协同编辑用户
 			coEditUser.setId(-1);
 			coEditUser.setName("CoEditUser");
 			anyUser.setRealName("CoEditUser");
 			anyUser.setNickName("CoEditUser");
+			//个人版本地文件编辑用户
+			localFileUser.setId(-2);
+			localFileUser.setType(2);	//virtual admin user
+			localFileUser.setName("LocalFileUser");
+			localFileUser.setRealName("LocalFileUser");
+			localFileUser.setNickName("LocalFileUser");
 			//任意用户
 			anyUser.setId(0);
 			anyUser.setName("Everyone");
 			anyUser.setRealName("Everyone");
-			anyUser.setNickName("Everyone");		
+			anyUser.setNickName("Everyone");
 			break;
 		default:
 			//系统用户
 			systemUser.setId(0);
 			systemUser.setType(2);	//virtual admin user
-			systemUser.setName("System");	
+			systemUser.setName("System");
 			anyUser.setRealName("系统");
-			anyUser.setNickName("系统");	
+			anyUser.setNickName("系统");
 			//协同编辑用户
 			coEditUser.setId(-1);
 			coEditUser.setName("CoEditUser");
 			anyUser.setRealName("协同编辑");
 			anyUser.setNickName("协同编辑");
+			//个人版本地文件编辑用户
+			localFileUser.setId(-2);
+			localFileUser.setType(2);	//virtual admin user
+			localFileUser.setName("LocalFileUser");
+			localFileUser.setRealName("本机用户");
+			localFileUser.setNickName("本机用户");
 			//任意用户
 			anyUser.setId(0);
 			anyUser.setName("任意用户");
 			anyUser.setRealName("任意用户");
-			anyUser.setNickName("任意用户");		
+			anyUser.setNickName("任意用户");
 			break;
 		}		
 	}

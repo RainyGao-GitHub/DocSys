@@ -316,6 +316,7 @@
 		        	content : content,
 		        	docType: _docInfo.docType, //RealDoc
 		            shareId: _docInfo.shareId,
+		            authCode: _docInfo.authCode,
 		        },
 		        success : function (ret) {
 		            if( "ok" == ret.status ){
@@ -591,6 +592,7 @@
 	                content : content,
 	                docType : docInfo.docType,
 	                shareId : docInfo.shareId,
+	                authCode: docInfo.authCode,
 	            },
 	            success : function (ret) {
 	    	    	console.log("tmpSaveDoc ret:", ret);
@@ -624,7 +626,7 @@
 	    
 	    //文件临时Delete操作
 	    function deleteTmpSavedContent(docInfo)
-	    {	
+	    {
 	        $.ajax({
 	            url : "/DocSystem/Doc/deleteTmpSavedDocContent.do",
 	            type : "post",
@@ -634,6 +636,8 @@
 	                path: docInfo.path,
 	                name: docInfo.name,
 	                docType: docInfo.docType,
+	                shareId: docInfo.shareId,
+	                authCode: docInfo.authCode,
 	            },
 	            success : function (ret) {
 	                if( "ok" == ret.status ){

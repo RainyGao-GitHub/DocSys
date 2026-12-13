@@ -375,11 +375,31 @@
 			 				<i class="cell w10">		
 			 					<textarea id="remoteOfficeEditResult"></textarea>
 			 				</i>
-			 				<i class="cell w10">
-			 					<a href="javascript:void(0)" onclick="remoteOfficeEditTest();" class="mybtn-primary">Office在线编辑</a>
-			 				</i>
-			 			</li>
-			</div>
+	 			<i class="cell w10">
+	 				<a href="javascript:void(0)" onclick="remoteOfficeEditTest();" class="mybtn-primary">Office在线编辑</a>
+	 			</i>
+ 			</li>
+ 			<!-- 个人版本地文件编辑测试 -->
+ 			<li>
+	 			<i class="cell w7">本地文件编辑</i>
+	 			<i class="cell w20">
+	 				<input id="localFileEditServerUrl" value="http://localhost:8100" type="text" style="width:80%">
+	 			</i>
+	 			<i class="cell w15">
+	 				<textarea id="localFileEditParam">
+	 				{
+	 					"localFilePath": 	"D:\\DocSys\\test\\test.txt"
+	 				}
+	 				</textarea>
+	 			</i>
+	 			<i class="cell w10">
+	 				<textarea id="localFileEditResult"></textarea>
+	 			</i>
+	 			<i class="cell w10">
+	 				<a href="javascript:void(0)" onclick="localFileEditTest();" class="mybtn-primary">本地文件编辑</a>
+	 			</i>
+ 			</li>
+</div>
         <div class="manual-progress"><b class="progress-bar"></b></div>
     </article>
     <div class="manual-mask"></div>
@@ -998,6 +1018,21 @@
 			return urlParamStr;
 		}
 }
+
+	//个人版本地文件编辑测试：文件路径会被缓存到个人版专用仓库，然后按openDoc全类型分发打开
+	function localFileEditTest()
+	{
+		var paramStr = $("#localFileEditParam").val();
+		console.log(paramStr);
+		var param = JSON.parse(paramStr);
+		console.log(param);
+
+		var mxsdocServerUrl = $("#localFileEditServerUrl").val();
+
+		//TODO: 个人版入口页自带路径输入与分发逻辑，这里直接构造入口页URL（fileLink为URLSafe Base64(UTF-8)编码）
+		var fileLink = base64_urlsafe_encode(param.localFilePath);
+		window.open(mxsdocServerUrl + "/DocSystem/web/openLocalFile.html?fileLink=" + fileLink);
+	}
 
 </script>
 </body>

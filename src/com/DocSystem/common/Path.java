@@ -307,7 +307,12 @@ public class Path {
 		FileUtil.createDir(userTmpDir);
 		return userTmpDir;
 	}
-	
+
+	//获取个人版本地文件编辑的映射信息文件路径（meta.json，记录缓存文件与原路径的映射及同步状态）
+	public static String getLocalFileEditMetaPath(Repos repos, String key) {
+		return repos.getPath() + repos.getId() + "/data/LocalFileEdit/" + key + "/";
+	}
+
 	//加解密临时目录，用完删除
 	public static String getReposTmpPathForDecrypt(Repos repos) {
 		long curTime = new Date().getTime();

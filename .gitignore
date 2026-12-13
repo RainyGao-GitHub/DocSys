@@ -28,3 +28,5 @@ DevAgentControl/.gitee_token
 __pycache__/
 # scripts/diag 排查探针的一次性运行日志（探针源码 OfficeExecProbe.java 已入库）
 scripts/diag/*.log
+/test-local
+/build-test

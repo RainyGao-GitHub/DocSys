@@ -40,13 +40,16 @@ import com.DocSystem.common.HitDoc;
 import com.DocSystem.common.IPUtil;
 import com.DocSystem.common.Log;
 import com.DocSystem.common.OfficeDocWriter;
+import com.DocSystem.common.OS;
 import com.DocSystem.common.Path;
 import com.DocSystem.common.VersionIgnoreConfig;
 import com.DocSystem.common.constants;
 import com.DocSystem.common.CommonAction.Action;
 import com.DocSystem.common.CommonAction.CommonAction;
+import com.DocSystem.common.entity.BackupTask;
 import com.DocSystem.common.entity.CompressExtractTask;
 import com.DocSystem.common.entity.DownloadPrepareTask;
+import com.DocSystem.common.entity.GenericTask;
 import com.DocSystem.common.entity.LargeFileScanTask;
 import com.DocSystem.common.entity.RemoteStorageConfig;
 import com.DocSystem.common.entity.AuthCode;
@@ -2233,19 +2236,18 @@ public class DocController extends BaseController{
 	@RequestMapping("/updateDocContent.do")
 	public void updateDocContent(
 			String taskId,
-			Integer reposId, Long docId, Long pid, String path, String name,  Integer level, Integer type, 
+			Integer reposId, Long docId, Long pid, String path, String name,  Integer level, Integer type,
 			String content, Integer docType,
 			String commitMsg,
 			Integer shareId,
+			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
 			HttpSession session,HttpServletRequest request,HttpServletResponse response)
 	{
 		Log.infoHead("************** updateDocContent [" + path + name + "] ****************");
 		Log.info("updateDocContent  reposId:" + reposId + " docId:" + docId + " pid:" + pid + " path:" + path + " name:" + name  + " level:" + level + " type:" + type + " docType:" + docType+ " shareId:" + shareId);
-		//Log.debug("updateDocContent content:[" + content + "]");
-		//Log.debug("content size: " + content.length());
-			
+
 		ReturnAjax rt = new ReturnAjax(new Date().getTime());
-		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, path, name, true, rt);
+		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, path, name, true, rt);
 		if(reposAccess == null)
 		{
 			writeJson(rt, response);			
@@ -2351,21 +2353,21 @@ public class DocController extends BaseController{
 			Integer reposId, Long docId, Long pid, String path, String name,  Integer level, Integer type,
 			String content, Integer docType,
 			Integer shareId,
+			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
 			HttpSession session,HttpServletRequest request,HttpServletResponse response)
 	{
 		Log.infoHead("************** tmpSaveDocContent [" + path + name + "] ****************");
 		Log.info("tmpSaveDocContent  reposId:" + reposId + " docId:" + docId + " pid:" + pid + " path:" + path + " name:" + name  + " level:" + level + " type:" + type+ " shareId:" + shareId + " docType:" + docType);
-		//Log.debug("tmpSaveVirtualDocContent content:[" + content + "]");
-		
+
 		ReturnAjax rt = new ReturnAjax(new Date().getTime());
 		if(docType == null)
 		{
 			 docSysErrorLog("docType is null", rt);
-			writeJson(rt, response);			
+			writeJson(rt, response);
 			return;
 		}
-		
-		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, path, name, true, rt);
+
+		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, path, name, true, rt);
 		if(reposAccess == null)
 		{
 			writeJson(rt, response);			
@@ -4249,8 +4251,9 @@ public class DocController extends BaseController{
 			String rootPath,
 			String rootName,
 			Integer shareId,
+			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
 			HttpServletRequest request,HttpServletResponse response,HttpSession session){
-		
+
 		Log.infoHead("************** getZipDocContent [" + path + name + "] ****************");
 		Log.info("getZipDocContent reposId:" + reposId + " docId: " + docId + " pid:" + pid + " path:" + path + " name:" + name  + " level:" + level + " type:" + type + " rootPath:" + rootPath + " rootName:" + rootName + " shareId:" + shareId);
 
@@ -4258,9 +4261,9 @@ public class DocController extends BaseController{
 		{
 			path = "";
 		}
-		
+
 		ReturnAjax rt = new ReturnAjax();
-		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, rootPath, rootName, true, rt);
+		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, rootPath, rootName, true, rt);
 		if(reposAccess == null)
 		{
 			writeJson(rt, response);			
@@ -4332,18 +4335,19 @@ public class DocController extends BaseController{
 	/****************   get Document Content ******************/
 	@RequestMapping("/getDocContent.do")
 	public void getDocContent(
-			Integer reposId, String path, String name, 
-			Integer docType, //1: RealDoc 2: VirtualDoc	
+			Integer reposId, String path, String name,
+			Integer docType, //1: RealDoc 2: VirtualDoc
 			String commitId,
 			Integer needDeletedEntry,	//0:不获取被删除文件的内容  1:获取被删除文件的内容
 			Integer historyType,
 			Integer shareId,
+			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
 			HttpServletRequest request,HttpServletResponse response,HttpSession session)
 	{
 
 		Log.infoHead("************** getDocContent [" + path + name + "] ************");
-		Log.info("getDocContent reposId:" + reposId + " path:" + path + " name:" + name + " docType:" + docType 
-				+ " shareId:" + shareId 
+		Log.info("getDocContent reposId:" + reposId + " path:" + path + " name:" + name + " docType:" + docType
+				+ " shareId:" + shareId
 				+ " commitId:" + commitId  + " needDeletedEntry:" + needDeletedEntry + " historyType:" + historyType);
 
 		//注意该接口支持name是空的的情况
@@ -4355,9 +4359,9 @@ public class DocController extends BaseController{
 		{
 			name = "";
 		}
-		
+
 		ReturnAjax rt = new ReturnAjax();
-		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, path, name, true, rt);
+		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, path, name, true, rt);
 		if(reposAccess == null)
 		{
 			writeJson(rt, response);			
@@ -4650,6 +4654,7 @@ public class DocController extends BaseController{
 	@RequestMapping("/getTmpSavedDocContent.do")
 	public void getTmpSavedDocContent(Integer reposId, Long docId, Long pid, String path, String name,  Integer level, Integer type, Integer docType,
 			Integer shareId,
+			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
 			HttpServletRequest request,HttpServletResponse response,HttpSession session){
 		Log.infoHead("*************** getTmpSavedDocContent [" + path + name + "] ********************");
 		Log.info("getTmpSavedDocContent reposId:" + reposId + " docId: " + docId + " pid:" + pid + " path:" + path + " name:" + name  + " level:" + level + " type:" + type + " docType:" + docType+ " shareId:" + shareId);
@@ -4658,9 +4663,9 @@ public class DocController extends BaseController{
 		{
 			path = "";
 		}
-		
+
 		ReturnAjax rt = new ReturnAjax();
-		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, path, name, true, rt);
+		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, path, name, true, rt);
 		if(reposAccess == null)
 		{
 			writeJson(rt, response);			
@@ -4709,13 +4714,14 @@ public class DocController extends BaseController{
 	@RequestMapping("/deleteTmpSavedDocContent.do")
 	public void deleteTmpSavedDocContent(Integer reposId, Long docId, Long pid, String path, String name,  Integer level, Integer type, Integer docType,
 			Integer shareId,
+			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
 			HttpSession session,HttpServletRequest request,HttpServletResponse response)
 	{
 		Log.infoHead("*************** deleteTmpSavedDocContent [" + path + name + "] ********************");
 		Log.info("deleteTmpSavedDocContent  reposId:" + reposId + " docId:" + docId + " pid:" + pid + " path:" + path + " name:" + name  + " level:" + level + " type:" + type+ " shareId:" + shareId);
-		
+
 		ReturnAjax rt = new ReturnAjax();
-		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, path, name, false, rt);
+		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, path, name, false, rt);
 		if(reposAccess == null)
 		{
 			writeJson(rt, response);			
@@ -5281,17 +5287,18 @@ public class DocController extends BaseController{
 	public void getZipDocFileLink(Integer reposId, String path, String name,
 			String rootPath, String rootName,
 			Integer shareId,
+			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
 			String urlStyle,
 			String preview,
 			Integer videoConvertType,
 			HttpSession session,HttpServletRequest request,HttpServletResponse response)
 	{
-		Log.info("*************** getZipDocFileLink [" + path + name + "] ********************");		
+		Log.info("*************** getZipDocFileLink [" + path + name + "] ********************");
 		Log.info("getZipDocFileLink reposId:" + reposId + " path:" + path + " name:" + name + " rootPath:" + rootPath + " rootName:" + rootName + " shareId:" + shareId + " preview:" + preview);
 
 		ReturnAjax rt = new ReturnAjax();
-		
-		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, rootPath, rootName, false, rt);
+
+		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, rootPath, rootName, false, rt);
 		if(reposAccess == null)
 		{
 			writeJson(rt, response);			
@@ -5331,7 +5338,7 @@ public class DocController extends BaseController{
 		
 		checkAndExtractEntryFromCompressDoc(repos, tempRootDoc, tmpDoc);
 		
-		String authCode = addDocDownloadAuthCode(reposAccess, null);
+		String downloadAuthCode = addDocDownloadAuthCode(reposAccess, null);
 		String fileLink = null;
 		switch(preview)
 		{
@@ -5341,18 +5348,18 @@ public class DocController extends BaseController{
 			{
 				tmpDoc = convertVideoToMP4(repos, tmpDoc);
 			}
-			fileLink = buildDownloadDocLink(tmpDoc, authCode, urlStyle, 0, rt);
+			fileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 0, rt);
 			break;
 		case "pdf":
 		case "pdfViewOnly":
 		case "print":
-			fileLink = buildDocPdfLink(tmpDoc, authCode, urlStyle, 0, rt);
+			fileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 0, rt);
 			break;
 		default:
-			fileLink = buildDownloadDocLink(tmpDoc, authCode, urlStyle, 0, rt);
+			fileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 0, rt);
 			break;
 		}
-		
+
 		if(fileLink == null)
 		{
 			Log.debug("getZipDocFileLink() buildDocFileLink failed");
@@ -5365,9 +5372,10 @@ public class DocController extends BaseController{
 	}
 
 	@RequestMapping("/getDocFileLink.do")
-	public void getDocFileLink(Integer reposId, String path, String name, 
+	public void getDocFileLink(Integer reposId, String path, String name,
 			String commitId, Integer needDeletedEntry, Integer historyType,
 			Integer shareId,
+			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
 			String urlStyle,
 			String preview,
 			String saveAsExt,
@@ -5375,7 +5383,7 @@ public class DocController extends BaseController{
 			Integer videoConvertType,
 			HttpSession session,HttpServletRequest request,HttpServletResponse response)
 	{
-		Log.infoHead("*************** getDocFileLink [" + path + name + "] ********************");		
+		Log.infoHead("*************** getDocFileLink [" + path + name + "] ********************");
 		Log.info("getDocFileLink reposId:" + reposId + " path:" + path + " name:" + name + " shareId:" + shareId + " commitId:" + commitId + " preview:" + preview + " saveAsExt:" + saveAsExt);
 
 		//注意该接口支持name是空的的情况
@@ -5388,10 +5396,10 @@ public class DocController extends BaseController{
 			name = "";
 		}
 
-		
+
 		ReturnAjax rt = new ReturnAjax();
-		
-		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, path, name, false, rt);
+
+		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, path, name, false, rt);
 		if(reposAccess == null)
 		{
 			writeJson(rt, response);			
@@ -5468,8 +5476,8 @@ public class DocController extends BaseController{
 				writeJson(rt, response);
 				return;				
 			}
-			String authCode = addDocDownloadAuthCode(reposAccess, null);	
-			String fileLink = buildDocPdfLink(tmpDoc, authCode, urlStyle, 1, rt);
+			String downloadAuthCode = addDocDownloadAuthCode(reposAccess, null);
+			String fileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
 			if(fileLink == null)
 			{
 				Log.debug("getDocFileLink() buildDocPdfLink failed");
@@ -5572,8 +5580,8 @@ public class DocController extends BaseController{
 				return;
 			}
 
-			String authCode = addDocDownloadAuthCode(reposAccess, null);
-			String saveAsLink = buildDownloadDocLink(saveAsDoc, authCode, urlStyle, 1, rt);
+			String downloadAuthCode = addDocDownloadAuthCode(reposAccess, null);
+			String saveAsLink = buildDownloadDocLink(saveAsDoc, downloadAuthCode, urlStyle, 1, rt);
 			if(saveAsLink == null)
 			{
 				Log.debug("getDocFileLink() buildDownloadDocLink failed for saveAsExt:" + saveAsExt);
@@ -5588,7 +5596,7 @@ public class DocController extends BaseController{
 			return;
 		}
 		
-		String authCode = addDocDownloadAuthCode(reposAccess, null);
+		String downloadAuthCode = addDocDownloadAuthCode(reposAccess, null);
 		String fileLink = null;
 		switch(preview)
 		{
@@ -5598,21 +5606,21 @@ public class DocController extends BaseController{
 			{
 				tmpDoc = convertVideoToMP4(repos, tmpDoc);
 			}
-			fileLink = buildDownloadDocLink(tmpDoc, authCode, urlStyle, 1, rt);
+			fileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
 			break;
 		case "pdf":
 		case "pdfViewOnly":
-			fileLink = buildDocPdfLink(tmpDoc, authCode, urlStyle, 1, rt);			
+			fileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
 			break;
 		case "print":
 			tmpDoc = convertDocToPdfDoc(repos, tmpDoc);
 			if(tmpDoc != null)
 			{
-				fileLink = buildDocPdfLink(tmpDoc, authCode, urlStyle, 1, rt);
+				fileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
 			}
 			break;
 		default:
-			fileLink = buildDownloadDocLink(tmpDoc, authCode, urlStyle, 1, rt);
+			fileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
 			break;
 		}
 		
@@ -10295,8 +10303,322 @@ public class DocController extends BaseController{
 			pid = tempDoc.getPid();
 			pLevel++;
 		}
-		
+
 		return resultList;
+	}
+
+	/****************   个人版本地文件编辑：打开本地文件（无需登录，仅限本机访问） ******************/
+	//TODO: 个人版是第三方文档编辑服务的本地文件变体：把「文件URL+回存URL」换成「本机文件路径」
+	//文件被同步到专用缓存仓库（LocalFileEdit_<文件标识>/），编辑器按openDoc全类型分发打开，
+	//保存时由BaseController.LocalFileEditSave钩子将缓存文件复制回原路径（映射持久化在meta.json中）
+	@RequestMapping("/getDocInfoForLocalFileEdit.do")
+	public void getDocInfoForLocalFileEdit(
+			String fileLink,	//TODO: 文件绝对路径（Base64(UTF-8)编码）
+			HttpServletRequest request, HttpServletResponse response)
+	{
+		Log.infoHead("*********** getDocInfoForLocalFileEdit.do [" + fileLink + "] *******************");
+
+		ReturnAjax rt = new ReturnAjax();
+		if(localFileEditEnabled == 0)
+		{
+			rt.setError("本地文件编辑功能已禁用");
+			writeJson(rt, response);
+			return;
+		}
+
+		//TODO: 免登录编辑本地文件，本机访问是唯一的信任边界，必须严格校验
+		if(isLocalhostAccess(request) == false)
+		{
+			rt.setError("本地文件编辑功能仅允许本机访问");
+			writeJson(rt, response);
+			return;
+		}
+
+		//TODO: 解析并校验文件路径（fileLink为URLSafe Base64(UTF-8)编码，避免标准Base64的+/字符在URL参数中被转义）
+		if(fileLink == null || fileLink.isEmpty())
+		{
+			rt.setError("文件路径不能为空");
+			writeJson(rt, response);
+			return;
+		}
+		String localFilePath = Base64Util.base64Decode(fileLink.replace('-', '+').replace('_', '/'));
+		if(localFilePath == null || localFilePath.isEmpty())
+		{
+			rt.setError("文件路径解码失败");
+			writeJson(rt, response);
+			return;
+		}
+
+		File localFile = new File(localFilePath);
+		if(localFile.exists() == false || localFile.isFile() == false)
+		{
+			rt.setError("文件不存在：" + localFilePath);
+			writeJson(rt, response);
+			return;
+		}
+
+		//TODO: 规范化路径（解析../、符号链接等，保证同一文件始终映射到同一缓存目录）
+		try
+		{
+			localFilePath = localFile.getCanonicalPath();
+			localFile = new File(localFilePath);
+		}
+		catch(Exception e)
+		{
+			Log.debug("getDocInfoForLocalFileEdit() getCanonicalPath Failed:" + e.getMessage());
+		}
+
+		//TODO: 获取个人版本地文件编辑专用仓库（首次使用时自动创建）
+		Repos repos = getReposForLocalFileEdit(rt);
+		if(repos == null)
+		{
+			writeJson(rt, response);
+			return;
+		}
+		if(reposCheck(repos, rt, response) == false)
+		{
+			return;
+		}
+
+		//TODO: 构造缓存文件信息（同一文件固定映射到同一缓存目录，保证多次打开进入同一编辑会话、历史版本连续）
+		String key = buildLocalFileEditKey(localFilePath);
+		String reposPath = Path.getReposPath(repos);
+		String localRootPath = Path.getReposRealPath(repos);
+		String localVRootPath = Path.getReposVirtualPath(repos);
+		String path = localFileEditPathPrefix + key + "/";
+		String name = localFile.getName();
+		Doc doc = buildBasicDoc(repos.getId(), null, null, reposPath, path, name, null, null, true, localRootPath, localVRootPath, null, null);
+		path = doc.getPath();
+		name = doc.getName();
+
+		//TODO: 缓存同步：缓存不存在或原文件被外部修改过（size/mtime与meta记录不一致）时重新同步
+		if(checkAndSyncLocalDocument(localFile, repos, doc, key, rt, request) == false)
+		{
+			Log.debug("getDocInfoForLocalFileEdit() checkAndSyncLocalDocument Failed");
+			rt.setDataEx("文件同步到编辑缓存失败!");
+			writeJson(rt, response);
+			return;
+		}
+
+		//TODO: 签发内部authCode（绑定localFileUser对专用仓库的访问权限，编辑器各接口凭此免登录访问）
+		ReposAccess reposAccess = new ReposAccess();
+		reposAccess.setAccessUserId(localFileUser.getId());
+		reposAccess.setAccessUser(localFileUser);
+		AuthCode authCode = generateAuthCode("localFileEdit", 1*CONST_DAY, 100000, reposAccess, null);
+
+		//TODO: 返回docInfo（个人版编辑身份与权限由后端直接指定）
+		JSONObject dataEx = new JSONObject();
+		dataEx.put("authCode", authCode.getCode());
+		dataEx.put("userId", localFileUser.getId());
+		dataEx.put("userName", localFileUser.getName());
+		dataEx.put("editEn", 1);
+		dataEx.put("downloadEn", 1);
+		rt.setData(doc);
+		rt.setDataEx(dataEx);
+		writeJson(rt, response);
+		return;
+	}
+
+	//TODO: 生成文件唯一标识：规范化路径的MD5（Windows路径不区分大小写）
+	private String buildLocalFileEditKey(String localFilePath)
+	{
+		String hashSource = localFilePath;
+		if(OSType == OS.Windows)
+		{
+			hashSource = localFilePath.toUpperCase();
+		}
+		return DigestUtils.md5Hex(hashSource);
+	}
+
+	//TODO: 获取个人版本地文件编辑专用仓库（不存在则自动创建；名称固定，重启后按名称找回）
+	private Repos getReposForLocalFileEdit(ReturnAjax rt)
+	{
+		if(reposIdForLocalFileEdit != null)
+		{
+			Repos repos = getReposEx(reposIdForLocalFileEdit);
+			if(repos != null)
+			{
+				return repos;
+			}
+		}
+
+		String reposName = "个人版编辑服务仓库";
+
+		//TODO: 按名称查找已有仓库（重启后恢复映射，避免重复创建）
+		List<Repos> reposList = reposService.getAllReposList();
+		if(reposList != null)
+		{
+			for(int i=0; i<reposList.size(); i++)
+			{
+				Repos tmpRepos = reposList.get(i);
+				if(reposName.equals(tmpRepos.getName()))
+				{
+					reposIdForLocalFileEdit = tmpRepos.getId();
+					//TODO: 通过getReposEx补全仓库扩展配置（isBusy等），否则reposCheck会因isBusy为null抛NPE
+					return getReposEx(tmpRepos);
+				}
+			}
+		}
+
+		//TODO: 创建专用仓库（仿ManageController.addDefaultSystemRepos，自动分配ID，owner为System）
+		Log.info("getReposForLocalFileEdit() 创建" + reposName);
+		Repos repos = new Repos();
+		repos.setName(reposName);
+		repos.setInfo("个人版本地文件编辑缓存仓库（系统自动创建）");
+		repos.setType(1);	//FSM
+		repos.setPath(Path.getDefaultReposRootPath(OSType));
+		repos.setRealDocPath(null);
+		repos.setVerCtrl(0);	//不启用版本管理
+		repos.setIsRemote(0);
+		repos.setVerCtrl1(0);
+		repos.setIsRemote1(0);
+		repos.setOwner(systemUser.getId());
+		repos.setCreateTime(new Date().getTime());
+
+		if(checkReposInfoForAdd(repos, rt) == false)
+		{
+			return null;
+		}
+
+		if(reposService.addRepos(repos) == 0)
+		{
+			rt.setError("创建" + reposName + "失败");
+			return null;
+		}
+
+		//初始化仓库（沿用 addRepos 流程的关键步骤，失败则回滚删除）
+		initReposData(repos);
+		if(createReposLocalDir(repos, rt) == false)
+		{
+			deleteRepos(repos);
+			rt.setError("创建" + reposName + "目录失败：" + rt.getMsgInfo());
+			return null;
+		}
+		setReposHistoryFormat(repos, false);	//设置历史版本使用新格式（MxsDoc自定义格式）
+		if(initVerRepos(repos, true, rt) == false || initVerRepos(repos, false, rt) == false)
+		{
+			deleteRepos(repos);
+			rt.setError("初始化版本仓库失败：" + rt.getMsgInfo());
+			return null;
+		}
+
+		//TODO: 默认关闭全文索引（textSearch.conf 缺失时系统重启会按 enable:1 兜底开启，故必须显式写入关闭配置）
+		String textSearchConfig = "{\"enable\":0}";
+		FileUtil.saveDocContentToFile(textSearchConfig, Path.getReposTextSearchConfigPath(repos), "textSearch.conf", "UTF-8");
+		initReposTextSearchConfig(repos, textSearchConfig);
+
+		//初始化版本管理忽略配置
+		initReposVersionIgnoreConfig(repos);
+
+		//每个仓库都必须有备份/同步任务状态HashMap（无论是否有自动任务）
+		reposLocalBackupTaskHashMap.put(repos.getId(), new ConcurrentHashMap<String, BackupTask>());
+		reposRemoteBackupTaskHashMap.put(repos.getId(), new ConcurrentHashMap<String, BackupTask>());
+		reposSyncupTaskHashMap.put(repos.getId(), new ConcurrentHashMap<Long, GenericTask>());
+
+		//TODO: 给localFileUser授予仓库全部权限（个人版编辑身份）
+		InitReposAuthInfo(repos, localFileUser, rt);
+
+		reposIdForLocalFileEdit = repos.getId();
+		//TODO: 通过getReposEx补全仓库扩展配置（isBusy等），否则reposCheck会因isBusy为null抛NPE
+		return getReposEx(repos);
+	}
+
+	//TODO: 缓存同步检查：缓存不存在或原文件被外部修改过时重新同步
+	private boolean checkAndSyncLocalDocument(File localFile, Repos repos, Doc doc, String key, ReturnAjax rt, HttpServletRequest request)
+	{
+		Doc localDoc = fsGetDoc(repos, doc);
+		if(localDoc == null || localDoc.getType() == 0)
+		{
+			return syncLocalDocumentToRepos(localFile, repos, doc, null, key, rt, request);
+		}
+
+		//TODO: 缓存已存在，校验原文件是否被外部修改（无meta记录时强制重同步）
+		JSONObject meta = readLocalFileEditMeta(repos, key);
+		if(meta == null || meta.getLong("size") == null || meta.getLong("latestEditTime") == null)
+		{
+			return syncLocalDocumentToRepos(localFile, repos, doc, localDoc, key, rt, request);
+		}
+
+		if(localFile.length() != meta.getLong("size") || localFile.lastModified() != meta.getLong("latestEditTime"))
+		{
+			Log.debug("checkAndSyncLocalDocument() 原文件已被外部修改，重新同步");
+			return syncLocalDocumentToRepos(localFile, repos, doc, localDoc, key, rt, request);
+		}
+
+		Log.debug("checkAndSyncLocalDocument() 文件未变化无需重新同步");
+		return true;
+	}
+
+	//TODO: 将原文件复制到缓存仓库（仿远程文档下载流程：先落到分片上传临时目录，再走addDoc/updateDoc落库）
+	private boolean syncLocalDocumentToRepos(File localFile, Repos repos, Doc doc, Doc localDoc, String key, ReturnAjax rt, HttpServletRequest request)
+	{
+		ActionContext context = buildBasicActionContext(getRequestIpAddress(request), localFileUser, "localFileEdit", "localFileEdit", "个人版本地文件编辑", null, repos, doc, null, null);
+		context.info = "个人版本地文件编辑: 文件同步 [" + doc.getPath() + doc.getName() + "]";
+		context.commitMsg = context.info;
+		context.commitUser = localFileUser.getName();
+
+		String chunkParentPath = Path.getReposTmpPathForUpload(repos, localFileUser);
+		String chunkName = doc.getName() + "_0";
+		File chunkFile = new File(chunkParentPath + chunkName);
+		if(copyLocalFile(localFile, chunkFile) == false)
+		{
+			docSysErrorLog("复制本地文件失败：" + localFile.getAbsolutePath(), rt);
+			return false;
+		}
+
+		Long chunkSize = chunkFile.length();
+		Log.debug("syncLocalDocumentToRepos() chunkSize:" + chunkSize);
+		doc.setSize(chunkSize); //设置docSize避免addDoc和updateDoc的检查报错
+
+		//TODO: 标记同步中，避免addDoc/updateDoc触发回存钩子（复制自身无需回存）
+		localFileEditSyncingKeys.add(key);
+		int ret = 0;
+		try
+		{
+			if(localDoc == null || localDoc.getType() == 0)
+			{
+				ret = addDoc(repos, doc,
+						null,
+						1, chunkSize, chunkParentPath, context.commitMsg, context.commitUser, localFileUser, rt, context);
+				switch(ret)
+				{
+				case 0:
+					return false;
+				case 1:
+					deleteChunks(doc.getName(), 1, 1, chunkParentPath);
+					break;
+				default:	//异步执行中（异步线程负责日志写入）
+					deleteChunks(doc.getName(), 1, 1, chunkParentPath);
+					break;
+				}
+			}
+			else
+			{
+				ret = updateDoc(repos, doc,
+						null,
+						1, chunkSize, chunkParentPath, context.commitMsg, context.commitUser, localFileUser, rt, context);
+				switch(ret)
+				{
+				case 0:
+					return false;
+				case 1:
+					deleteChunks(doc.getName(), 1, 1, chunkParentPath);
+					deletePreviewFile(doc);
+					break;
+				default:	//异步执行中（异步线程负责日志写入）
+					deleteChunks(doc.getName(), 1, 1, chunkParentPath);
+					deletePreviewFile(doc);
+					break;
+				}
+			}
+		}
+		finally
+		{
+			localFileEditSyncingKeys.remove(key);
+		}
+
+		//TODO: 记录映射信息（以同步时刻原文件的状态作为后续外部修改检测的基准）
+		return writeLocalFileEditMeta(repos, key, localFile.getAbsolutePath(), localFile.length(), localFile.lastModified());
 	}
 }
 	

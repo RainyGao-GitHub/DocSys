@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html style="height: 100%;">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title>MxsDoc 个人版 - 打开本地文件</title>
+    <script src="static/scripts/jquery.min.js"></script>
+    <script type="text/javascript" src="js/common.js"></script>
+    <script type="text/javascript" src="js/base64.js"></script>
+    <script type="text/javascript" src="js/DocSys.js"></script>
+</head>
+<body style="height: 100%; margin: 0;">
+	<div style="margin:auto; margin-top:100px; width:600px; text-align:center;">
+		<h2>打开本地文件（MxsDoc 个人版）</h2>
+		<div style="margin-top:20px;">
+			<input type="text" id="localFilePathInput" style="width:500px; height:30px;" placeholder="请输入本地文件绝对路径，如 D:\Docs\test.docx"/>
+		</div>
+		<div style="margin-top:10px;">
+			<button style="width:100px; height:30px;" onclick="openLocalFileByPath()">打开</button>
+		</div>
+		<div id="errorInfo" style="margin-top:20px; color:red;"></div>
+		<div style="margin-top:40px; color:gray; font-size:12px;">
+			提示：本页面是MxsDoc个人版本地文件编辑入口，仅限MxsDoc所在电脑使用；<br/>
+			文件将在浏览器中打开（支持 txt/markdown/office/图片/视频/音频/PDF/压缩包等），编辑保存后会写回原文件。
+		</div>
+	</div>
+    <script type="text/javascript">
+	    //TODO: 个人版入口页：文件路径 -> 同步到个人版专用缓存仓库 -> 按类型分发到对应编辑器/查看器（与openDoc的openInNewPage分发对齐）
+	    function openLocalFileByPath()
+	    {
+	    	var localFilePath = $("#localFilePathInput").val();
+	    	if(!localFilePath || localFilePath == "")
+	    	{
+	    		showError("请输入文件路径");
+	    		return;
+	    	}
+
+	    	//TODO: 文件路径使用URLSafe Base64(UTF-8)编码传递（避免标准Base64的+/字符在URL参数中被转义）
+	    	openLocalFileByLink(base64_urlsafe_encode(localFilePath));
+	    }
+
+	    function openLocalFileByLink(fileLink)
+	    {
+			$.ajax({
+				url : "/DocSystem/Doc/getDocInfoForLocalFileEdit.do",
+				type : "post",
+				dataType : "json",
+				data : {
+					fileLink: fileLink,
+				},
+				success : function (ret) {
+					console.log("openLocalFileByLink ret", ret);
+					if("ok" == ret.status)
+					{
+						openLocalDoc(ret.data, ret.dataEx);
+					}
+					else
+					{
+						showError(ret.msgInfo);
+					}
+				},
+				error : function () {
+					showError("服务器异常");
+				}
+			});
+	    }
+
+	    function openLocalDoc(doc, extras)
+	    {
+	    	if(doc == null || extras == null)
+	    	{
+	    		showError("获取文件信息失败");
+	    		return;
+	    	}
+
+	    	//TODO: 组装docInfo（编辑身份与权限由后端签发：authCode/userId/userName/editEn/downloadEn）
+	    	var docInfo = {};
+	    	docInfo.vid = doc.vid;
+	    	docInfo.docId = doc.docId;
+	    	docInfo.path = doc.path;
+	    	docInfo.name = doc.name;
+	    	docInfo.docType = 1;
+	    	docInfo.fileSuffix = getFileSuffix(doc.name);
+	    	docInfo.authCode = extras.authCode;
+	    	docInfo.userId = extras.userId;
+	    	docInfo.userName = extras.userName;
+	    	docInfo.editEn = extras.editEn;
+	    	docInfo.downloadEn = extras.downloadEn;
+	    	document.title = doc.name;
+
+	    	//TODO: 按文件类型分发到对应页面（编辑器/查看器页面打开后自行取数据加载）
+	    	var suffix = docInfo.fileSuffix;
+	    	var page = "";
+	    	if(isPicture(suffix))
+	    	{
+	    		page = "imageListViewer.html";
+	    	}
+	    	else if(isVideo(suffix))
+	    	{
+	    		page = "videoViewer.html";
+	    	}
+	    	else if(isAudio(suffix))
+	    	{
+	    		page = "audio.html";
+	    	}
+	    	else if(isPdf(suffix))
+	    	{
+	    		page = "pdfViewer.html";
+	    	}
+	    	else if(isOffice(suffix))
+	    	{
+	    		page = "office.html";
+	    	}
+	    	else if(isMarkdown(suffix))
+	    	{
+	    		page = "stackedit.html";
+	    	}
+	    	else if(isText(suffix))
+	    	{
+	    		page = "ace.html";
+	    	}
+	    	else if(isZip(suffix))
+	    	{
+	    		page = "zipViewer.html";
+	    	}
+	    	else if(isBinary(suffix) || isCad(suffix))
+	    	{
+	    		showError("该文件类型暂不支持在浏览器中打开：" + doc.name);
+	    		return;
+	    	}
+	    	else
+	    	{
+	    		//TODO: 未知类型默认按文本打开（与openDoc的showUnknownFile行为一致）
+	    		page = "ace.html";
+	    	}
+
+	    	var urlParamStr = buildRequestParamStrForDoc(docInfo);
+	    	console.log("openLocalDoc page:" + page + " urlParamStr:" + urlParamStr);
+
+	    	//TODO: 当前页面内导航打开，避免浏览器弹窗拦截（入口页无需保留）
+	    	window.location.href = "/DocSystem/web/" + page + "?" + urlParamStr;
+	    }
+
+	    function showError(errorInfo)
+	    {
+	    	console.log("showError() errorInfo:" + errorInfo);
+	    	$("#errorInfo").text(errorInfo);
+	    }
+
+	    $(document).ready(function() {
+	    	//TODO: 支持URL参数直接打开：openLocalFile.html?fileLink=<URLSafeBase64(文件路径)>，供MxsDoc控制台拉起
+	    	var fileLink = getQueryString("fileLink");
+	    	if(fileLink && fileLink != "")
+	    	{
+	    		openLocalFileByLink(fileLink);
+	    	}
+	    });
+    </script>
+</body>
+</html>

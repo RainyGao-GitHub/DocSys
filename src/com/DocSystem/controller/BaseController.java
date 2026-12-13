@@ -9204,7 +9204,10 @@ public class BaseController  extends BaseFunction{
 		
 		//TODO: RemoteDocumentEditSave 远程文档编辑回存
 		RemoteDocumentEditSave(repos, doc);
-		
+
+		//TODO: LocalFileEditSave 个人版本地文件编辑回存（Office协同保存、Office强制保存、上传更新均走此管线）
+		LocalFileEditSave(repos, doc);
+
 		if(context.folderUploadAction != null)
 		{
 			insertCommitEntry(repos, doc, context.folderUploadAction, "modify", null, login_user, HistoryType_RealDoc);
@@ -9366,12 +9369,203 @@ public class BaseController  extends BaseFunction{
 				
 				//TODO: 未来可能需要考虑文件过大的分片上传问题
 				HashMap<String, String>  reqParams = new HashMap<String, String>();
-				reqParams.put("size", size+"");			
+				reqParams.put("size", size+"");
 				BaseFunction.postFileStreamAndJsonObj(task.saveFileLink, task.doc.getName(), docData, reqParams, true);
 			}
 		}).start();
 	}
-	
+
+	//TODO: 个人版本地文件编辑回存：将缓存仓库中的文件复制回原路径（原路径记录在缓存目录对应的meta.json中）
+	protected void LocalFileEditSave(Repos repos, Doc doc)
+	{
+		if(reposIdForLocalFileEdit == null || repos.getId().equals(reposIdForLocalFileEdit) == false)
+		{
+			//TODO: 非个人版本地文件编辑仓库
+			return;
+		}
+
+		String docPath = doc.getPath();
+		if(docPath == null || docPath.startsWith(localFileEditPathPrefix) == false)
+		{
+			return;
+		}
+
+		String key = getLocalFileEditKeyFromDocPath(docPath);
+		if(key == null)
+		{
+			return;
+		}
+
+		if(localFileEditSyncingKeys.contains(key))
+		{
+			//TODO: 缓存同步触发的更新，无需回存
+			Log.debug("LocalFileEditSave() 文件同步更新，无需回存");
+			return;
+		}
+
+		JSONObject meta = readLocalFileEditMeta(repos, key);
+		if(meta == null)
+		{
+			//TODO: 缓存目录无映射信息，不是本地文件编辑任务
+			Log.debug("LocalFileEditSave() 不是本地文件编辑任务（无映射信息）");
+			return;
+		}
+		String localFilePath = meta.getString("localFilePath");
+		if(localFilePath == null || localFilePath.isEmpty())
+		{
+			return;
+		}
+
+		//TODO: 在线程中进行回存（大文件复制耗时，避免阻塞保存流程）
+		new Thread(new Runnable()
+		{
+			public void run() {
+				Log.debug("LocalFileEditSave() saveFile in new thread: 开始本地文件回存 [" + localFilePath + "]");
+
+				File srcFile = new File(doc.getLocalRootPath() + docPath, doc.getName());
+				if(srcFile.exists() == false || srcFile.isFile() == false)
+				{
+					Log.debug("LocalFileEditSave() 缓存文件不存在，放弃回存");
+					return;
+				}
+
+				File dstFile = new File(localFilePath);
+				File dstParentDir = dstFile.getParentFile();
+				if(dstParentDir == null || dstParentDir.exists() == false)
+				{
+					Log.debug("LocalFileEditSave() 原文件所在目录已不存在，放弃回存");
+					return;
+				}
+
+				//TODO: 通过临时文件+备份重命名的方式回存，避免产生半成品文件
+				File tmpFile = new File(localFilePath + ".mxsdocTmp");
+				if(copyLocalFile(srcFile, tmpFile) == false)
+				{
+					Log.debug("LocalFileEditSave() 复制到临时文件失败");
+					return;
+				}
+
+				boolean success = false;
+				File bakFile = new File(localFilePath + ".mxsdocBak");
+				if(bakFile.exists())
+				{
+					bakFile.delete();
+				}
+
+				if(dstFile.exists() && dstFile.renameTo(bakFile))
+				{
+					//原文件已备份，用临时文件替换
+					if(tmpFile.renameTo(dstFile))
+					{
+						success = true;
+					}
+					else
+					{
+						bakFile.renameTo(dstFile);	//回滚
+					}
+				}
+				else
+				{
+					//原文件不存在或被占用无法备份，直接覆盖复制
+					if(copyLocalFile(tmpFile, dstFile))
+					{
+						success = true;
+					}
+				}
+				tmpFile.delete();
+				if(bakFile.exists())
+				{
+					bakFile.delete();
+				}
+
+				if(success == false)
+				{
+					Log.info("LocalFileEditSave() 本地文件回存失败 [" + localFilePath + "]");
+					return;
+				}
+
+				//TODO: 更新映射信息（以回存后的原文件状态作为后续外部修改检测的基准）
+				writeLocalFileEditMeta(repos, key, localFilePath, dstFile.length(), dstFile.lastModified());
+				Log.debug("LocalFileEditSave() 本地文件回存成功 [" + localFilePath + "]");
+			}
+		}).start();
+	}
+
+	//TODO: 从缓存目录路径中解析文件唯一标识（LocalFileEdit_<key>/xxx）
+	protected String getLocalFileEditKeyFromDocPath(String docPath)
+	{
+		int startIndex = docPath.indexOf(localFileEditPathPrefix);
+		if(startIndex < 0)
+		{
+			return null;
+		}
+		startIndex += localFileEditPathPrefix.length();
+		int endIndex = docPath.indexOf("/", startIndex);
+		if(endIndex > startIndex)
+		{
+			return docPath.substring(startIndex, endIndex);
+		}
+		return null;
+	}
+
+	//TODO: 读取个人版本地文件编辑映射信息（meta.json）
+	protected JSONObject readLocalFileEditMeta(Repos repos, String key)
+	{
+		String metaDir = Path.getLocalFileEditMetaPath(repos, key);
+		String content = FileUtil.readDocContentFromFile(metaDir, "meta.json");
+		if(content == null || content.isEmpty())
+		{
+			return null;
+		}
+		try
+		{
+			return JSON.parseObject(content);
+		}
+		catch(Exception e)
+		{
+			Log.info("readLocalFileEditMeta() meta.json解析失败:" + e.getMessage());
+			return null;
+		}
+	}
+
+	//TODO: 写入个人版本地文件编辑映射信息（meta.json）
+	protected boolean writeLocalFileEditMeta(Repos repos, String key, String localFilePath, long size, long latestEditTime)
+	{
+		JSONObject meta = new JSONObject();
+		meta.put("localFilePath", localFilePath);
+		meta.put("size", size);
+		meta.put("latestEditTime", latestEditTime);
+		meta.put("updateTime", new Date().getTime());
+		String metaDir = Path.getLocalFileEditMetaPath(repos, key);
+		return FileUtil.saveDocContentToFile(meta.toJSONString(), metaDir, "meta.json", "UTF-8");
+	}
+
+	//TODO: 判断请求是否来自本机（个人版本地文件编辑的信任边界；不能使用getRequestIpAddress，它信任可伪造的代理头）
+	protected boolean isLocalhostAccess(HttpServletRequest request)
+	{
+		String ip = request.getRemoteAddr();
+		if(ip == null)
+		{
+			return false;
+		}
+		return ip.equals("127.0.0.1") || ip.equals("::1") || ip.equals("0:0:0:0:0:0:0:1");
+	}
+
+	//TODO: 复制文件（目标已存在则覆盖）
+	protected boolean copyLocalFile(File srcFile, File dstFile)
+	{
+		try
+		{
+			java.nio.file.Files.copy(srcFile.toPath(), dstFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			return true;
+		}
+		catch(Exception e)
+		{
+			Log.info("copyLocalFile() 文件复制失败 [" + srcFile.getAbsolutePath() + "] -> [" + dstFile.getAbsolutePath() + "] " + e.getMessage());
+			return false;
+		}
+	}
+
 	protected String getRemoteDocumentEditTask(Doc doc) 
 	{
 		return "RemoteDocumentEdit-" + doc.getDocId();
@@ -10113,7 +10307,10 @@ public class BaseController  extends BaseFunction{
 			{
 				docSysWarningLog("updateRealDocContent_FSM() updateDocInfo Failed", rt);
 			}
-			
+
+			//TODO: LocalFileEditSave 个人版本地文件编辑回存（txt/markdown编辑保存走此管线）
+			LocalFileEditSave(repos, doc);
+
 			if(isFSM(repos))
 			{
 				//Insert VerRepos Update Action
