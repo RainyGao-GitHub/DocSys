@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html style="height: 100%;">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title>MxsDoc 个人版 - 打开本地文件（测试）</title>
+    <script src="static/scripts/jquery.min.js"></script>
+    <script type="text/javascript" src="js/common.js"></script>
+    <script type="text/javascript" src="js/base64.js"></script>
+    <script type="text/javascript" src="js/DocSys.js"></script>
+    <script type="text/javascript" src="js/openLocalFileCommon.js"></script>
+	<style>
+		body { height: 100%; margin: 0; font-family: "Microsoft YaHei", Arial, sans-serif; background: #f5f7fa; }
+		#formPanel { margin:auto; margin-top:120px; width:640px; text-align:center; }
+		#formPanel h2 { color:#333; font-size:22px; }
+		.inputRow { margin-top:20px; }
+		#localFilePathInput { width:520px; height:34px; padding:0 10px; border:1px solid #d0d7de; border-radius:4px; outline:none; }
+		#btnOpen { width:110px; height:34px; margin-top:14px; border:none; border-radius:4px; background:#3fbf8f; color:#fff; font-size:14px; cursor:pointer; }
+		#btnOpen:hover { background:#36ab7e; }
+		#errorInfo { margin-top:18px; color:#e74c3c; font-size:14px; white-space:pre-wrap; }
+		.tips { margin-top:36px; color:#999; font-size:12px; line-height:1.8; }
+		/* 加载中转场 */
+		#loadingPanel { display:none; margin:auto; margin-top:200px; width:400px; text-align:center; }
+		.spinner { width:42px; height:42px; margin:0 auto; border:4px solid #e0e6ed; border-top-color:#3fbf8f; border-radius:50%; animation:spin 0.9s linear infinite; }
+		@keyframes spin { to { transform:rotate(360deg); } }
+		#loadingText { margin-top:18px; color:#555; font-size:15px; }
+		#loadingSubText { margin-top:6px; color:#999; font-size:12px; }
+	</style>
+</head>
+<body>
+	<!-- 测试入口：手工输入本机文件路径打开（浏览器安全限制拿不到本地路径，正式选文件场景用控制台/右键打开方式） -->
+	<div id="formPanel">
+		<h2>打开本地文件（MxsDoc 个人版 - 测试）</h2>
+		<div class="inputRow">
+			<input type="text" id="localFilePathInput" placeholder="请输入本机文件绝对路径，如 D:\Docs\test.docx"/>
+		</div>
+		<div>
+			<button id="btnOpen">打开</button>
+		</div>
+		<div id="errorInfo" style="color:red;"></div>
+		<div class="tips">
+			提示：本页面是MxsDoc个人版本地文件编辑的测试入口，仅限MxsDoc所在电脑使用。<br/>
+			输入路径后将在浏览器中打开（支持 txt/markdown/office/图片/视频/音频/PDF/压缩包等），编辑保存后会写回原文件。
+		</div>
+	</div>
+
+	<!-- 转场模式：加载中 -->
+	<div id="loadingPanel">
+		<div class="spinner"></div>
+		<div id="loadingText">正在打开文件...</div>
+		<div id="loadingSubText"></div>
+		<div id="loadingError" style="margin-top:16px;"></div>
+		<button id="btnBack" style="display:none; margin-top:16px; width:110px; height:34px; border:none; border-radius:4px; background:#3fbf8f; color:#fff; cursor:pointer;">返 回</button>
+	</div>
+
+    <script type="text/javascript">
+	    function backToForm()
+	    {
+	    	$("#loadingPanel").hide();
+	    	$("#formPanel").show();
+	    }
+
+	    function openLocalFileByPath()
+	    {
+	    	var localFilePath = $("#localFilePathInput").val();
+	    	if(!localFilePath || localFilePath == "")
+	    	{
+	    		showError("请输入文件路径");
+	    		return;
+	    	}
+
+	    	//TODO: 文件路径使用URLSafe Base64(UTF-8)编码传递（避免标准Base64的+/字符在URL参数中被转义）
+	    	$("#formPanel").hide();
+	    	LocalFileCommon.openByLink(base64_urlsafe_encode(localFilePath));
+	    }
+
+	    function showError(errorInfo)
+	    {
+	    	console.log("showError() errorInfo:" + errorInfo);
+	    	$("#errorInfo").text(errorInfo);
+	    }
+
+	    $(document).ready(function() {
+	    	$("#btnOpen").on("click", openLocalFileByPath);
+	    	$("#localFilePathInput").on("keydown", function(e) {
+	    		if(e.keyCode == 13)
+	    		{
+	    			openLocalFileByPath();
+	    		}
+	    	});
+
+	    	$("#btnBack").on("click", backToForm);
+
+	    	//TODO: 支持URL参数预填路径：testOpenLocalFile.html?fileLink=<URLSafeBase64(文件路径)>（如test.html测试入口传入）
+	    	var fileLink = getQueryString("fileLink");
+	    	if(fileLink && fileLink != "")
+	    	{
+	    		try
+	    		{
+	    			$("#localFilePathInput").val(base64_urlsafe_decode(fileLink));
+	    		}
+	    		catch(e)
+	    		{
+	    			console.log("prefill path error", e);
+	    		}
+	    	}
+	    });
+    </script>
+</body>
+</html>
