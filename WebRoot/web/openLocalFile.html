@@ -8,24 +8,88 @@
     <script type="text/javascript" src="js/common.js"></script>
     <script type="text/javascript" src="js/base64.js"></script>
     <script type="text/javascript" src="js/DocSys.js"></script>
+	<style>
+		body { height: 100%; margin: 0; font-family: "Microsoft YaHei", Arial, sans-serif; background: #f5f7fa; }
+		#formPanel { margin:auto; margin-top:120px; width:640px; text-align:center; }
+		#formPanel h2 { color:#333; font-size:22px; }
+		.inputRow { margin-top:20px; }
+		#localFilePathInput { width:460px; height:34px; padding:0 10px; border:1px solid #d0d7de; border-radius:4px 0 0 4px; outline:none; }
+		#btnBrowse { height:36px; padding:0 14px; border:1px solid #d0d7de; border-left:none; border-radius:0 4px 4px 0; background:#fff; cursor:pointer; color:#3fbf8f; }
+		#btnBrowse:hover { background:#f0faf6; }
+		#btnOpen { width:110px; height:34px; margin-top:14px; border:none; border-radius:4px; background:#3fbf8f; color:#fff; font-size:14px; cursor:pointer; }
+		#btnOpen:hover { background:#36ab7e; }
+		#errorInfo { margin-top:18px; color:#e74c3c; font-size:14px; white-space:pre-wrap; }
+		.tips { margin-top:36px; color:#999; font-size:12px; line-height:1.8; }
+		/* 加载中转场 */
+		#loadingPanel { display:none; margin:auto; margin-top:200px; width:400px; text-align:center; }
+		.spinner { width:42px; height:42px; margin:0 auto; border:4px solid #e0e6ed; border-top-color:#3fbf8f; border-radius:50%; animation:spin 0.9s linear infinite; }
+		@keyframes spin { to { transform:rotate(360deg); } }
+		#loadingText { margin-top:18px; color:#555; font-size:15px; }
+		#loadingSubText { margin-top:6px; color:#999; font-size:12px; }
+	</style>
 </head>
-<body style="height: 100%; margin: 0;">
-	<div style="margin:auto; margin-top:100px; width:600px; text-align:center;">
+<body>
+	<!-- 手工模式：路径输入 / 选择文件 -->
+	<div id="formPanel">
 		<h2>打开本地文件（MxsDoc 个人版）</h2>
-		<div style="margin-top:20px;">
-			<input type="text" id="localFilePathInput" style="width:500px; height:30px;" placeholder="请输入本地文件绝对路径，如 D:\Docs\test.docx"/>
+		<div class="inputRow">
+			<input type="text" id="localFilePathInput" placeholder="请输入本机文件绝对路径，如 D:\Docs\test.docx"/>
+			<button id="btnBrowse" title="选择文件将上传到MxsDoc编辑缓存（浏览器无法读取本地文件路径）">选择文件...</button>
+			<input type="file" id="fileSelector" style="display:none;"/>
 		</div>
-		<div style="margin-top:10px;">
-			<button style="width:100px; height:30px;" onclick="openLocalFileByPath()">打开</button>
+		<div>
+			<button id="btnOpen">打开</button>
 		</div>
-		<div id="errorInfo" style="margin-top:20px; color:red;"></div>
-		<div style="margin-top:40px; color:gray; font-size:12px;">
-			提示：本页面是MxsDoc个人版本地文件编辑入口，仅限MxsDoc所在电脑使用；<br/>
-			文件将在浏览器中打开（支持 txt/markdown/office/图片/视频/音频/PDF/压缩包等），编辑保存后会写回原文件。
+		<div id="errorInfo" style="color:red;"></div>
+		<div class="tips">
+			提示：本页面是MxsDoc个人版本地文件编辑入口，仅限MxsDoc所在电脑使用。<br/>
+			输入路径或选择文件后将在浏览器中打开（支持 txt/markdown/office/图片/视频/音频/PDF/压缩包等），编辑保存后会写回原文件；<br/>
+			「选择文件」上传的文件保存在MxsDoc编辑缓存中，编辑后可通过页面的下载功能取回。
 		</div>
 	</div>
+
+	<!-- 转场模式：加载中 -->
+	<div id="loadingPanel">
+		<div class="spinner"></div>
+		<div id="loadingText">正在打开文件...</div>
+		<div id="loadingSubText"></div>
+		<div id="loadingError" style="margin-top:16px;"></div>
+		<button id="btnBack" style="display:none; margin-top:16px; width:110px; height:34px; border:none; border-radius:4px; background:#3fbf8f; color:#fff; cursor:pointer;">返 回</button>
+	</div>
+
     <script type="text/javascript">
 	    //TODO: 个人版入口页：文件路径 -> 同步到个人版专用缓存仓库 -> 按类型分发到对应编辑器/查看器（与openDoc的openInNewPage分发对齐）
+	    var gLoading = false;
+
+	    function showLoading(text, subText)
+	    {
+	    	gLoading = true;
+	    	$("#formPanel").hide();
+	    	$("#loadingPanel").show();
+	    	$("#loadingError").text("");
+	    	$("#btnBack").hide();
+	    	$(".spinner").show();
+	    	$("#loadingText").text(text);
+	    	$("#loadingSubText").text(subText || "");
+	    }
+
+	    function showLoadingError(errorInfo)
+	    {
+	    	$(".spinner").hide();
+	    	$("#loadingText").text("打开失败");
+	    	$("#loadingSubText").text("");
+	    	$("#loadingError").text(errorInfo);
+	    	$("#loadingError").css("color", "#e74c3c");
+	    	$("#btnBack").show();
+	    }
+
+	    function backToForm()
+	    {
+	    	gLoading = false;
+	    	$("#loadingPanel").hide();
+	    	$("#formPanel").show();
+	    }
+
 	    function openLocalFileByPath()
 	    {
 	    	var localFilePath = $("#localFilePathInput").val();
@@ -41,6 +105,7 @@
 
 	    function openLocalFileByLink(fileLink)
 	    {
+	    	showLoading("正在打开 " + getFileNameFromLink(fileLink) + " ...", "首次打开较大文件时同步需要一些时间，请稍候");
 			$.ajax({
 				url : "/DocSystem/Doc/getDocInfoForLocalFileEdit.do",
 				type : "post",
@@ -56,11 +121,45 @@
 					}
 					else
 					{
-						showError(ret.msgInfo);
+						showLoadingError(ret.msgInfo);
 					}
 				},
 				error : function () {
-					showError("服务器异常");
+					showLoadingError("服务器异常");
+				}
+			});
+	    }
+
+	    //TODO: 「选择文件」：浏览器安全限制拿不到本地文件路径，通过上传文件内容打开（存入个人版编辑缓存）
+	    function openLocalFileByUpload(file)
+	    {
+	    	if(!file)
+	    	{
+	    		return;
+	    	}
+	    	showLoading("正在打开 " + file.name + " ...", "正在上传文件到编辑缓存...");
+
+	    	var formData = new FormData();
+	    	formData.append("uploadFile", file);
+			$.ajax({
+				url : "/DocSystem/Doc/uploadLocalFileEdit.do",
+				type : "post",
+				data : formData,
+				processData : false,
+				contentType : false,
+				success : function (ret) {
+					console.log("openLocalFileByUpload ret", ret);
+					if("ok" == ret.status)
+					{
+						openLocalDoc(ret.data, ret.dataEx);
+					}
+					else
+					{
+						showLoadingError(ret.msgInfo);
+					}
+				},
+				error : function () {
+					showLoadingError("服务器异常");
 				}
 			});
 	    }
@@ -69,7 +168,7 @@
 	    {
 	    	if(doc == null || extras == null)
 	    	{
-	    		showError("获取文件信息失败");
+	    		showLoadingError("获取文件信息失败");
 	    		return;
 	    	}
 
@@ -87,6 +186,7 @@
 	    	docInfo.editEn = extras.editEn;
 	    	docInfo.downloadEn = extras.downloadEn;
 	    	document.title = doc.name;
+	    	$("#loadingText").text("正在打开 " + doc.name + " ...");
 
 	    	//TODO: 按文件类型分发到对应页面（编辑器/查看器页面打开后自行取数据加载）
 	    	var suffix = docInfo.fileSuffix;
@@ -125,7 +225,7 @@
 	    	}
 	    	else if(isBinary(suffix) || isCad(suffix))
 	    	{
-	    		showError("该文件类型暂不支持在浏览器中打开：" + doc.name);
+	    		showLoadingError("该文件类型暂不支持在浏览器中打开：" + doc.name);
 	    		return;
 	    	}
 	    	else
@@ -141,6 +241,23 @@
 	    	window.location.href = "/DocSystem/web/" + page + "?" + urlParamStr;
 	    }
 
+	    function getFileNameFromLink(fileLink)
+	    {
+	    	try
+	    	{
+	    		var path = base64_urlsafe_decode(fileLink);
+	    		if(path && path != "")
+	    		{
+	    			return path.substring(path.replace(/\\/g, "/").lastIndexOf("/") + 1);
+	    		}
+	    	}
+	    	catch(e)
+	    	{
+	    		console.log("getFileNameFromLink error", e);
+	    	}
+	    	return "文件";
+	    }
+
 	    function showError(errorInfo)
 	    {
 	    	console.log("showError() errorInfo:" + errorInfo);
@@ -148,6 +265,28 @@
 	    }
 
 	    $(document).ready(function() {
+	    	$("#btnOpen").on("click", openLocalFileByPath);
+	    	$("#localFilePathInput").on("keydown", function(e) {
+	    		if(e.keyCode == 13)
+	    		{
+	    			openLocalFileByPath();
+	    		}
+	    	});
+
+	    	//选择文件：input[type=file] 只能拿到 File 对象（拿不到路径），选择后直接上传打开
+	    	$("#btnBrowse").on("click", function() {
+	    		$("#fileSelector").val("");
+	    		$("#fileSelector").click();
+	    	});
+	    	$("#fileSelector").on("change", function() {
+	    		if(this.files && this.files.length > 0)
+	    		{
+	    			openLocalFileByUpload(this.files[0]);
+	    		}
+	    	});
+
+	    	$("#btnBack").on("click", backToForm);
+
 	    	//TODO: 支持URL参数直接打开：openLocalFile.html?fileLink=<URLSafeBase64(文件路径)>，供MxsDoc控制台拉起
 	    	var fileLink = getQueryString("fileLink");
 	    	if(fileLink && fileLink != "")
