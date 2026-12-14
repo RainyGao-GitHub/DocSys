@@ -149,7 +149,7 @@ public class MyInterceptor extends HandlerInterceptorAdapter{
 		if(user!=null){
 			return true;
 		}
-		
+
 		for(String s:allowedUrl){
 			if(uri.contains(s)){
 				return true;
@@ -177,5 +177,5 @@ public class MyInterceptor extends HandlerInterceptorAdapter{
             return false;
         }
 	}
-	
+
 }

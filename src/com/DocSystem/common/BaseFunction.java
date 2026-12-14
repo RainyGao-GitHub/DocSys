@@ -437,7 +437,7 @@ public class BaseFunction{
 			anyUser.setRealName("任意用户");
 			anyUser.setNickName("任意用户");
 			break;
-		}		
+		}
 	}
 
 	private static void initSystemLanguage() {

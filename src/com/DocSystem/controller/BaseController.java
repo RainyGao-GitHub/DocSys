@@ -9787,7 +9787,25 @@ public class BaseController  extends BaseFunction{
 		{
 			return false;
 		}
-		return ip.equals("127.0.0.1") || ip.equals("::1") || ip.equals("0:0:0:0:0:0:0:1");
+		if(ip.equals("127.0.0.1") == false && ip.equals("::1") == false && ip.equals("0:0:0:0:0:0:0:1") == false)
+		{
+			return false;
+		}
+		//TODO: Host头双校验（防DNS rebinding：远程恶意网站让浏览器以localhost身份访问）
+		return isLocalhostHostHeader(request);
+	}
+
+	//TODO: Host头是否为本机地址（localhost/127.0.0.1/[::1]，允许带端口）
+	private boolean isLocalhostHostHeader(HttpServletRequest request)
+	{
+		String host = request.getHeader("Host");
+		if(host == null || host.isEmpty())
+		{
+			return false;
+		}
+		int idx = host.lastIndexOf(':');	//注意IPv6形式的[::1]:8100
+		String name = (idx > 0 && host.charAt(0) != '[') ? host.substring(0, idx) : (idx > 0 ? host.substring(0, host.indexOf(']') + 1) : host);
+		return "localhost".equalsIgnoreCase(name) || "127.0.0.1".equals(name) || "[::1]".equals(name);
 	}
 
 	//TODO: 复制文件（目标已存在则覆盖）
