@@ -10,7 +10,7 @@ var OfficeAgentPanel = (function () {
     function normalized(document) {
         return { vid: Number(document.vid), path: String(document.path || '').split('/').filter(Boolean).map(function(part) {
             return part + '/';
-        }).join(''), name: document.name };
+        }).join(''), name: document.name, authCode: document.authCode || '' };
     }
 
     function matches(document) {
@@ -41,7 +41,7 @@ var OfficeAgentPanel = (function () {
     }
 
     function setIconVisible(visible) {
-        // 任务面板打开期间隐藏悬浮球、关闭后恢复；用 visibility 避免与 showWithModels 的 display 控制互相覆盖
+        // 任务面板打开期间隐藏悬浮球、关闭后恢复；用 visibility 避免与 showWithAgentEnabled 的 display 控制互相覆盖
         if (icon) icon.style.visibility = visible ? '' : 'hidden';
     }
 
@@ -62,9 +62,12 @@ var OfficeAgentPanel = (function () {
     }
 
     function loadChat() {
-        if (!chat.hasAttribute('src')) chat.src = root + 'agent/index.html?' + new URLSearchParams({
-            ctxKind: 'file', ctxVid: target.vid, ctxPath: target.path, ctxName: target.name, officePanel: '1'
-        });
+        if (!chat.hasAttribute('src')) {
+            //个人版本地文件编辑（免登录）：带authCode让AI面板以localFileUser身份访问agent接口
+            var chatParams = { ctxKind: 'file', ctxVid: target.vid, ctxPath: target.path, ctxName: target.name, officePanel: '1' };
+            if (target.authCode) chatParams.authCode = target.authCode;
+            chat.src = root + 'agent/index.html?' + new URLSearchParams(chatParams);
+        }
     }
 
     function connect(child, panel) {

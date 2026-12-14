@@ -227,9 +227,13 @@ public class AgentController {
     private User currentUser(HttpServletRequest request) {
         if (request == null) return null;
         javax.servlet.http.HttpSession session = request.getSession(false);
-        if (session == null) return null;
-        Object u = session.getAttribute("login_user");
-        return (u instanceof User) ? (User) u : null;
+        if (session != null) {
+            Object u = session.getAttribute("login_user");
+            if (u instanceof User) return (User) u;
+        }
+        //个人版本地文件编辑（免登录）：请求带authCode时以localFileUser身份访问
+        //（ApiAuthInterceptor已对合法authCode放行；此处返回其绑定的访问用户）
+        return com.DocSystem.common.BaseFunction.getUserForLocalFileEditAuthCode(request.getParameter("authCode"));
     }
 
     private AgentResponse sessionAccessError(String sessionId, HttpServletRequest request) {
@@ -1302,6 +1306,49 @@ public class AgentController {
         } catch (Exception e) {
             log.error("saveSystemLlmModels failed", e);
             return AgentResponse.error("保存AI接入配置失败: " + e.getMessage());
+        }
+    }
+
+    // ==================== 智能体总开关（AI 图标显示）====================
+
+    /**
+     * 智能体总开关查询（<b>免登录</b>：AI 图标显示依赖此接口，仅返回布尔开关无敏感信息；
+     * 个人版本地文件编辑等免登录场景也要能取到）。存储：system_setting(agent.enabled)，未配置默认启用。
+     */
+    @GetMapping("/config/agent-enabled")
+    public AgentResponse getAgentEnabled() {
+        boolean enabled = true;
+        if (systemSettingService != null) {
+            String value = systemSettingService.getValue("agent.enabled");
+            enabled = value == null || !"0".equals(value);
+        }
+        com.alibaba.fastjson.JSONObject data = new com.alibaba.fastjson.JSONObject();
+        data.put("enabled", enabled);
+        return AgentResponse.ok("Success").withData(data);
+    }
+
+    /** 智能体总开关保存（仅管理员；关闭后所有页面的 AI 图标不再显示） */
+    @PostMapping("/config/agent-enabled")
+    public AgentResponse setAgentEnabled(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        User user = currentUser(request);
+        if (user == null) {
+            return AgentResponse.error("NOT_LOGGED_IN");
+        }
+        if (!isSystemAdmin(user)) {
+            return AgentResponse.error("仅管理员可配置智能体开关");
+        }
+        if (systemSettingService == null) {
+            return AgentResponse.error("系统参数服务不可用");
+        }
+        try {
+            if (body != null && body.containsKey("enabled")) {
+                boolean enabled = Boolean.TRUE.equals(body.get("enabled")) || "true".equals(body.get("enabled"));
+                systemSettingService.set("agent.enabled", enabled ? "1" : "0", "智能体总开关（控制AI图标显示）");
+            }
+            return getAgentEnabled();
+        } catch (Exception e) {
+            log.error("setAgentEnabled failed", e);
+            return AgentResponse.error("保存失败: " + e.getMessage());
         }
     }
 

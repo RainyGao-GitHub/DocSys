@@ -139,9 +139,11 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列起�
 		}, true);
 	}
 
-    function showWithModels(icon) {
-        $.getJSON('/DocSystem/agent/models/list').done(function (reply) {
-            $(icon).toggle(reply.success && (reply.data.systemModels.length > 0 || reply.data.userModels.length > 0));
+    //AI图标显示只看智能体总开关（管理后台-智能体设置；未配置默认启用）：
+    //不再按"是否有可用LLM配置"判断——用户可以后续自行配置模型或使用全局大模型，图标不显示则连使用入口都没有
+    function showWithAgentEnabled(icon) {
+        $.getJSON('/DocSystem/agent/config/agent-enabled').done(function (reply) {
+            $(icon).toggle(reply.success && reply.data && reply.data.enabled !== false);
         }).fail(function () { $(icon).hide(); });
     }
 
@@ -158,9 +160,9 @@ window.AI_CHAT_ZINDEX = 9998;	//高于业务弹窗（artDialog 自增序列起�
             document.body.appendChild(icon);
             // Office 页的球与宿主页的球互不关联：同源窗口/iframe 共享 localStorage，须用独立的位置记忆键
             init(icon, STORE_KEY_OFFICE);
-            showWithModels(icon);
+            showWithAgentEnabled(icon);
         },
-        showWithModels: showWithModels
+        showWithAgentEnabled: showWithAgentEnabled
     };
     document.addEventListener('DOMContentLoaded', function () {
         var icon = document.getElementById(ICON_ID);

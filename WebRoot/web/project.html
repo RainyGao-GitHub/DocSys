@@ -535,9 +535,9 @@
     	d.DOM.wrap.css('zIndex', window.AI_CHAT_ZINDEX);
     }
 
-    // Check both system and personal models after session authentication.
+    // AI图标显示只看智能体总开关（管理后台-智能体设置），不再依赖是否有可用的LLM配置
     function getAiModelList() {
-        AIChatIcon.showWithModels(document.getElementById('ai-chat-icon'));
+        AIChatIcon.showWithAgentEnabled(document.getElementById('ai-chat-icon'));
     }
 </script>
 <script type="text/javascript" src="js/UsageActivityReporter.js"></script>

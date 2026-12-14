@@ -2609,7 +2609,29 @@
     // API_BASE: merged into DocSys under context path /DocSystem, backend mapped at /agent.
     const API_BASE = '/DocSystem/agent';
 
-    // 合并进 DocSystem 后前端不做登录拦截/跳转。未登录时仅提示用户去 DocSystem 登录。
+    // 个人版本地文件编辑（免登录）支持：页面通过authCode拉起时（Office AI面板 iframe），
+    // 统一给本页所有 /DocSystem/agent 请求附加authCode参数，后端以localFileUser身份处理
+    (function () {
+        var AUTH_CODE = new URLSearchParams(location.search).get('authCode');
+        if (!AUTH_CODE) return;
+        var origFetch = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+            try {
+                var url = (typeof input === 'string') ? input : (input && input.url);
+                if (url && url.indexOf('/DocSystem/agent') === 0 && url.indexOf('authCode=') < 0) {
+                    url += (url.indexOf('?') >= 0 ? '&' : '?') + 'authCode=' + encodeURIComponent(AUTH_CODE);
+                    if (typeof input === 'string') {
+                        input = url;
+                    } else {
+                        input = new Request(url, input);
+                    }
+                }
+            } catch (e) { /* 保持原请求 */ }
+            return origFetch(input, init);
+        };
+    })();
+
+    // 合并进 DocSys 后前端不做登录拦截/跳转。未登录时仅提示用户去 DocSys 登录。
     function redirectToDocSysLogin() {
         showMessage('您尚未登录 DocSystem，请先登录后再使用（可在 DocSystem 主站登录）', 'error');
     }

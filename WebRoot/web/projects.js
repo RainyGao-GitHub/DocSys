@@ -177,20 +177,8 @@ function getDocSysConfig()
 function getAiModelList()
 {
 	console.log("getAiModelList");
-    $.ajax({
-        url : "/DocSystem/agent/models/list",
-        type :"get",
-        dataType :"json",
-        data : null,
-        success : function (ret) {
-            $('#ai-chat-icon').toggle(ret.success &&
-                (ret.data.systemModels.length > 0 || ret.data.userModels.length > 0));
-        },
-        error : function () {
-            $('#ai-chat-icon').hide();
-        	console.log('服务器异常:获取Ai模型列表失败');
-        }
-    });
+	//AI图标显示只看智能体总开关（管理后台-智能体设置），不再依赖是否有可用的LLM配置
+	AIChatIcon.showWithAgentEnabled(document.getElementById('ai-chat-icon'));
 }
 
 function showReposList()

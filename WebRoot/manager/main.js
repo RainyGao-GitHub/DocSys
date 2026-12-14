@@ -3069,6 +3069,54 @@ function showSystemLlm(){
 		}
 	});
 	loadGlobalLlmStatus();
+	loadAgentEnabled();
+}
+
+//------------- 智能体总开关（AI图标显示）-------------
+function loadAgentEnabled(){
+	$.ajax({
+		url : "/DocSystem/agent/config/agent-enabled",
+		type : "get",
+		dataType : "json",
+		success: function (ret) {
+			if(ret.success)
+			{
+				$("#agentEnabled").prop("checked", !!(ret.data && ret.data.enabled));
+			}
+			else
+			{
+				showErrorMessage(_Lang("读取智能体开关失败", " : ", ret.message || ""));
+			}
+		},
+		error: function () {
+			showErrorMessage(_Lang("读取智能体开关失败", " : ", "服务器异常"));
+		}
+	});
+}
+
+function saveAgentEnabled(){
+	$.ajax({
+		url : "/DocSystem/agent/config/agent-enabled",
+		type : "post",
+		contentType: "application/json",
+		dataType : "json",
+		data: JSON.stringify({enabled: $("#agentEnabled").prop("checked")}),
+		success: function (ret) {
+			if(ret.success)
+			{
+				$("#agentEnabled").prop("checked", !!(ret.data && ret.data.enabled));
+			}
+			else
+			{
+				showErrorMessage(_Lang("保存智能体开关失败", " : ", ret.message || ""));
+				loadAgentEnabled();	//还原开关状态
+			}
+		},
+		error: function () {
+			showErrorMessage(_Lang("保存智能体开关失败", " : ", "服务器异常"));
+			loadAgentEnabled();
+		}
+	});
 }
 
 //------------- 全局大模型（官方云服务）-------------

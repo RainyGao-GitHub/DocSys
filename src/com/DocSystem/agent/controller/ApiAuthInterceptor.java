@@ -36,13 +36,25 @@ public class ApiAuthInterceptor implements HandlerInterceptor {
             return true;
         }
 
+        // 智能体总开关查询（AI 图标显示依赖，免登录：仅返回布尔开关无敏感信息，
+        // 个人版本地文件编辑等免登录场景也要能取到；写接口仍要求管理员登录）
+        if (("GET".equals(method) || "HEAD".equals(method))
+                && "/agent/config/agent-enabled".equals(path)) {
+            return true;
+        }
+
         HttpSession session = request.getSession(false);
         if (session == null || !(session.getAttribute("login_user") instanceof User)) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write(
-                "{\"success\":false,\"message\":\"NOT_LOGGED_IN\",\"data\":null}");
-            return false;
+            //个人版本地文件编辑（免登录）：请求带authCode（localFileEdit用途，绑定localFileUser）时放行，
+            //controller侧currentUser同样会解析该身份；权限边界=authCode绑定的个人版仓库
+            User localFileEditUser = com.DocSystem.common.BaseFunction.getUserForLocalFileEditAuthCode(request.getParameter("authCode"));
+            if (localFileEditUser == null) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write(
+                    "{\"success\":false,\"message\":\"NOT_LOGGED_IN\",\"data\":null}");
+                return false;
+            }
         }
 
         // Spring 4 also maps suffixes and trailing slashes to these execution handlers.

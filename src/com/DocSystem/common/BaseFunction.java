@@ -686,6 +686,44 @@ public class BaseFunction{
 		return authCodeMap.get(authCode);
 	}
 
+	//TODO: 静态解析个人版authCode绑定的访问用户（供ApiAuthInterceptor/AgentController等非继承类使用）：
+	//仅接受localFileEdit用途（个人版本地文件编辑免登录身份），只做有效期校验不扣次数（agent页面每个请求都带）
+	public static User getUserForLocalFileEditAuthCode(String authCode) {
+		if(authCode == null || authCode.isEmpty())
+		{
+			return null;
+		}
+		AuthCode code = null;
+		try
+		{
+			code = authCodeMap.get(authCode);
+			if(code == null && redisEn)
+			{
+				RMap<Object, Object> m = redisClient.getMap("authCodeMap");
+				code = (AuthCode) m.get(authCode);
+			}
+		}
+		catch(Exception e)
+		{
+			Log.debug("getUserForLocalFileEditAuthCode() parse failed:" + e.getMessage());
+			return null;
+		}
+		if(code == null || code.getUsage() == null || "localFileEdit".equals(code.getUsage()) == false)
+		{
+			return null;
+		}
+		if(code.getExpTime() == null || new Date().getTime() > code.getExpTime())
+		{
+			return null;
+		}
+		ReposAccess reposAccess = code.getReposAccess();
+		if(reposAccess == null || reposAccess.getAccessUser() == null)
+		{
+			return null;
+		}
+		return reposAccess.getAccessUser();
+	}
+
 	private AuthCode getAuthCodeRedis(String authCode) {
 		RMap<Object, Object> authCodeMap = redisClient.getMap("authCodeMap");
 		return (AuthCode) authCodeMap.get(authCode);
