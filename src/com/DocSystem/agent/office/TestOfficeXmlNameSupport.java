@@ -1,6 +1,6 @@
 package com.DocSystem.agent.office;
 
-import com.DocSystem.websocket.office.t.a.c;
+import com.DocSystem.websocket.office.xml.XmlUtils.CXmlLiteReader;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -13,7 +13,7 @@ public class TestOfficeXmlNameSupport {
             DocumentBuilderFactory factory=DocumentBuilderFactory.newInstance();factory.setNamespaceAware(aware);
             String xml="<x:document xmlns:x='http://schemas.openxmlformats.org/wordprocessingml/2006/main' xmlns:rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships'><x:p x:val='a' val='plain' rel:id='id'/><tbl xmlns='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><tc xmlns=''/></tbl><w:p xmlns:w='urn:other' w:val='b'/></x:document>";
             Document doc=factory.newDocumentBuilder().parse(new java.io.ByteArrayInputStream(xml.getBytes("UTF-8")));
-            c reader=c.Init(); reader.FromString("<root/>");
+            CXmlLiteReader reader=CXmlLiteReader.Init(); reader.FromString("<root/>");
             Element root=doc.getDocumentElement(),paragraph=(Element)root.getFirstChild();
             check(reader,root,"w:document");check(reader,paragraph,"w:p");
             check(reader,paragraph.getAttributeNode("x:val"),"w:val");
@@ -28,13 +28,13 @@ public class TestOfficeXmlNameSupport {
             check(reader,drawing.getAttributeNode("val"),"val");check(reader,drawing.getNextSibling(),"p:cSld");
             check(reader,drawing.getNextSibling().getNextSibling(),"unrecognized_a_p");check(reader,root.getLastChild(),"unrecognized_p_sp");
         }
-        c reader=c.Init();reader.FromString("<s:sheet xmlns:s='http://schemas.openxmlformats.org/spreadsheetml/2006/main'/>");reader.ReadNextNode();
+        CXmlLiteReader reader=CXmlLiteReader.Init();reader.FromString("<s:sheet xmlns:s='http://schemas.openxmlformats.org/spreadsheetml/2006/main'/>");reader.ReadNextNode();
         if (!"s:sheet".equals(OfficeXmlNameSupport.qualifiedName(reader,reader.GetName())))throw new AssertionError("Spreadsheet name changed");
         System.out.println("Office namespace names: "+(checks+1)+" checks passed");
     }
-    private static void check(c reader,Node node,String expected) {
-        reader.m_pInternal.b.o=node instanceof org.w3c.dom.Attr?((org.w3c.dom.Attr)node).getOwnerElement():node;
-        reader.m_pInternal.b.q=node.getNodeType()==Node.ATTRIBUTE_NODE?node:null;
+    private static void check(CXmlLiteReader reader,Node node,String expected) {
+        reader.m_pInternal.reader.node=node instanceof org.w3c.dom.Attr?((org.w3c.dom.Attr)node).getOwnerElement():node;
+        reader.m_pInternal.reader.curnode=node.getNodeType()==Node.ATTRIBUTE_NODE?node:null;
         String actual=OfficeXmlNameSupport.qualifiedName(reader,node.getNodeName());
         if(!expected.equals(actual))throw new AssertionError(node.getNodeName()+" => "+actual+", expected "+expected);
         checks++;

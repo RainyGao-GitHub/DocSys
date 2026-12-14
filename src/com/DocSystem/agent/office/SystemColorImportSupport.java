@@ -1,20 +1,20 @@
 package com.DocSystem.agent.office;
 
 import com.DocSystem.websocket.office.OOXML.PPTX.Logic.SysClr;
-import com.DocSystem.websocket.office.t.a.c;
-import com.DocSystem.websocket.office.t.a.e;
+import com.DocSystem.websocket.office.xml.XmlUtils.CXmlLiteReader;
+import com.DocSystem.websocket.office.xml.XmlUtils.CXmlNode;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** Preserve file-declared system-color RGB through the pinned XML/binary protocol. */
+/** Preserve file-declared system-color RGB through the XML/binary protocol. */
 public final class SystemColorImportSupport {
     private static final Map<SysClr, Integer> declared = Collections.synchronizedMap(new WeakHashMap<SysClr, Integer>());
     private SystemColorImportSupport() { }
 
-    public static void read(SysClr color, e node) { remember(color, node.h("lastClr")); }
+    public static void read(SysClr color, CXmlNode node) { remember(color, node.GetAttribute("lastClr")); }
 
-    public static void read(SysClr color, c reader) {
+    public static void read(SysClr color, CXmlLiteReader reader) {
         String value = "";
         if (reader.MoveToFirstAttribute()) {
             do { if ("lastClr".equals(reader.GetName())) value = reader.GetText(); } while (reader.MoveToNextAttribute());
