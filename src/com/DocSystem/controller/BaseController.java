@@ -9313,7 +9313,7 @@ public class BaseController  extends BaseFunction{
 	
 	private void RemoteDocumentEditSave(Repos repos, Doc doc) 
 	{
-		if(repos.getId().equals(reposIdForRemoteDocumentEdit) == false || doc.getPath().startsWith(rootPathForRemoteDocumentEdit) == false)
+		if(isRemoteDocumentEditRepos(repos) == false || doc.getPath().startsWith(rootPathForRemoteDocumentEdit) == false)
 		{
 			//TODO: 非远程文档编辑仓库
 			return;
@@ -9376,9 +9376,248 @@ public class BaseController  extends BaseFunction{
 	}
 
 	//TODO: 个人版本地文件编辑回存：将缓存仓库中的文件复制回原路径（原路径记录在缓存目录对应的meta.json中）
+	/**************** 系统内部仓库（个人版编辑服务仓库/协同编辑服务仓库）公共管理 ******************
+	 * 身份识别与获取顺序（防止换库/数据恢复后仓库ID漂移误用其他仓库）：
+	 * 1. 内存缓存 id + 仓库名校验（运行期自愈）
+	 * 2. system_setting 指纹 "<reposId>:<createTime>"（跟库走：换库后指纹失效自动降级）
+	 * 3. 按仓库名查找（跨重启恢复映射；兼容升级前已部署的同名仓库）
+	 * 4. 懒创建（synchronized + 双重检查防并发重复创建）并回写指纹
+	 */
+	@Autowired(required = false)
+	private com.DocSystem.service.SystemSettingService internalReposSettingService;
+
+	protected Repos getOrCreateInternalRepos(String configKey, String reposName, String reposInfo, User grantUser, ReturnAjax rt)
+	{
+		//1. 内存缓存命中（校验仓库身份，防止换库后ID漂移）
+		Integer cachedId = internalReposIdCache.get(configKey);
+		if(cachedId != null)
+		{
+			Repos repos = getReposEx(cachedId);
+			if(repos != null && reposName.equals(repos.getName()))
+			{
+				return repos;
+			}
+			Log.info("getOrCreateInternalRepos() 缓存的" + reposName + "[id=" + cachedId + "]已失效，重新查找");
+			internalReposIdCache.remove(configKey);
+		}
+
+		//2. system_setting 指纹（id + 创建时间指纹跟库走，换库后自动失效）
+		if(internalReposSettingService != null)
+		{
+			String fingerprint = internalReposSettingService.getValue(configKey);
+			Integer fingerprintId = parseInternalReposFingerprintId(fingerprint);
+			if(fingerprintId != null)
+			{
+				Repos repos = getReposEx(fingerprintId);
+				if(repos != null && reposName.equals(repos.getName()) && isInternalReposFingerprintMatch(repos, fingerprint))
+				{
+					internalReposIdCache.put(configKey, repos.getId());
+					return repos;
+				}
+			}
+			Log.info("getOrCreateInternalRepos() 指纹[" + fingerprint + "]对应的" + reposName + "已失效，按名称查找");
+		}
+
+		//3. 按名称查找已有仓库
+		List<Repos> reposList = reposService.getAllReposList();
+		if(reposList != null)
+		{
+			for(int i=0; i<reposList.size(); i++)
+			{
+				Repos tmpRepos = reposList.get(i);
+				if(reposName.equals(tmpRepos.getName()))
+				{
+					internalReposIdCache.put(configKey, tmpRepos.getId());
+					saveInternalReposFingerprint(configKey, tmpRepos);
+					//TODO: 通过getReposEx补全仓库扩展配置（isBusy等），否则reposCheck会因isBusy为null抛NPE
+					return getReposEx(tmpRepos);
+				}
+			}
+		}
+
+		//4. 懒创建（双重检查防并发重复创建）
+		synchronized(internalReposCreateLock)
+		{
+			//进锁后再查一次名字，防止等锁期间已被并发请求创建
+			reposList = reposService.getAllReposList();
+			if(reposList != null)
+			{
+				for(int i=0; i<reposList.size(); i++)
+				{
+					Repos tmpRepos = reposList.get(i);
+					if(reposName.equals(tmpRepos.getName()))
+					{
+						internalReposIdCache.put(configKey, tmpRepos.getId());
+						saveInternalReposFingerprint(configKey, tmpRepos);
+						return getReposEx(tmpRepos);
+					}
+				}
+			}
+
+			Log.info("getOrCreateInternalRepos() 创建" + reposName);
+			Repos repos = new Repos();
+			repos.setName(reposName);
+			repos.setInfo(reposInfo);
+			repos.setType(1);	//FSM
+			repos.setPath(Path.getDefaultReposRootPath(OSType));
+			repos.setRealDocPath(null);
+			repos.setVerCtrl(0);	//不启用版本管理
+			repos.setIsRemote(0);
+			repos.setVerCtrl1(0);
+			repos.setIsRemote1(0);
+			repos.setOwner(systemUser.getId());
+			repos.setCreateTime(new Date().getTime());
+
+			if(checkReposInfoForAdd(repos, rt) == false)
+			{
+				return null;
+			}
+
+			if(reposService.addRepos(repos) == 0)
+			{
+				rt.setError("创建" + reposName + "失败");
+				return null;
+			}
+
+			//初始化仓库（沿用 addRepos 流程的关键步骤，失败则回滚删除）
+			initReposData(repos);
+			if(createReposLocalDir(repos, rt) == false)
+			{
+				deleteRepos(repos);
+				rt.setError("创建" + reposName + "目录失败：" + rt.getMsgInfo());
+				return null;
+			}
+			setReposHistoryFormat(repos, false);	//设置历史版本使用新格式（MxsDoc自定义格式）
+			if(initVerRepos(repos, true, rt) == false || initVerRepos(repos, false, rt) == false)
+			{
+				deleteRepos(repos);
+				rt.setError("初始化版本仓库失败：" + rt.getMsgInfo());
+				return null;
+			}
+
+			//TODO: 默认关闭全文索引（textSearch.conf 缺失时系统重启会按 enable:1 兜底开启，故必须显式写入关闭配置）
+			String textSearchConfig = "{\"enable\":0}";
+			FileUtil.saveDocContentToFile(textSearchConfig, Path.getReposTextSearchConfigPath(repos), "textSearch.conf", "UTF-8");
+			initReposTextSearchConfig(repos, textSearchConfig);
+
+			//初始化版本管理忽略配置
+			initReposVersionIgnoreConfig(repos);
+
+			//每个仓库都必须有备份/同步任务状态HashMap（无论是否有自动任务）
+			reposLocalBackupTaskHashMap.put(repos.getId(), new ConcurrentHashMap<String, BackupTask>());
+			reposRemoteBackupTaskHashMap.put(repos.getId(), new ConcurrentHashMap<String, BackupTask>());
+			reposSyncupTaskHashMap.put(repos.getId(), new ConcurrentHashMap<Long, GenericTask>());
+
+			//TODO: 给指定内部用户授予仓库全部权限
+			InitReposAuthInfo(repos, grantUser, rt);
+
+			internalReposIdCache.put(configKey, repos.getId());
+			saveInternalReposFingerprint(configKey, repos);
+			//TODO: 通过getReposEx补全仓库扩展配置（isBusy等），否则reposCheck会因isBusy为null抛NPE
+			return getReposEx(repos);
+		}
+	}
+
+	//TODO: 系统内部仓库指纹 = "<reposId>:<createTime>"（createTime跟库走，换库后必然变化）
+	private void saveInternalReposFingerprint(String configKey, Repos repos)
+	{
+		if(internalReposSettingService == null || repos == null || repos.getId() == null || repos.getCreateTime() == null)
+		{
+			return;
+		}
+		internalReposSettingService.set(configKey, repos.getId() + ":" + repos.getCreateTime(), "系统内部仓库[" + repos.getName() + "]身份指纹，请勿修改");
+	}
+
+	private Integer parseInternalReposFingerprintId(String fingerprint)
+	{
+		if(fingerprint == null || fingerprint.isEmpty())
+		{
+			return null;
+		}
+		int idx = fingerprint.indexOf(':');
+		if(idx <= 0)
+		{
+			return null;
+		}
+		try
+		{
+			return Integer.parseInt(fingerprint.substring(0, idx));
+		}
+		catch(NumberFormatException e)
+		{
+			return null;
+		}
+	}
+
+	private boolean isInternalReposFingerprintMatch(Repos repos, String fingerprint)
+	{
+		int idx = fingerprint == null ? -1 : fingerprint.indexOf(':');
+		if(idx < 0 || repos.getCreateTime() == null)
+		{
+			return false;
+		}
+		return fingerprint.substring(idx + 1).equals(String.valueOf(repos.getCreateTime()));
+	}
+
+	//TODO: 是否系统内部仓库（用于禁止用户在仓库管理中修改/删除；改名已被禁止，此处名字比对安全）
+	protected boolean isInternalRepos(Repos repos)
+	{
+		if(repos == null || repos.getName() == null)
+		{
+			return false;
+		}
+		return localFileEditReposName.equals(repos.getName()) || remoteDocumentEditReposName.equals(repos.getName());
+	}
+
+	//TODO: 以下两个钩子判断只读不建（缓存id对比，缓存未命中时按名字比对）
+	protected boolean isLocalFileEditRepos(Repos repos)
+	{
+		if(repos == null)
+		{
+			return false;
+		}
+		Integer cachedId = internalReposIdCache.get(localFileEditReposConfigKey);
+		if(cachedId != null)
+		{
+			return repos.getId().equals(cachedId);
+		}
+		return localFileEditReposName.equals(repos.getName());
+	}
+
+	protected boolean isRemoteDocumentEditRepos(Repos repos)
+	{
+		if(repos == null)
+		{
+			return false;
+		}
+		Integer cachedId = internalReposIdCache.get(remoteDocumentEditReposConfigKey);
+		if(cachedId != null)
+		{
+			return repos.getId().equals(cachedId);
+		}
+		return remoteDocumentEditReposName.equals(repos.getName());
+	}
+
+	//TODO: 系统内部仓库权限兜底：第三方编辑等场景accessUser由authCode签发方决定（可能是任意管理员），
+	//懒创建的新仓库未必已授权，此处幂等补授（已有权限则跳过）
+	protected void ensureInternalReposAuth(Repos repos, User user)
+	{
+		if(repos == null || user == null || user.getId() == null)
+		{
+			return;
+		}
+		HashMap<Long, DocAuth> docAuthHashMap = getUserDocAuthHashMap(user.getId(), repos.getId());
+		if(docAuthHashMap != null && docAuthHashMap.isEmpty() == false)
+		{
+			return;
+		}
+		Log.info("ensureInternalReposAuth() 用户[" + user.getName() + "]对仓库[" + repos.getName() + "]无权限，补充授权");
+		InitReposAuthInfo(repos, user, new ReturnAjax());
+	}
+
 	protected void LocalFileEditSave(Repos repos, Doc doc)
 	{
-		if(reposIdForLocalFileEdit == null || repos.getId().equals(reposIdForLocalFileEdit) == false)
+		if(isLocalFileEditRepos(repos) == false)
 		{
 			//TODO: 非个人版本地文件编辑仓库
 			return;

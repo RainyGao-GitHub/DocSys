@@ -204,13 +204,26 @@ public class BaseFunction{
     protected static String serverSN = null;
     
 	//RemoteDocumentEdit配置信息（第三方Office在线编辑）
-    protected static Integer reposIdForRemoteDocumentEdit = 1;
     protected static String rootPathForRemoteDocumentEdit = "";
 
     //LocalFileEdit配置信息（个人版本地文件编辑）
-    protected static Integer reposIdForLocalFileEdit = null;	//专用缓存仓库ID（首次使用时自动创建并缓存）
     protected static int localFileEditEnabled = 1;				//个人版本地文件编辑开关
     protected static String localFileEditPathPrefix = "LocalFileEdit_";	//缓存目录前缀 LocalFileEdit_<文件标识>/
+
+	//TODO: 系统内部仓库（个人版编辑服务仓库/协同编辑服务仓库）：不预建、首次使用时懒创建
+	//身份识别三层兜底：内存缓存id+名字校验 → system_setting指纹(跟库走) → 按名查找 → 懒创建
+	//防止换库/数据恢复后仓库ID漂移导致误用同ID的其他仓库（2026-12-14 用户环境实测踩坑）
+	protected static final String localFileEditReposName = "个人版编辑服务仓库";
+	protected static final String remoteDocumentEditReposName = "协同编辑服务仓库";
+	protected static final String localFileEditReposConfigKey = "internalRepos.localFileEdit";		//值格式 "<reposId>:<createTime指纹>"
+	protected static final String remoteDocumentEditReposConfigKey = "internalRepos.remoteDocumentEdit";
+	//内存缓存（key为configKey，重启后由指纹/按名查找恢复），懒创建并发防护锁
+	protected static ConcurrentHashMap<String, Integer> internalReposIdCache = new ConcurrentHashMap<String, Integer>();
+	protected static final Object internalReposCreateLock = new Object();
+
+	//TODO: 兼容字段：个人版安装包 lib/mxsdoc.jar 内的旧版 BussinessController 仍引用（新代码已改用 internalReposIdCache，勿再使用）
+	@Deprecated protected static Integer reposIdForRemoteDocumentEdit = 1;
+	@Deprecated protected static Integer reposIdForLocalFileEdit = null;
 
 	//LocalFileEdit同步标记：缓存同步触发的addDoc/updateDoc无需回存原文件（key为LocalFileEdit_<文件标识>）
 	protected static Set<String> localFileEditSyncingKeys = ConcurrentHashMap.newKeySet();

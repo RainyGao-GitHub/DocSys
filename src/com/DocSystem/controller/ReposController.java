@@ -1018,6 +1018,14 @@ public class ReposController extends BaseController{
 			writeJson(rt, response);
 			return;
 		}
+
+		//系统内部仓库保护（个人版编辑服务仓库/协同编辑服务仓库，系统自动管理）
+		if(isInternalRepos(repos))
+		{
+			rt.setError("系统内部仓库[" + repos.getName() + "]不支持删除！");
+			writeJson(rt, response);
+			return;
+		}
 		setReposIsBusy(repos.getId(), true);
 		
 		if(reposService.deleteRepos(vid) == 0)
@@ -1673,11 +1681,19 @@ public class ReposController extends BaseController{
 		newReposInfo.setRecycleBin(recycleBin);
 
 		formatReposInfo(newReposInfo);
-		
+
 		//Get reposInfo (It will be used to revert the reposInfo)
 		Repos reposInfo = getReposEx(reposId);
 		if(!reposCheck(reposInfo, rt, response))
 		{
+			return;
+		}
+
+		//系统内部仓库保护（个人版编辑服务仓库/协同编辑服务仓库，系统自动管理）
+		if(isInternalRepos(reposInfo))
+		{
+			rt.setError("系统内部仓库[" + reposInfo.getName() + "]不支持修改！");
+			writeJson(rt, response);
 			return;
 		}
 		

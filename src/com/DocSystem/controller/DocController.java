@@ -10433,94 +10433,9 @@ public class DocController extends BaseController{
 	//TODO: 获取个人版本地文件编辑专用仓库（不存在则自动创建；名称固定，重启后按名称找回）
 	private Repos getReposForLocalFileEdit(ReturnAjax rt)
 	{
-		if(reposIdForLocalFileEdit != null)
-		{
-			Repos repos = getReposEx(reposIdForLocalFileEdit);
-			if(repos != null)
-			{
-				return repos;
-			}
-		}
-
-		String reposName = "个人版编辑服务仓库";
-
-		//TODO: 按名称查找已有仓库（重启后恢复映射，避免重复创建）
-		List<Repos> reposList = reposService.getAllReposList();
-		if(reposList != null)
-		{
-			for(int i=0; i<reposList.size(); i++)
-			{
-				Repos tmpRepos = reposList.get(i);
-				if(reposName.equals(tmpRepos.getName()))
-				{
-					reposIdForLocalFileEdit = tmpRepos.getId();
-					//TODO: 通过getReposEx补全仓库扩展配置（isBusy等），否则reposCheck会因isBusy为null抛NPE
-					return getReposEx(tmpRepos);
-				}
-			}
-		}
-
-		//TODO: 创建专用仓库（仿ManageController.addDefaultSystemRepos，自动分配ID，owner为System）
-		Log.info("getReposForLocalFileEdit() 创建" + reposName);
-		Repos repos = new Repos();
-		repos.setName(reposName);
-		repos.setInfo("个人版本地文件编辑缓存仓库（系统自动创建）");
-		repos.setType(1);	//FSM
-		repos.setPath(Path.getDefaultReposRootPath(OSType));
-		repos.setRealDocPath(null);
-		repos.setVerCtrl(0);	//不启用版本管理
-		repos.setIsRemote(0);
-		repos.setVerCtrl1(0);
-		repos.setIsRemote1(0);
-		repos.setOwner(systemUser.getId());
-		repos.setCreateTime(new Date().getTime());
-
-		if(checkReposInfoForAdd(repos, rt) == false)
-		{
-			return null;
-		}
-
-		if(reposService.addRepos(repos) == 0)
-		{
-			rt.setError("创建" + reposName + "失败");
-			return null;
-		}
-
-		//初始化仓库（沿用 addRepos 流程的关键步骤，失败则回滚删除）
-		initReposData(repos);
-		if(createReposLocalDir(repos, rt) == false)
-		{
-			deleteRepos(repos);
-			rt.setError("创建" + reposName + "目录失败：" + rt.getMsgInfo());
-			return null;
-		}
-		setReposHistoryFormat(repos, false);	//设置历史版本使用新格式（MxsDoc自定义格式）
-		if(initVerRepos(repos, true, rt) == false || initVerRepos(repos, false, rt) == false)
-		{
-			deleteRepos(repos);
-			rt.setError("初始化版本仓库失败：" + rt.getMsgInfo());
-			return null;
-		}
-
-		//TODO: 默认关闭全文索引（textSearch.conf 缺失时系统重启会按 enable:1 兜底开启，故必须显式写入关闭配置）
-		String textSearchConfig = "{\"enable\":0}";
-		FileUtil.saveDocContentToFile(textSearchConfig, Path.getReposTextSearchConfigPath(repos), "textSearch.conf", "UTF-8");
-		initReposTextSearchConfig(repos, textSearchConfig);
-
-		//初始化版本管理忽略配置
-		initReposVersionIgnoreConfig(repos);
-
-		//每个仓库都必须有备份/同步任务状态HashMap（无论是否有自动任务）
-		reposLocalBackupTaskHashMap.put(repos.getId(), new ConcurrentHashMap<String, BackupTask>());
-		reposRemoteBackupTaskHashMap.put(repos.getId(), new ConcurrentHashMap<String, BackupTask>());
-		reposSyncupTaskHashMap.put(repos.getId(), new ConcurrentHashMap<Long, GenericTask>());
-
-		//TODO: 给localFileUser授予仓库全部权限（个人版编辑身份）
-		InitReposAuthInfo(repos, localFileUser, rt);
-
-		reposIdForLocalFileEdit = repos.getId();
-		//TODO: 通过getReposEx补全仓库扩展配置（isBusy等），否则reposCheck会因isBusy为null抛NPE
-		return getReposEx(repos);
+		//TODO: 系统内部仓库公共获取（指纹→按名→懒创建，含换库ID漂移自愈与并发防护）
+		return getOrCreateInternalRepos(localFileEditReposConfigKey, localFileEditReposName,
+				"个人版本地文件编辑缓存仓库（系统自动创建）", localFileUser, rt);
 	}
 
 	//TODO: 缓存同步检查：缓存不存在或原文件被外部修改过时重新同步

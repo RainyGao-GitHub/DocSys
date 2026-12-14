@@ -745,12 +745,18 @@ $(document).ready(function(){
 	showReposSelectList(); //获取当前用户可管理仓库列表		
 });
 
+//系统内部仓库（个人版编辑服务仓库/协同编辑服务仓库）：系统自动管理，不支持设置/删除
+function isInternalReposByName(reposName)
+{
+	return reposName == "个人版编辑服务仓库" || reposName == "协同编辑服务仓库";
+}
+
 //zTree部分的右键菜单初始化
 function zTreeContextMenuInit()
 {
 	//右键菜单实现：contextMenu Start
 	context.init({preventDoubleContext: true});
-	
+
 	//zTree上的右键管理菜单
 	context.attach('#tree', [
 		{text: _Lang('仓库设置'), action: function(e){
@@ -758,7 +764,12 @@ function zTreeContextMenuInit()
 				var treeObj = $.fn.zTree.getZTreeObj("doctree");
 				if(curRightClickedTreeNode !== null)
 				{
-					console.log("仓库设置：" + curRightClickedTreeNode.id);	
+					console.log("仓库设置：" + curRightClickedTreeNode.id);
+					if(isInternalReposByName(curRightClickedTreeNode.name))
+					{
+						alert(_Lang("系统内部仓库，不支持设置"));
+						return;
+					}
 					showReposBasicSettingPanel();
 				}
 			}
@@ -870,7 +881,12 @@ function zTreeContextMenuInit()
 		{divider: true},
 		{text: _Lang('删除仓库'), action: function(e){
 					var vid = getQueryString("vid");
-					console.log("删除仓库：" + vid);	
+					console.log("删除仓库：" + vid);
+					if(curRightClickedTreeNode !== null && isInternalReposByName(curRightClickedTreeNode.name))
+					{
+						alert(_Lang("系统内部仓库，不支持删除"));
+						return;
+					}
 					deleteReposConfirm(vid);
 				}
 		},

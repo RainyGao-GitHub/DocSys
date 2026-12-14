@@ -4228,7 +4228,7 @@ public class ManageController extends BaseController{
 			user.setId(newUserList.get(0).getId());
 		}
 		
-		//首次启动：自动创建系统默认仓库（ID1 协同编辑服务仓库/ID2 我的桌面/ID3 我的下载），失败不影响首启
+		//首次启动：自动创建系统默认仓库（我的桌面/我的下载），失败不影响首启
 		createDefaultReposForFirstUser(user, request);
 		
 		writeJson(rt, response);	
@@ -4237,8 +4237,8 @@ public class ManageController extends BaseController{
 	}
 
 	//首次启动时为首个超管创建系统默认仓库：
-	//ID1 协同编辑服务仓库（reposIdForRemoteDocumentEdit 默认值，第三方在线编辑的文件拉取落点，全平台创建）
-	//ID2 我的桌面 / ID3 我的下载（REAL_DOC_PATH 指向当前用户桌面/下载目录，全平台探测，探测失败跳过）
+	//ID1 我的桌面 / ID2 我的下载（REAL_DOC_PATH 指向当前用户桌面/下载目录，全平台探测，探测失败跳过）
+	//协同编辑服务仓库不再预建（第三方在线编辑首次使用时懒创建，消除ID1预留；已部署系统按名称识别旧仓库）
 	private void createDefaultReposForFirstUser(User user, HttpServletRequest request)
 	{
 		//幂等防御：仅全新系统（repos 表为空）才创建，防止升级或异常场景误触发
@@ -4248,9 +4248,7 @@ public class ManageController extends BaseController{
 			Log.info("createDefaultReposForFirstUser() 检测到已有仓库，跳过默认仓库创建");
 			return;
 		}
-		
-		addDefaultSystemRepos(1, "协同编辑服务仓库", null, user, request);
-		
+
 		String desktopDir = DataRootService.getUserStandardDir("Desktop", OSType);
 		if(desktopDir != null)
 		{
