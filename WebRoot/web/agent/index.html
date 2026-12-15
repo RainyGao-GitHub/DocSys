@@ -6104,17 +6104,14 @@
         var d = state.focusDialog;
         var repo = fdFindRepo(d.vid);
         d.repoName = repo ? fdRepoLabel(repo) : ('仓库 ' + d.vid);
-        // 根节点身份用 path='/'（与 ctx chip、后端 keyOf 一致）；请求子节点时再推导为空 path
+        // 根节点身份用 path='/'（与 ctx chip、后端 keyOf 一致）；请求子节点时再推导为空 path。
+        // root 每次都是新建节点（children=null），必须重新加载子级——不能因 loadedRepos 缓存跳过，
+        // 否则第二次打开弹窗会留下"折叠的空根"（树空白，需手动点根才展开）
         d.root = fdNewNode('dir', d.vid, '/', '', null, d.repoName);
-        d.loadedRepos = d.loadedRepos || {};
-        if (d.loadedRepos[d.vid]) { renderFocusDialog(); if (onReady) onReady(); }
-        else {
-            d.loadedRepos[d.vid] = true;
-            d.root.expanded = true;
-            d.expanded[d.root.key] = true;
-            renderFocusDialog();
-            loadFocusChildren(d.root, function () { if (onReady) onReady(); });
-        }
+        d.root.expanded = true;
+        d.expanded[d.root.key] = true;
+        renderFocusDialog();
+        loadFocusChildren(d.root, function () { if (onReady) onReady(); });
     }
 
     /** @弹窗打开时自动展开到最近一个已选对象的位置（相关资料往往放一起，便于增删@对象） */
@@ -6146,6 +6143,7 @@
     function fdExpandToSegments(node, segs, onDone) {
         var d = state.focusDialog;
         if (!segs.length) { onDone(node); return; }
+        if (node.dir) { node.expanded = true; d.expanded[node.key] = true; }   //进入子级前确保本层展开（起始节点可能未展开）
         var want = segs[0].replace(/\/+$/, '');
         var proceed = function () {
             var child = null;
