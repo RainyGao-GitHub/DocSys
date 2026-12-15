@@ -67,6 +67,7 @@ public class MyInterceptor extends HandlerInterceptorAdapter{
 		"Doc/getDocContent",
 		//For LocalFileEdit 个人版本地文件编辑（接口自身有localhost访问校验）
 		"Doc/getDocInfoForLocalFileEdit",
+		"Doc/getLocalDiskFileListForLocalFileEdit",
 		"Doc/updateDocContent",
 		"Doc/uploadMarkdownPic",
 		"Doc/tmpSaveDocContent",

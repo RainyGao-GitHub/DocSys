@@ -10,7 +10,9 @@ var OfficeAgentPanel = (function () {
     function normalized(document) {
         return { vid: Number(document.vid), path: String(document.path || '').split('/').filter(Boolean).map(function(part) {
             return part + '/';
-        }).join(''), name: document.name, authCode: document.authCode || '' };
+        }).join(''), name: document.name, authCode: document.authCode || '',
+            //个人版链路特征（userId=-2=LocalFileUser）：AI面板据此进入「我的电脑」视角
+            myComputer: Number(document.userId) === -2 ? '1' : '' };
     }
 
     function matches(document) {
@@ -66,6 +68,7 @@ var OfficeAgentPanel = (function () {
             //个人版本地文件编辑（免登录）：带authCode让AI面板以localFileUser身份访问agent接口
             var chatParams = { ctxKind: 'file', ctxVid: target.vid, ctxPath: target.path, ctxName: target.name, officePanel: '1' };
             if (target.authCode) chatParams.authCode = target.authCode;
+            if (target.myComputer) chatParams.myComputer = '1';	//个人版视角：AI面板@选择器显示「我的电脑」
             chat.src = root + 'agent/index.html?' + new URLSearchParams(chatParams);
         }
     }

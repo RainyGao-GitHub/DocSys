@@ -5958,7 +5958,28 @@
     // ==================== P1.5：关注对象目录树弹窗（勾选 目录/文件；仓库=根目录） ====================
     function fdEl(id) { return document.getElementById(id); }
 
+    //个人版视角（office AI面板经 myComputer=1 拉起，即本地文件打开链路）：@选择器把个人版缓存仓库
+    //呈现为「我的电脑」——浏览真实磁盘目录/文件，选中文件映射为仓库缓存对象（mappedPath），
+    //缓存仓库本身（LocalFileEdit_<md5>内部结构）不对用户暴露；非个人版视角不显示该仓库
+    var FD_MY_COMPUTER = new URLSearchParams(window.location.search || '').get('myComputer') === '1';
+    var LOCAL_FILE_EDIT_REPOS_NAME = '个人版编辑服务仓库';
+
+    function fdIsMyComputerRepo(repo) {
+        return !!(repo && repo.name === LOCAL_FILE_EDIT_REPOS_NAME);
+    }
+
+    function fdIsMyComputerVid(vid) {
+        var repo = fdFindRepo(vid);
+        return FD_MY_COMPUTER && !!repo && fdIsMyComputerRepo(repo);
+    }
+
+    //URLSafe Base64(UTF-8)：getDocInfoForLocalFileEdit 的 fileLink 参数格式
+    function fdBase64UrlSafe(s) {
+        return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
     function fdRepoLabel(repo) {
+        if (FD_MY_COMPUTER && fdIsMyComputerRepo(repo)) return '我的电脑';
         return (repo && (repo.name || repo.info)) || ('仓库 ' + ((repo && repo.id) || ''));
     }
 
@@ -5988,16 +6009,33 @@
         return {
             kind: node.kind, vid: node.vid,
             path: node.path || '/', name: node.name || '',
-            docId: node.docId || null, label: node.label || node.name || ''
+            docId: node.docId || null, label: node.label || node.name || '',
+            localFilePath: node.localFilePath || null   //「我的电脑」文件的真实磁盘路径（确认时触发缓存同步）
         };
     }
 
     function fdEnsureRepos(cb) {
-        if (state.repos && state.repos.length) { cb(); return; }
+        if (state.repos && state.repos.length) { fdAdjustReposForMyComputer(); cb(); return; }
         docsPost('/Repos/getReposList.do', {}, function (ret) {
             state.repos = (ret && ret.status === 'ok' && ret.data) ? ret.data : [];
+            fdAdjustReposForMyComputer();
             cb();
         });
+    }
+
+    //个人版视角：缓存仓库显示为「我的电脑」并置顶；非个人版视角：从下拉中隐藏（缓存内部结构不暴露）
+    function fdAdjustReposForMyComputer() {
+        if (!state.repos || !state.repos.length) return;
+        var idx = -1;
+        for (var i = 0; i < state.repos.length; i++) {
+            if (fdIsMyComputerRepo(state.repos[i])) { idx = i; break; }
+        }
+        if (idx < 0) return;
+        if (FD_MY_COMPUTER) {
+            state.repos.unshift(state.repos.splice(idx, 1)[0]);
+        } else {
+            state.repos.splice(idx, 1);
+        }
     }
 
     function openFocusDialog() {
@@ -6064,6 +6102,34 @@
         var d = state.focusDialog;
         node.loading = true;
         renderFocusDialog();
+        //「我的电脑」模式：浏览真实磁盘（盘符→目录→文件），文件用后端返回的缓存映射路径
+        if (fdIsMyComputerVid(node.vid)) {
+            docsPost('/Doc/getLocalDiskFileListForLocalFileEdit.do', {
+                path: node.localFilePath || ''
+            }, function (ret) {
+                node.loading = false;
+                node.loaded = true;
+                var kids = [];
+                if (ret && ret.status === 'ok' && ret.data) {
+                    for (var i = 0; i < ret.data.length; i++) {
+                        var doc = ret.data[i];
+                        if (doc.type === 2) {
+                            var dirNode = fdNewNode('dir', node.vid, '', doc.name, null, doc.name);
+                            dirNode.localFilePath = doc.localFilePath || '';
+                            kids.push(dirNode);
+                        } else {
+                            //path 直接用后端算好的缓存映射（LocalFileEdit_<key>/），AI读写走现有仓库链路
+                            var fileNode = fdNewNode('file', node.vid, doc.mappedPath || '', doc.name, null, doc.name);
+                            fileNode.localFilePath = doc.localFilePath || '';
+                            kids.push(fileNode);
+                        }
+                    }
+                }
+                node.children = kids;
+                renderFocusDialog();
+            });
+            return;
+        }
         docsPost('/Repos/getSubDocList.do', {
             vid: node.vid, path: fdRequestPath(node), name: node.name || '', needLockState: 0
         }, function (ret) {
@@ -6095,6 +6161,11 @@
     /** 勾选/取消勾选一个节点（不级联：一个勾 = 一个关注对象） */
     function toggleFocusNodeCheck(node) {
         var d = state.focusDialog;
+        //「我的电脑」目录仅用于导航展开（缓存映射按文件路径生成，目录无映射）
+        if (d.mode !== 'import' && node.dir && fdIsMyComputerVid(node.vid)) {
+            showMessage('「我的电脑」暂只支持选择文件，目录用于浏览', 'info');
+            return;
+        }
         if (d.mode === 'import') {
             if (!node.dir) {
                 showMessage('请选择目录（导入目标是文件夹）', 'info');
@@ -6166,14 +6237,15 @@
             var caret = node.dir
                 ? '<span class="ft-caret" data-expand="' + node.key + '">' + (node.expanded ? '▼' : '▶') + '</span>'
                 : '<span class="ft-caret leaf">·</span>';
-            // 导入模式：文件行不可选（导入目标是目录）
+            // 导入模式：文件行不可选（导入目标是目录）；「我的电脑」模式：目录行不可选（仅文件有缓存映射）
+            var rowDisabled = (importMode && !node.dir) || (!importMode && node.dir && fdIsMyComputerVid(node.vid));
             var rowCls = 'ft-row' + (i === d.index ? ' selected' : '')
-                       + (importMode && !node.dir ? ' ft-disabled' : '');
+                       + (rowDisabled ? ' ft-disabled' : '');
             html += '<div class="' + rowCls + '" data-key="' + escapeHtml(node.key)
                  + '" data-idx="' + i + '" style="padding-left:' + (6 + depth * 14) + 'px;">';
             html += caret;
             html += '<input type="checkbox" class="ft-check" data-check="' + escapeHtml(node.key) + '"'
-                 + (checked ? ' checked' : '') + (importMode && !node.dir ? ' disabled' : '') + '>';
+                 + (checked ? ' checked' : '') + (rowDisabled ? ' disabled' : '') + '>';
             // 树行：类型用图标表示（整库 = 库文件夹 / 目录 = 文件夹 / 文件 = 按扩展名）
             html += focusItemIconHtml(node);
             html += '<span class="ft-name">' + escapeHtml(node.label || node.name || '') + '</span>';
@@ -6197,7 +6269,11 @@
                 : '选择关注对象';
         }
         var searchBox = fdEl('focusDialogSearch');
-        if (searchBox) searchBox.style.display = importMode ? 'none' : '';
+        if (searchBox) {
+            searchBox.style.display = importMode ? 'none' : '';
+            searchBox.placeholder = (!importMode && fdIsMyComputerVid(d.vid))
+                ? '搜索已浏览过的文件名（磁盘模式无内容索引）' : '搜索文件名或内容（可选）';
+        }
         var clearBtn = fdEl('focusDialogClear');
         if (clearBtn) {
             clearBtn.style.display = importMode ? 'none' : '';
@@ -6256,6 +6332,31 @@
             fdEl('focusDialog').classList.remove('active');
             return;
         }
+        //「我的电脑」选中的文件：先静默同步到个人版缓存（未打开过的文件也可被AI读取；大文件稍等）
+        var pendings = [];
+        for (var i = 0; i < (state.focus || []).length; i++) {
+            (function (item) {
+                if (!item.localFilePath) return;
+                pendings.push(new Promise(function (resolve) {
+                    docsPost('/Doc/getDocInfoForLocalFileEdit.do', {
+                        fileLink: fdBase64UrlSafe(item.localFilePath)
+                    }, function () { resolve(); });
+                }));
+            })(state.focus[i]);
+        }
+        if (pendings.length) {
+            var okBtn = fdEl('focusDialogOk');
+            if (okBtn) okBtn.textContent = '同步中…';
+            Promise.all(pendings).then(function () { confirmFocusDialogFinish(); });
+            return;
+        }
+        confirmFocusDialogFinish();
+    }
+
+    function confirmFocusDialogFinish() {
+        var d = state.focusDialog;
+        var okBtn = fdEl('focusDialogOk');
+        if (okBtn) okBtn.textContent = '确定';
         d.open = false;
         d.snapshot = null;
         fdEl('focusDialog').classList.remove('active');
@@ -6368,6 +6469,23 @@
             return;
         }
         d.searchTimer = setTimeout(function () {
+            //「我的电脑」模式：磁盘无内容索引，降级为已加载节点的文件名过滤
+            if (fdIsMyComputerVid(d.vid)) {
+                var ql = d.searchQuery.toLowerCase();
+                var localOut = [];
+                (function walk(node) {
+                    if (!node || !node.children) return;
+                    for (var i = 0; i < node.children.length; i++) {
+                        var c = node.children[i];
+                        if (!c.dir && (c.name || '').toLowerCase().indexOf(ql) >= 0) localOut.push(c);
+                        if (c.dir) walk(c);
+                    }
+                })(d.root);
+                d.searchResults = localOut.slice(0, 20);
+                d.index = d.searchResults.length ? 0 : -1;
+                renderFocusDialog();
+                return;
+            }
             d.searchLoading = true;
             var queryJson = JSON.stringify({
                 should: [

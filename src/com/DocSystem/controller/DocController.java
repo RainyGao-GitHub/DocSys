@@ -10435,6 +10435,108 @@ public class DocController extends BaseController{
 		return DigestUtils.md5Hex(hashSource);
 	}
 
+	//TODO: 「我的电脑」磁盘文件列表（AI面板@对象选择的个人版视角：浏览真实磁盘而非缓存仓库内容）
+	//path为空返回盘符列表；否则返回该目录的子目录与文件；文件项带mappedPath（LocalFileEdit_<key>/缓存映射，前端零映射逻辑）
+	@RequestMapping("/getLocalDiskFileListForLocalFileEdit.do")
+	public void getLocalDiskFileListForLocalFileEdit(
+			String path,
+			HttpServletRequest request, HttpServletResponse response)
+	{
+		Log.infoHead("*********** getLocalDiskFileListForLocalFileEdit.do [" + path + "] *******************");
+
+		ReturnAjax rt = new ReturnAjax();
+		if(localFileEditEnabled == 0)
+		{
+			rt.setError("本地文件编辑功能已禁用");
+			writeJson(rt, response);
+			return;
+		}
+
+		//TODO: 免登录浏览仅限本机访问（与getDocInfoForLocalFileEdit同一信任边界）
+		if(isLocalhostAccess(request) == false)
+		{
+			rt.setError("本地文件编辑功能仅允许本机访问");
+			writeJson(rt, response);
+			return;
+		}
+
+		List<JSONObject> docList = new ArrayList<JSONObject>();
+		if(path == null || path.trim().isEmpty())
+		{
+			//TODO: 树根 = 盘符列表（Windows: C:/ D:/ ...；Linux/Mac: /）
+			File[] rootFiles = File.listRoots();
+			if(rootFiles != null)
+			{
+				for(File root : rootFiles)
+				{
+					if(root == null || root.exists() == false)
+					{
+						continue;
+					}
+					String rootPath = Path.localDirPathFormat(root.getPath(), OSType);
+					JSONObject dir = new JSONObject();
+					dir.put("name", rootPath);
+					dir.put("type", 2);	//目录
+					dir.put("localFilePath", rootPath);
+					docList.add(dir);
+				}
+			}
+		}
+		else
+		{
+			String dirPath = Path.localDirPathFormat(path.trim(), OSType);
+			File dir = new File(dirPath);
+			if(dir.exists() == false || dir.isDirectory() == false)
+			{
+				rt.setError("目录不存在：" + dirPath);
+				writeJson(rt, response);
+				return;
+			}
+
+			File[] entries = dir.listFiles();
+			if(entries != null)
+			{
+				for(File entry : entries)
+				{
+					if(entry == null)
+					{
+						continue;
+					}
+					JSONObject doc = new JSONObject();
+					doc.put("name", entry.getName());
+					doc.put("localFilePath", dirPath + entry.getName() + (entry.isDirectory() ? "/" : ""));
+					if(entry.isDirectory())
+					{
+						doc.put("type", 2);	//目录（我的电脑模式下仅用于导航展开，不可选）
+					}
+					else
+					{
+						doc.put("type", 1);	//文件
+						doc.put("size", entry.length());
+						//TODO: 直接返回缓存映射路径（与getDocInfoForLocalFileEdit的缓存目录一一对应），前端选中即用
+						doc.put("mappedPath", localFileEditPathPrefix + buildLocalFileEditKey(entry.getAbsolutePath()) + "/");
+					}
+					docList.add(doc);
+				}
+			}
+			java.util.Collections.sort(docList, new java.util.Comparator<JSONObject>() {
+				@Override
+				public int compare(JSONObject a, JSONObject b) {
+					//目录在前，名字不区分大小写（与getServerDirList一致）
+					if(a.getInteger("type").intValue() != b.getInteger("type").intValue())
+					{
+						return a.getInteger("type") - b.getInteger("type");
+					}
+					return String.CASE_INSENSITIVE_ORDER.compare(a.getString("name"), b.getString("name"));
+				}
+			});
+		}
+
+		rt.setData(docList);
+		writeJson(rt, response);
+		return;
+	}
+
 	//TODO: 获取个人版本地文件编辑专用仓库（不存在则自动创建；名称固定，重启后按名称找回）
 	private Repos getReposForLocalFileEdit(ReturnAjax rt)
 	{
