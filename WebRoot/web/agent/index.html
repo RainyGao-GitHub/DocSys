@@ -5964,6 +5964,25 @@
     var FD_MY_COMPUTER = new URLSearchParams(window.location.search || '').get('myComputer') === '1';
     var LOCAL_FILE_EDIT_REPOS_NAME = '个人版编辑服务仓库';
 
+    //「我的电脑」默认不显示隐藏/系统文件与目录（后续可开放为用户设置项）
+    var showSystemFiles = false;
+
+    //系统/隐藏项判定：`.`或`$`开头（Unix隐藏/Windows回收站等）、ntuser.开头（用户注册表）、
+    //desktop.ini、常见系统目录与页面文件（开始菜单、System Volume Information、MSOCache、pagefile.sys等）
+    function fdIsSystemEntry(name) {
+        if (showSystemFiles) return false;
+        var n = name || '';
+        if (n.length === 0) return true;
+        var c = n.charAt(0);
+        if (c === '.' || c === '$') return true;
+        var lower = n.toLowerCase();
+        if (lower.indexOf('ntuser.') === 0) return true;
+        if (lower === 'desktop.ini' || lower === 'pagefile.sys' || lower === 'hiberfil.sys' || lower === 'swapfile.sys') return true;
+        if (lower === 'system volume information' || lower === 'msocache' || lower === 'config.msi') return true;
+        if (n === '开始菜单') return true;
+        return false;
+    }
+
     function fdIsMyComputerRepo(repo) {
         return !!(repo && repo.name === LOCAL_FILE_EDIT_REPOS_NAME);
     }
@@ -6113,6 +6132,7 @@
                 if (ret && ret.status === 'ok' && ret.data) {
                     for (var i = 0; i < ret.data.length; i++) {
                         var doc = ret.data[i];
+                        if (fdIsSystemEntry(doc.name)) continue;   //前端过滤隐藏/系统项（分散服务器压力）
                         if (doc.type === 2) {
                             var dirNode = fdNewNode('dir', node.vid, '', doc.name, null, doc.name);
                             dirNode.localFilePath = doc.localFilePath || '';

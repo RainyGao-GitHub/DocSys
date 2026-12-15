@@ -69,6 +69,7 @@ var OfficeAgentPanel = (function () {
             var chatParams = { ctxKind: 'file', ctxVid: target.vid, ctxPath: target.path, ctxName: target.name, officePanel: '1' };
             if (target.authCode) chatParams.authCode = target.authCode;
             if (target.myComputer) chatParams.myComputer = '1';	//个人版视角：AI面板@选择器显示「我的电脑」
+            chatParams._t = Date.now();	//缓存破坏：保证agent页面更新后iframe总是拉最新版
             chat.src = root + 'agent/index.html?' + new URLSearchParams(chatParams);
         }
     }
