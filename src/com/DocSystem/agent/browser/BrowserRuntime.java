@@ -166,7 +166,9 @@ public final class BrowserRuntime {
     public static String chromiumMissing(Path home) {
         String revision = pinnedRevision();
         if (revision == null) return "Playwright 浏览器清单无法读取";
-        if (!chromiumExecutablePresent(browsers(home).resolve("chromium_headless_shell-" + revision))) {
+        Path revisionDirectory = browsers(home).resolve("chromium_headless_shell-" + revision);
+        if (!WINDOWS) restoreExecutableBits(revisionDirectory);
+        if (!chromiumExecutablePresent(revisionDirectory)) {
             return "Chromium 可执行文件缺失或不可执行";
         }
         return null;
@@ -197,6 +199,24 @@ public final class BrowserRuntime {
                             && Files.isRegularFile(file) && Files.isExecutable(file));
         } catch (IOException e) {
             return false;
+        }
+    }
+
+    /** A Chromium shipped inside a war (official install war) lands without Unix exec bits:
+     * war-upgrade extraction (BaseController.extractAllForZipFile) and Tomcat's war expansion
+     * write files through plain streams that ignore the zip's external attributes. Installer
+     * archives carry the bit and extractBrowsersZip already restores it by name for uploaded
+     * zips — this is the same restore-by-name for the bundled directory, so the guard above
+     * does not send an actually-installed Chromium back to online reinstall. No-op on Windows
+     * and once fixed per file. */
+    private static void restoreExecutableBits(Path revisionDirectory) {
+        if (!Files.isDirectory(revisionDirectory)) return;
+        try (Stream<Path> files = Files.walk(revisionDirectory, 2)) {
+            files.filter(file -> "chrome-headless-shell".equals(String.valueOf(file.getFileName())))
+                    .filter(file -> Files.isRegularFile(file) && !Files.isExecutable(file))
+                    .forEach(file -> file.toFile().setExecutable(true, false));
+        } catch (IOException e) {
+            Log.debug("BrowserRuntime restoreExecutableBits() failed: " + e);
         }
     }
 
