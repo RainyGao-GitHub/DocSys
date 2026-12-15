@@ -6090,26 +6090,81 @@
             if (!d.vid || !fdFindRepo(d.vid)) {
                 d.vid = fdFindRepo(ctxVid) ? ctxVid : ((state.repos[0] || {}).id || null);
             }
+            //自动回到最近@对象所在的仓库并展开到其位置（相关资料往往放一起，便于增删@对象）
+            var focus = state.focus || [];
+            if (d.mode === 'focus' && focus.length && fdFindRepo(focus[focus.length - 1].vid)) {
+                d.vid = focus[focus.length - 1].vid;
+            }
             renderFocusDialog();
-            loadFocusTreeRoot();
+            loadFocusTreeRoot(fdAutoExpandToLastFocus);
         });
     }
 
-    function loadFocusTreeRoot() {
+    function loadFocusTreeRoot(onReady) {
         var d = state.focusDialog;
         var repo = fdFindRepo(d.vid);
         d.repoName = repo ? fdRepoLabel(repo) : ('仓库 ' + d.vid);
         // 根节点身份用 path='/'（与 ctx chip、后端 keyOf 一致）；请求子节点时再推导为空 path
         d.root = fdNewNode('dir', d.vid, '/', '', null, d.repoName);
         d.loadedRepos = d.loadedRepos || {};
-        if (d.loadedRepos[d.vid]) { renderFocusDialog(); }
+        if (d.loadedRepos[d.vid]) { renderFocusDialog(); if (onReady) onReady(); }
         else {
             d.loadedRepos[d.vid] = true;
             d.root.expanded = true;
             d.expanded[d.root.key] = true;
             renderFocusDialog();
-            loadFocusChildren(d.root);
+            loadFocusChildren(d.root, function () { if (onReady) onReady(); });
         }
+    }
+
+    /** @弹窗打开时自动展开到最近一个已选对象的位置（相关资料往往放一起，便于增删@对象） */
+    function fdAutoExpandToLastFocus() {
+        var d = state.focusDialog;
+        var focus = state.focus || [];
+        if (d.mode !== 'focus' || !focus.length || !d.root) return;
+        var last = focus[focus.length - 1];
+        if (!last || String(last.vid) !== String(d.vid)) return;   //最近对象不在当前仓库：不展开
+        //段序列：我的电脑用真实磁盘路径（D:/Docs/a.docx → [D:,Docs,a.docx]）；普通仓库用仓库路径+文件名
+        var segs = [];
+        if (fdIsMyComputerVid(d.vid) && last.localFilePath) {
+            segs = String(last.localFilePath).split('/').filter(Boolean);
+        } else {
+            segs = String(last.path || '').split('/').filter(Boolean);
+            if (last.name) segs.push(last.name);
+        }
+        if (!segs.length) return;   //整库（根）对象：根已默认展开
+        fdExpandToSegments(d.root, segs, function (target) {
+            renderFocusDialog();
+            if (target) {
+                var row = document.querySelector('#focusTree .ft-row[data-key="' + target.key + '"]');
+                if (row) row.scrollIntoView({ block: 'center' });
+            }
+        });
+    }
+
+    /** 懒加载树逐级展开：按名字匹配段序列（去尾斜杠归一，兼容盘符'D:/'与段'D:'），逐层load+expand */
+    function fdExpandToSegments(node, segs, onDone) {
+        var d = state.focusDialog;
+        if (!segs.length) { onDone(node); return; }
+        var want = segs[0].replace(/\/+$/, '');
+        var proceed = function () {
+            var child = null;
+            for (var i = 0; node.children && i < node.children.length; i++) {
+                if (String(node.children[i].name || '').replace(/\/+$/, '') === want) { child = node.children[i]; break; }
+            }
+            if (!child) { onDone(null); return; }   //路径已变化（被删/改名）：停在已展开处
+            if (child.dir && segs.length > 1) {
+                child.expanded = true;
+                d.expanded[child.key] = true;
+                renderFocusDialog();
+                if (child.loaded && child.children) fdExpandToSegments(child, segs.slice(1), onDone);
+                else loadFocusChildren(child, function () { fdExpandToSegments(child, segs.slice(1), onDone); });
+            } else {
+                onDone(child);   //最后一段（文件）或中间段是文件（不可能再深入）
+            }
+        };
+        if (node.loaded && node.children) proceed();
+        else loadFocusChildren(node, proceed);
     }
 
     /** 取子节点的请求参数：根目录（无 name）按 API 约定传空 path */
@@ -6117,7 +6172,7 @@
         return node.name ? (node.path || '') : '';
     }
 
-    function loadFocusChildren(node) {
+    function loadFocusChildren(node, onLoaded) {
         var d = state.focusDialog;
         node.loading = true;
         renderFocusDialog();
@@ -6147,6 +6202,7 @@
                 }
                 node.children = kids;
                 renderFocusDialog();
+                if (onLoaded) onLoaded(node);
             });
             return;
         }
@@ -6166,6 +6222,7 @@
             }
             node.children = kids;
             renderFocusDialog();
+            if (onLoaded) onLoaded(node);
         });
     }
 
