@@ -5,7 +5,16 @@ var LocalFileCommon = (function () {
 	//打开本地文件（fileLink为URLSafe Base64(UTF-8文件路径)）
 	function openByLink(fileLink)
 	{
-		showLoading("正在打开 " + getFileNameFromLink(fileLink) + " ...", "首次打开较大文件时同步需要一些时间，请稍候");
+		//TODO: 只读类型（图片/视频/音频/PDF/压缩包）走直读链路：不拷贝进编辑缓存仓库，查看器直接读磁盘原文件
+		var name = getFileNameFromLink(fileLink);
+		var suffix = getFileSuffix(name);
+		if(isPicture(suffix) || isVideo(suffix) || isAudio(suffix) || isPdf(suffix) || isZip(suffix))
+		{
+			openLocalReadOnlyDoc(fileLink, name, suffix);
+			return;
+		}
+
+		showLoading("正在打开 " + name + " ...", "首次打开较大文件时同步需要一些时间，请稍候");
 		$.ajax({
 			url : "/DocSystem/Doc/getDocInfoForLocalFileEdit.do",
 			type : "post",
@@ -28,6 +37,44 @@ var LocalFileCommon = (function () {
 				showLoadingError("服务器异常");
 			}
 		});
+	}
+
+	//TODO: 只读文件直读分发（localFileEdit=1标记个人版直读模式，查看器页面据此改走磁盘直读接口）
+	//注意：不传name参数（中文与getQueryString的unescape解码不兼容），各查看器从fileLink解析文件名
+	function openLocalReadOnlyDoc(fileLink, name, suffix)
+	{
+		var page = "";
+		if(isPicture(suffix))
+		{
+			page = "imageListViewer.html";	//支持同级目录图片切换（直读模式下列表来自磁盘目录）
+		}
+		else if(isVideo(suffix))
+		{
+			page = "videoViewer.html";
+		}
+		else if(isAudio(suffix))
+		{
+			page = "audio.html";
+		}
+		else if(isPdf(suffix))
+		{
+			//pdfViewer原生支持fileLink参数（直读URL为纯ASCII，encodeURIComponent后getQueryString可正确解码）
+			window.location.href = "/DocSystem/web/pdfViewer.html?fileLink=" + encodeURIComponent(buildLocalDiskFileLink(fileLink));
+			return;
+		}
+		else if(isZip(suffix))
+		{
+			page = "zipViewer.html";
+		}
+
+		console.log("openLocalReadOnlyDoc page:" + page + " fileLink:" + fileLink);
+		window.location.href = "/DocSystem/web/" + page + "?localFileEdit=1&fileLink=" + fileLink;
+	}
+
+	//TODO: 个人版直读文件访问链接（与后端downloadLocalDiskFileForLocalFileEdit.do对应）
+	function buildLocalDiskFileLink(fileLink)
+	{
+		return "/DocSystem/Doc/downloadLocalDiskFileForLocalFileEdit.do?fileLink=" + fileLink;
 	}
 
 	function openLocalDoc(doc, extras)

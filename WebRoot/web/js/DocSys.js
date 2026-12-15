@@ -367,6 +367,17 @@ function getDocFileLink(docInfo, successCallback, errorCallback, urlStyle, previ
 	}
 }
 
+//个人版直读：从fileLink（URLSafe Base64磁盘绝对路径）解析文件名（各只读查看器直读模式的标题与类型判断用）
+function getLocalFileEditName(fileLink)
+{
+	var path = base64_urlsafe_decode(fileLink);
+	if(path && path != "")
+	{
+		return path.replace(/\\/g, "/").split("/").pop() || path;
+	}
+	return "";
+}
+
 function getDocFileLinkForPreview(docInfo, successCallback, errorCallback, urlStyle)
 {
 	//set videoConvertType
@@ -537,6 +548,7 @@ function getDocFileLinkBasic(docInfo, successCallback, errorCallback, urlStyle, 
             historyType: docInfo.historyType,
             shareId: docInfo.shareId,
             authCode: docInfo.authCode,
+            fileLink: docInfo.localFileLink || "",	//个人版只读文件直读：磁盘文件路径优先于仓库定位参数
             urlStyle: urlStyle,
             preview: preview,
             videoConvertType: docInfo.videoConvertType,
@@ -595,6 +607,7 @@ function getZipDocFileLink(docInfo, successCallback, errorCallback, urlStyle, pr
             rootName: docInfo.rootName,
             shareId: docInfo.shareId,
             authCode: docInfo.authCode,
+            fileLink: docInfo.localFileLink || "",	//个人版zip直读：磁盘压缩包路径优先于仓库定位参数
             urlStyle: urlStyle,
             preview: preview,
             videoConvertType: docInfo.videoConvertType,

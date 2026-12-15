@@ -29,19 +29,42 @@
 	    <!-- <div id="videoPlayer"></div> -->
     </div>   
 	<script type="text/javascript">
-    	var docInfo = getDocInfoFromRequestParamStr();
+		//TODO: 个人版直读模式（localFileEdit=1）：视频原文件不拷贝进编辑缓存仓库。
+		//与仓库链路统一走getDocFileLinkForPreview：mp4等浏览器可直接播放的格式返回磁盘直读链接（支持Range拖动）；
+		//avi/rmvb等需转码的格式由后台转码（转码输入为磁盘原文件，转码产物存编辑服务仓库tmp），返回转码产物链接
+		var localFileEdit = (getQueryString("localFileEdit") == "1");
+		var localFileLink = getQueryString("fileLink") || "";
+		var localName = getLocalFileEditName(localFileLink);
+
+    	var docInfo = localFileEdit
+			? {name: localName, fileSuffix: getFileSuffix(localName), localFileLink: localFileLink}
+			: getDocInfoFromRequestParamStr();
 		document.title = docInfo.name;
 
-		docInfo.fileSuffix = getFileSuffix(docInfo.name);
-		getDocFileLinkForPreview(docInfo, showVideo, showErrorMessage);    	
-	    
+		if(localFileEdit)
+		{
+			getDocFileLinkForPreview(docInfo, showVideo, showErrorMessage);
+		}
+		else
+		{
+			docInfo.fileSuffix = getFileSuffix(docInfo.name);
+			getDocFileLinkForPreview(docInfo, showVideo, showErrorMessage);
+		}
+
 	    function showVideo(fileLink)
 	   	{
 			$("#videoPlayer").show();
-			$("#videoPlayer").attr('src', fileLink);	
+			$("#videoPlayer").attr('src', fileLink);
 			var type = getVideoTypeByFileSuffix(docInfo.fileSuffix);;
-			showVideoWithVideojs('videoPlayer', fileLink, type);	
+			showVideoWithVideojs('videoPlayer', fileLink, type);
 			//showVideoWithDPlayer('videoPlayer', fileLink);
+			if(localFileEdit)
+			{
+				//转码失败时后端会沿用原文件链接，浏览器不支持播放的情况下给出明确提示
+				videojs('videoPlayer').on('error', function() {
+					showErrorMessage("该视频暂无法播放（转码失败或格式不支持）：" + docInfo.name);
+				});
+			}
 	   	}
     </script>
 </body>

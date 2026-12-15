@@ -30,15 +30,24 @@
         </div>
 	</div>    
 	<script type="text/javascript">
-	    var docInfo = getDocInfoFromRequestParamStr();	    
+		//TODO: 个人版直读模式（localFileEdit=1）：图片不拷贝进编辑缓存仓库，直接读磁盘原文件；同级列表来自磁盘目录
+		var localFileEdit = (getQueryString("localFileEdit") == "1");
+		var localFileLink = getQueryString("fileLink") || "";
+
+	    var docInfo = localFileEdit ? {name: getLocalFileEditName(localFileLink)} : getDocInfoFromRequestParamStr();
 	    console.log("docInfo:", docInfo);
-	    	
+
 	    var imgList = [];
 	    var index = 0;
 	    getAndShowImages(docInfo);
-	    
+
 	    function getAndShowImages(docInfo)
-	    {	
+	    {
+	    	if(localFileEdit)
+	    	{
+	    		getAndShowImagesFromDisk(docInfo);
+	    		return;
+	    	}
 			$.ajax({
 	            url : "/DocSystem/Repos/getSubDocList.do",
 	            type : "post",
@@ -63,11 +72,86 @@
 	                }
 	            },
 	            error : function () {
-	            	showErrorMessage("获取文件列表错误:服务器异常");
+                    showErrorMessage("获取文件列表错误:服务器异常");
 	            }
 	        });
 	    }
-	    
+
+	    //直读模式：从磁盘目录接口取同级图片列表（与「我的电脑」同一接口）
+	    function getAndShowImagesFromDisk(docInfo)
+	    {
+	    	var localPath = base64_urlsafe_decode(localFileLink);
+	    	if(!localPath || localPath == "")
+	    	{
+	    		showErrorMessage("文件路径解析失败");
+	    		return;
+	    	}
+	    	//统一为正斜杠取父目录（路径以/结尾）
+	    	var normPath = localPath.replace(/\\/g, "/");
+	    	var pos = normPath.lastIndexOf("/");
+	    	var parentDir = (pos >= 0) ? normPath.substring(0, pos + 1) : "";
+	    	var curName = (pos >= 0) ? normPath.substring(pos + 1) : normPath;
+	    	document.title = curName;
+
+			$.ajax({
+	            url : "/DocSystem/Doc/getLocalDiskFileListForLocalFileEdit.do",
+	            type : "post",
+	            dataType : "json",
+	            data : {
+	                path: parentDir,
+	            },
+	            success : function (ret) {
+	            	if(ret.status == "ok")
+	            	{
+	            		getImgListFromDisk(ret.data, curName);
+	                }
+	                else
+	                {
+	                    showErrorMessage("获取文件列表错误:" + ret.msgInfo);
+	                }
+	            },
+	            error : function () {
+                    showErrorMessage("获取文件列表错误:服务器异常");
+	            }
+	        });
+	    }
+
+	    function getImgListFromDisk(docList, curName)
+	    {
+	    	index = 0;
+	    	for(var i = 0; i < docList.length; i++)
+	    	{
+	    		var doc = docList[i];
+	    		if(doc.type != 1) continue;	//只列文件（目录不算图片）
+	    		if(isPictureFile(doc.name) == false) continue;
+	    		var n = doc.name || "";
+	    		if(n.length > 0 && (n.charAt(0) == '.' || n.charAt(0) == '$')) continue;	//跳过隐藏/系统项
+	    		var item = {name: doc.name, localFilePath: doc.localFilePath};
+	    		imgList.push(item);
+	    		if(doc.name == curName)
+	    		{
+	    			index = imgList.length - 1;
+	    		}
+	    	}
+	    	console.log("getImgListFromDisk imgList:", imgList);
+	    	console.log("getImgListFromDisk index:", index);
+	    	showDiskImage(imgList[index]);
+	    }
+
+	    function buildDiskFileLink(localFilePath)
+	    {
+	    	//直读访问链接（与仓库链路的getDocFileLink对应）
+	    	return "/DocSystem/Doc/downloadLocalDiskFileForLocalFileEdit.do?fileLink=" + base64_urlsafe_encode(localFilePath);
+	    }
+
+	    function showDiskImage(item)
+	    {
+	    	if(!item) return;
+			$("#imgPlayer").attr('src', buildDiskFileLink(item.localFilePath));
+			$("#imgPlayer").show();
+			document.title = item.name;
+	    }
+
 	    function getImgList(docList, docInfo)
 	   	{
 	    	index = 0;
@@ -86,28 +170,42 @@
 	    	}
 	    	console.log("getImgList imgList:", imgList);
 	    	console.log("getImgList index:", index);
-	    	
-			getDocFileLink(imgList[index], showImage, showErrorMessage);	    	
-	   	}
-	    
+
+			getDocFileLink(imgList[index], showImage, showErrorMessage);
+	    }
+
 	    function gotoPreviousDoc()
 	    {
 	    	if(index > 0)
 	    	{
 	    		index--;
-				getDocFileLink(imgList[index], showImage, showErrorMessage);	    	
+	    		if(localFileEdit)
+	    		{
+	    			showDiskImage(imgList[index]);
+	    		}
+	    		else
+	    		{
+	    			getDocFileLink(imgList[index], showImage, showErrorMessage);
+	    		}
 	    	}
 	    }
-	    
+
 	    function gotoNextDoc()
 	    {
 	    	if(index < imgList.length -1)
 	    	{
 	    		index++;
-				getDocFileLink(imgList[index], showImage, showErrorMessage);	    	
-	    	}	    	
+	    		if(localFileEdit)
+	    		{
+	    			showDiskImage(imgList[index]);
+	    		}
+	    		else
+	    		{
+	    			getDocFileLink(imgList[index], showImage, showErrorMessage);
+	    		}
+	    	}
 	    }
-	    	    
+
 		function showImage(fileLink)
 	    {
 			$("#imgPlayer").attr('src', fileLink);

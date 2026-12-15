@@ -16,19 +16,32 @@
     <link href="static/jPlayer/dist/skin/blue.monday/css/jplayer.blue.monday.min.css" rel="stylesheet" type="text/css" />
 	<script type="text/javascript" src="static/jPlayer/dist/jplayer/jquery.jplayer.min.js"></script>
 	<script type="text/javascript">
-		$(document).ready(function(){	
-	    	var docInfo = getDocInfoFromRequestParamStr();
+		$(document).ready(function(){
+			//TODO: 个人版直读模式（localFileEdit=1）：音频不拷贝进编辑缓存仓库，直接读磁盘原文件（直读接口支持Range，可拖动进度条）
+			var localFileEdit = (getQueryString("localFileEdit") == "1");
+			var localFileLink = getQueryString("fileLink") || "";
+
+	    	var docInfo = localFileEdit
+				? {name: getLocalFileEditName(localFileLink), localFileLink: localFileLink}
+				: getDocInfoFromRequestParamStr();
 			document.title = docInfo.name;
-	
-			docInfo.fileSuffix = getFileSuffix(docInfo.name);
-		    getDocFileLink(docInfo, showAudio, showErrorMessage);    	
-		    
+
+			if(localFileEdit)
+			{
+				showAudio("/DocSystem/Doc/downloadLocalDiskFileForLocalFileEdit.do?fileLink=" + localFileLink);
+			}
+			else
+			{
+				docInfo.fileSuffix = getFileSuffix(docInfo.name);
+				getDocFileLink(docInfo, showAudio, showErrorMessage);
+			}
+
 		    function showAudio(fileLink)
 		   	{
 				$("#jquery_jplayer_1").jPlayer({
 					ready: function () {
 						$(this).jPlayer("setMedia", {
-							title: "Bubble",
+							title: docInfo.name,
 							mp3: fileLink
 						});
 					},
@@ -42,7 +55,7 @@
 					remainingDuration: true,
 					toggleDuration: true
 				});
-		   	}
+		    }
 		});
     </script>
 </head>

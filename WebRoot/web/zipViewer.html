@@ -48,33 +48,38 @@
 		<ul id="zipPlayer" class="ztree" style="margin-bottom: 120px;"></ul>
     </div>
 	<script type="text/javascript">
-		var docInfo = getDocInfoFromRequestParamStr();
+		//TODO: 个人版直读模式（localFileEdit=1）：压缩包不拷贝进编辑缓存仓库，后端直接读磁盘原文件列出内容（tmp解压目录挂在编辑服务仓库下）
+		var localFileEdit = (getQueryString("localFileEdit") == "1");
+		var localFileLink = getQueryString("fileLink") || "";
+
+		var docInfo = localFileEdit ? {name: getLocalFileEditName(localFileLink)} : getDocInfoFromRequestParamStr();
 		document.title = docInfo.name;
-		
+
 		var gShareId = docInfo.shareId;
 		var curRightClickedTreeNode = null;
-		
+
 		contextMenuInit();
-		
+
 		$(document).ready(function()
 		{
 			getAndShowZipInitMenu(docInfo);
 		});
-			
-		function getAndShowZipInitMenu(docInfo) 
+
+		function getAndShowZipInitMenu(docInfo)
 		{
 			console.log("getAndShowZipInitMenu docId:" + docInfo.docId + " parentPath:" + docInfo.path + " docName:" + docInfo.name);
-				
+
 			$.ajax({
 			    url : "/DocSystem/Doc/getZipInitMenu.do",
 			    type : "post",
 			    dataType : "json",
 			    data : {
-			        reposId : docInfo.vid,  
+			        reposId : docInfo.vid,
 			    	docId:  docInfo.docId,
 			    	docPath: docInfo.path,
 			    	docName: docInfo.name,
 			    	shareId: docInfo.shareId,
+			    	fileLink: localFileEdit ? localFileLink : "",	//个人版直读：磁盘压缩包路径优先
 			    },
 			    success : function (ret) {
 			        	if( "ok" == ret.status ){
@@ -83,15 +88,15 @@
 			            }
 			            else
 			           	{
-		                	showErrorMessage("获取压缩文件列表失败:" + ret.msgInfo);
+			                	showErrorMessage("获取压缩文件列表失败:" + ret.msgInfo);
 			           	}
 			    },
 			    error : function () {
 			            showErrorMessage("获取压缩文件列表失败:服务器异常");
 			    }
 			});
-		}			
-		
+		}
+
 		function reDrawMenu(data)
 		{
 		   drawMenu(data);
@@ -113,31 +118,33 @@
 	           jsonObj.isZip = 1;
 	           jsonObj.rootPath = docInfo.path;
 	           jsonObj.rootName = docInfo.name;
+	           jsonObj.localFileLink = localFileLink;	//个人版直读：zip内文件打开/下载时定位磁盘原压缩包
 	           //设置用户自定义文件图标（必须在standardStyle中有定义）
 	           if(jsonObj.type == 1)
 	           {
 	        	   var iconType = getDiyFileIconType(jsonObj.name);
 	        	   if(iconType && iconType != "")
 	        	   {
-	        		   jsonObj.iconSkin = iconType;
+		        	   jsonObj.iconSkin = iconType;
 	        	   }
 	           }
-	       }
-		   zTreeInit(menu);
+	      	}
+			zTreeInit(menu);
 		}
-		
+
 		function zTreeInit(data) {
 		    console.log("zTreeInit");
-		    var async = {  
-	    		enable : true,//设置 zTree 是否开启异步加载模式  
+		    var async = {
+	    		enable : true,//设置 zTree 是否开启异步加载模式
 	            url : "/DocSystem/Doc/getZipSubDocList.do",
 	            type : "post",
-	    		autoParam : ["id","Level","path","name"],//异步加载时需要自动提交父节点属性的参数  
+	    		autoParam : ["id","Level","path","name"],//异步加载时需要自动提交父节点属性的参数
 	    		otherParam:{
 	    			"reposId": docInfo.vid,
 			    	"docPath": docInfo.path, //zipFile的路径
 			    	"docName": docInfo.name, //zipFile的名字
 	                "shareId": docInfo.shareId,
+	                "fileLink": localFileEdit ? localFileLink : "",	//个人版直读：磁盘压缩包路径优先
 	    		},
 	    		dataFilter: asyncDataFilter,
 		    };
@@ -247,15 +254,16 @@
 				return docList;
 			}
 			//遍历jason_arry, convert the node type to isParent flag
-	      	for(var i=0; i<docList.length; i++)
-	      	{
-	           var jsonObj = docList[i];
-	           jsonObj.id = jsonObj.docId;
-	           jsonObj.pId = jsonObj.pid != 0? jsonObj.pid : "root",
-	           jsonObj.isParent = jsonObj.type == 1? false: true;
-	           jsonObj.isZip = 1;
-	           jsonObj.rootPath = docInfo.path;
-	           jsonObj.rootName = docInfo.name;
+		      	for(var i=0; i<docList.length; i++)
+		      	{
+		           var jsonObj = docList[i];
+		           jsonObj.id = jsonObj.docId;
+		           jsonObj.pId = jsonObj.pid != 0? jsonObj.pid : "root",
+		           jsonObj.isParent = jsonObj.type == 1? false: true;
+		           jsonObj.isZip = 1;
+		           jsonObj.rootPath = docInfo.path;
+		           jsonObj.rootName = docInfo.name;
+		           jsonObj.localFileLink = localFileLink;	//个人版直读：zip内文件打开/下载时定位磁盘原压缩包
 	           //设置用户自定义文件图标（必须在standardStyle中有定义）
 	           if(jsonObj.type == 1)
 	           {
@@ -338,7 +346,7 @@
 			context.init({preventDoubleContext: true});
 			
 			//zTree上的右键菜单
-			context.attach('#zipPlayer', [
+			var zipMenuItems = [
 				{text: '打开', action: function(e){
 						e.preventDefault();
 						zipOpenDoc();
@@ -349,24 +357,29 @@
 							zipDownloadDoc();
 						}
 				},
-				{divider: true},
-				{text: '提取到当前位置', action: function(e){
+			];
+			if(!localFileEdit)
+			{
+				//提取功能依赖仓库docId定位（个人版直读模式无仓库doc，暂不提供）
+				zipMenuItems.push({divider: true});
+				zipMenuItems.push({text: '提取到当前位置', action: function(e){
 							e.preventDefault();
 							zipExtractDocHere();
 						}
-				},
-				{text: '提取到...', action: function(e){
+				});
+				zipMenuItems.push({text: '提取到...', action: function(e){
 							e.preventDefault();
 							zipExtractDocTo();
 						}
-				},
-				{divider: true},
-				{text: '详细信息', action: function(e){
-						e.preventDefault();
-						zipShowDocDetail();
-					}
-				},
-			]);
+				});
+			}
+			zipMenuItems.push({divider: true});
+			zipMenuItems.push({text: '详细信息', action: function(e){
+							e.preventDefault();
+							zipShowDocDetail();
+						}
+				});
+			context.attach('#zipPlayer', zipMenuItems);
 			
 			context.settings({compress: true});
 			

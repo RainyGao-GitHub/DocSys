@@ -2,6 +2,7 @@ package com.DocSystem.controller;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.OutputStream;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -5288,6 +5289,7 @@ public class DocController extends BaseController{
 			String rootPath, String rootName,
 			Integer shareId,
 			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
+			String fileLink,	//TODO: 个人版zip直读（URLSafe Base64磁盘绝对路径，优先于仓库定位参数）
 			String urlStyle,
 			String preview,
 			Integer videoConvertType,
@@ -5298,48 +5300,78 @@ public class DocController extends BaseController{
 
 		ReturnAjax rt = new ReturnAjax();
 
-		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, rootPath, rootName, false, rt);
-		if(reposAccess == null)
+		Repos repos = null;
+		Doc tempRootDoc = null;
+		String downloadAuthCode = null;
+		User unzipUser = null;
+		if(fileLink != null && !fileLink.isEmpty())
 		{
-			writeJson(rt, response);			
-			return;	
+			//TODO: 个人版zip直读：zip文件不拷贝进缓存仓库，直接读磁盘原文件（tmp解压目录挂在个人版仓库下）
+			tempRootDoc = buildLocalDiskZipDocForLocalFileEdit(fileLink, rt, request);
+			if(tempRootDoc == null)
+			{
+				writeJson(rt, response);
+				return;
+			}
+			repos = getReposEx(tempRootDoc.getVid());
+			if(!reposCheck(repos, rt, response))
+			{
+				return;
+			}
+			//TODO: 个人版直读无权限降级语义，preview直通（空值归一为空串走default分支）
+			if(preview == null || preview.isEmpty())
+			{
+				preview = "";
+			}
+			unzipUser = localFileUser;
+			downloadAuthCode = addDocDownloadAuthCode(null, localFileUser);
 		}
-		
-		Repos repos = getReposEx(reposId);
-		if(!reposCheck(repos, rt, response))
+		else
 		{
-			return;
+			ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, rootPath, rootName, false, rt);
+			if(reposAccess == null)
+			{
+				writeJson(rt, response);
+				return;
+			}
+			unzipUser = reposAccess.getAccessUser();
+
+			repos = getReposEx(reposId);
+			if(!reposCheck(repos, rt, response))
+			{
+				return;
+			}
+
+			String reposPath = Path.getReposPath(repos);
+			String localRootPath = Path.getReposRealPath(repos);
+			String localVRootPath = Path.getReposVirtualPath(repos);
+
+			Doc rootDoc = buildBasicDoc(reposId, null, null, reposPath, rootPath, rootName, null, null, true, localRootPath, localVRootPath, null, null);
+			tempRootDoc = decryptRootZipDoc(repos, rootDoc);
+
+			//TODO: 根据用户的权限获取真实的preview值，前端需要该值进行逻辑判断
+			preview = checkAndGetRealPreivewValue(preview, repos, rootDoc, reposAccess, rt);
+			if(preview == null)
+			{
+				Log.info("用户预览权限检查失败");
+				writeJson(rt, response);
+				return;
+			}
+			downloadAuthCode = addDocDownloadAuthCode(reposAccess, null);
 		}
 
-		String reposPath = Path.getReposPath(repos);
-		String localRootPath = Path.getReposRealPath(repos);
-		String localVRootPath = Path.getReposVirtualPath(repos);
-
-		Doc rootDoc = buildBasicDoc(reposId, null, null, reposPath, rootPath, rootName, null, null, true, localRootPath, localVRootPath, null, null);
-		Doc tempRootDoc = decryptRootZipDoc(repos, rootDoc);
-		
-		//TODO: 根据用户的权限获取真实的preview值，前端需要该值进行逻辑判断
-		preview = checkAndGetRealPreivewValue(preview, repos, rootDoc, reposAccess, rt);
-		if(preview == null)
-		{
-			Log.info("用户预览权限检查失败");
-			writeJson(rt, response);			
-			return;
-		}
-		
 		//build tmpDoc
-		String tmpLocalRootPath = Path.getReposTmpPathForUnzip(repos, reposAccess.getAccessUser());
+		String tmpLocalRootPath = Path.getReposTmpPathForUnzip(repos, unzipUser);
 		File dir = new File(tmpLocalRootPath + path);
 		if(dir.exists() == false)
 		{
 			dir.mkdirs();
 		}
-		Doc tmpDoc = buildBasicDoc(reposId, null, null, reposPath, path, name, null, 1, true, tmpLocalRootPath, null, null, null);
-		
+		Doc tmpDoc = buildBasicDoc(repos.getId(), null, null, Path.getReposPath(repos), path, name, null, 1, true, tmpLocalRootPath, null, null, null);
+
 		checkAndExtractEntryFromCompressDoc(repos, tempRootDoc, tmpDoc);
-		
-		String downloadAuthCode = addDocDownloadAuthCode(reposAccess, null);
-		String fileLink = null;
+
+		String docFileLink = null;
 		switch(preview)
 		{
 		case "preview":
@@ -5348,25 +5380,25 @@ public class DocController extends BaseController{
 			{
 				tmpDoc = convertVideoToMP4(repos, tmpDoc);
 			}
-			fileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 0, rt);
+			docFileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 0, rt);
 			break;
 		case "pdf":
 		case "pdfViewOnly":
 		case "print":
-			fileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 0, rt);
+			docFileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 0, rt);
 			break;
 		default:
-			fileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 0, rt);
+			docFileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 0, rt);
 			break;
 		}
 
-		if(fileLink == null)
+		if(docFileLink == null)
 		{
 			Log.debug("getZipDocFileLink() buildDocFileLink failed");
 			return;
 		}
-			
-		rt.setData(fileLink);
+
+		rt.setData(docFileLink);
 		rt.setDataEx(preview); //回传preview方便前端进行进行逻辑控制
 		writeJson(rt, response);
 	}
@@ -5376,6 +5408,7 @@ public class DocController extends BaseController{
 			String commitId, Integer needDeletedEntry, Integer historyType,
 			Integer shareId,
 			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
+			String fileLink,	//TODO: 个人版只读文件直读（URLSafe Base64磁盘绝对路径，优先于仓库定位参数）
 			String urlStyle,
 			String preview,
 			String saveAsExt,
@@ -5398,6 +5431,63 @@ public class DocController extends BaseController{
 
 
 		ReturnAjax rt = new ReturnAjax();
+
+		if(fileLink != null && !fileLink.isEmpty())
+		{
+			//TODO: 个人版只读文件直读：原文件不拷贝进编辑缓存仓库。
+			//视频需转码时（videoConvertType==1）：转码输入为磁盘原文件、转码产物存个人版仓库tmp（中间态），返回转码产物下载链接；
+			//无需转码（mp4等浏览器可直接播放）：返回磁盘直读流式链接（downloadLocalDiskFileForLocalFileEdit支持Range拖动）
+			File localFile = resolveLocalDiskFileForLocalFileEdit(fileLink, rt, request);
+			if(localFile == null)
+			{
+				writeJson(rt, response);
+				return;
+			}
+			Repos repos = getReposForLocalFileEdit(rt);
+			if(repos == null)
+			{
+				writeJson(rt, response);
+				return;
+			}
+			if(reposCheck(repos, rt, response) == false)
+			{
+				return;
+			}
+
+			String diskParentPath = localFile.getParent().replace('\\', '/') + "/";
+			String diskName = localFile.getName();
+			Doc diskDoc = buildBasicDoc(repos.getId(), null, null, "", diskParentPath, diskName, null, 1, true, "", "", null, null);
+
+			String docFileLink = null;
+			if(preview != null && preview.equals("preview") && videoConvertType != null && videoConvertType == 1)
+			{
+				//TODO: 浏览器不支持的格式：后台转码（转码失败时沿用原文件链接，与仓库链路行为一致）
+				Doc tmpDoc = convertVideoToMP4(repos, diskDoc);
+				if(tmpDoc == null)
+				{
+					rt.setError("视频转码失败");
+					writeJson(rt, response);
+					return;
+				}
+				String downloadAuthCode = addDocDownloadAuthCode(null, localFileUser);
+				docFileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
+			}
+			else
+			{
+				//TODO: 浏览器可直接播放/查看：直读磁盘原文件
+				docFileLink = buildLocalDiskFileLink(localFile.getAbsolutePath());
+			}
+			if(docFileLink == null)
+			{
+				rt.setError("Failed to buildDocFileLink");
+				writeJson(rt, response);
+				return;
+			}
+			rt.setData(docFileLink);
+			rt.setDataEx(preview); //回传preview方便前端进行进行逻辑控制
+			writeJson(rt, response);
+			return;
+		}
 
 		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, path, name, false, rt);
 		if(reposAccess == null)
@@ -5477,16 +5567,16 @@ public class DocController extends BaseController{
 				return;				
 			}
 			String downloadAuthCode = addDocDownloadAuthCode(reposAccess, null);
-			String fileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
-			if(fileLink == null)
+			String printFileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
+			if(printFileLink == null)
 			{
 				Log.debug("getDocFileLink() buildDocPdfLink failed");
 				rt.setError("Failed to buildDocFileLink");
 				writeJson(rt, response);
 				return;
 			}
-			
-			rt.setData(fileLink);
+
+			rt.setData(printFileLink);
 			rt.setDataEx(preview); //回传preview方便前端进行进行逻辑控制
 			writeJson(rt, response);
 			return;
@@ -5597,7 +5687,7 @@ public class DocController extends BaseController{
 		}
 		
 		String downloadAuthCode = addDocDownloadAuthCode(reposAccess, null);
-		String fileLink = null;
+		String docFileLink = null;
 		switch(preview)
 		{
 		case "preview":
@@ -5606,33 +5696,33 @@ public class DocController extends BaseController{
 			{
 				tmpDoc = convertVideoToMP4(repos, tmpDoc);
 			}
-			fileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
+			docFileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
 			break;
 		case "pdf":
 		case "pdfViewOnly":
-			fileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
+			docFileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
 			break;
 		case "print":
 			tmpDoc = convertDocToPdfDoc(repos, tmpDoc);
 			if(tmpDoc != null)
 			{
-				fileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
+				docFileLink = buildDocPdfLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
 			}
 			break;
 		default:
-			fileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
+			docFileLink = buildDownloadDocLink(tmpDoc, downloadAuthCode, urlStyle, 1, rt);
 			break;
 		}
-		
-		if(fileLink == null)
+
+		if(docFileLink == null)
 		{
 			Log.debug("getDocFileLink() buildDocFileLink failed");
 			rt.setError("Failed to buildDocFileLink");
 			writeJson(rt, response);
 			return;
 		}
-		
-		rt.setData(fileLink);
+
+		rt.setData(docFileLink);
 		rt.setDataEx(preview); //回传preview方便前端进行进行逻辑控制
 		writeJson(rt, response);
 	}
@@ -8888,18 +8978,45 @@ public class DocController extends BaseController{
 	public void getZipInitMenu(Integer reposId, String docPath, String docName, //zip File Info
 			String path, String name,	//relative path in zipFile
 			Integer shareId,
+			String fileLink,	//TODO: 个人版zip直读（URLSafe Base64磁盘绝对路径，优先于仓库定位参数）
 			HttpSession session,HttpServletRequest request,HttpServletResponse response)
 	{
-		Log.infoHead("************** getZipInitMenu ****************");				
+		Log.infoHead("************** getZipInitMenu ****************");
 		Log.info("getZipInitMenu reposId: " + reposId + " docPath: " + docPath  + " docName:" + docName + " path:" + path + " name:"+ name + " shareId:" + shareId);
-		
+
 		ReturnAjax rt = new ReturnAjax();
+
+		if(fileLink != null && !fileLink.isEmpty())
+		{
+			//TODO: 个人版zip直读：zip文件不拷贝进缓存仓库，直接读磁盘原文件列出压缩包内容
+			Doc rootZipDoc = buildLocalDiskZipDocForLocalFileEdit(fileLink, rt, request);
+			if(rootZipDoc == null)
+			{
+				writeJson(rt, response);
+				return;
+			}
+			Repos repos = getReposEx(rootZipDoc.getVid());
+			if(!reposCheck(repos, rt, response))
+			{
+				return;
+			}
+			List <Doc> docList = new ArrayList<Doc>();
+			docList.add(rootZipDoc);
+			List <Doc> subDocList = getZipSubDocList(repos, rootZipDoc, rootZipDoc.getPath(), rootZipDoc.getName(), rt);
+			if(subDocList != null)
+			{
+				docList.addAll(subDocList);
+			}
+			rt.setData(docList);
+			writeJson(rt, response);
+			return;
+		}
 
 		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, docPath, docName, false, rt);
 		if(reposAccess == null)
 		{
-			writeJson(rt, response);			
-			return;	
+			writeJson(rt, response);
+			return;
 		}
 		
 		//Get Repos
@@ -8947,18 +9064,46 @@ public class DocController extends BaseController{
 	public void getZipSubDocList(Integer reposId, String docPath, String docName, //zip File Info
 			String path, String name,	//relative path in zipFile
 			Integer shareId,
+			String fileLink,	//TODO: 个人版zip直读（URLSafe Base64磁盘绝对路径，优先于仓库定位参数）
 			HttpSession session,HttpServletRequest request,HttpServletResponse response)
-	{		
+	{
 		Log.info(" ******* getZipSubDocList [" + path + name + "] ******");
 		Log.info("getZipSubDocList reposId: " + reposId + " docPath: " + docPath  + " docName:" + docName + " path:" + path + " name:"+ name + " shareId:" + shareId);
-		
+
 		ReturnAjax rt = new ReturnAjax();
-		
+
+		if(fileLink != null && !fileLink.isEmpty())
+		{
+			//TODO: 个人版zip直读：zip文件不拷贝进缓存仓库，直接读磁盘原文件列出压缩包内容
+			Doc rootZipDoc = buildLocalDiskZipDocForLocalFileEdit(fileLink, rt, request);
+			if(rootZipDoc == null)
+			{
+				writeJson(rt, response);
+				return;
+			}
+			Repos repos = getReposEx(rootZipDoc.getVid());
+			if(!reposCheck(repos, rt, response))
+			{
+				return;
+			}
+			List <Doc> subDocList = getZipSubDocList(repos, rootZipDoc, path, name, rt);
+			if(subDocList == null)
+			{
+				rt.setData("");
+			}
+			else
+			{
+				rt.setData(subDocList);
+			}
+			writeJson(rt, response);
+			return;
+		}
+
 		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, docPath, docName, false, rt);
 		if(reposAccess == null)
 		{
-			writeJson(rt, response);			
-			return;	
+			writeJson(rt, response);
+			return;
 		}
 		
 		//Get Repos
@@ -10534,6 +10679,259 @@ public class DocController extends BaseController{
 
 		rt.setData(docList);
 		writeJson(rt, response);
+		return;
+	}
+
+	//TODO: 个人版直读链路公共校验：localFileEditEnabled + localhost信任边界 + fileLink解码与文件存在性
+	//（getDocInfoForLocalFileEdit/downloadLocalDiskFileForLocalFileEdit/zip三个直读分支共用；失败时rt已设错误信息，返回null）
+	private File resolveLocalDiskFileForLocalFileEdit(String fileLink, ReturnAjax rt, HttpServletRequest request)
+	{
+		if(localFileEditEnabled == 0)
+		{
+			rt.setError("本地文件编辑功能已禁用");
+			return null;
+		}
+		//TODO: 免登录访问本机文件，本机访问是唯一的信任边界，必须严格校验
+		if(isLocalhostAccess(request) == false)
+		{
+			rt.setError("本地文件编辑功能仅允许本机访问");
+			return null;
+		}
+		if(fileLink == null || fileLink.isEmpty())
+		{
+			rt.setError("文件路径不能为空");
+			return null;
+		}
+		String localFilePath = Base64Util.base64Decode(fileLink.replace('-', '+').replace('_', '/'));
+		if(localFilePath == null || localFilePath.isEmpty())
+		{
+			rt.setError("文件路径解码失败");
+			return null;
+		}
+		File localFile = new File(localFilePath);
+		if(localFile.exists() == false || localFile.isFile() == false)
+		{
+			rt.setError("文件不存在：" + localFilePath);
+			return null;
+		}
+		//TODO: 规范化路径（解析../、符号链接等）
+		try
+		{
+			localFile = new File(localFile.getCanonicalPath());
+		}
+		catch(Exception e)
+		{
+			Log.debug("resolveLocalDiskFileForLocalFileEdit() getCanonicalPath Failed:" + e.getMessage());
+		}
+		return localFile;
+	}
+
+	//TODO: 个人版直读文件访问链接（前端用：/DocSystem/Doc/downloadLocalDiskFileForLocalFileEdit.do?fileLink=<urlsafe-base64>）
+	private String buildLocalDiskFileLink(String localFilePath)
+	{
+		return "/DocSystem/Doc/downloadLocalDiskFileForLocalFileEdit.do?fileLink="
+				+ Base64Util.base64EncodeURLSafe(localFilePath);
+	}
+
+	//TODO: 个人版zip直读：校验fileLink并构造指向磁盘原文件的zip rootDoc
+	//（localRootPath为空 + path为父目录绝对路径，物理路径拼接结果即zip的绝对路径；zip不拷贝进缓存仓库，解压tmp目录挂在个人版仓库下）
+	//getZipInitMenu/getZipSubDocList/getZipDocFileLink直读分支共用；返回null时rt已设错误信息
+	private Doc buildLocalDiskZipDocForLocalFileEdit(String fileLink, ReturnAjax rt, HttpServletRequest request)
+	{
+		File localFile = resolveLocalDiskFileForLocalFileEdit(fileLink, rt, request);
+		if(localFile == null)
+		{
+			return null;
+		}
+		String zipName = localFile.getName();
+		if(FileUtil.getCompressFileType(zipName) == null)
+		{
+			rt.setError("不是压缩文件：" + zipName);
+			return null;
+		}
+		Repos repos = getReposForLocalFileEdit(rt);
+		if(repos == null)
+		{
+			return null;
+		}
+		String parentPath = localFile.getParent().replace('\\', '/') + "/";
+		//type=2与getZipInitMenu的rootDoc一致（zipViewer将root视为可展开节点）
+		return buildBasicDoc(repos.getId(), null, null, "", parentPath, zipName, null, 2, true, "", "", null, null);
+	}
+
+	//TODO: 个人版只读文件直读下载（图片/视频/音频/PDF等只读类型不拷贝进缓存仓库，直接流式读原文件）
+	//支持Range分片（视频/音频拖动进度条依赖）；inline方式返回（img/video/audio/iframe标签可直接加载）
+	@RequestMapping("/downloadLocalDiskFileForLocalFileEdit.do")
+	public void downloadLocalDiskFileForLocalFileEdit(
+			String fileLink,
+			HttpServletRequest request, HttpServletResponse response)
+	{
+		Log.infoHead("*********** downloadLocalDiskFileForLocalFileEdit.do [" + fileLink + "] *******************");
+
+		ReturnAjax rt = new ReturnAjax();
+		File localFile = resolveLocalDiskFileForLocalFileEdit(fileLink, rt, request);
+		if(localFile == null)
+		{
+			writeJson(rt, response);
+			return;
+		}
+
+		String fileName = localFile.getName();
+		String mimeType = getMimeTypeForLocalDiskFile(fileName);
+		sendLocalDiskFileToWebPage(localFile, fileName, mimeType, request, response);
+		return;
+	}
+
+	//TODO: 直读文件MIME类型（浏览器img/video/audio/iframe标签按Content-Type渲染；未知类型按附件下载）
+	private String getMimeTypeForLocalDiskFile(String fileName)
+	{
+		String suffix = FileUtil.getFileSuffix(fileName);	//不含点的小写后缀（FileUtil统一转小写）
+		if(suffix == null || suffix.isEmpty())
+		{
+			return "application/octet-stream";
+		}
+		switch(suffix)
+		{
+		//图片
+		case "jpg": case "jpeg": return "image/jpeg";
+		case "png": return "image/png";
+		case "gif": return "image/gif";
+		case "bmp": return "image/bmp";
+		case "webp": return "image/webp";
+		case "svg": return "image/svg+xml";
+		case "ico": return "image/x-icon";
+		case "tif": case "tiff": return "image/tiff";
+		//视频
+		case "mp4": case "m4v": return "video/mp4";
+		case "webm": return "video/webm";
+		case "mkv": return "video/x-matroska";
+		case "avi": return "video/x-msvideo";
+		case "mov": return "video/quicktime";
+		case "wmv": return "video/x-ms-wmv";
+		case "flv": return "video/x-flv";
+		case "ts": case "m2ts": return "video/mp2t";
+		case "mpg": case "mpeg": return "video/mpeg";
+		case "3gp": return "video/3gpp";
+		//音频
+		case "mp3": return "audio/mpeg";
+		case "wav": return "audio/wav";
+		case "flac": return "audio/flac";
+		case "aac": return "audio/aac";
+		case "m4a": return "audio/mp4";
+		case "ogg": case "oga": return "audio/ogg";
+		case "wma": return "audio/x-ms-wma";
+		//文档
+		case "pdf": return "application/pdf";
+		case "txt": case "log": case "md": return "text/plain; charset=utf-8";
+		default: return "application/octet-stream";
+		}
+	}
+
+	//TODO: 直读文件流式发送（Range支持，参考sendFileToWebPageWithRange；与它的区别：正确MIME + inline展示而非附件下载）
+	private void sendLocalDiskFileToWebPage(File file, String showName, String mimeType,
+			HttpServletRequest request, HttpServletResponse response)
+	{
+		try
+		{
+			long fileLength = file.length();
+			boolean isInline = (mimeType.equals("application/octet-stream") == false);	//未知类型按附件下载
+			String disposition = isInline ? "inline" : "attachment";
+			//文件名兼容中文（RFC 5987；filename兜底仅用ASCII安全替换，主流浏览器均认filename*）
+			String asciiFallback = showName.replaceAll("[^\\x20-\\x7E]", "_");
+			String encodedName = java.net.URLEncoder.encode(showName, "UTF-8").replace("+", "%20");
+			response.setHeader("Accept-Ranges", "bytes");
+			response.setHeader("Content-Disposition", disposition + ";filename=\"" + asciiFallback + "\"; filename*=UTF-8''" + encodedName);
+			response.setHeader("Content-Type", mimeType);
+
+			String range = request.getHeader("Range");
+			if(range != null && range.trim().length() > 0 && !"null".equals(range))
+			{
+				//TODO: Range分片请求（视频/音频拖动进度条、pdf.js分段加载都依赖）
+				long startByte = 0;
+				long endByte = fileLength - 1;
+				String rangBytes = range.replaceAll("bytes=", "");
+				if(rangBytes.endsWith("-"))
+				{
+					startByte = Long.parseLong(rangBytes.substring(0, rangBytes.indexOf("-")));
+				}
+				else if(rangBytes.startsWith("-"))
+				{
+					startByte = fileLength - Long.parseLong(rangBytes.substring(1));
+				}
+				else
+				{
+					String[] parts = rangBytes.split("-");
+					startByte = Long.parseLong(parts[0]);
+					if(parts.length > 1 && parts[1].length() > 0)
+					{
+						endByte = Long.parseLong(parts[1]);
+					}
+				}
+				if(startByte < 0) startByte = 0;
+				if(endByte >= fileLength) endByte = fileLength - 1;
+				if(startByte > endByte || fileLength == 0)
+				{
+					response.setStatus(HttpServletResponse.SC_REQUESTED_RANGE_NOT_SATISFIABLE);
+					response.setHeader("Content-Range", "bytes */" + fileLength);
+					return;
+				}
+
+				long contentLength = endByte - startByte + 1;
+				response.setStatus(HttpServletResponse.SC_PARTIAL_CONTENT);
+				response.setHeader("Content-Length", String.valueOf(contentLength));
+				response.setHeader("Content-Range", "bytes " + startByte + "-" + endByte + "/" + fileLength);
+				Log.debug("downloadLocalDiskFileForLocalFileEdit() Range: " + range + " -> start:" + startByte + " end:" + endByte);
+
+				java.io.RandomAccessFile raf = null;
+				OutputStream out = null;
+				try
+				{
+					raf = new java.io.RandomAccessFile(file, "r");
+					raf.seek(startByte);
+					out = response.getOutputStream();
+					byte[] buffer = new byte[8192];
+					long bytesToRead = contentLength;
+					int bytesRead;
+					while(bytesToRead > 0 && (bytesRead = raf.read(buffer, 0, (int) Math.min(buffer.length, bytesToRead))) != -1)
+					{
+						out.write(buffer, 0, bytesRead);
+						bytesToRead -= bytesRead;
+					}
+					out.flush();
+				}
+				finally
+				{
+					if(raf != null) { try { raf.close(); } catch (Exception e) {} }
+				}
+			}
+			else
+			{
+				//TODO: 完整文件发送
+				response.setHeader("Content-Length", String.valueOf(fileLength));
+				FileInputStream in = null;
+				OutputStream out = null;
+				try
+				{
+					in = new FileInputStream(file);
+					out = response.getOutputStream();
+					byte buffer[] = new byte[8192];
+					int len = 0;
+					while((len = in.read(buffer)) > 0)
+					{
+						out.write(buffer, 0, len);
+					}
+					out.flush();
+				}
+				finally
+				{
+					if(in != null) { try { in.close(); } catch (Exception e) {} }
+				}
+			}
+		}
+		catch(Exception e)
+		{
+			Log.debug("sendLocalDiskFileToWebPage() Failed:" + e.getMessage());
+		}
 		return;
 	}
 
