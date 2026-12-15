@@ -9615,6 +9615,35 @@ public class BaseController  extends BaseFunction{
 		InitReposAuthInfo(repos, user, new ReturnAjax());
 	}
 
+	//TODO: 个人版仓库对本机登录用户开放（用户决策：localhost下所有用户都可访问，用于AI助手等场景读写当前编辑的文档）：
+	//在本机打开本地文件/本机登录成功时调用，幂等补授（已有权限则跳过；仅真实用户，虚拟用户已有授权）
+	protected void grantLocalFileEditReposAuthForLocalLoginUser(HttpServletRequest request, User loginUser)
+	{
+		if(loginUser == null || loginUser.getId() == null || loginUser.getId() < 1)
+		{
+			return;
+		}
+		if(isLocalhostAccess(request) == false)
+		{
+			return;
+		}
+		//TODO: 按名查找个人版仓库（不创建：从未使用过个人版则无需授权）
+		List<Repos> reposList = reposService.getAllReposList();
+		if(reposList == null)
+		{
+			return;
+		}
+		for(int i=0; i<reposList.size(); i++)
+		{
+			Repos repos = reposList.get(i);
+			if(localFileEditReposName.equals(repos.getName()))
+			{
+				ensureInternalReposAuth(repos, loginUser);
+				return;
+			}
+		}
+	}
+
 	protected void LocalFileEditSave(Repos repos, Doc doc)
 	{
 		if(isLocalFileEditRepos(repos) == false)

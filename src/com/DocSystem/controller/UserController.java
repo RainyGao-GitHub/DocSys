@@ -82,7 +82,10 @@ public class UserController extends BaseController {
 		Log.debug("登录成功");
 		session.setAttribute("login_user", loginUser);
 		session.setMaxInactiveInterval(24*60*60);	//24 hours
-		
+
+		//TODO: 本机登录用户补授个人版仓库权限（localhost下所有用户可访问；幂等，覆盖"先打开本地文件后登录AI面板"的场景）
+		grantLocalFileEditReposAuthForLocalLoginUser(request, loginUser);
+
 		Log.debug("SESSION ID:" + session.getId());
 
 		//如果用户点击了保存密码则保存cookies

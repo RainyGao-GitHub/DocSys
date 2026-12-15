@@ -10314,6 +10314,7 @@ public class DocController extends BaseController{
 	@RequestMapping("/getDocInfoForLocalFileEdit.do")
 	public void getDocInfoForLocalFileEdit(
 			String fileLink,	//TODO: 文件绝对路径（Base64(UTF-8)编码）
+			HttpSession session,
 			HttpServletRequest request, HttpServletResponse response)
 	{
 		Log.infoHead("*********** getDocInfoForLocalFileEdit.do [" + fileLink + "] *******************");
@@ -10405,6 +10406,10 @@ public class DocController extends BaseController{
 		reposAccess.setAccessUserId(localFileUser.getId());
 		reposAccess.setAccessUser(localFileUser);
 		AuthCode authCode = generateAuthCode("localFileEdit", 1*CONST_DAY, 100000, reposAccess, null);
+
+		//TODO: 本机登录用户补授个人版仓库权限（localhost下所有用户可访问，AI助手以登录身份读写当前编辑文档）
+		//（getLoginUser未登录时会写错误码，用独立rt避免污染本次成功响应）
+		grantLocalFileEditReposAuthForLocalLoginUser(request, getLoginUser(session, request, response, new ReturnAjax()));
 
 		//TODO: 返回docInfo（个人版编辑身份与权限由后端直接指定）
 		JSONObject dataEx = new JSONObject();
