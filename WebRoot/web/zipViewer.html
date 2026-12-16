@@ -79,6 +79,7 @@
 			    	docPath: docInfo.path,
 			    	docName: docInfo.name,
 			    	shareId: docInfo.shareId,
+			    	authCode: docInfo.authCode,	//个人版缓存链路免登录访问
 			    	fileLink: localFileEdit ? localFileLink : "",	//个人版直读：磁盘压缩包路径优先
 			    },
 			    success : function (ret) {
@@ -144,6 +145,7 @@
 			    	"docPath": docInfo.path, //zipFile的路径
 			    	"docName": docInfo.name, //zipFile的名字
 	                "shareId": docInfo.shareId,
+	                "authCode": docInfo.authCode,	//个人版缓存链路免登录访问
 	                "fileLink": localFileEdit ? localFileLink : "",	//个人版直读：磁盘压缩包路径优先
 	    		},
 	    		dataFilter: asyncDataFilter,
@@ -169,18 +171,19 @@
 		            },
 		    },
 	        //设置异步加载的参数
-	        async : {  
-	    		enable : true,//设置 zTree 是否开启异步加载模式  
+	        async : {
+	    		enable : true,//设置 zTree 是否开启异步加载模式
 	            url : "/DocSystem/Doc/getZipSubDocList.do",
 	            type : "post",
-	    		autoParam : ["id","Level","path","name"],//异步加载时需要自动提交父节点属性的参数  
+	    		autoParam : ["id","Level","path","name"],//异步加载时需要自动提交父节点属性的参数
 	    		otherParam:{
 	    			"reposId": docInfo.vid,
 			    	"docPath": docInfo.path, //zipFile的路径
 			    	"docName": docInfo.name, //zipFile的名字
 	                "shareId": docInfo.shareId,
+	                "authCode": docInfo.authCode,	//个人版缓存链路免登录访问
 	    		},
-	    		dataFilter: asyncDataFilter, 
+	    		dataFilter: asyncDataFilter,
 			},
 		    //zTree各种操作的回调函数定义
 		    callback: {

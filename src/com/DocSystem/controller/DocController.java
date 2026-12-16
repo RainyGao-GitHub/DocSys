@@ -8978,6 +8978,7 @@ public class DocController extends BaseController{
 	public void getZipInitMenu(Integer reposId, String docPath, String docName, //zip File Info
 			String path, String name,	//relative path in zipFile
 			Integer shareId,
+			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
 			String fileLink,	//TODO: 个人版zip直读（URLSafe Base64磁盘绝对路径，优先于仓库定位参数）
 			HttpSession session,HttpServletRequest request,HttpServletResponse response)
 	{
@@ -9012,7 +9013,7 @@ public class DocController extends BaseController{
 			return;
 		}
 
-		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, docPath, docName, false, rt);
+		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, docPath, docName, false, rt);
 		if(reposAccess == null)
 		{
 			writeJson(rt, response);
@@ -9064,6 +9065,7 @@ public class DocController extends BaseController{
 	public void getZipSubDocList(Integer reposId, String docPath, String docName, //zip File Info
 			String path, String name,	//relative path in zipFile
 			Integer shareId,
+			String authCode,	//TODO: 支持授权码访问（个人版本地文件编辑等免登录场景）
 			String fileLink,	//TODO: 个人版zip直读（URLSafe Base64磁盘绝对路径，优先于仓库定位参数）
 			HttpSession session,HttpServletRequest request,HttpServletResponse response)
 	{
@@ -9099,7 +9101,7 @@ public class DocController extends BaseController{
 			return;
 		}
 
-		ReposAccess reposAccess = checkAndGetAccessInfo(shareId, session, request, response, reposId, docPath, docName, false, rt);
+		ReposAccess reposAccess = checkAndGetAccessInfoEx(authCode, null, shareId, session, request, response, reposId, docPath, docName, false, rt);
 		if(reposAccess == null)
 		{
 			writeJson(rt, response);
