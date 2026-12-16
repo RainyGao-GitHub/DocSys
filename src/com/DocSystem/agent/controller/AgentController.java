@@ -2231,6 +2231,12 @@ public class AgentController {
             }
             List<AgentFocusSupport.FocusItem> kept = new ArrayList<AgentFocusSupport.FocusItem>();
             for (AgentFocusSupport.FocusItem it : items) {
+                if (it.hasLocalFilePath()) {
+                    //个人版「我的电脑」文件：@不预拷贝（工具直读磁盘原文件），按磁盘存在性校验
+                    if (new java.io.File(it.getLocalFilePath()).isFile() == false) {
+                        continue;
+                    }
+                }
                 if (it.getVid() != null && visible.contains(it.getVid())) {
                     kept.add(it);
                 }

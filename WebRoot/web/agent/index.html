@@ -5992,11 +5992,6 @@
         return FD_MY_COMPUTER && !!repo && fdIsMyComputerRepo(repo);
     }
 
-    //URLSafe Base64(UTF-8)：getDocInfoForLocalFileEdit 的 fileLink 参数格式
-    function fdBase64UrlSafe(s) {
-        return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    }
-
     function fdRepoLabel(repo) {
         if (FD_MY_COMPUTER && fdIsMyComputerRepo(repo)) return '我的电脑';
         return (repo && (repo.name || repo.info)) || ('仓库 ' + ((repo && repo.id) || ''));
@@ -6407,24 +6402,8 @@
             fdEl('focusDialog').classList.remove('active');
             return;
         }
-        //「我的电脑」选中的文件：先静默同步到个人版缓存（未打开过的文件也可被AI读取；大文件稍等）
-        var pendings = [];
-        for (var i = 0; i < (state.focus || []).length; i++) {
-            (function (item) {
-                if (!item.localFilePath) return;
-                pendings.push(new Promise(function (resolve) {
-                    docsPost('/Doc/getDocInfoForLocalFileEdit.do', {
-                        fileLink: fdBase64UrlSafe(item.localFilePath)
-                    }, function () { resolve(); });
-                }));
-            })(state.focus[i]);
-        }
-        if (pendings.length) {
-            var okBtn = fdEl('focusDialogOk');
-            if (okBtn) okBtn.textContent = '同步中…';
-            Promise.all(pendings).then(function () { confirmFocusDialogFinish(); });
-            return;
-        }
+        //「我的电脑」文件：@只是mention（focus item 保留localFilePath），不预拷贝缓存——
+        //AI 需要内容时用 get_doc(localFilePath) 直读磁盘原文件（未打开过的文件同样可读）
         confirmFocusDialogFinish();
     }
 

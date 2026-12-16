@@ -149,6 +149,12 @@ public final class AgentFocusSupport {
         private String label;
         /** 用户填写的说明/用途 */
         private String note;
+        /**
+         * 个人版「我的电脑」文件的真实磁盘路径（可选）。
+         * <p>@只是mention：不预拷贝进缓存仓库，AI 用工具（get_doc 传 localFilePath）按需直读磁盘原文件；
+         * 注入块的「工具定位参数」会带上它，vid+path+name（仓库映射路径）仍照常输出供 office_read 等使用。</p>
+         */
+        private String localFilePath;
 
         public FocusItem() {
         }
@@ -173,6 +179,14 @@ public final class AgentFocusSupport {
 
         public String getNote() { return note; }
         public void setNote(String note) { this.note = note; }
+
+        public String getLocalFilePath() { return localFilePath; }
+        public void setLocalFilePath(String localFilePath) { this.localFilePath = localFilePath; }
+
+        /** 是否为本地磁盘直读对象（我的电脑文件） */
+        public boolean hasLocalFilePath() {
+            return localFilePath != null && !localFilePath.isEmpty();
+        }
     }
 
     /** 规范化结果（含被丢弃项计数，供前端提示） */
@@ -239,6 +253,7 @@ public final class AgentFocusSupport {
         it.setName(clean(src.getName(), MAX_TEXT_LEN));
         it.setDocId(src.getDocId());
         it.setNote(clean(src.getNote(), MAX_NOTE_LEN));
+        it.setLocalFilePath(clean(src.getLocalFilePath(), MAX_TEXT_LEN));
 
         // 路径统一记法：根目录 = path "/" + 空 name；其余目录/文件的空 path 也归一到 "/"，保证去重键一致
         it.setPath(clean(src.getPath(), MAX_TEXT_LEN));
@@ -313,6 +328,7 @@ public final class AgentFocusSupport {
         }
 
         StringBuilder sb = new StringBuilder();
+        boolean hasLocalFile = false;
         if (hasItems) {
             sb.append(BLOCK_HEAD).append('\n');
             int idx = 1;
@@ -321,6 +337,11 @@ public final class AgentFocusSupport {
                 if (KIND_FILE.equals(it.getKind())) {
                     com.alibaba.fastjson.JSONObject locator = new com.alibaba.fastjson.JSONObject(true);
                     locator.put("vid", it.getVid()); locator.put("path", normalizePath(it.getPath())); locator.put("name", it.getName());
+                    if (it.hasLocalFilePath()) {
+                        //个人版「我的电脑」文件：@不预拷贝，get_doc 传 localFilePath 直读磁盘原文件
+                        locator.put("localFilePath", it.getLocalFilePath());
+                        hasLocalFile = true;
+                    }
                     sb.append("   工具定位参数：").append(locator.toJSONString()).append('\n');
                 }
             }
@@ -336,6 +357,9 @@ public final class AgentFocusSupport {
         }
         sb.append("【约束】以上对象是本轮唯一事实来源；对象内容需用工具按需读取，不得臆造；")
           .append("目录代表检索范围（path 为 / 的目录表示整个仓库），不代表其全部内容；写操作由工具调用后的权限层按当前模式处理，需要确认时显示批准/拒绝对话框，批准前不会执行；用户已明确要求的操作应提交具体工具请求，不要另以文字询问代替该流程。范围不明、仅要求方案或计划模式时先澄清或调研，用户拒绝后停止；");
+        if (hasLocalFile) {
+            sb.append("定位参数带 localFilePath 的对象是本机磁盘文件：读取用 get_doc 的 localFilePath 参数（读到的是磁盘原文件；正在编辑中的文档实时内容以 office_read 为准，不应对本地文件执行写操作）；");
+        };
         if (hasAttach) {
             sb.append("附件是用户本轮上传的临时文件（不在仓库里），内容同样需用 attachment 工具按需读取，不得臆造；");
         }

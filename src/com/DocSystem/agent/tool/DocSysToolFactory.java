@@ -244,6 +244,7 @@ public class DocSysToolFactory {
                 intProp("vid", "仓库ID"),
                 strProp("path", "文档所在目录的相对路径（必填，来自 list_docs 的 path 列；根目录传空串 \"\"）"),
                 strProp("name", "文档名（必填，来自 list_docs 结果的 name 列）"),
+                strProp("localFilePath", "本机磁盘文件绝对路径（可选，来自【本轮关注对象】工具定位参数的 localFilePath 字段——个人版「我的电脑」文件；传它时直接读磁盘原文件，此时 vid/path/name 仅用于显示"),
                 strProp("commitId", "读取指定历史版本（可选，使用 get_doc_history 返回的完整 commitId；省略时读取当前文件）"),
                 strProp("view", "text（默认）或 structure；读取持久化 Office 结构的 0 起坐标。Office 实时编辑必须先用 office_read"),
                 intProp("limit", "structure 每页结构项数，默认200，上限500；用 nextOffset 继续读取"),
@@ -254,6 +255,7 @@ public class DocSysToolFactory {
         return ToolDefinition.builder("get_doc",
                 "读取持久化文档文本或 Office 结构。Office 返回仓库导出文件，不含仍在协同编辑中的新增量，可能早于已保存的协同快照；不能用它代替 office_read 核对当前编辑结果。定位用 path+name：path 是它所在目录的相对路径（以 / 结尾，根目录空串），"
                 + "name 是文件名，两者都从 list_docs 结果里取。不要传 docId。"
+                + "带 localFilePath 的对象（【本轮关注对象】定位参数里给出）是本机磁盘文件：改传 localFilePath（省略 path/name）直接读磁盘原文件——文本类支持 offset 分页，Office/PDF 返回抽取后的纯文本（一次性），图片/视频等无文本表示只返回元信息；正在编辑中的文档实时内容仍以 office_read 为准。"
                 + "读取历史版本时先用 get_doc_history 找到完整 commitId，再将它传给本工具；"
                 + "历史正文支持文件管理型仓库，仓库须保存版本快照，只有操作日志无法读取。"
                 + "历史版本续读必须保留同一个 commitId。"
@@ -262,6 +264,12 @@ public class DocSysToolFactory {
                 + "长文本分次读：表头会给总字符数与本次区间，未读完时页脚会给出下一次的 offset。"
                 + "非文本文件（图片/压缩包/可执行文件等）没有文本表示，只返回元信息。",
                 args -> {
+                    //个人版「我的电脑」文件直读：@不预拷贝，服务端直接读磁盘原文件
+                    String localFilePath = args.getString("localFilePath");
+                    if (localFilePath != null && !localFilePath.trim().isEmpty()) {
+                        return readLocalFileForTool(localFilePath.trim(),
+                                args.getInteger("offset"), args.getInteger("maxChars"));
+                    }
                     Integer vid = args.getInteger("vid");
                     String path = normalizeDocPath(args.getString("path"));
                     String name = args.getString("name");
@@ -2701,6 +2709,95 @@ public class DocSysToolFactory {
     private static int docTextPageEnd(String text, int offset, Integer maxChars) {
         int page = maxChars == null ? DOC_TEXT_DEFAULT_MAX : Math.min(DOC_TEXT_MAX, Math.max(1, maxChars));
         return offset + Math.min(page, text.length() - offset);
+    }
+
+    /**
+     * 个人版「我的电脑」本地文件直读：@只是mention不预拷贝，服务端直接读磁盘原文件。
+     * <ul>
+     *   <li>文本类 → 全量读取，offset/maxChars 分页口径与仓库 get_doc 一致</li>
+     *   <li>Office/PDF → 复用附件提取管线（POI/PDFBox 抽取纯文本，一次性返回）</li>
+     *   <li>图片/视频/压缩包等 → 只返回元信息与准确原因（与附件工具同款语义，不臆造内容）</li>
+     * </ul>
+     */
+    private static ToolResult readLocalFileForTool(String localFilePath, Integer offsetArg, Integer maxCharsArg) {
+        java.io.File file = new java.io.File(localFilePath);
+        if (!file.isFile()) {
+            return ToolResult.error("本地文件不存在：" + localFilePath);
+        }
+        String name = file.getName();
+        String meta = "name=" + name + ", size=" + file.length() + "B, path=" + localFilePath;
+        String suffix = com.DocSystem.common.FileUtil.getFileSuffix(name);
+
+        //文本类：全量读（UTF-8先行），支持 offset/maxChars 分页续读
+        if (com.DocSystem.common.FileUtil.isText(suffix)) {
+            String text = readLocalTextUtf8First(file);
+            if (text == null) {
+                return ToolResult.error("读取本地文件失败：" + localFilePath);
+            }
+            if (text == null) {
+                text = "";
+            }
+            int total = text.length();
+            if (total == 0) {
+                return ToolResult.ok("本地文件内容为空（0 字符）：" + meta);
+            }
+            int offset = offsetArg == null ? 0 : Math.max(0, offsetArg.intValue());
+            if (offset >= total) {
+                return ToolResult.ok("本地文件正文共 " + total + " 字符；offset=" + offset
+                        + " 已超出范围（有效范围 0~" + (total - 1) + "）。");
+            }
+            int end = docTextPageEnd(text, offset, maxCharsArg);
+            StringBuilder sb = new StringBuilder();
+            sb.append("本地文件内容：").append(name).append("（").append(meta).append("，正文共 ").append(total).append(" 字符）\n");
+            sb.append(offset == 0 && end == total
+                    ? "已显示全文（第 1-" + total + " 字符）：\n"
+                    : "本次显示第 " + (offset + 1) + "-" + end + " 字符：\n");
+            sb.append("────────\n").append(text, offset, end).append("\n────────\n");
+            if (end < total) {
+                sb.append("⚠️ 还有 ").append(total - end).append(" 字符未显示：继续调用 get_doc(localFilePath=")
+                        .append(quoted(localFilePath)).append(", offset=").append(end).append(")。");
+            }
+            return ToolResult.ok(sb.toString());
+        }
+
+        //Office/PDF/图片/视频等：复用附件读取管线（抽取文本或元信息）
+        try {
+            com.DocSystem.agent.attachment.AgentAttachmentSupport.ReadResult r =
+                    com.DocSystem.agent.attachment.AgentAttachmentSupport.readForTool(file, name);
+            if (r == null) {
+                return ToolResult.error("本地文件读取失败：" + localFilePath);
+            }
+            if ("text".equals(r.kind)) {
+                //附件管线按上限截断后一次性返回（不支持 offset 续读）
+                return ToolResult.ok("本地文件（" + r.meta + "）：\n────────\n" + r.content
+                        + (r.truncated ? "\n────────\n⚠️ 内容过长已截断。" : "\n────────"));
+            }
+            return ToolResult.ok("本地文件（无正文可读）：" + r.meta);
+        } catch (java.io.IOException e) {
+            return ToolResult.error("读取本地文件失败：" + localFilePath + "（" + e.getMessage() + "）");
+        }
+    }
+
+    /**
+     * 本地文本直读的字符集：**UTF-8 先行**，只有解出替换字符（U+FFFD）时才用
+     * {@code FileUtil#getCharset} 探测结果复读一次（与附件管线 {@code AgentAttachmentSupport#charsetFor}
+     * 口径一致——探测对无 BOM 的 UTF-8 有误判为 GBK 的可能，先 UTF-8 才不会把正常 UTF-8 读成乱码）。
+     */
+    private static String readLocalTextUtf8First(java.io.File file) {
+        try {
+            byte[] bytes = com.DocSystem.common.FileUtil.readBufferFromFile(file.getAbsolutePath());
+            if (bytes == null) {
+                return null;
+            }
+            String utf8 = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+            if (utf8.indexOf('\uFFFD') < 0) {
+                return utf8;
+            }
+            String probed = com.DocSystem.common.FileUtil.readDocContentFromFile2(file.getAbsolutePath());
+            return probed != null ? probed : utf8;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** 文档定位文案（仓库 / path / name），三个工具共用 */

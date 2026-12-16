@@ -31,6 +31,7 @@ public class TestAgentFocusSupport {
         testPathAndDescribe();
         testInjectedBlockRoundTrip();
         testP15TypeSimplify();
+        testLocalFilePath();
         System.out.println("\n======== TestAgentFocusSupport: " + pass + " passed, " + fail + " failed ========");
         if (fail > 0) {
             System.exit(1);
@@ -336,6 +337,44 @@ public class TestAgentFocusSupport {
         it.setNote(note);
         it.setDocId(docId);
         return it;
+    }
+
+    /** 个人版「我的电脑」直读：localFilePath 字段清洗、注入块定位参数与约束提示 */
+    private static void testLocalFilePath() {
+        //1) sanitize 保留并清洗 localFilePath（截断到上限、控制字符折叠）
+        AgentFocusSupport.FocusItem raw = item("file", 25, "LocalFileEdit_abc/", "test.md", "test.md", null, null);
+        raw.setLocalFilePath("D:/Dev/DocSys/test-local/test.md");
+        AgentFocusSupport.SanitizeResult sanitized = AgentFocusSupport.sanitize(java.util.Collections.singletonList(raw));
+        check("localFilePath kept", sanitized.items.size() == 1
+                && "D:/Dev/DocSys/test-local/test.md".equals(sanitized.items.get(0).getLocalFilePath()));
+        check("localFilePath hasLocalFilePath", sanitized.items.get(0).hasLocalFilePath());
+
+        AgentFocusSupport.FocusItem ctrl = item("file", 25, "LocalFileEdit_abc/", "test.md", null, null, null);
+        ctrl.setLocalFilePath("D:/a\tb\nc.md");
+        AgentFocusSupport.SanitizeResult s2 = AgentFocusSupport.sanitize(java.util.Collections.singletonList(ctrl));
+        check("localFilePath control chars folded", "D:/a b c.md".equals(s2.items.get(0).getLocalFilePath()));
+
+        AgentFocusSupport.FocusItem tooLong = item("file", 25, "LocalFileEdit_abc/", "test.md", null, null, null);
+        tooLong.setLocalFilePath("D:/" + repeat("x", 800) + ".md");
+        AgentFocusSupport.SanitizeResult s3 = AgentFocusSupport.sanitize(java.util.Collections.singletonList(tooLong));
+        check("localFilePath truncated", s3.items.get(0).getLocalFilePath().length() == AgentFocusSupport.MAX_TEXT_LEN);
+
+        //2) 注入块：定位参数带 localFilePath，约束段出现直读指引；无 localFilePath 的对象不受影响
+        String withLocal = AgentFocusSupport.buildUserMessage("读一下", sanitized.items, null, null);
+        check("inject locator has localFilePath", withLocal.contains("\"localFilePath\":\"D:/Dev/DocSys/test-local/test.md\""));
+        check("inject constraint mentions get_doc localFilePath", withLocal.contains("localFilePath 的对象是本机磁盘文件"));
+        check("inject still has vid/path/name", withLocal.contains("\"vid\":25") && withLocal.contains("\"name\":\"test.md\""));
+
+        AgentFocusSupport.FocusItem normal = item("file", 1, "/资料/", "需求.docx", "需求.docx", null, null);
+        String withoutLocal = AgentFocusSupport.buildUserMessage("读一下",
+                java.util.Collections.singletonList(normal), null, null);
+        check("no localFilePath no hint", !withoutLocal.contains("localFilePath 的对象是本机磁盘文件"));
+        check("no localFilePath no locator field", !withoutLocal.contains("\"localFilePath\""));
+
+        //3) 历史块回读不受影响（describe 行格式未变，localFilePath 不参与回读）
+        List<AgentFocusSupport.FocusItem> parsed = AgentFocusSupport.parseInjectedBlock(withLocal);
+        check("roundtrip still parses file", parsed.size() == 1 && "test.md".equals(parsed.get(0).getName())
+                && parsed.get(0).getVid() == 25);
     }
 
     private static List<AgentFocusSupport.FocusItem> singleItem(String kind, Integer vid, String path,
