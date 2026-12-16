@@ -10754,9 +10754,12 @@ public class DocController extends BaseController{
 		{
 			return null;
 		}
+		//物理路径 = localRootPath(磁盘父目录) + path("") + name(zip名)；
+		//path必须为空：zip内条目的path由 rootDoc.path+rootDoc.name+"/" 派生，若把磁盘绝对路径放进path，
+		//条目路径会带上"D:/"盘符冒号——Windows非法路径，解压产物写不出来（getZipDocFileLink 500）
 		String parentPath = localFile.getParent().replace('\\', '/') + "/";
 		//type=2与getZipInitMenu的rootDoc一致（zipViewer将root视为可展开节点）
-		return buildBasicDoc(repos.getId(), null, null, "", parentPath, zipName, null, 2, true, "", "", null, null);
+		return buildBasicDoc(repos.getId(), null, null, "", "", zipName, null, 2, true, parentPath, "", null, null);
 	}
 
 	//TODO: 个人版只读文件直读下载（图片/视频/音频/PDF等只读类型不拷贝进缓存仓库，直接流式读原文件）

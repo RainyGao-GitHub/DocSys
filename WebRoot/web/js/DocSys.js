@@ -2018,6 +2018,12 @@ function copyDocInfo(doc, shareId, authCode)
 			docInfo.rootPath = doc.rootPath;
 			docInfo.rootName = doc.rootName;
 		}
+
+		//个人版zip直读：定位磁盘原压缩包的fileLink必须透传（丢失会退回仓库定位分支导致打不开）
+		if(doc.localFileLink)
+		{
+			docInfo.localFileLink = doc.localFileLink;
+		}
 		
 		docInfo.isHistory = doc.isHistory;
 		if(docInfo.isHistory && docInfo.isHistory == 1)
