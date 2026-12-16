@@ -44,6 +44,13 @@
 	<script type="text/javascript" src="static/ContextJS/js/context.js?v=20261120"></script>
 </head>
 <body style="overflow: auto;">
+	<!-- 初始加载提示（大型压缩包逐级枚举可能需要数秒） -->
+	<div id="zipLoading" align=center style="margin-top:80px; color:#666;">
+		<div style="display:inline-block; width:36px; height:36px; border:4px solid #e0e6ed; border-top-color:#3fbf8f; border-radius:50%; animation:zipSpin 0.9s linear infinite;"></div>
+		<div id="zipLoadingText" style="margin-top:14px; font-size:14px;">正在读取压缩包内容，请稍候…</div>
+		<div style="margin-top:6px; font-size:12px; color:#999;">大型压缩包首次读取可能需要数秒</div>
+	</div>
+	<style>@keyframes zipSpin { to { transform:rotate(360deg); } }</style>
     <div align=center style="margin-top:20px" >
 		<ul id="zipPlayer" class="ztree" style="margin-bottom: 120px;"></ul>
     </div>
@@ -85,14 +92,17 @@
 			    success : function (ret) {
 			        	if( "ok" == ret.status ){
 			        		console.log("getMenu() ret",ret);
+			        		$("#zipLoading").hide();
 			                drawMenu(ret.data);
 			            }
 			            else
 			           	{
-			                	showErrorMessage("获取压缩文件列表失败:" + ret.msgInfo);
+			            	$("#zipLoading").hide();
+			            	showErrorMessage("获取压缩文件列表失败:" + ret.msgInfo);
 			           	}
 			    },
 			    error : function () {
+			            $("#zipLoading").hide();
 			            showErrorMessage("获取压缩文件列表失败:服务器异常");
 			    }
 			});
@@ -187,12 +197,13 @@
 			},
 		    //zTree各种操作的回调函数定义
 		    callback: {
-		            beforeAsync: zTreeBeforeAsync, //异步加载前的回调函数， 可以用来判断是否需要异步加载
+		            beforeAsync: zTreeBeforeAsync, //异步加载前的回调， 可以用来判断是否需要异步加载
 	                onAsyncSuccess: zTreeOnAsyncSuccess, //异步加载完成后的回调
-		            onClick: zTreeOnClick,
-		            onDblClick: zTreeOnDbClick,
-		            beforeRightClick: zTreeBeforeRightClick,
-		            //onRightClick: zTreeOnRightClick, //定义该回调将会屏蔽系统右击事件
+	                onAsyncError: zTreeOnAsyncError,	//懒加载展开失败提示（避免用户误以为打不开）
+	                onClick: zTreeOnClick,
+	                onDblClick: zTreeOnDbClick,
+	                beforeRightClick: zTreeBeforeRightClick,
+	                //onRightClick: zTreeOnRightClick, //定义该回调将会屏蔽系统右击事件
 		    },
 		    view: {
 	        	//showLine: false,	//不显示文件下面的下划线
@@ -246,9 +257,16 @@
 	      	console.log("zTreeBeforeAsync treeId:"+ treeId, treeNode);
 	    }  
 	        
-	    function zTreeOnAsyncSuccess(event, treeId, treeNode, msg) {
+		function zTreeOnAsyncSuccess(event, treeId, treeNode, msg) {
 	      	console.log("zTreeOnAsyncSuccess treeId:" + treeId);
 	    }
+
+		//懒加载展开失败提示（大型压缩包可能需要数秒，失败时给用户明确反馈）
+		function zTreeOnAsyncError(event, treeId, treeNode, XMLHttpRequest, textStatus, errorThrown) {
+			console.log("zTreeOnAsyncError treeId:" + treeId, treeNode);
+			var dirName = treeNode ? treeNode.name : "";
+			showErrorMessage("展开目录失败：" + dirName + "（" + (textStatus || "服务器异常") + "），请重试");
+		}
 	  	function asyncDataFilter(treeId, parentNode, responseData) {
 			console.log("asyncDataFilter");
 			var docList = responseData.data;

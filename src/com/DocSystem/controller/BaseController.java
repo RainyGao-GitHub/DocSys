@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -21375,49 +21376,82 @@ public class BaseController  extends BaseFunction{
 		return false;
 	}
 
-	protected List<Doc> getZipSubDocList(Repos repos, Doc rootDoc, String path, String name, ReturnAjax rt) 
+	protected List<Doc> getZipSubDocList(Repos repos, Doc rootDoc, String path, String name, ReturnAjax rt)
 	{
-		if(name != null && !name.equals(rootDoc.getName()))
-		{
-			Log.debug("getZipSubDocList() 目前不支持对压缩文件的子目录的文件列表");
-			return null;
-		}
-		
 		String compressFileType = FileUtil.getCompressFileType(rootDoc.getName());
 		if(compressFileType == null)
 		{
 			Log.debug("getZipSubDocList() " + rootDoc.getName() + " 不是压缩文件！");
 			return null;
 		}
-		
+
+		//TODO: 懒加载（与磁盘目录树一致的逐级展开）：name==rootDoc.name 为根层请求；
+		//否则 path+name 指向压缩包内子目录（前端树节点展开），只返回其直接子级
+		String rootEntryPrefix = rootDoc.getPath() + rootDoc.getName() + "/";
+		String subEntryPath = "";
+		boolean isSubDirRequest = false;
+		if(name != null && !name.isEmpty() && !name.equals(rootDoc.getName()))
+		{
+			String full = path + name + "/";
+			if(full.startsWith(rootEntryPrefix) == false)
+			{
+				Log.debug("getZipSubDocList() 子目录路径非法：" + full);
+				return null;
+			}
+			subEntryPath = full.substring(rootEntryPrefix.length());
+			isSubDirRequest = true;
+		}
+
 		switch(compressFileType)
 		{
 		case "war":
-			return getSubDocListForZip(repos, rootDoc, path, name, rt);
 		case "zip":
 		case "7z":
-			//return getSubDocListFor7z(repos, rootDoc, path, name, rt);			
 		case "rar":
-			return getSubDocListForCompressFile(repos, rootDoc, path, name, rt);			
+			//TODO: 懒加载：SevenZip按需只列直接子级（大型压缩包一次性构建全树会很慢且前端渲染不动）
+			return getSubDocListForCompressFileLazy(repos, rootDoc, subEntryPath);
 		case "tar":
-			return getSubDocListForTar(repos, rootDoc, path, name, rt);	
+			return getZipSubDocListFiltered(repos, rootDoc, path, name, rt, getSubDocListForTar(repos, rootDoc, path, name, rt), rootEntryPrefix, subEntryPath, isSubDirRequest);
 		case "tgz":
 		case "tar.gz":
-			return getSubDocListForTgz(repos, rootDoc, path, name, rt);			
+			return getZipSubDocListFiltered(repos, rootDoc, path, name, rt, getSubDocListForTgz(repos, rootDoc, path, name, rt), rootEntryPrefix, subEntryPath, isSubDirRequest);
 		case "txz":
 		case "tar.xz":
-			return getSubDocListForTxz(repos, rootDoc, path, name, rt);			
+			return getZipSubDocListFiltered(repos, rootDoc, path, name, rt, getSubDocListForTxz(repos, rootDoc, path, name, rt), rootEntryPrefix, subEntryPath, isSubDirRequest);
 		case "tbz2":
 		case "tar.bz2":
-			return getSubDocListForTarBz2(repos, rootDoc, path, name, rt);						
+			return getZipSubDocListFiltered(repos, rootDoc, path, name, rt, getSubDocListForTarBz2(repos, rootDoc, path, name, rt), rootEntryPrefix, subEntryPath, isSubDirRequest);
 		case "gz":
-			return getSubDocListForGz(repos, rootDoc, path, name, rt);						
+			return getZipSubDocListFiltered(repos, rootDoc, path, name, rt, getSubDocListForGz(repos, rootDoc, path, name, rt), rootEntryPrefix, subEntryPath, isSubDirRequest);
 		case "xz":
-			return getSubDocListForXz(repos, rootDoc, path, name, rt);	
+			return getZipSubDocListFiltered(repos, rootDoc, path, name, rt, getSubDocListForXz(repos, rootDoc, path, name, rt), rootEntryPrefix, subEntryPath, isSubDirRequest);
 		case "bz2":
-			return getSubDocListForBz2(repos, rootDoc, path, name, rt);	
+			return getZipSubDocListFiltered(repos, rootDoc, path, name, rt, getSubDocListForBz2(repos, rootDoc, path, name, rt), rootEntryPrefix, subEntryPath, isSubDirRequest);
 		}
 		return null;
+	}
+
+	/** tar等流式格式：全量列出后按直接子级过滤（Doc的path即所在目录前缀，直接子级的path必然等于父目录前缀） */
+	private List<Doc> getZipSubDocListFiltered(Repos repos, Doc rootDoc, String path, String name, ReturnAjax rt,
+			List<Doc> all, String rootEntryPrefix, String subEntryPath, boolean isSubDirRequest)
+	{
+		if(all == null || isSubDirRequest == false)
+		{
+			return all;   //根层请求保持原全量行为（这些格式一般较小）
+		}
+		String prefix = rootEntryPrefix + subEntryPath;
+		List<Doc> out = new ArrayList<Doc>();
+		if(all != null)
+		{
+			for(Doc d : all)
+			{
+				if(prefix.equals(d.getPath()))
+				{
+					out.add(d);
+				}
+			}
+		}
+		return out;
 	}
 	
 	//SevenZip
@@ -21440,9 +21474,11 @@ public class BaseController  extends BaseFunction{
             // Getting simple interface of the archive inArchive
             ISimpleInArchive simpleInArchive = inArchive.getSimpleInterface();
 
-            for (int i = 0; i < simpleInArchive.getArchiveItems().length; i++)
+            //注意：getArchiveItems()必须只调用一次（循环内反复调用会重复枚举，大压缩包呈平方级变慢）
+            ISimpleInArchiveItem[] archiveItems = simpleInArchive.getArchiveItems();
+            for (int i = 0; i < archiveItems.length; i++)
             {
-            	ISimpleInArchiveItem entry = simpleInArchive.getArchiveItems()[i];
+            	ISimpleInArchiveItem entry = archiveItems[i];
             	Log.debug("getSubDocListForCompressFile path:" + entry.getPath() + " size:" + entry.getSize() + " packedSize:" + entry.getPackedSize());
             	//TODO: SevenZip跨平台有中文乱码Bug，目前没有找到指定charset的接口，期待新版本
             	//String entryPath = (String) inArchive.getProperty(i, PropID.PATH);
@@ -21485,7 +21521,111 @@ public class BaseController  extends BaseFunction{
         
 		return subDocList;
 	}
-	
+
+	/**
+	 * 懒加载：SevenZip按需只列出压缩包内指定目录（subEntryPath，""=根）的<b>直接子级</b>（与磁盘目录树一致的逐级展开）。
+	 * <ul>
+	 *   <li>大型压缩包一次性构建全树（getSubDocListForCompressFile）很慢且前端渲染不动</li>
+	 *   <li>深层条目的首段作为隐式目录补出（zip可以没有显式目录entry）</li>
+	 *   <li>返回结果目录在前、名字不区分大小写（与磁盘文件列表一致）</li>
+	 * </ul>
+	 */
+	private List<Doc> getSubDocListForCompressFileLazy(Repos repos, Doc rootDoc, String subEntryPath) {
+		Log.debug("getSubDocListForCompressFileLazy() subEntryPath:" + subEntryPath);
+		String zipFilePath = rootDoc.getLocalRootPath() + rootDoc.getPath() + rootDoc.getName();
+
+		String rootPath = rootDoc.getPath() + rootDoc.getName() + "/";
+		String prefix = subEntryPath == null ? "" : subEntryPath;
+
+		List <Doc> subDocList = new ArrayList<Doc>();
+		HashMap<String, Doc> subDirHashMap = new HashMap<String, Doc>();	//隐式/显式目录（按名去重）
+		RandomAccessFile randomAccessFile = null;
+		IInArchive inArchive = null;
+		try {
+			randomAccessFile = new RandomAccessFile(zipFilePath, "r");
+			inArchive = SevenZip.openInArchive(null, // autodetect archive type
+					new RandomAccessFileInStream(randomAccessFile));
+
+			ISimpleInArchiveItem[] archiveItems = inArchive.getSimpleInterface().getArchiveItems();
+			for (int i = 0; i < archiveItems.length; i++)
+			{
+				ISimpleInArchiveItem entry = archiveItems[i];
+				String entryPath = entry.getPath().replace("\\", "/");
+				if(entryPath.startsWith(prefix) == false)
+				{
+					continue;
+				}
+				String rest = entryPath.substring(prefix.length());
+				if(rest.isEmpty())
+				{
+					continue;	//目录自身
+				}
+				int slash = rest.indexOf('/');
+				if(slash < 0)
+				{
+					//直接子级条目（文件或显式目录）
+					Doc subDoc = buildBasicDocFromCompressEntry(rootDoc, rootPath + entryPath, entry);
+					if(subDoc.getType() == 2)
+					{
+						subDirHashMap.put(subDoc.getName(), subDoc);
+					}
+					else
+					{
+						subDocList.add(subDoc);
+					}
+				}
+				else
+				{
+					//深层条目：首段作为隐式目录补出
+					String dirName = rest.substring(0, slash);
+					if(dirName.isEmpty() || subDirHashMap.containsKey(dirName))
+					{
+						continue;
+					}
+					Doc dirDoc = buildBasicDoc(rootDoc.getVid(), null, null, rootDoc.getReposPath(),
+							rootPath + prefix + dirName + "/", "", null, 2, true,
+							rootDoc.getLocalRootPath(), rootDoc.getLocalVRootPath(), null, null);
+					subDirHashMap.put(dirName, dirDoc);
+				}
+			}
+
+			//目录在前（与磁盘列表一致），名字不区分大小写
+			subDocList.addAll(subDirHashMap.values());
+			Collections.sort(subDocList, new Comparator<Doc>() {
+				@Override
+				public int compare(Doc a, Doc b) {
+					if(a.getType().intValue() != b.getType().intValue())
+					{
+						return a.getType() - b.getType();
+					}
+					return String.CASE_INSENSITIVE_ORDER.compare(a.getName(), b.getName());
+				}
+			});
+		} catch (Exception e) {
+			errorLog("getSubDocListForCompressFileLazy() Error occurs");
+			errorLog(e);
+		} finally {
+			if (inArchive != null) {
+				try {
+					inArchive.close();
+				} catch (SevenZipException e) {
+					errorLog("getSubDocListForCompressFileLazy() Error closing archive");
+					errorLog(e);
+				}
+			}
+			if (randomAccessFile != null) {
+				try {
+					randomAccessFile.close();
+				} catch (IOException e) {
+					errorLog("getSubDocListForCompressFileLazy() Error closing file");
+					errorLog(e);
+				}
+			}
+		}
+
+		return subDocList;
+	}
+
 	private boolean extractAllForCompressFile(String path, String name, String targetPath) {
 		Log.debug("extractForCompressFile path:" + path + " name:" + name);
 		String zipFilePath = path + name;

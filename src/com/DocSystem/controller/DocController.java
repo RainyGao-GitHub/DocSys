@@ -9124,10 +9124,12 @@ public class DocController extends BaseController{
 		List <Doc> subDocList = null;
 		if(FileUtil.isCompressFile(name) == false)
 		{
-			//目前压缩文件的目录是一次性获取的，理论上不存在需要再获取子目录的问题，所以下面这段代码暂不执行，以避免出现套娃现象
-			//String relativePath = getZipRelativePath(path, rootDoc.getPath() + rootDoc.getName() + "/");
-			//Log.debug("getZipSubDocList relativePath: " + relativePath);
-			//subDocList = getZipSubDocList(repos, tempRootDoc, tempRootDoc.getPath(), tempRootDoc.getName(), rt);
+			if(name != null && !name.isEmpty() && !name.equals(docName))
+			{
+				//TODO: 懒加载：压缩包内目录展开（前端树节点逐级展开，只返回直接子级）
+				subDocList = getZipSubDocList(repos, tempRootDoc, path, name, rt);
+			}
+			//else：根层请求由getZipInitMenu返回，这里无需处理（避免套娃）
 		}
 		else
 		{
