@@ -1315,6 +1315,7 @@ public class FileUtil {
 		case "png":
 		case "gif":
 		case "bmp":
+		case "webp":
 		case "mpg":
 			return true;
 		default:

@@ -1319,6 +1319,7 @@ function isPicture(suffix)
 			png : true,
 			gif : true,
 			bmp : true,
+			webp : true,
 			mpg : true,
 			jfif : true,
 	};
