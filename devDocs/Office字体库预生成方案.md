@@ -58,7 +58,7 @@ core-fonts 不在 bin 目录下，剥不到 ⇒ 需把它升级为**真正的 re
 
 ### 1.4 发布流程与插入点
 
-现状（`C:\docsysRel\发布步骤.txt` + `Docs/scripts/README.md`）：
+现状（`WebRoot/web/sales/docsysReleaseScripts/发布步骤.txt`（2026-12-17 起 C 盘副本已删除、内容合并于此）+ `Docs/scripts/README.md`）：
 
 ```
 1. 编译 war（BuildWar.bat，排除字体库产物——core-fonts 本身进 war）
@@ -258,13 +258,13 @@ core-fonts 不在 bin 目录下，剥不到 ⇒ 需把它升级为**真正的 re
 - `WebRoot/manager/tmpl/systemOfficeEditor{,_en}.html`：新增「字体库并入系统字体」下拉行（含生效时机说明：下次生成/重置字体库时生效）。
 - `src/docSysConfig.properties` + `WebRoot/WEB-INF/classes/docSysConfig.properties`：新键默认值注释。
 
-**发布脚本**（双副本：`Docs/scripts/GenOfficeFonts.bat` + `C:\docsysRel\GenOfficeFonts.bat`）：
+**发布脚本**（`Docs/scripts/GenOfficeFonts.bat`；2026-12-17 起 `C:\docsysRel` 的相同副本已删除，单一来源）：
 
 - 步骤：校验布局 → Fonts.zip 幂等合并进 core-fonts（PowerShell 解压，跳过 `.fon`/`.dat`、已存在跳过）→ classpath 自动探测（`WEB-INF\classes`（混淆前，推荐）→ `WEB-INF\lib\mxsdoc.jar`（混淆后回退））→ `java -Xmx2g` 调 FontGenerator CLI（`--relative --force --use-system false --thumbnails true`，日志 `GenOfficeFonts.log`）→ 自检（4 产物存在 + bin AllFonts.js 抽查 `../../../core-fonts/` + fonts 文件计数）。支持 `/pkg:`、`/fontszip:`、`/skipmerge`、`/n`、`/y`、`/p`。java 优先取 `docsys-WDK` 自带 JDK。
-- `C:\docsysRel\发布步骤.txt`：插入步骤 2.5 + 注意事项；`Docs/scripts/README.md`：表格行 + 流水线图更新。
+- `docsysReleaseScripts\发布步骤.txt`（仓库；2026-12-17 起 `C:\docsysRel` 副本已删除，内容已合并进来）：插入步骤 2.5 + 注意事项；`Docs/scripts/README.md`：表格行 + 流水线图更新。
 - `devDocs/参数存储策略与参数清单.md`：登记 `OfficeUseSystemFonts`。
 
-**build_release.py 集成（2026-11-05 追加，仓库 `WebRoot/web/sales/docsysReleaseScripts/` + `C:\docsysRel\` 双副本）**：
+**build_release.py 集成（2026-11-05 追加；仓库 `WebRoot/web/sales/docsysReleaseScripts/`，2026-12-17 起单一来源）**：
 
 - `--war` 一条龙流水线新增 **"1.5/5 预生成 Office 字体库"** 步骤（位于解压之后、删sales/混淆之前——即明文 classes 路径，与 D1 裁定一致）：`ensure_office_fonts()` = Fonts.zip 并入 core-fonts（`merge_fonts_zip()`，过滤 .fon/.dat、幂等）→ 产物缺失时调 FontGenerator CLI（classpath 自动探测 classes → lib/mxsdoc.jar 回退；Popen 流式回显关键行，全程日志 `war/GenOfficeFonts.log`）→ 复查 5 项产物 + web 字体计数。失败则**中止发布**（防止"以为预生成了其实没有"的包流出）。
 - 幂等复用分支（war 未变化直接复用已转换 DocSystem）同样兜底：产物缺失时自动补生成。
