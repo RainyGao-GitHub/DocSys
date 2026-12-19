@@ -83,7 +83,9 @@ var OfficeAgentPanel = (function () {
     }
 
     function update(value) {
-        var selection = value ? {document: target, label: value.label, preview: value.preview, anchor: value.anchor} : null;
+        // 选区契约只允许 document 带 vid/path/name 三键（OfficeTaskScope.parse 严格校验）；
+        // target 里的 authCode/myComputer 是个人版面板权限链路的内部数据，不能进入选区
+        var selection = value ? {document: {vid: target.vid, path: target.path, name: target.name}, label: value.label, preview: value.preview, anchor: value.anchor} : null;
         if (JSON.stringify(selection) === JSON.stringify(current)) return;
         removed = false;
         current = selection;
