@@ -1,6 +1,6 @@
 # CURRENT_STATE_春招简历docx打不开（缺陷卡）
 
-> 状态：**根因定位完成 + 三层修复完成 + 命令行/x2t/回归全验证（2026-12-19），待 Eclipse touch 3 文件 + 重启 dev + 用户实测/提交**
+> 状态：**✅ 已完成并归档（2026-12-19）—— 用户实测通过（文件可正确打开）；dev Tomcat 部署验证过＋回归全 PASS＋临助 25 字段辶定→18 处已修（进新卡：LibreOffice 样例验证）**
 > 归属：**Java 转换链三层独立缺陷（本文件连环踩中）**：PPTX SpTree 包装器自递归 / Vml CRoundRect 裸字段 / SimpleTypes CVml_Matrix substr 语义
 > 严重程度：**高**（文件完全打不开，StackOverflowError）
 

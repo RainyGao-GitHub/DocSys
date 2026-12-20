@@ -3,12 +3,12 @@
 /.idea/
 /src/rebel.xml
 # 子模块目录加入 ignore：防止 gitlink 被误删后 git add . 把目录内容当普通文件提交进主仓库（历史发生过）
-/Docs
-/WebRoot/WEB-INF/lib
-/WebRoot/web/sales
-/WebRoot/web/static/office-editor
-/src/com/DocSystem/sales
-/src/com/DocSystem/websocket
+/Docs/
+/WebRoot/WEB-INF/lib/
+/WebRoot/web/sales/
+/WebRoot/web/static/office-editor/
+/src/com/DocSystem/sales/
+/src/com/DocSystem/websocket/
 # 随安装包分发的 Chromium，体积过大不入库
 /WebRoot/WEB-INF/browsers
 # setup-env.sh 下载的制品缓存（mxsdoc.jar / driver-bundle / browsers.zip）
@@ -30,3 +30,6 @@ __pycache__/
 scripts/diag/*.log
 /test-local
 /build-test
+/src/com/DocSys/src/com/DocSystem/tmp/
+/src/com/DocSys/src/com/DocSystem/websocket/office/test/tmp/
+/src/com/DocSystem/tmp/
