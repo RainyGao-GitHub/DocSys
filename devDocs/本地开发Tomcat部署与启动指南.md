@@ -30,7 +30,13 @@ cmd /c "D:\Dev\DocSys\Docs\scripts\PublishDev.bat /init"
 
 - 前置：dev Tomcat 已停；`webapps\DocSystem` 为不存在 / 空目录 / 已有旧部署副本（可收编，增量补齐、不删除任何文件）。
 - 全量复制（约 2-3 分钟，1.5 GB / 3.99 万文件；排除集与日常 publish 完全一致，**不含任何运行期产物**——工作区本就不该有它们，全新的部署副本即正确形态），完成后写 `DEPLOYED-BY-PUBLISH.txt` 标记（日常 publish 的安全标记）。
-- 字体库在**首次使用 Office 编辑器时自动重建**（约 10-30 分钟；或管理后台命令 "System - Reset Font Library" 手动触发），属预期行为。
+- 字体库自愈（2026-12-20 起）：工作区持有**预生成副本**（未跟踪文件，见 `devDocs/Office字体库预生成方案.md` §9）时，
+  `/init` 与日常 publish 在主拷贝后自动**补齐**部署副本缺失的字体产物（增量、只补不删、`/XO` 保护部署副本上
+  更新的运行期副本）——Office 安装即用，**不再触发目标机 10-30 分钟重建**。工作区没有预生成副本时回落旧行为：
+  首次使用 Office 编辑器自动重建（或管理后台命令 "System - Reset Font Library" 手动触发），属预期行为。
+  **一次性生成工作区副本**：`Docs\scripts\GenOfficeFonts.bat /pkg:D:\Dev\DocSys\WebRoot /fontszip:C:\docsysRel\Fonts.zip /keepcorefonts /y`
+  （`/keepcorefonts` 必带——core-fonts 是 git 跟踪目录，脚本默认会在生成成功后删除它；全量 ~600 字体约 22 分钟，
+  之后每次部署字体秒级就绪。Fonts.zip 是 2026-11-02 的 562 文件 Windows 字体基准）。
 - `docSys.ini` 外部配置目录（`webapps\docSys.ini\`，含 llmConfig）与部署副本同级，初始化不影响它。
 - 旧 junction 联接（2026-10-17 之前的部署方式）需先手工移除：`cmd /c rmdir "C:\TomcatForDocSysDev\docsys\tomcat\webapps\DocSystem"`（只删联接、不动工作区），再跑 `/init`。
 
@@ -43,6 +49,9 @@ cmd /c "D:\Dev\DocSys\Docs\scripts\PublishDev.bat /init"
 
 - 语义：`robocopy /MIR /XO`——只拷有变化的文件；工作区删掉的文件会从运行空间删除（避免旧 class 残留）；**运行空间里较新的文件不被覆盖**（应用保存设置时改写的 `WEB-INF\classes\docSysConfig.properties` 因此受保护；工作区模板改了要生效用 `/force`）。参考耗时：全量扫描约 5 秒，日常增量秒级。
 - 运行期产物（`office-editor\fonts\`、两个 `AllFonts.js`、`font_selection.bin`、`fonts.log`、`fonts_thumbnail*`、`sdk-all.cache`、`tmp\`、`uploads\`）**永不触碰**，只存在于运行空间。
+- 字体库自愈判据（与 PublishDev.bat 的 `:fonts_ok` 步骤一致）：部署副本缺 4 项产物之一或 `fonts\` 为空，且工作区
+  `web\static\office-editor` 有预生成副本 → 主拷贝后自动补拷（fonts/ 整目录 + `bin\{font_selection.bin,AllFonts.js,fonts.log}`
+  + `sdkjs\common\AllFonts.js` + 缩略图）。运行期产物"永不触碰"语义不变——自愈只发生在**缺项**时。
 - 开发资料不进运行空间：`WEB-INF\classes\...\office\{docs,devDocs,test}`、`*.java`、`.git`/`.gitignore`。
 - 辅助：`/dry` 只列不动；`/audit` 列运行空间里"排除清单之外"的未知文件（应用将来新增运行期写入点时，靠它发现并补清单）；`/p` 双击运行时结束暂停。
 - 守卫：目标是联接/符号链接时拒绝执行（`/MIR` 会穿透联接写回源码）；运行空间缺 `DEPLOYED-BY-PUBLISH.txt` 标记时拒绝 publish（防止误镜像到别的目录）。
