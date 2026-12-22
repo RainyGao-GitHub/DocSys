@@ -1,9 +1,9 @@
 # CURRENT_STATE_Word扁平老格式WW1-WW2文件无法打开（缺陷卡）
 
-> 状态：**批量分析完成 + 5 处移植缺陷已修 + 批量行为已对齐 x2t；WW1 正文抽取为部署版专属能力（缺口留卡）**
-> （2026-12-22 建立，"Word 文件无法打开"批量分析 session；dev 已部署待用户实测）
-> 归属：**Java 转换链 Word 扁平老格式（非 OLE2 的 WW1/WW2 裸 FIB 文件）通道移植缺陷**
-> 严重程度：**低**（史前格式，WW2/fuzz 与 x2t 同拒本就合理；WW1 为罕见能力缺口）
+> 状态：**批量分析完成 + 6 处移植缺陷已修 + 两批样例行为均已对齐 x2t；WW1 正文与 ww6 fuzz 头恢复为部署版专属能力（缺口留卡）**
+> （2026-12-22 建立，"Word 文件无法打开"批量分析 session，同日追加 ww6 语料批；dev 已部署）
+> 归属：**Java 转换链 Word 老格式（扁平 WW1/WW2 + OLE2 WW6 fuzz）通道移植缺陷**
+> 严重程度：**低**（史前格式与 fuzz 语料；x2t 同拒的拒绝本就合理，缺口均为罕见能力）
 
 ## 批量判定结论（10 文件，2026-12-22 实测）
 
@@ -21,7 +21,30 @@
 hang 系列 fuzz 文件会**从秒拒变成真挂起**（60s 超时）——部署 x2t 实测对全部 WW2 魔数
 快速拒绝，白名单实为 **{0xA5EC, 0xA59B}**（砍掉了 study 源码里的 WW2 两个值）。
 
-## 修复内容（2026-12-22，office 仓库 4 文件）
+## 追加批：ww6 语料（2026-12-22 同日，`test/samples/LibreOffice/sw/qa/core/data/ww6/`）
+
+21 文件全为正经 OLE2（Word 6）。**注意 LibreOffice 的 pass/fail 目录语义与 x2t 无关**——以部署 x2t 实测为准：
+
+| 组 | x2t | Java 修复前 | Java 修复后 | 判定 |
+|---|---|---|---|---|
+| pass/ 15 个（crash×7、hang-1、ofz21168/21385、ooo17498×4、ooo8726） | 快速拒绝 | **挂起 90s+ 慢崩** | **快速失败 0.4-2.1s** | 拒绝合理 ✓ |
+| 6 个（fail/ofz42330、fail/ofz45140、ofz-redlining、ofz-trailingpara、ofz34898、ofz41398） | **转换成功**（18K-343K bin） | 秒拒 | 快速失败 | 真缺口留卡 |
+
+### 修复 6（office 仓库 DocFileFormat/Plex.java，两处构造重载同修）
+
+**Plex lcb 越界钳制**：C++/Java 都只查 `fc > GetSize()` 不查 lcb——垃圾 lcb 使元素循环按海量
+计数构造对象（OutlineListDescriptor 链分钟级慢崩，实测 hang-1 从 90s+ → 0.29s 快崩）。
+钳到 `GetSize()-fc`。正常文件 lcb ≤ 剩余长度零影响（交叉 doc 16046B 精确一致实证）。
+
+### ww6 六文件缺口（留卡，未修——实验后主动回退）
+
+- 根因：部署 x2t 的 POLE 有 **fuzz 头恢复**（threshold/s_shift/num_mbat 单独损坏而 DIFAT/FAT
+  完好时按默认值继续），且深层解析链（StringTable/FKP 等）有进一步容错——均无源码依据。
+- 实验过程：实现 `Header.tryRecover()`（threshold→4096、shifts→9/6、num_mbat→0）后 3 文件
+  通过头检查，但**从快速拒绝变成分钟级慢挂**（深链垃圾参数循环，与 study C++ 同构）——**已回退**。
+- 组B（ofz-redlining/trailingpara）更深：头字段全空格、DIFAT 全 FREESECT、块 0 也被 fuzz，
+  连"标准恢复启发式"都无迹可循。
+- 若要补齐：需逆向部署版逐层恢复逻辑，预期每层都要实证对照，工作量 1-2 天起，先不做。
 
 1. **`MsBinaryFile/DocFileFormat/WordDocument.java` LoadDocumentFlat 白名单**：
    - C++ `unsigned short wIdent` 与 0xA5EC/A5DC/A5DB（均 >0x7FFF）比较，Java 移植成
@@ -56,11 +79,11 @@ hang 系列 fuzz 文件会**从秒拒变成真挂起**（60s 超时）——部�
 
 ## 验证（2026-12-22）
 
-- 批量 10 文件行为与部署 x2t 完全一致（9 拒 1 转，无挂起）——见上表
-- 常规 OLE2 doc 交叉（#2热机控制系统型号参数.doc）：ret=0 16046B ✓
+- 两批样例行为与部署 x2t 一致（第一批 10 个：9 拒 1 转；ww6 批 21 个：15 快拒 6 快失败留缺口）
+- 常规 OLE2 doc 交叉（#2热机控制系统型号参数.doc）：ret=0 16046B ✓（Plex 钳制前后一致）
 - 二进制 ppt 交叉（crop.ppt，POLE 读链）：ret=0 16892B ✓
 - verify_doc_pipeline -Fast：全 PASS（123.doc 604707B 基准不变等）
-- 现场资产：`office/test/tmp/wordbatch/`（java_*/x2t_* 产物、x2t bin→docx 反查现场、diff_fib.py）
+- 现场资产：`office/test/tmp/wordbatch/`、`office/test/tmp/ww6batch/`（java_*/x2t_* 产物与对照）
 
 ## 新 session 起手（若继续 WW1 正文）
 
