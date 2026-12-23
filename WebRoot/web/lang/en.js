@@ -1014,6 +1014,24 @@ function lang(str)
 		"请选择压缩文件" : "Please select an archive file",
 		"请选择要压缩的文件" : "Please select files to compress",
 		"请输入压缩包名" : "Please enter the archive name",
+
+		//共享文件夹选择器（前台仓库目录）
+		"选择服务器目录" : "Choose Server Folder",
+		"此电脑" : "Computer",
+		"当前路径" : "Current path",
+		"返回" : "Back",
+		"上一级" : "Up One Level",
+		"关闭" : "Close",
+		"正在加载..." : "Loading...",
+		"当前文件夹" : "Current Folder",
+		"未选择磁盘或文件夹" : "No drive or folder selected",
+		"请先进入一个磁盘或文件夹" : "Open a drive or folder first",
+		"此文件夹内没有子文件夹" : "There are no subfolders in this folder",
+		"获取目录列表失败" : "Failed to load folders",
+		"重试" : "Retry",
+		"原路径不存在或不可访问，已定位到根目录" : "The original path does not exist or cannot be accessed; showing the root location",
+		"该目录下共 {total} 个子文件夹，仅显示前 500 个" : "This folder contains {total} subfolders; only the first 500 are shown",
+		"请求超时，请重试" : "Request timed out. Please try again.",
  	};
 	
 	var newStr = translateMap[str];

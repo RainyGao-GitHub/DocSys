@@ -27,8 +27,8 @@
   --mxs-color-primary: #2ABB9B;
   --mxs-color-primary-hover: #45C9AE;
   --mxs-color-primary-active: #1F9E84;
-  --mxs-color-primary-soft: #EAF8F5;
-  --mxs-color-primary-soft-strong: #D2F2EB;
+  --mxs-color-primary-soft: #D9F3ED;
+  --mxs-color-primary-soft-strong: #C3ECE3;
   --mxs-color-primary-text: #0F7A65;
   --mxs-color-warning: #FAAD14;
   --mxs-color-warning-hover: #FFC53D;
@@ -214,11 +214,12 @@ html body .dropdown-context .active > a:focus{
   color: #fff !important; text-decoration: none !important;
 }
 
-/* 5.2 左侧文件树 zTree：WPS 式两层反馈（hover 整项浅青绿 / 选中较深青绿），去下划线、去 opacity */
+/* 5.2 左侧文件树 zTree：WPS 式两层反馈（hover 整项浅青绿 / 选中较深青绿），去下划线、去 opacity；
+   文字统一保持正文深色（选中后不再改为青绿字，避免在浅青底上发虚） */
 html body .ztree li a:hover{ background-color: var(--mxs-color-primary-soft) !important; color: var(--mxs-color-text) !important; text-decoration: none !important; border-radius: 4px; }
 html body .ztree li a.curSelectedNode,
-html body .ztree li a.curSelectedNode_Edit{ background-color: var(--mxs-color-primary-soft-strong) !important; color: var(--mxs-color-primary-text) !important; opacity: 1 !important; border-radius: 4px; }
-html body .ztree li a.curSelectedNode:hover{ background-color: var(--mxs-color-primary-soft-strong) !important; color: var(--mxs-color-primary-text) !important; }
+html body .ztree li a.curSelectedNode_Edit{ background-color: var(--mxs-color-primary-soft-strong) !important; color: var(--mxs-color-text) !important; opacity: 1 !important; border-radius: 4px; }
+html body .ztree li a.curSelectedNode:hover{ background-color: var(--mxs-color-primary-soft-strong) !important; color: var(--mxs-color-text) !important; }
 
 /* 5.3 中列文件列表 hover 与图标 hover 同步青绿 */
 html body #secondList .second-listBox:hover{ background-color: var(--mxs-color-primary-soft) !important; }
@@ -249,6 +250,9 @@ html body .manual-tab .tab-navg > div > a.dropdown-toggle,
 html body .manual-tab .tab-navg > div > a.dropdown-toggle .glyphicon{ color: var(--mxs-color-primary) !important; }
 html body .manual-tab .tab-navg > div > a.dropdown-toggle:hover,
 html body .manual-tab .tab-navg > div > a.dropdown-toggle:focus{ color: var(--mxs-color-primary-active) !important; text-decoration: none !important; }
+/* 前台顶栏用户头像：HTML 中的 .m5 外边距工具类已无定义，40px 头像会贴顶（中心比相邻 50px 导航项偏上 5px）；
+   补回 5px 外边距，使头像在顶栏内垂直居中（覆盖 projects/project/index/myHostPage/myPreferLinks 中英文页） */
+html body #userImgDiv > #userImg.img-circle.m5{ margin: 5px !important; }
 /* 移动端「新文档」下拉按钮内的 plus 图标：用 mask 复用原 SVG 并着色为青绿 */
 html body .manual-reader .navbar-header .mxs-btn .icons.plus{
   background: var(--mxs-color-primary) !important; background-image: none !important;

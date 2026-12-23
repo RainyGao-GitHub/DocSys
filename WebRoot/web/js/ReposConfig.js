@@ -2405,25 +2405,22 @@ var ReposConfig = (function () {
 	 	}  
 	}
 
-	//打开服务器目录选择器（bootstrapQ 弹窗，选择成功后回填输入框，初始位置取输入框现值，失效自动回退盘符列表）
+	//打开服务器目录选择器（共享文件夹选择模块；选择成功后只回填输入框，不自动保存）
 	function selectServerPath(inputId)
 	{
 		console.log("selectServerPath() inputId:" + inputId);
+		if(typeof window.MxsFolderPicker === "undefined" || typeof window.MxsFolderSources === "undefined")
+		{
+			console.error("selectServerPath() 文件夹选择模块未加载");
+			return;
+		}
 		var curPath = $("#" + inputId).val() || "";
-		bootstrapQ.dialog({
-			id: "serverDirSelector",
-			url: "serverDirSelector" + (typeof langExt !== "undefined" ? langExt : "") + ".html",
+		window.MxsFolderPicker.open({
 			title: _Lang("选择服务器目录"),
-			msg: _Lang("页面正在加载，请稍等") + "...",
-			foot: false,
-			big: false,
-			callback: function(){
-				ServerDirSelector.pageInit({
-					path: curPath,
-					onSelect: function(path){
-						$("#" + inputId).val(path);
-					},
-				});
+			initialPath: curPath,
+			source: window.MxsFolderSources.repos(),
+			onConfirm: function(path){
+				$("#" + inputId).val(path);
 			},
 		});
 	}
@@ -2523,7 +2520,7 @@ var ReposConfig = (function () {
 	    saveReposBasicSetting: function(){
 	    	saveReposBasicSetting();
 	    },
-	    //打开服务器目录选择器，选择后回填到指定输入框（inputId：repos-realDocPath / verCtrl-localSvnPath / verCtrl1-localSvnPath）
+	    //打开共享服务器目录选择器，选择后仅回填到指定输入框（inputId：repos-path / repos-realDocPath / verCtrl-localSvnPath / verCtrl1-localSvnPath）
 	    selectServerPath: function(inputId){
 	    	selectServerPath(inputId);
 	    },
