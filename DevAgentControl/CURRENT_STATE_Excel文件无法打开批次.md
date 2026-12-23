@@ -1,6 +1,6 @@
 # CURRENT_STATE_Excel文件无法打开批次（任务卡）
 
-> 状态：**xlsx 通道已闭环(2026-12-23,用户手动验证通过,office仓 a7f59abf2);xls 通道 31/39 已修复+部署(office仓 a692550e9),8 文件遗留见下,待用户手动复核**
+> 状态：**全部终态(2026-12-23)。xlsx 7 文件闭环(office仓 a7f59abf2,用户验证);xls 31 文件修复(office仓 a692550e9,用户复测已移入已修复/);剩 8 文件核验确认当前打不开(见下),用户将移入无法修复/**
 > 归属：**xlsx 通道(7 文件,OOXML 解析) + xls 通道(39 文件,BIFF 二进制解析)——用户定向:两个通道分开处理、分开解决,不要混在一个批次里**
 > 测试文件：`C:/DocSysReposes/1/data/rdata/Excel文件无法打开/xlsx/`（7 个）与 `.../xls/`（39 个）;顶层"已修复/"是用户已验证通过的,不要再测
 >
@@ -30,7 +30,9 @@
 - **xor.xls 判定反转**:任务卡预期合理拒绝,实测 **x2t 也转出 1.7MB**(BIFF XOR 混淆无需密码即可解);我们修后转出 1MB,与 x2t 一致,不是拒绝项。
 - 回归:xlsx 通道 7 文件复跑不受影响;docx 2 样本正常。
 
-### xls 通道遗留（8 文件,未修,待后续批次）
+### xls 通道遗留（8 文件,已核验确认打不开,移入无法修复/;2026-12-23 复跑+用户浏览器实测双重确认）
+
+**归档说明**:前 5 个 x2t 能转(本轮无法修复,非永久——BIFF5 GLOBALS 解析与 XML2003 路由两个特性缺口,做特性时可捞回重测);后 3 个 x2t 也只有空内容(截断/残缺样本)。
 
 - **BIFF5/老版本 GLOBALS 族 4**:biff5(745B 空壳 vs x2t 151287B)、chartx、chartx2(vs 6217B)、forum-mso-en4-102737(vs 37962B)——`proc.mandatory(GlobalsSubstream)` 失败→"GLOBALS substream hasn't been found",BIFF5 记录变体支持是特性级缺口;
 - **假 .xls 扩展 2**:fdo55572-1、tdf158483 实为 **XML Spreadsheet 2003**(`<?xml...<?mso-application`),需格式路由到 XML 通道(x2t 对前者 6000B、后者 651B 空壳);
