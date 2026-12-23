@@ -1,13 +1,13 @@
 # CURRENT_STATE_Word长时间打不开与漏测批次（任务卡）
 
-> 状态：**任务一、任务二均完成,最终回归验证中**（2026-12-23 第二 session;chart 链路全线打通 + 漏测批次 6 处存量缺陷修复,等 verify_doc_pipeline 终验后提交）
-> 归属：**docx 转换性能(误报) + embedded OLE 递归转换 chart 缺失(真缺陷,已修) + 漏测批次存量缺陷 6 处(已修)**
+> 状态：**任务一、任务二、tdf99631 浏览器卡死 全部完成,用户手动复核通过(2026-12-23)**（除 4 个加密文件按预期拒绝外,批内其余文件浏览器全部正常打开;卡死修复已提交 office 仓 8f99ebc36）
+> 归属：**docx 转换性能(误报) + embedded OLE 递归转换 chart 缺失(真缺陷,已修) + 漏测批次存量缺陷 6 处(已修) + tdf99631 浏览器卡死(9.3.1 展开记录 vs sdkjs 7.0.1 前端不兼容,已用开关止血)**
 
 ## 基线纪律（用户定向,2026-12-23,长期有效）
 
 - **Java 转换器行为基线 = study v9.3.1 源码**(部署 x2t.exe=7.0.1.37 是老版);
 - x2t.exe 与 C++ 源码行为不一致时**优先以 9.3.1 为准**;仅当出现前端兼容性问题时才考虑参照 7.0.1 逻辑做兼容(届时可 checkout onlyoffice core v7.0.1 tag);
-- 部署前端 7.0.1 已认识"embedded 展开内容"的 bin 格式(tdf99631 类原生 xlsx 嵌入在 7.0.1 同样展开),故展开行为的前端兼容风险低。
+- ~~部署前端 7.0.1 已认识"embedded 展开内容"的 bin 格式,故展开行为的前端兼容风险低~~ **此论断已被 2026-12-23 实测证伪**:7.0.1 的 x2t.exe 根本不展开 embedded(写短记录),部署前端从未消费过 9.3.1 风格的展开记录 → tdf99631 浏览器卡死(见下节)。**凡 9.3.1 新增写入行为,落地前必须先确认部署前端读得懂**。
 
 ## 任务一结论（长时间打不开批,2 文件）
 
@@ -53,6 +53,15 @@
   6. 同上 MSO2007 加密防御;
 - **tdf79435_legacy**:x2t 7.0.1 拒,Java 修后转出 7115B,**FORMTEXT 表单域内容完整**(UTF-16 抽取验证)——按 9.3.1 基线判 Java 优,非缺陷;
 - **4 假扩展**(fdo79969_xlsb/xlsm、fdo80523_pptm/sldm):实为 xlsb/xlsm/pptm/sldm 内容,服务端按 realSuffix 走 excel/ppt 通道,**word 通道对其的行为不在本批范围**;注意 xlsm/pptm/sldm 走 word 通道会出"伪成功" bin(内容错位),仅 xlsb 崩——建议服务端 realSuffix 甄别保持健壮(已有先例逻辑)。
+
+## tdf99631 浏览器卡死（已闭环,2026-12-23;用户手动复核通过）
+
+- **现象**：浏览器打开 tdf99631.docx 编辑器灰色空转,整个标签页卡死(domSnapshot/screenshot 双超时=渲染进程忙死)。
+- **根因**：**前端不适配,即基线定向时预见的风险成真**。该 docx 内嵌原生 xlsx(MsPackage 路径),9.3.1 的转换逻辑会把 embedded 内容展开写进 bin(styles/xf 区记录,如 PivotStyleLight16 后 0x70 长记录);部署 sdkjs 7.0.1 前端不认识这种结构 → 解析死循环。服务端无卡死(bin 26555B 正常生成交付,卡死纯前端)。
+- **证据链**：变体 B(跳过 MsPackage 展开)二分定位正常;字节锚点对比 Heading+310 处发散(Java 展开版写 0x70 长记录 vs x2t 7.0.1 写 0x26 短记录——7.0.1 exe 本就无展开逻辑)。
+- **修复**：`COLEObject.java` 新增 `EMBEDDED_MSPACKAGE_EXPAND = false` 开关(带根因注释),MsPackage 展开退回图片+引用(maskFile)呈现,行为与 7.0.1 一致;`CONVERT_EMBEDDED_OLE_TO_OOXML=true` 保留(.xls→.xlsx 递归转换本身不受影响)。
+- **终验**：清 bin 缓存后浏览器实测 tdf99631.docx 与 EmbeddedExcelChart.docx 均正常打开、编辑器完整渲染(菜单/字体/页码/缩放俱全);**用户手动复核(2026-12-23):除 4 个 Encrypted_* 按预期拒绝(加密,x2t 同拒)外,批内其余文件浏览器全部正常打开**。
+- **后续兼容任务**：前端升级 9.x,或 checkout onlyoffice core 7.0.1 tag 参照 BinXlsxRW 写入器做兼容写入,届时恢复 `EMBEDDED_MSPACKAGE_EXPAND=true`。
 
 ## 环境与命令速查(增量)
 
