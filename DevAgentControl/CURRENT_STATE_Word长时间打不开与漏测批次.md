@@ -34,11 +34,11 @@
 4. **毒 class 案例(坑 21 新证)**:`MsBinaryFile/CRYPT/BinaryCodec_RCF.java` 调 `DigestMD5.Raw/copy`,但源码里 DigestMD5 的这些方法**只在注释块**(classes 里的旧 class 是完整版编译的)——**该文件不能重编译**,guard 批量脚本要排除 CRYPT 目录(已回退)。
 
 ## 验证状态
-- [x] EE/tdf DiagTiming ret=0,2s/1s,debug 模式 0 异常;
+- [x] EE/tdf DiagTiming ret=0,2s/752ms,debug 模式 0 异常;
 - [x] EE 产物 entry 级对照:15 entry 中 7 个尺寸接近差异(styles/chart±1%);
-- [ ] verify_doc_pipeline.ps1 -Fast(后台运行中);
-- [ ] office 仓提交(941 文件,待回归通过);
-- [ ] 主仓 DevAgentControl 文档已更新。
+- [x] verify_doc_pipeline.ps1 -Fast **全 PASS**(两轮:Binary_rPrWriter 改动后复验含保存链路);
+- [x] office 仓已提交:**4320d794b**(948 文件,chart+漏测批次全部修复);
+- [x] 主仓 DevAgentControl 文档已更新提交。
 
 ## 任务二:漏测批次（已完成判定,2026-12-23）
 
