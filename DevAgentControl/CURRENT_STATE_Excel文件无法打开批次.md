@@ -1,10 +1,12 @@
 # CURRENT_STATE_Excel文件无法打开批次（任务卡）
 
-> 状态：**xlsx 通道已闭环(2026-12-23,用户手动验证通过,office 仓 9b60c3da1);xls 通道 31/39 已修复+部署(office 仓 d286a5f68),8 文件遗留见下,待用户手动复核**
+> 状态：**xlsx 通道已闭环(2026-12-23,用户手动验证通过,office仓 a7f59abf2);xls 通道 31/39 已修复+部署(office仓 a692550e9),8 文件遗留见下,待用户手动复核**
 > 归属：**xlsx 通道(7 文件,OOXML 解析) + xls 通道(39 文件,BIFF 二进制解析)——用户定向:两个通道分开处理、分开解决,不要混在一个批次里**
 > 测试文件：`C:/DocSysReposes/1/data/rdata/Excel文件无法打开/xlsx/`（7 个）与 `.../xls/`（39 个）;顶层"已修复/"是用户已验证通过的,不要再测
+>
+> **仓库纪律(2026-12-23 用户定向)**:office 代码唯一受控处 = `D:/Dev/DocSys/src/com/DocSystem/websocket/office`(**嵌套独立 git 仓**,须进入该目录 commit/查历史,远端 gitee DocSys-Office);`D:/Dev/DocSys-Office` 旧克隆已弃用待删(历史备份:`D:/Dev/DocSys-Office-backup-20261223.bundle`)。本卡 Excel 批提交号 a7f59abf2(xlsx)/a692550e9(xls)均为嵌套仓提交
 
-## xlsx 通道结论（已闭环,2026-12-23;office 仓 9b60c3da1,用户手动验证通过）
+## xlsx 通道结论（已闭环,2026-12-23;office仓(嵌套仓 src/com/DocSystem/websocket/office) a7f59abf2,用户手动验证通过）
 
 7 文件 → 4 簇,3 根因修复 + 2 合理拒绝:
 1. **ZLibZipUtils.UnzipToDir 重写**:旧实现流式 ZipInputStream 读本地头,C++ 基线(minizip)按**中央目录**迭代——遇 (a)0字节 deflate 伪目录条目(无尾斜杠,如 tdf124525 的 `_rels`)(b)本地头带数据描述符(flag bit3,different-column-width)抛 "invalid stored block lengths",前者整包失败、后者**静默截断**(4/10 条目,879B 假 bin)。改 java.util.zip.ZipFile(CD 读法,JDK8 实测两文件全条目可读);另加**确定性增强**:0字节无斜杠条目若为其它条目路径前缀→按目录处理(C++ minizip 落成同名文件后其下所有文件被静默丢弃,这正是 x2t 对 tdf124525 出 651B 空壳的机理;Excel/python 均按目录理解)。
@@ -14,7 +16,7 @@
 - 验证:5/5 ret=0 零异常,bin 尺寸与 x2t 同量级(tdf124525 13077B **优于 x2t 空壳**);浏览器抽验 tdf124525(Sheet1/2/3 页签)/tdf111980/tdf122336(内容"Uitvoeringsdatum"可见)全开;docx/xlsx 正常文件回归通过(UnzipToDir 共享路径)。
 - **x2t.exe 调用陷阱**:必须在自身 bin 目录下运行(找 DoctRenderer.config),否则好文件也只出 651B 全零空壳且 exit=0;参数是**两个独立 argv**(src dst fontdir),不是 "src;dst"。
 
-## xls 通道进展（31/39 已修复,2026-12-23;office 仓 d286a5f68;已部署 dev Tomcat 25 类 md5 回验）
+## xls 通道进展（31/39 已修复,2026-12-23;office仓 a692550e9;已部署 dev Tomcat 25 类 md5 回验）
 
 39 文件 → 9 簇,8 根因全部是移植缺陷(五类值语义家族为主),31 文件 ret=0 零异常:
 1. **BiffString.str_ 无初始化**(C++ std::wstring 默认空串;Java null):`value().isEmpty()` 系列 NPE——PIVOTVIEW.serialize 的 stError(透视表 7 文件+forum-mso-en4-243595/147004/258437+tdf112501)。
