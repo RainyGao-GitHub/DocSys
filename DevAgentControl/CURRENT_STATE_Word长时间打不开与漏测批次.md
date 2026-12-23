@@ -63,6 +63,25 @@
 - **终验**：清 bin 缓存后浏览器实测 tdf99631.docx 与 EmbeddedExcelChart.docx 均正常打开、编辑器完整渲染(菜单/字体/页码/缩放俱全);**用户手动复核(2026-12-23):除 4 个 Encrypted_* 按预期拒绝(加密,x2t 同拒)外,批内其余文件浏览器全部正常打开**。
 - **后续兼容任务**：前端升级 9.x,或 checkout onlyoffice core 7.0.1 tag 参照 BinXlsxRW 写入器做兼容写入,届时恢复 `EMBEDDED_MSPACKAGE_EXPAND=true`。
 
+## 第三批：根目录 16 文件（已修复+浏览器抽验通过,2026-12-23 晚;office 仓 83cc92a6f）
+
+用户在 rdata/Word文件无法打开/ 根目录新放 16 文件(2 docx + 14 ww8 .doc),Java 全崩,聚类为 **8 根因**,全部按 9.3.1 对照修复:
+
+| # | 根因 | 文件 | 修复 |
+|---|---|---|---|
+| ① | std 样式名解析:`byte characterCount` 有符号(≥0x80 乘2变负)+截断记录越界读(C++ 越界读垃圾不崩) | fdo68967/tdf106541/tdf112535 | 无符号化+按真实缓冲钳位(含 size 参数被 cbStd 虚高、memcpy count=0 但 srcPos 越界仍抛两层陷阱) |
+| ② | `m_textPathStyle` 值语义漏 new(std::wstring 构造即有效) | tdf111480/tdf114308/tdf117885/tdf91687 | VMLShapeMapping_init 补 new |
+| ③ | `ShapeType.Textpath` 同上(String 默认 null) | shapes-line-ellipse/tdf115896 | 补 `Textpath=""` |
+| ④ | GetShapeContainer:9.3.1 的 dynamic_cast+空值+越界守卫被移植丢弃,盲 cast+Children[i] | tdf113399/tdf134618/tdf72511 | 按行移植守卫(含外层 iter.container 判空) |
+| ⑤ | CDocument 构造条件漏译:9.3.1 是 `fileName=="document" \|\| !current`,Java 只留名字判断 | tdf104713(主部件是 trial.xml 无 document.xml) | 补 current 判空分支 |
+| ⑥ | CDocProtect `new Integer(空属性)`(C++ XmlUtils::GetInteger 空→0) | tdf120852 | 换 XmlUtilsBase.GetInteger(StrictOOXML 批 320 处的漏网点) |
+| ⑦ | POLE StreamIO:seek(-1)(FIB 脏字段)在 C++ uint64 下变巨大值→索引守卫拦住返回0,Java long 下 -1/512=0 过守卫、-1%512=-1 崩 arraycopy | tdf59896 | `if(pos<0) return 0;`(uint64 语义等价) |
+| ⑧ | `m_sTextBoxStyle` 值语义漏 new(同②) | tdf79553 | TextboxMapping_init 补 new;另修 saveBigBlocks 越界写(被 catch 吞的 IOBE) |
+
+- **验证**:16/16 ret=0、bin 全生成、零异常;浏览器抽验 tdf113399/tdf104713/fdo68967(①④⑤ 各一)全部完整渲染;已部署 dev Tomcat(class md5 校验)+清 bin 缓存。
+- **部署陷阱实录**:拷 class 用 `Foo*.class` 通配把 `ShapeTypeFactory.class` 覆盖到 `ShapeType.class`(类名错位→NoClassDefFoundError);部署必须逐 basename 拷贝+md5 回验。旧标签渲染进程僵死后 evaluate/snapshot 全超时,需开新标签。
+- **行号陷阱实录**:源码含孤立 `\r` 时 javac 把它当换行,栈行号与 grep 物理行号偏移(StyleSheetDescription 物理819=栈831);换算:`\n数 + 该位置前孤立\r数`。
+
 ## 环境与命令速查(增量)
 
 - 编译验证**必须用 `${PIPESTATUS[0]}` 或重定向后检查**(管道后 $? 是 tail/grep 的;本日曾因 `| head` 吞掉 javac 失败误判通过,导致旧 class 跑了三轮假结果);
