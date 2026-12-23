@@ -151,3 +151,33 @@ java -Xmx4g -Dfile.encoding=UTF-8 -cp "WebRoot/WEB-INF/classes;WebRoot/WEB-INF/l
    - sdkjs 补丁升级时的重打提醒（sdk-all.js 无版本控制资产档案，补丁标记搜 "sdkjs-patch"）：**word 版 sdk-all.js:7889 commentLock-typeGuard（2026-11-12）** + cell 版 lOe（d56a0149）；**sdk-all-min.js 未打**（浏览器实测路径用 sdk-all.js）；改 sdk-all.js 后用户须硬刷新（无版本号参数，走启发式缓存）
 
 38. **fuzz 样例的"合理拒绝 vs 真缺陷"判定（2026-12-20 hang 系列 19 个实锤）**：LibreOffice hang-*/CVE-* 是构造攻击文件，验收标准是"**不挂死+受控拒绝**"而非"能打开"。判定法=**C++ x2t 双参数交叉**：x2t 60s 无产物 ⇒ Java 秒拒/爆栈快速失败都是合理归宿（C++ 更糟）。真缺陷三类修复模式：①**StackOverflowError 穿透 catch(Exception)**——深嵌套容器炸弹爆栈后 Error 杀 websocket 线程（毒 class 同症状）；修法=转换入口 `catch (Throwable)`（Log.error 只有 String/Exception 重载，用字符串拼接+printStackTrace）。②**"上界有下界无"守卫家族**——`if (index >= size)` 到处都是，负索引全裸奔（POLE StreamIO/AllocTable.follow 连中两枪）；凡二进制解析的索引守卫 grep 补 `p < 0 ||`。③**`Stream.Init` 返 null vs 调用点 `fail()` 约定断裂**——Java Init 在流不存在时返回 null（C++ new 永不 null、异常路径），177 个调用点里 13 处判 null、其余照 C++ 写 `pStm.fail()` 直接 NPE；**不动 Init 语义**（13 处依赖），逐案在调用点补 `pStm == null || pStm.fail()`。④**写链 null 值成员**——fuzz 的 null 主题串穿到 WriteStringXML 裸 `.length()`；写链入口 null→空串对齐 C++ 空 wstring。
+
+## 六、C++→Java 移植五类值语义缺陷与基线纪律（2026-12-23，embedded chart 链路修复实录）
+
+**基线纪律（用户定向）**：Java 转换器行为基线 = study v9.3.1 源码；x2t.exe(7.0.1) 与源码不一致时优先 9.3.1，除非前端兼容问题才参照 7.0.1。前端 7.0.1 已支持 embedded 展开的 bin 格式（原生 xlsx 嵌入同展开）。
+
+**五类系统性 null 缺陷（生成器通病，批量修法）**：
+1. `BaseObjectPtr`(boost::shared_ptr) 成员 `.copy()` 深拷贝 → 空指针 NPE；修=引用赋值（C++ 拷贝构造即指针共享）；
+2. 集合值成员（std::vector 等）漏 new → addAll/copy NPE；修=声明处 `= new Xxx<>()`；
+3. `RECORD_LOAD_ANY_DATA(x)` 宏展开为 `CFRecord_LoadAnyData(record, x)`，C++ x 是值成员永非空，Java x=null 即 NPE；修=声明处 new（抽象类 BiffStructure 声明的多态字段除外，readFields 按类型赋子类）；
+4. nullable 直拷贝 `a.m_pPointer = oSrc.a.m_pPointer` 双端任一 null 即 NPE；修=null 守卫引用赋值；
+5. oox 包 StringWriter/嵌套结构成员（_drawing_state/_fill/_color 等）漏初始化。
+   - 通用守卫（不改已工作语义）：`if (this.x != null && oSrc.x != null) this.x.copy(oSrc.x); else this.x = oSrc.x;`
+
+**语义级陷阱（逐个排雷）**：
+- 同名类 XLS/XLSB 双包（RgceArea/RgceLoc）：生成器可能错 import XLSB 版，字段类型应为 XLS 版（PtgRef3d 有手工修正先例；PtgArea/PtgArea3d 本日同修）；
+- C++ `map::operator[]` 自动插入空值 vs Java `Map.get` 返回 null（GelFrame.continue_records）；
+- 虚方法覆盖：子类签名 `checkNextRecord(short,int)` ≠ 基类 `(int,int)`（重载不覆盖），虚调用落入基类抛"未被重载"；
+- C++ `memset(p,0,4*8)` 字节数 vs Java `Arrays.fill` 元素个数；
+- C++ `operator==` 值比较 vs Java `==` 引用比较（CellRef.equals 只比 row+column，SIIndex chart 缓存全靠它）；
+- C 风格兄弟类型强转（FillColor/FillColorExt）→ Java 用共同基类引用。
+
+**毒 class 新证（坑 21）**：`MsBinaryFile/CRYPT/BinaryCodec_RCF.java` 调 `DigestMD5.Raw/copy`，源码里这些方法只在注释块（classes 旧 class 是完整版编译产物）——该文件不可重编译，批量修改脚本必须排除 CRYPT 目录。
+
+**工具与流程坑**：
+- 编译验证必须 `${PIPESTATUS[0]}` 或重定向检查——`| head` 后 `$?` 是 head 的，会吞 javac 失败（本日假通过三轮）；
+- javac 中文错误=GBK 编码，grep 匹配不到"错误"，重定向后用 python 按 gbk 解析；
+- NPE 栈行号 JIT 内联下会偏移，`-Xint` 拿精确栈；结果反常先 `ls -la` 对比 class/源码时间戳；
+- 批量改 Java 源：字节级+行首锚定（`(?m)^`）+泛型禁止跨行（`[^;=]` 含 \n）+行尾 `[ \t]*\r?$` 兼容 CRLF；改后 `git diff --ignore-cr-at-eol --stat` 核对量级；
+- Defender 实时扫描新解压 .xls/.xlsx 可达 20s/文件（同 hash 缓存后消失）——"首跑极慢、复跑快"先怀疑它；
+- DiagTimingDual 同 JVM 双跑区分冷启动与真实耗时。
