@@ -1,8 +1,39 @@
 # CURRENT_STATE_Excel文件无法打开批次（任务卡）
 
-> 状态：**待开始**（2026-12-23 建卡;Word 三批已全部闭环,Excel 是新战场）
+> 状态：**xlsx 通道已闭环(2026-12-23,用户手动验证通过,office 仓 9b60c3da1);xls 通道 31/39 已修复+部署(office 仓 d286a5f68),8 文件遗留见下,待用户手动复核**
 > 归属：**xlsx 通道(7 文件,OOXML 解析) + xls 通道(39 文件,BIFF 二进制解析)——用户定向:两个通道分开处理、分开解决,不要混在一个批次里**
 > 测试文件：`C:/DocSysReposes/1/data/rdata/Excel文件无法打开/xlsx/`（7 个）与 `.../xls/`（39 个）;顶层"已修复/"是用户已验证通过的,不要再测
+
+## xlsx 通道结论（已闭环,2026-12-23;office 仓 9b60c3da1,用户手动验证通过）
+
+7 文件 → 4 簇,3 根因修复 + 2 合理拒绝:
+1. **ZLibZipUtils.UnzipToDir 重写**:旧实现流式 ZipInputStream 读本地头,C++ 基线(minizip)按**中央目录**迭代——遇 (a)0字节 deflate 伪目录条目(无尾斜杠,如 tdf124525 的 `_rels`)(b)本地头带数据描述符(flag bit3,different-column-width)抛 "invalid stored block lengths",前者整包失败、后者**静默截断**(4/10 条目,879B 假 bin)。改 java.util.zip.ZipFile(CD 读法,JDK8 实测两文件全条目可读);另加**确定性增强**:0字节无斜杠条目若为其它条目路径前缀→按目录处理(C++ minizip 落成同名文件后其下所有文件被静默丢弃,这正是 x2t 对 tdf124525 出 651B 空壳的机理;Excel/python 均按目录理解)。
+2. **MemoryStream.ReadBytes 无符号回绕**:流读穿后 C++ `m_Size-m_Position` 无符号回绕成巨大值→越界读垃圾不崩;Java 负数→arraycopy 负长度 AIOOBE。等价修复:负差视为"读满 count"(位置推进同 C++),越界内容以 0 填充。activex_checkbox/tdf111980。
+3. **CCell.parseRefA atoi 语义**:C++ `atoi("1_1")`=1 从不抛;Integer.parseInt 抛 NumberFormatException 中断转换(tdf122336 的非法引用 `r="1_1"`,LO 老 bug 导出物)。两个重载都改为 atoiFrom 截断语义。
+4. **CVE-2017-0199-1/2 合理拒绝**:熵 7.96 加密存储、全文件无 PK/OLE 魔数,x2t 7.0.1 同拒(exit 88);服务端 ret=错误码零异常,前端表现与 Word 批加密样本一致(等待态)。
+- 验证:5/5 ret=0 零异常,bin 尺寸与 x2t 同量级(tdf124525 13077B **优于 x2t 空壳**);浏览器抽验 tdf124525(Sheet1/2/3 页签)/tdf111980/tdf122336(内容"Uitvoeringsdatum"可见)全开;docx/xlsx 正常文件回归通过(UnzipToDir 共享路径)。
+- **x2t.exe 调用陷阱**:必须在自身 bin 目录下运行(找 DoctRenderer.config),否则好文件也只出 651B 全零空壳且 exit=0;参数是**两个独立 argv**(src dst fontdir),不是 "src;dst"。
+
+## xls 通道进展（31/39 已修复,2026-12-23;office 仓 d286a5f68;已部署 dev Tomcat 25 类 md5 回验）
+
+39 文件 → 9 簇,8 根因全部是移植缺陷(五类值语义家族为主),31 文件 ret=0 零异常:
+1. **BiffString.str_ 无初始化**(C++ std::wstring 默认空串;Java null):`value().isEmpty()` 系列 NPE——PIVOTVIEW.serialize 的 stError(透视表 7 文件+forum-mso-en4-243595/147004/258437+tdf112501)。
+2. **CellRangeRef/CellRef.to_string_cache 同病**+**clear() 被译成 `= null`**(应为 `= ""`,3+5 处):PtgRefN/ref.toString 链。
+3. **_drawing_state 系列值成员漏构造**(C++ ctor 语义):`_line.fill`(_line() ctor: fill.color 黑色/join=-1/endcap=-1)、`_anchor.absolute`、`_shadow.color/highlight`(0x7f 灰)、`_text.margins`(lr=0x16530/tb=0xb298)及 content/style 等空串——set_line_color/set_sheet_anchor/set_shadow_color 9+5 文件 NPE 簇。
+4. **_color.sRGB 无初始化**:同族。
+5. **external_items.add_control_props/add_control_activeX 的 wstring& 出参丢失**(Java String 不可变,调用方 target 恒空):rels 指向 `ctrlProps/` 无文件名→ctrlProp 文件打开失败→WriteControls 的 m_oFormControlPr null→NPE;activeX bin 同病。改 String[] 单元素数组传出。**同族潜在缺陷:find_image 的 oox_target/isInternal 出参也未传出(未修,无实证崩溃)。
+6. **GlobalsSubstream Vector setSize 填 null**(C++ vector<wstring>(n) 填空串):PtgNameX.assemble 取元素 isEmpty() NPE;另 PtgName.ptg/ParsedFormula 栈顶 null 归一、_xti.link/SUPBOOK.sExternPathLink 空串化。
+7. **TxO 两处 substr(pos,count) 误译 substring(begin,end-begin)**(Word 批同款陷阱):SIOOBE -4/-34;**FormatRun.ich unsigned short 误用 Java short**(0xFFDE→-34),改 int + `&0xFFFF`(注意:字段类型改动需重编所有引用类,否则 NoSuchFieldError)。
+8. **XlsConverter 漏译 `if (!obj) continue;` 守卫**(C++ 1274 有,Java 丢):pictureOrder obj null NPE;xlsx_drawing_context.serialize_text 的 else 块 10 处属性误写外层已闭节点(C++ CP_XML_ATTR 宏打最内层开放节点;Java 子节点开立会终结父节点开标签→"Tag already closed")。
+- **xor.xls 判定反转**:任务卡预期合理拒绝,实测 **x2t 也转出 1.7MB**(BIFF XOR 混淆无需密码即可解);我们修后转出 1MB,与 x2t 一致,不是拒绝项。
+- 回归:xlsx 通道 7 文件复跑不受影响;docx 2 样本正常。
+
+### xls 通道遗留（8 文件,未修,待后续批次）
+
+- **BIFF5/老版本 GLOBALS 族 4**:biff5(745B 空壳 vs x2t 151287B)、chartx、chartx2(vs 6217B)、forum-mso-en4-102737(vs 37962B)——`proc.mandatory(GlobalsSubstream)` 失败→"GLOBALS substream hasn't been found",BIFF5 记录变体支持是特性级缺口;
+- **假 .xls 扩展 2**:fdo55572-1、tdf158483 实为 **XML Spreadsheet 2003**(`<?xml...<?mso-application`),需格式路由到 XML 通道(x2t 对前者 6000B、后者 651B 空壳);
+- **裸 BIFF 流 2**:tdf72470(90B)、tdf144732(266B)非 OLE 容器,首记录直接 BOF;x2t 出 2217/2001B 近空壳——通道级输入识别缺口。
+
 
 ## 基线纪律（用户定向,长期有效,沿用 Word 批）
 
