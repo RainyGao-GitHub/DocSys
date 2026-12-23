@@ -5,7 +5,7 @@
 			<input type="text" name="targetPath" class="form-control" maxlength="400" placeholder="仓库内目录路径">
 		</div>
 		<div class="col-sm-1">
-			<button id="btnExtractFileSelector" class="btn btn-default" type="button" onclick="CompressExtract.openExtractFileSelector()">...</button>
+			<button id="btnExtractFileSelector" class="mxs-btn mxs-btn--default" type="button" onclick="CompressExtract.openExtractFileSelector()">...</button>
 		</div>
 	</div>
 	<div class="form-group">
@@ -20,14 +20,14 @@
 	<div class="modal-footer">
 		<div class="form-group">
 			<div class="col-sm-12 text-right">
-				<button type="button" class="btn btnPrimary" onclick="CompressExtract.doExtractDoc();" style="width: 100px;height: 42px;">确定</button>
-				<button type="button" class="btn btnPrimary" onclick="CompressExtract.closeExtractDocDialog();" style="width: 100px;height: 42px;">取消</button>
+				<button type="button" class="mxs-btn mxs-btn--primary" onclick="CompressExtract.doExtractDoc();" style="width: 100px;height: 42px;">确定</button>
+				<button type="button" class="mxs-btn mxs-btn--default" onclick="CompressExtract.closeExtractDocDialog();" style="width: 100px;height: 42px;">取消</button>
 			</div>
 		</div>
 	</div>
 </div>
 
-<script type="text/javascript" src="js/CompressExtract.js"></script>
+<script type="text/javascript" src="js/CompressExtract.js?v=20261223"></script>
 <script type="text/javascript">
 	//提取对话框上下文（打开时由 CompressExtract.openExtractDialog 写入 _ceExtractContext）
 	var _ceExtractContext = null;

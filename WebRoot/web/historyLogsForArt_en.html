@@ -31,15 +31,15 @@
 	</script>
 	<script src="static/artDialog/lib/jquery-1.10.2.js" type="text/javascript"></script>
 	<script src="static/bootstrap/js/bootstrap.min.js" type="text/javascript"></script>
-	<script src="static/bootstrapQ/qiao.js" type="text/javascript"></script>
+	<script src="static/bootstrapQ/qiao.js?v=20261223" type="text/javascript"></script>
 	<script src="static/artDialog/dist/dialog.js"></script>
 	<script src="static/artDialog/dist/dialog-plus.js"></script>
-	<script type="text/javascript" src="js/artDialog.js?v=20261120"></script>
+	<script type="text/javascript" src="js/artDialog.js?v=20261223"></script>
 	<script type="text/javascript" src="js/common.js"></script>
 	<script type="text/javascript" src="js/base64.js"></script>
 	<script type="text/javascript" src="js/DocSys.js"></script>
-	<script type="text/javascript" src="js/DocHistoryDetail.js"></script>
-	<script type="text/javascript" src="js/DocHistory.js?v=20261028c"></script>
+	<script type="text/javascript" src="js/DocHistoryDetail.js?v=20261223"></script>
+	<script type="text/javascript" src="js/DocHistory.js?v=20261223"></script>
 	<style type="text/css">
 		html, body {
 			height: 100%;
@@ -70,6 +70,7 @@
 			text-align: center;
 		}
 	</style>
+<link rel="stylesheet" href="css/mxsdoc-theme.css?v=20261223b">
 </head>
 
 <body class="m-manual manual-reader">
@@ -79,7 +80,7 @@
 				<div class="article-body editor-content" id="history" style="min-height: 650px">
 					<div id="historyCompareBar" style="display:none; padding: 4px 10px; margin-bottom: 4px; border-bottom: 1px solid #e0e0e0;">
 						<span style="font-size:13px; color:#666;">Compare versions:</span>
-						<button type="button" id="compareSelectedBtn" class="btn btn-primary btn-sm" style="margin-left:8px;" disabled onclick="DocHistory.compareSelectedHistory();">Compare selected versions</button>
+						<button type="button" id="compareSelectedBtn" class="mxs-btn mxs-btn--primary mxs-btn--sm" style="margin-left:8px;" disabled onclick="DocHistory.compareSelectedHistory();">Compare selected versions</button>
 					</div>
 					<div class="panel-body eventset-list">
 						<li class="eventset-tit" style="margin-top: 0px;">

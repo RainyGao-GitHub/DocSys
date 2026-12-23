@@ -5,13 +5,13 @@
               <div class="pull-left">License List</div>
               <div class="widget-icons pull-right">
                   <div class="form-inline">
-                      <button onclick="showAddLicensePanel()" class="btn btn-md btn-success examine_ban">Add License</button>
-                      <button onclick="importLicense()" class="btn btn-md btn-success examine_ban">Import License</button>
+                      <button onclick="showAddLicensePanel()" class="mxs-btn mxs-btn--primary examine_ban">Add License</button>
+                      <button onclick="importLicense()" class="mxs-btn mxs-btn--primary examine_ban">Import License</button>
                       <div class="form-group" style="margin-left:10px;">
-                          <button onclick="setLicenseTimeRange('last30days')" id="license-btn-last30days" class="btn btn-sm btn-default">Last 30 Days</button>
-                          <button onclick="setLicenseTimeRange('last1year')" id="license-btn-last1year" class="btn btn-sm btn-default">Last Year</button>
-                          <button onclick="setLicenseTimeRange('last3years')" id="license-btn-last3years" class="btn btn-sm btn-default">Last 3 Years</button>
-                          <button onclick="setLicenseTimeRange('all')" id="license-btn-all" class="btn btn-sm btn-default">All</button>
+                          <button onclick="setLicenseTimeRange('last30days')" id="license-btn-last30days" class="mxs-btn mxs-btn--default mxs-btn--sm">Last 30 Days</button>
+                          <button onclick="setLicenseTimeRange('last1year')" id="license-btn-last1year" class="mxs-btn mxs-btn--default mxs-btn--sm">Last Year</button>
+                          <button onclick="setLicenseTimeRange('last3years')" id="license-btn-last3years" class="mxs-btn mxs-btn--default mxs-btn--sm">Last 3 Years</button>
+                          <button onclick="setLicenseTimeRange('all')" id="license-btn-all" class="mxs-btn mxs-btn--default mxs-btn--sm">All</button>
                       </div>
                       <div class="form-group" style="margin-left:10px;">
                           <input type="date" id="licenseStartDate" class="form-control" style="width:140px;display:inline;" onfocus="clearLicenseQuickButtons()">
@@ -21,7 +21,7 @@
                       <div class="form-group">
                           <input type="input" class="form-control" id="search-license" placeholder="search license">
                       </div>
-                      <button onclick="searchLicense()" class="btn btn-md btn-primary" style="margin-left: 0px;">Search</button>
+                      <button onclick="searchLicense()" class="mxs-btn mxs-btn--primary" style="margin-left: 0px;">Search</button>
                   </div>
               </div>
               <div class="clearfix"></div>
@@ -62,9 +62,9 @@
                     <td>{{value.formatedState}}</td>
                     <td>{{value.formatedInstallInfo}}</td>
                     <td class="edit">
-                      <button onclick="downloadLicenseConfirm('{{value.id}}')" data-id="{{value.id}}" class="btn btn-lg btn-warning examine_ban">Download</button>
-                      <button onclick="deperacateLicenseConfirm('{{value.id}}',{{value.pageIndex}})" data-id="{{value.id}}" class="btn btn-lg btn-warning examine_ban">Invalidate</button>
-                      <button onclick="delLicenseConfirm('{{value.id}}',{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>Delete</button>
+                      <button onclick="downloadLicenseConfirm('{{value.id}}')" data-id="{{value.id}}" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">Download</button>
+                      <button onclick="deperacateLicenseConfirm('{{value.id}}',{{value.pageIndex}})" data-id="{{value.id}}" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">Invalidate</button>
+                      <button onclick="delLicenseConfirm('{{value.id}}',{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>Delete</button>
                     </td>
                   </tr>
                 {{/each}}

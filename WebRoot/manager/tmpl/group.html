@@ -7,11 +7,11 @@
                 <!-- <a href="#" class="wminimize"><i class="icon-chevron-up"></i></a>
                 <a href="#" class="wclose"><i class="icon-remove"></i></a>  -->
                 	<div class="form-inline">
-                	 	<button onclick="showAddGroupPanel()" class="btn btn-lg btn-success examine_ban">新增用户组</button>
+                	 	<button onclick="showAddGroupPanel()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">新增用户组</button>
                      	<div class="form-group">
                           	<input type="input" class="form-control" id="search-groupSearchWord" placeholder="请输入用户名">
                      	</div>
-                     	<button onclick="searchGroup()" class="btn btn-md btn-primary" style="margin-left: 0px;">搜索</button>                
+                     	<button onclick="searchGroup()" class="mxs-btn mxs-btn--primary" style="margin-left: 0px;">搜索</button>                
               		</div>
               </div>
               <div class="clearfix"></div>
@@ -38,9 +38,9 @@
                     <td>{{value.info}}</td>
                     <td>{{value.memberList}}</td>
                     <td class="edit">
-                      <button onclick="delGroupConfirm({{value.id}})" data-id="{{value.id}}" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>删除 </button>
-                      <button onclick="showEditGroupPanel(event, {{value.id}})" data-id="{{value.id}}" class="btn btn-lg btn-warning examine_ban">编辑 </button>
-                      <button onclick="showManageGroupMemberPanel(event, {{value.id}})" data-id="{{value.id}}" class="btn btn-lg btn-success examine_ban">成员管理</button>
+                      <button onclick="delGroupConfirm({{value.id}})" data-id="{{value.id}}" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>删除 </button>
+                      <button onclick="showEditGroupPanel(event, {{value.id}})" data-id="{{value.id}}" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">编辑 </button>
+                      <button onclick="showManageGroupMemberPanel(event, {{value.id}})" data-id="{{value.id}}" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">成员管理</button>
                     </td>
                   </tr>
                 {{/each}}

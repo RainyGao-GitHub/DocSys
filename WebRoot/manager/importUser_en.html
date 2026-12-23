@@ -2,10 +2,10 @@
   <div class="form-group">
     <label class="control-label col-lg-3">User list file</label>
     <div class="col-lg-9">
-      <button type="button" class="btn btn-default" onclick="importUserSelectFile()">Choose File</button>
+      <button type="button" class="mxs-btn mxs-btn--default" onclick="importUserSelectFile()">Choose File</button>
       <span id="importUserFileName" style="margin-left:8px;color:#888;">No file selected</span>
       <div style="margin-top:6px;">
-        <button type="button" class="btn btn-link" style="padding-left:0;" onclick="downloadUserImportTemplate()">Download template</button>
+        <button type="button" class="mxs-btn mxs-btn--link" style="padding-left:0;" onclick="downloadUserImportTemplate()">Download template</button>
       </div>
     </div>
   </div>
@@ -21,7 +21,7 @@
 
   <div class="form-group">
     <div class="col-lg-offset-3 col-lg-9">
-      <button type="button" class="btn btn-success" id="btn_importUser" onclick="startImportUser()">Start Import</button>
+      <button type="button" class="mxs-btn mxs-btn--primary" id="btn_importUser" onclick="startImportUser()">Start Import</button>
       <span id="importUserProgress" style="margin-left:10px;color:#888;"></span>
     </div>
   </div>
@@ -29,7 +29,7 @@
   <div class="form-group" id="importUserResultGroup" style="display:none;">
     <div class="col-lg-offset-3 col-lg-9">
       <div id="importUserResultSummary" style="font-weight:bold;margin-bottom:6px;"></div>
-      <button type="button" class="btn btn-default btn-sm" id="btn_exportImportUserDetail" onclick="exportImportUserDetailCsv()" style="display:none;margin-bottom:6px;">Download failed rows</button>
+      <button type="button" class="mxs-btn mxs-btn--default mxs-btn--sm" id="btn_exportImportUserDetail" onclick="exportImportUserDetailCsv()" style="display:none;margin-bottom:6px;">Download failed rows</button>
       <div style="max-height:300px;overflow:auto;">
         <table class="table table-striped table-bordered table-hover" id="importUserResultTable" style="margin-bottom:0;">
           <thead>

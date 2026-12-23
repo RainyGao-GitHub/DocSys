@@ -1,0 +1,368 @@
+@charset "UTF-8";
+/* ==========================================================================
+   MxsDoc 全站统一主题（唯一主题源）
+   - 字体：英文 Verdana（"MXSDoc Verdana"）+ 中文微软雅黑（"MXSDoc YaHei"），本地 WOFF2 资产
+   - 按钮：自有纯 CSS base button（.mxs-btn + 颜色/尺寸修饰符），不依赖 Bootstrap/Ant/artDialog/freeTeam
+   - 页面补丁：前台所有下拉与右键菜单（含 index 首页顶栏）/ 文件树 / 中列列表 / Logo 与顶栏导航 / 新文档 / 新建文件 textarea / 注册 / 文件分享 / 个人中心修改头像弹窗 / 管理后台侧栏菜单、表格操作列按钮间距、右上角用户下拉
+   - 作用范围：前台 Web 页面 + 管理后台（manager/main、manager/login）；不进入 Office/PDF 查看器与渲染文档
+   - 修改主题只改本文件并统一 bump HTML 中 ?v= 版本号
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. @font-face：英文 MXSDoc Verdana（400/700 × normal/italic）
+   -------------------------------------------------------------------------- */
+@font-face{font-family:"MXSDoc Verdana";src:url("../fonts/mxsdoc/verdana-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"MXSDoc Verdana";src:url("../fonts/mxsdoc/verdana-bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"MXSDoc Verdana";src:url("../fonts/mxsdoc/verdana-italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"MXSDoc Verdana";src:url("../fonts/mxsdoc/verdana-bold-italic.woff2") format("woff2");font-weight:700;font-style:italic;font-display:swap}
+/* 中文：微软雅黑 MXSDoc YaHei（400/700） */
+@font-face{font-family:"MXSDoc YaHei";src:url("../fonts/mxsdoc/msyh-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"MXSDoc YaHei";src:url("../fonts/mxsdoc/msyh-bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+
+/* --------------------------------------------------------------------------
+   2. 设计 Token（主色 = 项目青绿 #2ABB9B；警告/错误/默认/禁用状态色取 Ant Design 官方默认 Token）
+   -------------------------------------------------------------------------- */
+:root{
+  --mxs-font: "MXSDoc Verdana", "MXSDoc YaHei", Verdana, "Microsoft YaHei", "PingFang SC", sans-serif;
+  --mxs-color-primary: #2ABB9B;
+  --mxs-color-primary-hover: #45C9AE;
+  --mxs-color-primary-active: #1F9E84;
+  --mxs-color-primary-soft: #EAF8F5;
+  --mxs-color-primary-soft-strong: #D2F2EB;
+  --mxs-color-primary-text: #0F7A65;
+  --mxs-color-warning: #FAAD14;
+  --mxs-color-warning-hover: #FFC53D;
+  --mxs-color-warning-active: #D48806;
+  --mxs-color-error: #FF4D4F;
+  --mxs-color-error-hover: #FF7875;
+  --mxs-color-error-active: #D9363E;
+  --mxs-color-text: rgba(0,0,0,.88);
+  --mxs-color-text-disabled: rgba(0,0,0,.25);
+  --mxs-color-bg: #FFFFFF;
+  --mxs-color-bg-disabled: rgba(0,0,0,.04);
+  --mxs-color-border: #D9D9D9;
+  --mxs-radius: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   3. 全局字体覆盖：只改 font-family，不动字号/行高/字重；不误伤图标字体/等宽区域
+   -------------------------------------------------------------------------- */
+html body,
+html body button, html body input, html body select, html body textarea,
+html body .btn, html body .form-control, html body .dropdown-menu, html body .modal-content,
+html body .filedate, html body .filename, html body .content input,
+html body .ztree, html body .ztree *,
+html body [style*="font-family"]{
+  font-family: var(--mxs-font) !important;
+}
+/* 等宽豁免：代码/对比/日志等技术区域保留系统等宽回退栈（不打包、不 @font-face 任何等宽字体；
+   Agent 侧的 JetBrains Mono 不参与本主题；logViewer 不引入本主题） */
+html body pre, html body code, html body kbd, html body samp,
+html body .CodeMirror, html body .hljs,
+html body pre[style*="font-family"], html body code[style*="font-family"],
+html body .CodeMirror[style*="font-family"], html body .hljs[style*="font-family"]{
+  font-family: Consolas, Menlo, Monaco, "Courier New", monospace !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. 自有 Base Button（.mxs-btn，纯 CSS，零 UI 库依赖）
+   -------------------------------------------------------------------------- */
+.mxs-btn{
+  /* 可由业务覆盖的尺寸变量（默认 Ant middle：高 32 / 左右 15 / 字号 14） */
+  --mxs-btn-width: auto; --mxs-btn-height: 32px; --mxs-btn-padding-x: 15px;
+  --mxs-btn-radius: 6px; --mxs-btn-border-width: 1px; --mxs-btn-border-style: solid;
+  --mxs-btn-font-size: 14px; --mxs-btn-font-weight: 400; --mxs-btn-line-height: 1.5715;
+  --mxs-btn-gap: 8px;
+  /* 颜色变量默认 = Ant Default Button（取消/次按钮） */
+  --mxs-btn-color: rgba(0,0,0,.88);
+  --mxs-btn-bg: #fff;
+  --mxs-btn-border-color: #d9d9d9;
+  --mxs-btn-hover-color: var(--mxs-color-primary-hover);
+  --mxs-btn-hover-bg: #fff;
+  --mxs-btn-hover-border-color: var(--mxs-color-primary-hover);
+  --mxs-btn-active-color: var(--mxs-color-primary-active);
+  --mxs-btn-active-bg: #fff;
+  --mxs-btn-active-border-color: var(--mxs-color-primary-active);
+  --mxs-btn-disabled-color: rgba(0,0,0,.25);
+  --mxs-btn-disabled-bg: rgba(0,0,0,.04);
+  --mxs-btn-disabled-border-color: #d9d9d9;
+  --mxs-btn-focus-shadow: 0 0 0 2px rgba(42,187,155,.22);
+
+  box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--mxs-btn-gap);
+  width: var(--mxs-btn-width); height: var(--mxs-btn-height);
+  min-width: 0; max-width: 100%;
+  margin: 0; padding: 0 var(--mxs-btn-padding-x);
+  border: var(--mxs-btn-border-width) var(--mxs-btn-border-style) var(--mxs-btn-border-color);
+  border-radius: var(--mxs-btn-radius);
+  background: var(--mxs-btn-bg); background-image: none; color: var(--mxs-btn-color);
+  font-family: inherit; font-size: var(--mxs-btn-font-size); font-weight: var(--mxs-btn-font-weight);
+  line-height: var(--mxs-btn-line-height); text-align: center; text-decoration: none; white-space: nowrap;
+  vertical-align: middle; cursor: pointer; user-select: none; -webkit-user-select: none;
+  -webkit-appearance: none; appearance: none; outline: none; box-shadow: none;
+  transition: color .2s cubic-bezier(.645,.045,.355,1), background-color .2s cubic-bezier(.645,.045,.355,1),
+              border-color .2s cubic-bezier(.645,.045,.355,1), box-shadow .2s cubic-bezier(.645,.045,.355,1);
+}
+.mxs-btn:hover:not(:disabled):not(.is-disabled):not([aria-disabled="true"]){
+  color: var(--mxs-btn-hover-color); background-color: var(--mxs-btn-hover-bg); border-color: var(--mxs-btn-hover-border-color);
+}
+.mxs-btn:active:not(:disabled):not(.is-disabled):not([aria-disabled="true"]){
+  color: var(--mxs-btn-active-color); background-color: var(--mxs-btn-active-bg); border-color: var(--mxs-btn-active-border-color);
+}
+.mxs-btn:focus-visible{ box-shadow: var(--mxs-btn-focus-shadow); }
+.mxs-btn:disabled, .mxs-btn[disabled], .mxs-btn.is-disabled, .mxs-btn[aria-disabled="true"]{
+  color: var(--mxs-btn-disabled-color); background-color: var(--mxs-btn-disabled-bg);
+  border-color: var(--mxs-btn-disabled-border-color); box-shadow: none; opacity: 1; cursor: not-allowed;
+}
+.mxs-btn > i, .mxs-btn > svg, .mxs-btn > img{ flex: none; line-height: 1; }
+/* 颜色修饰符只覆写颜色变量，不改结构；换色/换尺寸都只改变量或加业务类 */
+.mxs-btn--primary{
+  --mxs-btn-color:#fff; --mxs-btn-bg:var(--mxs-color-primary); --mxs-btn-border-color:var(--mxs-color-primary);
+  --mxs-btn-hover-color:#fff; --mxs-btn-hover-bg:var(--mxs-color-primary-hover); --mxs-btn-hover-border-color:var(--mxs-color-primary-hover);
+  --mxs-btn-active-color:#fff; --mxs-btn-active-bg:var(--mxs-color-primary-active); --mxs-btn-active-border-color:var(--mxs-color-primary-active);
+}
+.mxs-btn--warning{
+  --mxs-btn-color:#fff; --mxs-btn-bg:var(--mxs-color-warning); --mxs-btn-border-color:var(--mxs-color-warning);
+  --mxs-btn-hover-color:#fff; --mxs-btn-hover-bg:var(--mxs-color-warning-hover); --mxs-btn-hover-border-color:var(--mxs-color-warning-hover);
+  --mxs-btn-active-color:#fff; --mxs-btn-active-bg:var(--mxs-color-warning-active); --mxs-btn-active-border-color:var(--mxs-color-warning-active);
+}
+.mxs-btn--danger{
+  --mxs-btn-color:#fff; --mxs-btn-bg:var(--mxs-color-error); --mxs-btn-border-color:var(--mxs-color-error);
+  --mxs-btn-hover-color:#fff; --mxs-btn-hover-bg:var(--mxs-color-error-hover); --mxs-btn-hover-border-color:var(--mxs-color-error-hover);
+  --mxs-btn-active-color:#fff; --mxs-btn-active-bg:var(--mxs-color-error-active); --mxs-btn-active-border-color:var(--mxs-color-error-active);
+}
+.mxs-btn--default{ /* 显式语义别名，等价基类默认变量，便于业务阅读 */ }
+.mxs-btn--lg{ --mxs-btn-height:40px; --mxs-btn-padding-x:16px; --mxs-btn-font-size:16px; }
+.mxs-btn--sm{ --mxs-btn-height:24px; --mxs-btn-padding-x:8px; --mxs-btn-font-size:12px; }
+.mxs-btn--block{ --mxs-btn-width:100%; display:flex; }
+.mxs-btn--icon{ --mxs-btn-padding-x:0; width:var(--mxs-btn-height); }
+.mxs-btn--text{ --mxs-btn-color:var(--mxs-color-text); --mxs-btn-bg:transparent; --mxs-btn-border-color:transparent; --mxs-btn-hover-bg:var(--mxs-color-primary-soft); }
+.mxs-btn--link{ --mxs-btn-color:var(--mxs-color-primary); --mxs-btn-bg:transparent; --mxs-btn-border-color:transparent; --mxs-btn-hover-color:var(--mxs-color-primary-hover); --mxs-btn-active-color:var(--mxs-color-primary-active); }
+.mxs-btn--dashed{ --mxs-btn-border-style:dashed; }
+
+/* <a> 作为按钮：resetV2 等样式的 a:link/a:visited（0,1,1）优先级高于 .mxs-btn（0,1,0），
+   这里显式把文字色/去下划线拉回 .mxs-btn 变量；禁用锚点保持灰色禁用色 */
+html body a.mxs-btn:link, html body a.mxs-btn:visited{ color: var(--mxs-btn-color); text-decoration: none; }
+html body a.mxs-btn:hover:not(:disabled):not(.is-disabled):not([aria-disabled="true"]){ color: var(--mxs-btn-hover-color); text-decoration: none; }
+html body a.mxs-btn:active:not(:disabled):not(.is-disabled):not([aria-disabled="true"]){ color: var(--mxs-btn-active-color); text-decoration: none; }
+html body a.mxs-btn:focus{ text-decoration: none; }
+html body a.mxs-btn.is-disabled:link, html body a.mxs-btn.is-disabled:visited,
+html body a.mxs-btn[aria-disabled="true"]:link, html body a.mxs-btn[aria-disabled="true"]:visited,
+html body a.mxs-btn[disabled]:link, html body a.mxs-btn[disabled]:visited{ color: var(--mxs-btn-disabled-color); }
+
+/* artDialog 页脚按钮：artDialog.css 用 `.artDialog .aui-outer .aui-buttons button.aui-state-highlight`
+   （最高 0,6,1）把主按钮改成蓝底并改 padding；这里以更高优先级(0,6,4/0,7,4)把外观重新交回 .mxs-btn 变量。
+   aui-state-highlight 焦点 hook 仍由 artDialog 维护，不删除不改名 */
+html body .aui-outer.aui-outer .aui-buttons button.mxs-btn.mxs-btn{
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--mxs-btn-gap);
+  box-sizing: border-box;
+  height: var(--mxs-btn-height);
+  width: auto; max-width: 100%;
+  padding: 0 var(--mxs-btn-padding-x);
+  border: var(--mxs-btn-border-width) var(--mxs-btn-border-style) var(--mxs-btn-border-color);
+  border-radius: var(--mxs-btn-radius);
+  color: var(--mxs-btn-color);
+  background: var(--mxs-btn-bg);
+  font-family: inherit; font-size: var(--mxs-btn-font-size); font-weight: var(--mxs-btn-font-weight);
+  line-height: var(--mxs-btn-line-height);
+  text-align: center; text-decoration: none; white-space: nowrap; vertical-align: middle; cursor: pointer;
+  outline: none; box-shadow: none;
+}
+html body .aui-outer.aui-outer .aui-buttons button.mxs-btn.mxs-btn:hover:not(:disabled):not([disabled]){
+  color: var(--mxs-btn-hover-color); background: var(--mxs-btn-hover-bg); border-color: var(--mxs-btn-hover-border-color);
+}
+html body .aui-outer.aui-outer .aui-buttons button.mxs-btn.mxs-btn:active:not(:disabled):not([disabled]){
+  color: var(--mxs-btn-active-color); background: var(--mxs-btn-active-bg); border-color: var(--mxs-btn-active-border-color);
+}
+html body .aui-outer.aui-outer .aui-buttons button.mxs-btn.mxs-btn:focus-visible{ box-shadow: var(--mxs-btn-focus-shadow); }
+html body .aui-outer.aui-outer .aui-buttons button.mxs-btn.mxs-btn:disabled,
+html body .aui-outer.aui-outer .aui-buttons button.mxs-btn.mxs-btn[disabled]{
+  color: var(--mxs-btn-disabled-color); background: var(--mxs-btn-disabled-bg); border-color: var(--mxs-btn-disabled-border-color);
+  opacity: 1; cursor: not-allowed; box-shadow: none;
+}
+
+/* --------------------------------------------------------------------------
+   5. project 页面补丁（纯 CSS）
+   -------------------------------------------------------------------------- */
+/* 5.1 前台所有下拉菜单 hover / focus / active / 激活项统一青绿：
+   - .manual-reader 内：排序下拉、新文档下拉、用户菜单、移动端下拉等 Bootstrap 菜单
+   - .header 内：index(_en).html 首页顶栏的用户菜单、语言切换、移动端下拉（Bootstrap 默认灰底 #f5f5f5）
+   - .dropdown-context：ContextJS 右键菜单（挂载在 body，支持多级子菜单）
+   ContextJS 的 context.standalone.css 用 `.dropdown-menu li > a:hover` 蓝底渐变覆盖了 project 页所有下拉，这里统一拉回主题色；disabled 项保持原禁用态 */
+html body .manual-reader .dropdown-menu > li:not(.disabled) > a:hover,
+html body .manual-reader .dropdown-menu > li:not(.disabled) > a:focus,
+html body .manual-reader .dropdown-menu > li:not(.disabled) > a:active,
+html body .manual-reader .dropdown-menu > .active > a,
+html body .manual-reader .dropdown-menu > .active > a:hover,
+html body .manual-reader .dropdown-menu > .active > a:focus,
+html body .header .dropdown-menu > li:not(.disabled) > a:hover,
+html body .header .dropdown-menu > li:not(.disabled) > a:focus,
+html body .header .dropdown-menu > li:not(.disabled) > a:active,
+html body .header .dropdown-menu > .active > a,
+html body .header .dropdown-menu > .active > a:hover,
+html body .header .dropdown-menu > .active > a:focus,
+html body .dropdown-context li:not(.disabled) > a:hover,
+html body .dropdown-context li:not(.disabled) > a:focus,
+html body .dropdown-context li:not(.disabled) > a:active,
+html body .dropdown-context .dropdown-submenu:hover > a,
+html body .dropdown-context .dropdown-submenu > a:focus,
+html body .dropdown-context .active > a,
+html body .dropdown-context .active > a:hover,
+html body .dropdown-context .active > a:focus{
+  background-color: var(--mxs-color-primary) !important;
+  background-image: none !important; filter: none !important;
+  color: #fff !important; text-decoration: none !important;
+}
+
+/* 5.2 左侧文件树 zTree：WPS 式两层反馈（hover 整项浅青绿 / 选中较深青绿），去下划线、去 opacity */
+html body .ztree li a:hover{ background-color: var(--mxs-color-primary-soft) !important; color: var(--mxs-color-text) !important; text-decoration: none !important; border-radius: 4px; }
+html body .ztree li a.curSelectedNode,
+html body .ztree li a.curSelectedNode_Edit{ background-color: var(--mxs-color-primary-soft-strong) !important; color: var(--mxs-color-primary-text) !important; opacity: 1 !important; border-radius: 4px; }
+html body .ztree li a.curSelectedNode:hover{ background-color: var(--mxs-color-primary-soft-strong) !important; color: var(--mxs-color-primary-text) !important; }
+
+/* 5.3 中列文件列表 hover 与图标 hover 同步青绿 */
+html body #secondList .second-listBox:hover{ background-color: var(--mxs-color-primary-soft) !important; }
+html body #secondList .handle .glyphicon:hover{ color: var(--mxs-color-primary) !important; }
+
+/* 5.4 Logo 品牌（图标 + 文字，排除 #projectName 仓库名）、顶栏导航与「新文档」按钮 + icon */
+/* Logo 小图标（paper plane）：用主题色通过 mask 着色，复用已有 small.svg 轮廓；
+   不依赖图片本身的颜色缓存（旧缓存里的小图标仍是灰色，mask 只取轮廓 alpha 通道） */
+html body .logo.small{
+  background-color: var(--mxs-color-primary) !important;
+  background-image: none !important;
+  -webkit-mask: url("./logo/img/small.svg") center / 16px 16px no-repeat;
+  mask: url("./logo/img/small.svg") center / 16px 16px no-repeat;
+}
+html body a.navbar-brand:not(#projectName),
+html body a.navbar-brand:not(#projectName):hover,
+html body a.navbar-brand:not(#projectName):focus{ color: var(--mxs-color-primary) !important; }
+/* 前台顶栏右侧导航文字统一为主色青绿：
+   - .smart-nav：projects/project 等页（原 styles.css 紫色 #563d7c）
+   - .header：index(_en).html 首页（原 Bootstrap 蓝色 #428bca）；排除在线升级胶囊 #onlineUpgradeBtn（保留其既有青绿描边/悬停白字与升级中橙色态） */
+html body .smart-nav .navbar-nav > li > a,
+html body .header .navbar-nav > li:not(#onlineUpgradeBtn) > a{ color: var(--mxs-color-primary) !important; }
+html body .smart-nav .navbar-nav > li > a:hover,
+html body .smart-nav .navbar-nav > li > a:focus,
+html body .header .navbar-nav > li:not(#onlineUpgradeBtn) > a:hover,
+html body .header .navbar-nav > li:not(#onlineUpgradeBtn) > a:focus{ color: var(--mxs-color-primary-active) !important; text-decoration: none !important; }
+html body .manual-tab .tab-navg > div > a.dropdown-toggle,
+html body .manual-tab .tab-navg > div > a.dropdown-toggle .glyphicon{ color: var(--mxs-color-primary) !important; }
+html body .manual-tab .tab-navg > div > a.dropdown-toggle:hover,
+html body .manual-tab .tab-navg > div > a.dropdown-toggle:focus{ color: var(--mxs-color-primary-active) !important; text-decoration: none !important; }
+/* 移动端「新文档」下拉按钮内的 plus 图标：用 mask 复用原 SVG 并着色为青绿 */
+html body .manual-reader .navbar-header .mxs-btn .icons.plus{
+  background: var(--mxs-color-primary) !important; background-image: none !important;
+  -webkit-mask: url("../static/zTree/css/metroStyle/img/plus.svg") center / 18px 18px no-repeat;
+  mask: url("../static/zTree/css/metroStyle/img/plus.svg") center / 18px 18px no-repeat;
+  margin: 0 !important; /* 原内联 margin-left:-9px;margin-top:-3px 为旧 inline-block 定位；flex 居中下归零使图标居中 */
+}
+/* 移动端导航下拉（纯图标按钮）：左右内边距沿用原图标按钮的 12px，使 26px 圆钮可容纳 18px 图标并居中 */
+html body .slidebar > .mxs-btn.dropdown-toggle{ --mxs-btn-padding-x: 12px; }
+
+/* 5.5 新建文件弹窗备注 textarea：不可拖拽缩放、不超出弹窗 */
+html body #addDoc #dialog-new-doc textarea.form-control{
+  resize: none !important; max-width: 100% !important; width: 100% !important; box-sizing: border-box !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. 注册补丁：「邮箱/手机」label 不换行；获取验证码与同排输入框高度对齐
+   -------------------------------------------------------------------------- */
+html body #register #userIdDiv > .control-label{ white-space: nowrap !important; }
+html body #register #svc{ height:34px; line-height:1.2; padding:0 10px; box-sizing:border-box; vertical-align:middle; }
+
+/* --------------------------------------------------------------------------
+   7. 文件分享补丁：四个 icon 用 CSS mask 着色（复用已有 SVG，无新增图片）；悬停加深
+   -------------------------------------------------------------------------- */
+html body #docShare .icons.open, html body #docShare .icons.mail,
+html body #docShare .icons.copy, html body #docShare .icons.qrcode{
+  background-color: var(--mxs-color-primary) !important; background-image: none !important;
+  width: 18px; height: 18px; display: inline-block;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: 18px 18px; mask-size: 18px 18px;
+}
+html body #docShare .icons.open  { -webkit-mask-image:url("../static/zTree/css/metroStyle/img/open.svg");   mask-image:url("../static/zTree/css/metroStyle/img/open.svg"); }
+html body #docShare .icons.mail  { -webkit-mask-image:url("../static/zTree/css/metroStyle/img/mail.svg");   mask-image:url("../static/zTree/css/metroStyle/img/mail.svg"); }
+html body #docShare .icons.copy  { -webkit-mask-image:url("../static/zTree/css/metroStyle/img/copy.svg");   mask-image:url("../static/zTree/css/metroStyle/img/copy.svg"); }
+html body #docShare .icons.qrcode{ -webkit-mask-image:url("../static/zTree/css/metroStyle/img/qrcode.svg"); mask-image:url("../static/zTree/css/metroStyle/img/qrcode.svg"); }
+html body #docShare .mxs-btn:hover .icons.open, html body #docShare .mxs-btn:hover .icons.mail,
+html body #docShare .mxs-btn:hover .icons.copy, html body #docShare .mxs-btn:hover .icons.qrcode{ background-color: var(--mxs-color-primary-active) !important; }
+
+/* --------------------------------------------------------------------------
+   8. 管理后台侧栏菜单补丁：激活 / 悬停态由蓝色渐变统一为青绿（覆 manager/static/style/style.css）
+   -------------------------------------------------------------------------- */
+/* 一级菜单：当前激活（a.open）/ 展开的父级（a.subdrop）/ hover → 青绿渐变 + 白字 */
+html body .sidebar #nav > li > a:hover,
+html body .sidebar #nav > li > a.open,
+html body .sidebar #nav > li > a.subdrop{
+  color: #fff !important;
+  background-color: var(--mxs-color-primary) !important;
+  background-image: linear-gradient(to bottom, var(--mxs-color-primary-hover), var(--mxs-color-primary)) !important;
+  border-top-color: var(--mxs-color-primary-hover) !important;
+  border-bottom-color: var(--mxs-color-primary-active) !important;
+  box-shadow: none !important;
+}
+/* 一级菜单圆形图标：激活时深青绿底 + 白色图标（仅直接子级图标，右侧箭头 span i 保持透明） */
+html body .sidebar #nav > li > a:hover > i,
+html body .sidebar #nav > li > a.open > i,
+html body .sidebar #nav > li > a.subdrop > i{
+  color: #fff !important;
+  background-color: var(--mxs-color-primary-active) !important;
+  border-color: var(--mxs-color-primary-active) !important;
+}
+/* 二级菜单：hover 浅青绿；当前所在页（a.open）较深青绿底 + 深青绿字 */
+html body .sidebar #nav li ul li a:hover{
+  background: var(--mxs-color-primary-soft) !important;
+  color: var(--mxs-color-primary-text) !important;
+  border-bottom-color: var(--mxs-color-primary-soft-strong) !important;
+}
+html body .sidebar #nav li ul li a.open,
+html body .sidebar #nav li ul li a.open:hover{
+  background: var(--mxs-color-primary-soft-strong) !important;
+  color: var(--mxs-color-primary-text) !important;
+  border-bottom-color: var(--mxs-color-primary-soft-strong) !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. 管理后台补丁（续）：表格操作列按钮间距 / 右上角用户下拉 hover
+   -------------------------------------------------------------------------- */
+/* 9.1 表格单元格内的 .mxs-btn 操作按钮：.btn→.mxs-btn 迁移后，旧
+   `.widget .widget-content table td .btn + .btn{margin-left:8px}` 与 `.table .btn.btn-lg{margin:.25em 0}`
+   不再命中，按钮横向仅剩空白字符间距、换行后上下直接贴住。
+   这里给每个按钮 4px 左/上/下外边距：横向相邻 = 4px + 原空白字符 ≈ 8px，换行后上下 = 4px+4px = 8px；
+   每行首按钮左缘一致，不额外加右外边距以免挤压仓库管理操作列的两行布局。
+   覆盖仓库管理、用户/用户组/成员、证书/订单、系统设置/升级/证书、系统模型/LDAP 等全部后台表格操作列。 */
+html body .widget .widget-content table td .mxs-btn{ margin: 4px 0 4px 4px; }
+/* 9.2 右上角用户名下拉（manager/tmpl/headbar(_en).html）：原 style.css `.dropdown-menu li > a:hover{background:#f3f3f3!important;color:#777}` → 青绿底白字 */
+html body .navbar.bs-docs-nav .dropdown-menu > li:not(.disabled) > a:hover,
+html body .navbar.bs-docs-nav .dropdown-menu > li:not(.disabled) > a:focus,
+html body .navbar.bs-docs-nav .dropdown-menu > li:not(.disabled) > a:active,
+html body .navbar.bs-docs-nav .dropdown-menu > .active > a,
+html body .navbar.bs-docs-nav .dropdown-menu > .active > a:hover,
+html body .navbar.bs-docs-nav .dropdown-menu > .active > a:focus{
+  background-color: var(--mxs-color-primary) !important;
+  background-image: none !important; filter: none !important;
+  color: #fff !important; text-decoration: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   10. 个人中心「修改头像」弹窗：WebUploader「选择」与「上传」按钮对齐
+   -------------------------------------------------------------------------- */
+/* WebUploader 初始化时把 #filePicker 的原内容包进 .webuploader-pick，webuploader.css 给内层
+   蓝色 #00b7ee 背景 + padding:10px 15px，main.css 又强制 `.webuploader-container div` 为 77×40；
+   外层 .mxs-btn--default 却只有 32px 高且自带 15px 横向内边距，结果白底圆角外框上叠出一个错位的蓝色按钮。
+   这里让内层 .webuploader-pick 只作为透明点击承载层，颜色/背景/边框/圆角/字体/悬停全部交回外层 .mxs-btn；
+   选择（default 白底灰边）与上传（primary 青绿）统一 77×40、同一水平线、间距约 8px（与主题其他按钮组一致）。 */
+html body #upload-logo-panel #filePicker.mxs-btn{
+  --mxs-btn-width: 77px; --mxs-btn-height: 40px; --mxs-btn-padding-x: 8px;
+  position: relative; overflow: hidden; flex: none;
+}
+html body #upload-logo-panel #filePicker .webuploader-pick{
+  display: flex !important; align-items: center; justify-content: center;
+  width: 100% !important; height: 100% !important; padding: 0 !important;
+  background: transparent !important; color: inherit !important;
+  border-radius: inherit; font: inherit; line-height: inherit;
+}
+html body #upload-logo-panel #saveImage.mxs-btn{
+  --mxs-btn-padding-x: 8px; flex: none; margin-left: 4px;
+}

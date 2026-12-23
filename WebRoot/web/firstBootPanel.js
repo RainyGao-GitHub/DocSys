@@ -433,7 +433,7 @@ FirstBootPanel.renderRestoreFail = function(msgInfo)
 		+ '<div class="fb-restore-text">' + FirstBootPanel.lang("restoreFailed", "系统数据恢复失败")
 		+ '：' + FirstBootPanel.escapeHtml(msgInfo || "") + '</div>'
 		+ '<div class="fb-footer" style="margin-top:24px;">'
-		+ '<button type="button" class="fb-btn fb-btn-primary" onclick="FirstBootPanel.rechoose();">'
+		+ '<button type="button" class="mxs-btn mxs-btn--primary" onclick="FirstBootPanel.rechoose();">'
 		+ FirstBootPanel.lang("rechoose", "重新选择启动方式") + '</button></div>'
 	);
 };

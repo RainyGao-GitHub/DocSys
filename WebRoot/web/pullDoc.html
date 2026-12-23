@@ -7,13 +7,13 @@
             </select>
        </div>
        <div class="col-sm-3">
-           <span class="btn" title="添加" onclick="addUserPreferServer();" style="margin:0px -5px 3px 0px; width:38px;height:34px; color:#ccc; border:1px solid #ccc; border-radius:4px 0 0 4px;">
+           <span class="mxs-btn mxs-btn--default mxs-btn--icon" title="添加" onclick="addUserPreferServer();" style="margin:0px -5px 3px 0px; width:38px;height:34px; border-radius:4px 0 0 4px;">
 				<i class="icons plus1"></i>
 			</span>
-           <span class="btn" title="修改" onclick="editUserPreferServer();" style="margin:0px -5px 3px 0px; width:38px;height:34px;color:#ccc; border:1px solid #ccc; border-radius:0px; ">
+           <span class="mxs-btn mxs-btn--default mxs-btn--icon" title="修改" onclick="editUserPreferServer();" style="margin:0px -5px 3px 0px; width:38px;height:34px; border-radius:0px;">
 				<i class="icons set"></i>
 			</span>
-           <span class="btn" title="删除" onclick="deleteUserPreferServer();" style="margin:0px -5px 3px 0px; width:38px;height:34px;color:#ccc; border:1px solid #ccc; border-radius:0 4px 4px 0;">
+           <span class="mxs-btn mxs-btn--default mxs-btn--icon" title="删除" onclick="deleteUserPreferServer();" style="margin:0px -5px 3px 0px; width:38px;height:34px; border-radius:0 4px 4px 0;">
 				<i class="icons delete"></i>
 			</span>
        	</div>
@@ -43,7 +43,7 @@
 			<input type="text" name="pullEntryPath" class="form-control"  maxlength="400"></input>
 		</div>
 		<div class="col-sm-1">
-			<button id="btnFileSelector" class="btn btn-default" type="button" onclick="DocPull.openFileSelector()">...</button>		    	
+			<button id="btnFileSelector" class="mxs-btn mxs-btn--default" type="button" onclick="DocPull.openFileSelector()">...</button>		    	
 		</div>
 	</div>
 	<div name="pullControlDiv" style="margin-left:80px; margin-top:0px">
@@ -61,8 +61,8 @@
 	<div class="modal-footer">
 	    <div class="form-group">
 		    <div class="col-sm-12 text-right">
-		        <button  type="button" class="btn btnPrimary" onclick="doPullDoc();" style="width: 100px;height: 42px;">确定</button>
-		        <button  type="button" class="btn btnPrimary" onclick="cancelPullDoc();" style="width: 100px;height: 42px;">取消</button>
+		        <button  type="button" class="mxs-btn mxs-btn--primary" onclick="doPullDoc();" style="width: 100px;height: 42px;">确定</button>
+		        <button  type="button" class="mxs-btn mxs-btn--default" onclick="cancelPullDoc();" style="width: 100px;height: 42px;">取消</button>
 			</div>
 		</div>
 	</div>

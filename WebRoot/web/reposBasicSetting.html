@@ -30,7 +30,7 @@
 			            <option value="git">GIT</option>
 			            <option value="mxsdoc">MXSDOC</option>   
 			        </select>	
-			        <button  type="button" class="btn btnPrimary" onclick="ReposConfig.doRemoteSeverTest()" style="position: relative;top:-33px;left:90%">测试</button>
+			        <button  type="button" class="mxs-btn mxs-btn--primary" onclick="ReposConfig.doRemoteSeverTest()" style="position: relative;top:-33px;left:90%">测试</button>
 		       	</div>	
 				<input class="form-control" type="text" id="remoteServer"  placeholder="ftp://192.168.0.1:22;userName=test;pwd=123456;"  value="" style="width: 100%"/>
 			</div>
@@ -40,7 +40,7 @@
 				<div class="input-group">
 					<input class="form-control" type="text" id="repos-path"  value=""/>
 					<span class="input-group-btn">
-						<button class="btn btn-default" type="button" onclick="ReposConfig.selectServerPath('repos-path')">...</button>
+						<button class="mxs-btn mxs-btn--default" type="button" onclick="ReposConfig.selectServerPath('repos-path')">...</button>
 					</span>
 				</div>
                	
@@ -53,7 +53,7 @@
 					<div class="input-group">
 					<input class="form-control" type="text" id="repos-realDocPath"  placeholder="如使用默认位置，请留空！"  value=""/>
 					<span class="input-group-btn">
-						<button class="btn btn-default" type="button" onclick="ReposConfig.selectServerPath('repos-realDocPath')">...</button>
+						<button class="mxs-btn mxs-btn--default" type="button" onclick="ReposConfig.selectServerPath('repos-realDocPath')">...</button>
 					</span>
 				</div>
 				</div>
@@ -96,7 +96,7 @@
 				            <div class="input-group">
 					<input class="form-control" type="text" id="verCtrl-localSvnPath"  placeholder="如使用系统默认位置，请留空！"  value=""/>
 					<span class="input-group-btn">
-						<button class="btn btn-default" type="button" onclick="ReposConfig.selectServerPath('verCtrl-localSvnPath')">...</button>
+						<button class="mxs-btn mxs-btn--default" type="button" onclick="ReposConfig.selectServerPath('verCtrl-localSvnPath')">...</button>
 					</span>
 				</div>
 			            </div>
@@ -104,7 +104,7 @@
 				            <label>版本仓库链接</label>
 				            <div style="height:40px;">
 					            <input class="form-control" type="text" id="verCtrl-svnPath"  placeholder="请填写版本仓库链接！" value="" style="width: 87%"></input>
-					            <button  type="button" class="btn btnPrimary" onclick="ReposConfig.doVerReposTest()" style="position: relative;top:-33px;left:90%">测试</button>
+					            <button  type="button" class="mxs-btn mxs-btn--primary" onclick="ReposConfig.doVerReposTest()" style="position: relative;top:-33px;left:90%">测试</button>
 					        </div>     
 				            <label>用户名</label>
 				            <input class="form-control" type="text" id="verCtrl-svnUser" value="" style="width: 100%"></input>
@@ -128,7 +128,7 @@
 			            <div class="input-group">
 					<input class="form-control" type="text" id="verCtrl1-localSvnPath"  placeholder="如使用系统默认位置，请留空！"  value=""/>
 					<span class="input-group-btn">
-						<button class="btn btn-default" type="button" onclick="ReposConfig.selectServerPath('verCtrl1-localSvnPath')">...</button>
+						<button class="mxs-btn mxs-btn--default" type="button" onclick="ReposConfig.selectServerPath('verCtrl1-localSvnPath')">...</button>
 					</span>
 				</div>
 		            </div>
@@ -136,7 +136,7 @@
 			            <label>版本仓库链接</label>
 			            <div style="height:40px;">
 			            	<input class="form-control" type="text" id="verCtrl1-svnPath"  placeholder="请填写版本仓库链接！" value="" style="width: 87%"></input>
-			            	<button  type="button" class="btn btnPrimary" onclick="doVerReposTest1()" style="position: relative;top:-33px;left:90%">测试</button>
+			            	<button  type="button" class="mxs-btn mxs-btn--primary" onclick="doVerReposTest1()" style="position: relative;top:-33px;left:90%">测试</button>
 			            </div>			            
 			            <label>用户名</label>
 			            <input class="form-control" type="text" id="verCtrl1-svnUser" value="" style="width: 100%"></input>
@@ -172,7 +172,7 @@
 				            <option value="git">GIT</option>
 				            <option value="mxsdoc">MXSDOC</option>  
 				        </select>
-				        <button  type="button" class="btn btnPrimary" onclick="ReposConfig.doRemoteStorageTest()" style="position: relative;top:-33px;left:90%">测试</button>
+				        <button  type="button" class="mxs-btn mxs-btn--primary" onclick="ReposConfig.doRemoteStorageTest()" style="position: relative;top:-33px;left:90%">测试</button>
 				    </div>    			
 					<div id="remoteStorageProtocolConfig"  style="margin-top:10px; display:none">
 						<input class="form-control" type="text" id="remoteStorage"  placeholder="ftp://192.168.0.1:22;userName=test;pwd=123456;"  value="" style="width: 100%"/>
@@ -404,7 +404,7 @@
 					        <option value="git">GIT</option>  
 					        <option value="mxsdoc">MXSDOC</option>  
 					    </select>
-			        	<button  type="button" class="btn btnPrimary" onclick="ReposConfig.doRemoteBackupStorageTest()" style="position: relative;top:-33px;left:90%">测试</button>
+			        	<button  type="button" class="mxs-btn mxs-btn--primary" onclick="ReposConfig.doRemoteBackupStorageTest()" style="position: relative;top:-33px;left:90%">测试</button>
 				    </div>
 				    <div id="remoteBackupStorageConfig" style="margin-top:10px; display:none">
 		           		<input class="form-control" type="text" id="remoteBackupStorage"  placeholder="ftp://192.168.0.1:21;userName=test;pwd=123456"  value="" style="width:100%"/>
@@ -494,7 +494,7 @@
 	            <label>回收站 <span style="margin-left:5px"><input type="checkbox" id="isRecycleBinEnabled" value="0"></span></label>
 			</div>	    	
 		</div>	
-        <a href='javascript:void(0)' onclick="ReposConfig.saveReposBasicSetting();" class='mybtn-primary'>保存</a>
+        <a href='javascript:void(0)' onclick="ReposConfig.saveReposBasicSetting();" class='mxs-btn mxs-btn--primary'>保存</a>
 </div>
 
 <script type="text/javascript" src="js/MyJquery.js"></script>

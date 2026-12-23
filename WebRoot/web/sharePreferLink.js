@@ -124,10 +124,10 @@ var SharePreferLink = (function () {
 					d.realName = _Lang(d.realName);
 				}
 				
-				var opBtn = "		<a href='javascript:void(0)' onclick='SharePreferLink.addPreferLinkAccessUser(" + d.id + ");' class='mybtn-primary'>" + _Lang("添加") + "</a>";
+				var opBtn = "		<a href='javascript:void(0)' onclick='SharePreferLink.addPreferLinkAccessUser(" + d.id + ");' class='mxs-btn mxs-btn--primary'>" + _Lang("添加") + "</a>";
 				if(isAccessUser(d.id)) //已是访问用户的，操作按键显示为，已添加
 				{
-					opBtn = "		<a href='javascript:void(0)' class='mybtn' onclick='SharePreferLink.deletePreferLinkAccessUserConfirm(" + d.id + ");' disabled='disabled'>" + _Lang("移除") + "</a>";
+					opBtn = "		<a href='javascript:void(0)' class='mxs-btn mxs-btn--default is-disabled' onclick='SharePreferLink.deletePreferLinkAccessUserConfirm(" + d.id + ");' disabled='disabled'>" + _Lang("移除") + "</a>";
 				}
 
 				var se = "<li value="+ i +">"

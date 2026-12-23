@@ -103,7 +103,7 @@ var VersionIgnoreMange = (function () {
 			
 			for(var i=0;i<data.length;i++){
 				var d = data[i];
-				var opBtn = "		<a href='javascript:void(0)' onclick='VersionIgnoreMange.removeDocFromVersionIgnoreList(" + i + ");' class='mybtn-primary'>" + _Lang("移除") + "</a>";
+				var opBtn = "		<a href='javascript:void(0)' onclick='VersionIgnoreMange.removeDocFromVersionIgnoreList(" + i + ");' class='mxs-btn mxs-btn--primary'>" + _Lang("移除") + "</a>";
 													
 				var se = "<li value="+ i +">"
 					+"	<i class='cell select w5'>"

@@ -4,7 +4,7 @@
             <div class="widget-head">
               <div class="pull-left">LDAP设置</div>
               <div class="widget-icons pull-right">
-                <button id="btnAddSystemLdapServer" onclick="addSystemLdapServer()" class="btn btn-lg btn-success examine_ban">新增服务器</button>
+                <button id="btnAddSystemLdapServer" onclick="addSystemLdapServer()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">新增服务器</button>
               </div>
               <div class="clearfix"></div>
             </div>
@@ -36,10 +36,10 @@
                       </label>
                     </td>
                     <td>
-                      <button onclick="testSystemLdapServer({{i}})" class="btn btn-warning examine_ban">测试</button>
-                      <button onclick="editSystemLdapServer({{i}})" class="btn btn-success examine_ban">编辑</button>
-                      <button onclick="moveSystemLdapServerToTop({{i}})" class="btn btn-primary examine_ban" title="移到第一位（不带域名登录时按此顺序尝试）" {{if i == 0}}disabled="disabled"{{/if}}>置顶</button>
-                      <button onclick="deleteSystemLdapServer({{i}})" class="btn btn-danger examine_ban">删除</button>
+                      <button onclick="testSystemLdapServer({{i}})" class="mxs-btn mxs-btn--warning examine_ban">测试</button>
+                      <button onclick="editSystemLdapServer({{i}})" class="mxs-btn mxs-btn--primary examine_ban">编辑</button>
+                      <button onclick="moveSystemLdapServerToTop({{i}})" class="mxs-btn mxs-btn--primary examine_ban" title="移到第一位（不带域名登录时按此顺序尝试）" {{if i == 0}}disabled="disabled"{{/if}}>置顶</button>
+                      <button onclick="deleteSystemLdapServer({{i}})" class="mxs-btn mxs-btn--danger examine_ban">删除</button>
                     </td>
                   </tr>
                   {{/each}}

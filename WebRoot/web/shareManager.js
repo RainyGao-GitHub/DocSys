@@ -170,8 +170,8 @@ function showShareList(){
 			var opBtn2 = "";
 			var docShareId = "";
 			docShareId = d.shareId;
-			opBtn1 = "<a href='javascript:void(0)' onclick='showDocShareEditPanel("+i+");' class='mybtn-primary'>" + _Lang("编辑") + "</a>";
-			opBtn2 = "<a href='javascript:void(0)' onclick='deleteDocShareConfirm("+docShareId+");' class='mybtn-primary'>" + _Lang("删除") + "</a>";
+			opBtn1 = "<a href='javascript:void(0)' onclick='showDocShareEditPanel("+i+");' class='mxs-btn mxs-btn--primary'>" + _Lang("编辑") + "</a>";
+			opBtn2 = "<a href='javascript:void(0)' onclick='deleteDocShareConfirm("+docShareId+");' class='mxs-btn mxs-btn--primary'>" + _Lang("删除") + "</a>";
 							
 			var shareInfo = d.reposName + "::" + d.path + d.name;
 			var expireTime = getDate(d.expireTime);

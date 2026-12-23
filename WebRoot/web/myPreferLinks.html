@@ -86,6 +86,7 @@
             text-overflow: ellipsis;
         }
     </style>
+<link rel="stylesheet" href="css/mxsdoc-theme.css?v=20261223b">
 </head>
 <body>
 <div class="manual-reader">
@@ -105,7 +106,7 @@
                     </div>
                 </div>               
 				<div class="btn-group dropdown-menu-right pull-right slidebar visible-xs-inline-block">
-                    <button class="btn btn-default dropdown-toggle" type="button" data-toggle="dropdown"><i class="fa fa-align-justify"></i></button>
+                    <button class="mxs-btn mxs-btn--default dropdown-toggle" type="button" data-toggle="dropdown"><i class="fa fa-align-justify"></i></button>
                     <ul class="dropdown-menu" role="menu">
                     	<li id="mobileNewReposBtn"  style="display:none">
 							<a href="#" title="添加网站" onclick="addPreferLink()">添加网站</a>
@@ -204,16 +205,16 @@
                     <a href="{{preferLink.url}}" title="{{preferLink.url}}" target="_blank">{{preferLink.showName}}</a>
 					<ul class="pull-right">
 				    	<li>
-							<span class="btn" title="二维码" data-qr-url="{{preferLink.url}}" data-qr-name="{{preferLink.showName}}" onclick="showLinkQrCode(this);">
+							<span class="mxs-btn mxs-btn--default mxs-btn--icon" title="二维码" data-qr-url="{{preferLink.url}}" data-qr-name="{{preferLink.showName}}" onclick="showLinkQrCode(this);">
 								<i class="fa fa-qrcode {{preferLink.btnIconStyle}}"></i>
 							</span>
-           					<span class="btn" title="分享" onclick="sharePreferLink({{i}});">
+           					<span class="mxs-btn mxs-btn--default mxs-btn--icon" title="分享" onclick="sharePreferLink({{i}});">
 								<i class="icons share {{preferLink.btnIconStyle}}"></i>
 							</span>
-           					<span class="btn" title="修改" onclick="editPreferLink({{i}});">
+           					<span class="mxs-btn mxs-btn--default mxs-btn--icon" title="修改" onclick="editPreferLink({{i}});">
 								<i class="icons set {{preferLink.btnIconStyle}}"></i>
 							</span>
-           					<span class="btn" title="删除" onclick="deletePreferLink({{i}});">
+           					<span class="mxs-btn mxs-btn--default mxs-btn--icon" title="删除" onclick="deletePreferLink({{i}});">
 								<i class="icons delete {{preferLink.btnIconStyle}}"></i>
 							</span>                    	
 						</li>
@@ -265,7 +266,7 @@
                 <h4 class="s-title">
                     <i class="{{preferLink.iconType}} {{preferLink.iconStyle}}"></i>
                     <a href="{{preferLink.url}}" title="{{preferLink.url}}" target="_blank">{{preferLink.showName}}</a>
-					<span class="btn pull-right" title="二维码" data-qr-url="{{preferLink.url}}" data-qr-name="{{preferLink.showName}}" onclick="showLinkQrCode(this);" style="margin-right:15px;">
+					<span class="mxs-btn mxs-btn--default mxs-btn--icon pull-right" title="二维码" data-qr-url="{{preferLink.url}}" data-qr-name="{{preferLink.showName}}" onclick="showLinkQrCode(this);" style="margin-right:15px;">
 						<i class="fa fa-qrcode"></i>
 					</span>
                 </h4>
@@ -311,7 +312,7 @@
 <script src="static/bootstrap/js/bootstrap.min.js" type="text/javascript"></script>
 <script src="static/scripts/scripts.js" type="text/javascript"></script>
 <script src="static/scripts/template.js" type="text/javascript"></script>
-<script type="text/javascript" src="static/bootstrapQ/qiao.js"></script>
+<script type="text/javascript" src="static/bootstrapQ/qiao.js?v=20261223"></script>
 <script type="text/javascript" src="js/DocSys.js"></script>
 <script type="text/javascript" src="js/logon.js"></script>
 <script type="text/javascript" src="js/base64.js"></script>

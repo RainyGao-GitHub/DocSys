@@ -85,11 +85,13 @@ var dialogList = {
         config.ok && config.button.push({
             "name": config.okVal,
             "callback": config.ok,
-            "focus": !0
+            "focus": !0,
+            "className": "mxs-btn mxs-btn--primary"
         }),
         config.cancel && config.button.push({
             "name": config.cancelVal,
-            "callback": config.cancel
+            "callback": config.cancel,
+            "className": "mxs-btn mxs-btn--default"
         }),
             artDialog.defaults.zIndex = config.zIndex,
             _count++,

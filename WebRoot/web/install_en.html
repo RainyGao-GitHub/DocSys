@@ -12,6 +12,7 @@
     <link href="static/webuploader/webuploader.css" rel="stylesheet">
     <link href="static/cropper/cropper.min.css" rel="stylesheet">
     <link href="css/main.css" rel="stylesheet"> 
+<link rel="stylesheet" href="css/mxsdoc-theme.css?v=20261223b">
 </head>
 <body>
 <div class="manual-reader">
@@ -26,7 +27,7 @@
             </nav>
             
             <div class="btn-group dropdown-menu-right pull-right slidebar visible-xs-inline-block visible-sm-inline-block">
-                <button class="btn btn-default dropdown-toggle hidden-lg" type="button" data-toggle="dropdown"><i class="fa fa-align-justify"></i></button>
+                <button class="mxs-btn mxs-btn--default dropdown-toggle hidden-lg" type="button" data-toggle="dropdown"><i class="fa fa-align-justify"></i></button>
                 <ul class="dropdown-menu" role="menu">
                     <li>
                         <a onclick="docSysInit();" title="Enter System">Enter System</a>
@@ -59,9 +60,9 @@
                     <div class="box-head">
                         <strong class="box-title">Data Source</strong>
                         <span style="float:right">
-                        <button id="btnEnableSystemDBSet" onclick="enableSystemDBSet();" class="btn btn-success" data-loading-text="Edit" style="margin-right:1px">Edit</button>
-                        <button id="btnSaveSystemDBSet" onclick="saveSystemDBSet();" class="btn btn-success" data-loading-text="Save" style="margin-right:1px; display:none;">Save</button>
-                        <button  id="btnCancelSystemDBSet" onclick="cancelSystemDBSet();" class="btn btn-warning" data-loading-text="Cancel" style="margin-right:1px; display:none;">Cancel</button>
+                        <button id="btnEnableSystemDBSet" onclick="enableSystemDBSet();" class="mxs-btn mxs-btn--primary" data-loading-text="Edit" style="margin-right:1px">Edit</button>
+                        <button id="btnSaveSystemDBSet" onclick="saveSystemDBSet();" class="mxs-btn mxs-btn--primary" data-loading-text="Save" style="margin-right:1px; display:none;">Save</button>
+                        <button  id="btnCancelSystemDBSet" onclick="cancelSystemDBSet();" class="mxs-btn mxs-btn--default" data-loading-text="Cancel" style="margin-right:1px; display:none;">Cancel</button>
                         </span>
                     </div>
                 </div>
@@ -87,10 +88,10 @@
                             <input type="text" name="systemDbPwd" id="systemDbPwd" class="form-control disabled" disabled="disabled"  placeholder="DataBase password">
                         </div>
                         <div class="form-group">
-                            <button onclick="testDatabase();" class="btn btn-warning" data-loading-text="Test">Test</button>
-                            <button onclick="exportDBData();" class="btn btn-warning" data-loading-text="Export">Export</button>
-                            <button onclick="importDBData();" class="btn btn-warning" data-loading-text="Import">Import</button>
-                            <button onclick="resetDatabaseConfirm();" class="btn btn-danger" data-loading-text="Reset">Reset</button>
+                            <button onclick="testDatabase();" class="mxs-btn mxs-btn--warning" data-loading-text="Test">Test</button>
+                            <button onclick="exportDBData();" class="mxs-btn mxs-btn--warning" data-loading-text="Export">Export</button>
+                            <button onclick="importDBData();" class="mxs-btn mxs-btn--warning" data-loading-text="Import">Import</button>
+                            <button onclick="resetDatabaseConfirm();" class="mxs-btn mxs-btn--danger" data-loading-text="Reset">Reset</button>
                         </div>
                     </div>
                 </div>
@@ -114,7 +115,7 @@
                                 <input type="text" class="form-control disabled" value="" id="tomcatPath" name="tomcatPath" disabled="disabled" placeholder="Server Install Path">
   							</div>
                             <div class="form-group">
-	                            <button onclick="restartTomcat();" class="btn btn-warning" data-loading-text="Restart">Restart</button>
+	                            <button onclick="restartTomcat();" class="mxs-btn mxs-btn--warning" data-loading-text="Restart">Restart</button>
 	                        </div>
                         </div>
                     </div>
@@ -136,7 +137,7 @@
 <script src="static/cropper/cropper.min.js" type="text/javascript"></script>
 <script src="static/scripts/jquery.form.js" type="text/javascript"></script>
 <script src="js/main.js" type="text/javascript"></script>
-<script type="text/javascript" src="static/bootstrapQ/qiao.js"></script>
+<script type="text/javascript" src="static/bootstrapQ/qiao.js?v=20261223"></script>
 <script src="js/DocSys.js" type="text/javascript"></script>
 <script src="js/logon.js" type="text/javascript"></script>
 <script src="js/md5.js"></script>

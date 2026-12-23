@@ -5,13 +5,13 @@
               <div class="pull-left">系统参数</div>
               <div class="widget-icons pull-right">
                   <div class="form-inline">
-                      <button onclick="showAddSystemSettingPanel()" class="btn btn-md btn-success examine_ban">新增配置</button>
+                      <button onclick="showAddSystemSettingPanel()" class="mxs-btn mxs-btn--primary examine_ban">新增配置</button>
                       <div class="form-group">
                           <input type="input" class="form-control" id="search-systemSetting" placeholder="请输入配置名/配置值/备注关键字">
                       </div>
-                      <button onclick="searchSystemSetting()" class="btn btn-md btn-primary" style="margin-left: 0px;">搜索</button>
-                      <button onclick="exportSystemSetting()" class="btn btn-md btn-primary" style="margin-left: 3px;">导出</button>
-                      <button onclick="importSystemSetting()" class="btn btn-md btn-primary" style="margin-left: 3px;">导入</button>
+                      <button onclick="searchSystemSetting()" class="mxs-btn mxs-btn--primary" style="margin-left: 0px;">搜索</button>
+                      <button onclick="exportSystemSetting()" class="mxs-btn mxs-btn--primary" style="margin-left: 3px;">导出</button>
+                      <button onclick="importSystemSetting()" class="mxs-btn mxs-btn--primary" style="margin-left: 3px;">导入</button>
                       <input type="file" id="importSystemSettingFile" accept=".json,application/json" style="display:none" onchange="importSystemSettingFileChanged(this)">
                   </div>
               </div>
@@ -43,8 +43,8 @@
                     <td>{{value.createTime}}</td>
                     <td>{{value.updateTime}}</td>
                     <td class="edit">
-                      <button onclick="showEditSystemSettingPanel('{{value.name}}')" class="btn btn-lg btn-success examine_ban"><i class="icon-pencil"></i>编辑</button>
-                      <button onclick="deleteSystemSettingConfirm('{{value.name}}')" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>删除</button>
+                      <button onclick="showEditSystemSettingPanel('{{value.name}}')" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban"><i class="icon-pencil"></i>编辑</button>
+                      <button onclick="deleteSystemSettingConfirm('{{value.name}}')" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>删除</button>
                     </td>
                   </tr>
                 {{/each}}

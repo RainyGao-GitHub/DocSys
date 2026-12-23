@@ -77,7 +77,7 @@ CompressExtract.showTaskDialog = function(title)
 			+         '<div id="compressExtractTaskInfo" style="text-align:center; padding:15px 5px;"></div>'
 			+       '</div>'
 			+       '<div class="modal-footer">'
-			+         '<button type="button" class="btn btn-default" onclick="$(\'#compressExtractTaskDialog\').modal(\'hide\');" style="min-width:80px;">' + _Lang('后台运行') + '</button>'
+			+         '<button type="button" class="mxs-btn mxs-btn--default" onclick="$(\'#compressExtractTaskDialog\').modal(\'hide\');" style="min-width:80px;">' + _Lang('后台运行') + '</button>'
 			+       '</div>'
 			+     '</div>'
 			+   '</div>'

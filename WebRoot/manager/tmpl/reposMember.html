@@ -8,7 +8,7 @@
                       <div class="form-group">
                           <input type="input" class="form-control" id="search-reposMember" placeholder="请输入关键字">
                       </div>
-                      <button onclick="searchReposMember()" class="btn btn-md btn-primary" style="margin-left: 0px;">搜索</button>
+                      <button onclick="searchReposMember()" class="mxs-btn mxs-btn--primary" style="margin-left: 0px;">搜索</button>
                   </div>
               </div>
               <div class="clearfix"></div>
@@ -38,11 +38,11 @@
                     <td>{{value.realName}}</td>
                     <td class="edit">
                       {{if undefined != value.id}} 
-                      <button onclick="delReposMemeber({{value.id}},{{value.userId}},{{reposId}})" data-id="{{value.id}}" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>删除 </button>
+                      <button onclick="delReposMemeber({{value.id}},{{value.userId}},{{reposId}})" data-id="{{value.id}}" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>删除 </button>
                       {{/if}}
                     
                       {{if undefined == value.id}} 
-                      <button onclick="addReposMember({{value.userId}},{{reposId}})" class="btn btn-lg btn-success examine_ban">添加 </button>
+                      <button onclick="addReposMember({{value.userId}},{{reposId}})" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">添加 </button>
                       {{/if}}
                     </td>
                   </tr>

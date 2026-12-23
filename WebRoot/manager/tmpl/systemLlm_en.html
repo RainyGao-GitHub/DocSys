@@ -4,7 +4,7 @@
             <div class="widget-head">
               <div class="pull-left">AI Access</div>
               <div class="widget-icons pull-right">
-                <button id="btnAddSystemLlmModel" onclick="addSystemLlmModel()" class="btn btn-lg btn-success examine_ban">Add model</button>
+                <button id="btnAddSystemLlmModel" onclick="addSystemLlmModel()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">Add model</button>
               </div>
               <div class="clearfix"></div>
             </div>
@@ -35,10 +35,10 @@
                       </label>
                     </td>
                     <td>
-                      <button onclick="testSystemLlmModel({{i}})" class="btn btn-warning examine_ban">Test</button>
-                      <button onclick="editSystemLlmModel({{i}})" class="btn btn-success examine_ban">Edit</button>
-                      <button onclick="moveSystemLlmModelToTop({{i}})" class="btn btn-primary examine_ban" title="Move to the first position (the first ENABLED model is the default)" {{if i == 0}}disabled="disabled"{{/if}}>Top</button>
-                      <button onclick="deleteSystemLlmModel({{i}})" class="btn btn-danger examine_ban">Delete</button>
+                      <button onclick="testSystemLlmModel({{i}})" class="mxs-btn mxs-btn--warning examine_ban">Test</button>
+                      <button onclick="editSystemLlmModel({{i}})" class="mxs-btn mxs-btn--primary examine_ban">Edit</button>
+                      <button onclick="moveSystemLlmModelToTop({{i}})" class="mxs-btn mxs-btn--primary examine_ban" title="Move to the first position (the first ENABLED model is the default)" {{if i == 0}}disabled="disabled"{{/if}}>Top</button>
+                      <button onclick="deleteSystemLlmModel({{i}})" class="mxs-btn mxs-btn--danger examine_ban">Delete</button>
                     </td>
                   </tr>
                   {{/each}}

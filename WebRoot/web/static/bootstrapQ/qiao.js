@@ -295,9 +295,9 @@ qiao.bs.modalstr = function(opt){
 	
 	var foot = '';
 	if(opt.foot){
-		foot += '<div class="modal-footer"><button type="button" class="btn btn-primary mybtn-primary bsok">'+opt.okbtn+'</button>';
+		foot += '<div class="modal-footer"><button type="button" class="mxs-btn mxs-btn--primary bsok">'+opt.okbtn+'</button>';
 		if(opt.btn){
-			foot += '<button type="button" class="btn btn-danger mybtn bscancel ml15">'+opt.qubtn+'</button>';
+			foot += '<button type="button" class="mxs-btn mxs-btn--default bscancel ml15">'+opt.qubtn+'</button>';
 		}
 		foot += '</div>';
 	}
@@ -725,7 +725,7 @@ qiao.bs.bstroinit = function(selector, options, step){
 };
 qiao.bs.bstroopts = {
 	prevButtonText : '上一步',
-	finishButton : '<button class="btn btn-lg btn-success bootstro-finish-btn"><i class="icon-ok"></i>完成</button>',
+	finishButton : '<button class="mxs-btn mxs-btn--primary mxs-btn--lg bootstro-finish-btn"><i class="icon-ok"></i>完成</button>',
 	stopOnBackdropClick : false,
 	stopOnEsc : false
 };
@@ -744,7 +744,7 @@ qiao.bs.bstro = function(bss, options){
 				if(options.obtn == ''){
 					opt.finishButton = '';
 				}else{
-					opt.finishButton = '<button class="btn btn-mini btn-success bootstro-finish-btn"><i class="icon-ok"></i>'+options.obtn+'</button>';
+					opt.finishButton = '<button class="mxs-btn mxs-btn--primary mxs-btn--sm bootstro-finish-btn"><i class="icon-ok"></i>'+options.obtn+'</button>';
 				}
 			}
 			if(options.hasOwnProperty('stop')){
