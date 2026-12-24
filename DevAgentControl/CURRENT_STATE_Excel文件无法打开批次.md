@@ -30,6 +30,12 @@
 - **xor.xls 判定反转**:任务卡预期合理拒绝,实测 **x2t 也转出 1.7MB**(BIFF XOR 混淆无需密码即可解);我们修后转出 1MB,与 x2t 一致,不是拒绝项。
 - 回归:xlsx 通道 7 文件复跑不受影响;docx 2 样本正常。
 
+### 遗留项分流（2026-12-24 建三张独立任务卡,后续在各自卡内推进）
+
+- 《CURRENT_STATE_ExcelXOR加密裸流支持.md》——21 加密裸流样本（fail 2+pass 19）;已确认 Java 有 XORCrypt/XORDecryptor 移植、OLE 内 XOR 疑通（xor.xls）,缺口疑在非 OLE 裸流入口;x2t 对 999a 头的识别路径待查。**注意:pass 目录≠能打开（LibreOffice 语境 pass=不引起崩溃,用户澄清）**;
+- 《CURRENT_STATE_Excel老格式空壳与静默拒绝调研.md》——GLOBALS 族 5（biff5/chartx/chartx2/102737/forcepoint-pivot-1）+ OLE 静默拒 2（ofz14120/ofz5527）+ 假 .xls 路由 2（fdo55572-1/tdf158483）;
+- 《CURRENT_STATE_Excel转换挂死forum-mso-de-48440.md》——挂死 20+ 分钟 vs x2t 秒转;独立分析不混做;连带 70G 日志源头治理。
+
 ### xls 子目录核验（fail/pass/长时间无法打开,34 文件,2026-12-24 复跑+x2t 对照）
 
 用户要求核验三个历史分类子目录,结论:**1 能开 + 33 打不开**,旧 pass/fail 标记与现状差异大(pass 组 31 个仅 1 个能开,以当前 Java 转换器为准):
