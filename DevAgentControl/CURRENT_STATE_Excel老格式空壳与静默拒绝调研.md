@@ -1,6 +1,6 @@
 # CURRENT_STATE_Excel老格式空壳与静默拒绝调研（任务卡）
 
-> 状态：**A 组全部修复待用户浏览器复测（2026-12-24 下午,两批共 10 处修复已部署 dev Tomcat reload 200）**:第一批(biff5 族,4 处)=loadAnyData 基本类型归一+越界零值/Font/FontInfo;biff5=114105B(1859 值+341 公式);第二批(chartx 族图表丢失,6 处)=Obj_old_version.name 初始化/CHART_copy mso_drawing_ 共享拷贝/PtgArea3d ixti≥0 守卫/CRT m_DROPBAR 定长数组语义/xlsx_drawing_context.set_name 控制字符清洗(终段根因:BIFF5 定长对象名 NUL 直写 cNvPr→非法 XML→drawing/chart 整体被丢);chartx/chartx2 bin 5312→**6742B 含图表**(barChart 绿柱+lineChart 红菱形,与 Excel 截图对应),回读 chart1.xml+drawing 全在;回归 15 文件全绿;嵌套仓待用户验证后提交;剩:B 组 ofz 2+C 组 XML2003 2 待推进
+> 状态：**A 组全部修复用户浏览器复测通过（2026-12-24 收官,嵌套仓 864af0737+e6577d430+e48f50ab6）**:第一批(biff5 族,4 处)=loadAnyData 基本类型归一+越界零值/Font/FontInfo;biff5=114105B(1859 值+341 公式);第二批(chartx 族图表丢失,6 处)=Obj_old_version.name 初始化/CHART_copy mso_drawing_ 共享拷贝/PtgArea3d ixti≥0 守卫/CRT m_DROPBAR 定长数组语义/xlsx_drawing_context.set_name 控制字符清洗;**第三批系列引用(chartx 图有框无内容终环)**=PtgArea3d BIFF5 分支 `ixals==0xffff` 恒 false(short -1 vs int 65535 无符号比较误译)→系列 c:f 引用全空,修为 `(short)0xffff` 后公式拼出 Лист1!$B$2:$B$5 等,柱状图内容用户确认可见;同日另修裸流族 7+1 处(见父卡"裸 BIFF 流"条,tdf144732/tdf72470);51 文件回归基线精确一致;遗留已知:c:v 缓存值未迁(x2t bin 有,编辑器按引用重算可兜);剩:B 组 ofz 2+C 组 XML2003 2 待推进
 > 测试文件：见下分组;x2t 基线 bin 已存 `D:/Dev/DocSys/build-test/excel-xls-diag/x2tbase_*.bin` 与 `x2tsub_*.bin`
 
 ## 三组问题
