@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
+import org.apache.commons.codec.digest.DigestUtils;
 
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
@@ -227,6 +228,11 @@ public class BaseFunction{
 
 	//LocalFileEdit同步标记：缓存同步触发的addDoc/updateDoc无需回存原文件（key为LocalFileEdit_<文件标识>）
 	protected static Set<String> localFileEditSyncingKeys = ConcurrentHashMap.newKeySet();
+
+	//TODO: 个人版免拷贝：保存进行中标记（key为LocalFileEdit_<文件标识>），供getDocInfoForLocalFileEdit等
+	//入口等待保存完成后再读文件（保存中重开保护，超时上限见waitLocalFileEditSaveDone）
+	protected static Set<String> localFileEditSavingKeys = ConcurrentHashMap.newKeySet();
+
 
 	    
 	//分享代理服务线程（一个服务器只允许启动一个）
@@ -6878,7 +6884,7 @@ public class BaseFunction{
 			Log.debug("buildDownloadDocLink() buildDownloadDocInfo failed");
 			return null;
 		}
-		
+
 		String fileLink  = null;
 		if(urlStyle != null && urlStyle.equals("REST"))
 		{
@@ -6895,19 +6901,69 @@ public class BaseFunction{
 		}
 		else
 		{
-			fileLink = "/DocSystem/Doc/downloadDoc.do?vid=" + doc.getVid() + "&path="+ downloadDoc.getPath() + "&name="+ downloadDoc.getName() + "&targetPath=" + downloadDoc.targetPath + "&targetName="+downloadDoc.targetName + "&encryptEn="+downloadDoc.encryptEn;	
+			fileLink = "/DocSystem/Doc/downloadDoc.do?vid=" + doc.getVid() + "&path="+ downloadDoc.getPath() + "&name="+ downloadDoc.getName() + "&targetPath=" + downloadDoc.targetPath + "&targetName="+downloadDoc.targetName + "&encryptEn="+downloadDoc.encryptEn;
 			if(authCode != null)
 			{
 				fileLink += "&authCode=" + authCode;
 			}
 			if(doc.getShareId() != null)
 			{
-				fileLink += "&shareId=" + doc.getShareId();				
+				fileLink += "&shareId=" + doc.getShareId();
 			}
 		}
 		return fileLink;
 	}
-	
+
+	//TODO: 显式targetPath版本（个人版免拷贝）：URL的path/name段保持外部形态（LocalFileEdit_<key>/，docId派生与key传递依赖它），
+	//物理读源切换为磁盘原文件绝对路径（targetPath=磁盘父目录、targetName=原文件名）
+	protected String buildDownloadDocLink(Doc doc, String targetPath, String targetName, String authCode, String urlStyle, Integer encryptEn, ReturnAjax rt) {
+		Doc downloadDoc = buildDownloadDocInfo(doc.getVid(), doc.getPath(), doc.getName(), targetPath, targetName, encryptEn);
+		if(downloadDoc == null)
+		{
+			Log.debug("buildDownloadDocLink() buildDownloadDocInfo failed");
+			return null;
+		}
+
+		String fileLink  = null;
+		if(urlStyle != null && urlStyle.equals("REST"))
+		{
+			if(authCode == null)
+			{
+				authCode = "0";
+			}
+			Integer shareId = doc.getShareId();
+			if(shareId == null)
+			{
+				shareId = 0;
+			}
+			fileLink = "/DocSystem/Doc/downloadDoc/" + doc.getVid() + "/" + downloadDoc.getPath() + "/" + downloadDoc.getName() +  "/" + downloadDoc.targetPath +  "/" + downloadDoc.targetName +"/" + authCode + "/" + shareId + "/" + downloadDoc.encryptEn;
+		}
+		else
+		{
+			fileLink = "/DocSystem/Doc/downloadDoc.do?vid=" + doc.getVid() + "&path="+ downloadDoc.getPath() + "&name="+ downloadDoc.getName() + "&targetPath=" + downloadDoc.targetPath + "&targetName="+downloadDoc.targetName + "&encryptEn="+downloadDoc.encryptEn;
+			if(authCode != null)
+			{
+				fileLink += "&authCode=" + authCode;
+			}
+			if(doc.getShareId() != null)
+			{
+				fileLink += "&shareId=" + doc.getShareId();
+			}
+		}
+		return fileLink;
+	}
+
+	//TODO: 生成个人版本地文件唯一标识：规范化路径的MD5（Windows路径不区分大小写；DocController/BaseController/OfficeBase共用）
+	protected static String buildLocalFileEditKey(String localFilePath)
+	{
+		String hashSource = localFilePath;
+		if(OSType == OS.Windows)
+		{
+			hashSource = localFilePath.toUpperCase();
+		}
+		return DigestUtils.md5Hex(hashSource);
+	}
+
 	protected static Doc buildDownloadDocInfo(Integer vid, String path, String name, String targetPath, String targetName, Integer encryptEn)
 	{
 		Log.debug("buildDownloadDocInfo() targetPath:" + targetPath + " targetName:"  + targetName);

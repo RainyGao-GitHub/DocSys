@@ -9809,6 +9809,176 @@ public class BaseController  extends BaseFunction{
 		return FileUtil.saveDocContentToFile(meta.toJSONString(), metaDir, "meta.json", "UTF-8");
 	}
 
+	//TODO: 个人版免拷贝：按key从meta.json解析磁盘原文件（getDocOfficeLink/getDocInfoFromUrl等直读链路取映射用；无映射或文件已不存在返回null）
+	protected File resolveLocalFileForLocalFileEdit(Repos repos, String key)
+	{
+		if(key == null)
+		{
+			return null;
+		}
+		JSONObject meta = readLocalFileEditMeta(repos, key);
+		if(meta == null)
+		{
+			return null;
+		}
+		String localFilePath = meta.getString("localFilePath");
+		if(localFilePath == null || localFilePath.isEmpty())
+		{
+			return null;
+		}
+		File localFile = new File(localFilePath);
+		if(localFile.exists() == false || localFile.isFile() == false)
+		{
+			return null;
+		}
+		return localFile;
+	}
+
+	//TODO: 个人版免拷贝磁盘直读doc：localRootPath=磁盘父目录、path=""（localRootPath+path+name拼接即磁盘原文件，
+	//fsGetDoc/dockey/保存直写全部指向原件），docId/pid保持外部路径（LocalFileEdit_<key>/）派生值不变
+	//（OfficeEdit缓存目录与增量编辑历史按docId组织，docId稳定即历史连续）
+	protected Doc buildLocalFileEditDiskDoc(Repos repos, Doc doc, File localFile)
+	{
+		String parentPath = localFile.getParent().replace('\\', '/') + "/";
+		Doc diskDoc = buildBasicDoc(repos.getId(), doc.getDocId(), doc.getPid(), doc.getReposPath(), "", localFile.getName(), 0, 1, true, parentPath, "", localFile.length(), null);
+		diskDoc.setLatestEditTime(localFile.lastModified());
+		diskDoc.setCreateTime(localFile.lastModified());
+		return diskDoc;
+	}
+
+	//TODO: 个人版免拷贝直写磁盘原件：三段式原子替换（tmp→bak→rename）+ meta基准刷新
+	//（Office编辑保存saveDoc与文本保存updateDocContent共用；调用方均已在后台/请求线程，同步执行——
+	// isDocSaved语义=已落盘原件；保存期间挂localFileEditSavingKeys标记供重开等待）
+	protected boolean writeLocalFileForLocalFileEdit(Repos repos, String key, File srcFile, String localFilePath)
+	{
+		if(key == null || srcFile == null || srcFile.exists() == false || srcFile.isFile() == false)
+		{
+			Log.info("writeLocalFileForLocalFileEdit() 源文件无效");
+			return false;
+		}
+		File dstFile = new File(localFilePath);
+		File dstParentDir = dstFile.getParentFile();
+		if(dstParentDir == null || dstParentDir.exists() == false)
+		{
+			Log.info("writeLocalFileForLocalFileEdit() 原文件所在目录已不存在 [" + localFilePath + "]");
+			return false;
+		}
+
+		localFileEditSavingKeys.add(key);
+		boolean success = false;
+		try
+		{
+			//TODO: 与LocalFileEditSave一致的三段式回存（半成品文件不落原名）
+			File tmpFile = new File(localFilePath + ".mxsdocTmp");
+			if(copyLocalFile(srcFile, tmpFile) == false)
+			{
+				Log.info("writeLocalFileForLocalFileEdit() 复制到临时文件失败 [" + localFilePath + "]");
+				return false;
+			}
+
+			File bakFile = new File(localFilePath + ".mxsdocBak");
+			if(bakFile.exists())
+			{
+				bakFile.delete();
+			}
+
+			if(dstFile.exists() && dstFile.renameTo(bakFile))
+			{
+				//原文件已备份，用临时文件替换
+				if(tmpFile.renameTo(dstFile))
+				{
+					success = true;
+				}
+				else
+				{
+					bakFile.renameTo(dstFile);	//回滚
+				}
+			}
+			else
+			{
+				//原文件不存在或被占用无法备份，直接覆盖复制
+				if(copyLocalFile(tmpFile, dstFile))
+				{
+					success = true;
+				}
+			}
+			tmpFile.delete();
+			if(bakFile.exists())
+			{
+				bakFile.delete();
+			}
+
+			if(success)
+			{
+				//TODO: 以保存后的原文件状态作为外部修改检测基准
+				writeLocalFileEditMeta(repos, key, localFilePath, dstFile.length(), dstFile.lastModified());
+				Log.debug("writeLocalFileForLocalFileEdit() 本地文件保存成功 [" + localFilePath + "]");
+			}
+			else
+			{
+				Log.info("writeLocalFileForLocalFileEdit() 本地文件保存失败 [" + localFilePath + "]");
+			}
+			return success;
+		}
+		finally
+		{
+			localFileEditSavingKeys.remove(key);
+		}
+	}
+
+	//TODO: 个人版免拷贝保存中重开保护（D4）：等待该文件正在进行的保存任务完成（上限timeoutMs，200ms轮询）
+	//返回false表示超时（调用方提示"正在保存，请稍后重试"）
+	protected boolean waitLocalFileEditSaveDone(String key, long timeoutMs)
+	{
+		if(key == null || localFileEditSavingKeys.contains(key) == false)
+		{
+			return true;
+		}
+		Log.info("waitLocalFileEditSaveDone() 等待保存完成 key:" + key);
+		long deadline = System.currentTimeMillis() + timeoutMs;
+		while(localFileEditSavingKeys.contains(key))
+		{
+			if(System.currentTimeMillis() >= deadline)
+			{
+				Log.info("waitLocalFileEditSaveDone() 等待保存超时 key:" + key);
+				return false;
+			}
+			try
+			{
+				Thread.sleep(200);
+			}
+			catch(InterruptedException e)
+			{
+				Thread.currentThread().interrupt();
+				return false;
+			}
+		}
+		return true;
+	}
+
+	//TODO: 个人版免拷贝Office保存：Editor转换产物直写磁盘原件
+	//（doc为getDocInfoFromUrl重塑后的磁盘直读形态：localRootPath=磁盘父目录、path=""）
+	protected boolean saveLocalFileEditDoc(Repos repos, Doc doc, String outputFilePath)
+	{
+		String localFilePath = doc.getLocalRootPath() + doc.getPath() + doc.getName();
+		File localFile = new File(localFilePath);
+		try
+		{
+			localFile = new File(localFile.getCanonicalPath());
+		}
+		catch(Exception e)
+		{
+			Log.debug("saveLocalFileEditDoc() getCanonicalPath Failed:" + e.getMessage());
+		}
+		if(localFile.exists() == false || localFile.isFile() == false)
+		{
+			Log.info("saveLocalFileEditDoc() 原文件不存在 [" + localFilePath + "]");
+			return false;
+		}
+		String key = buildLocalFileEditKey(localFile.getAbsolutePath());
+		return writeLocalFileForLocalFileEdit(repos, key, new File(outputFilePath), localFile.getAbsolutePath());
+	}
+
 	//TODO: 判断请求是否来自本机（个人版本地文件编辑的信任边界；不能使用getRequestIpAddress，它信任可伪造的代理头）
 	protected boolean isLocalhostAccess(HttpServletRequest request)
 	{
@@ -13157,7 +13327,8 @@ public class BaseController  extends BaseFunction{
 		return FileUtil.getString(buff, doc.getCharset());
 	}
 	
-	private String getEncryptFileCharset(Repos repos, String path, String name) {
+	//TODO: private改protected：个人版免拷贝文本保存（DocController.updateLocalFileEditDocContent）按原文件检测编码复用此口径
+	protected String getEncryptFileCharset(Repos repos, String path, String name) {
 		byte[] buff = FileUtil.readBufferFromFile(path, name, (long)0, 20*1024);	//最大只读取20M的内容用于确定字符集
 		if(buff == null)
 		{
@@ -16743,8 +16914,14 @@ public class BaseController  extends BaseFunction{
 		//Init ReposTextSearchConfig
 		Log.debug("++++++++++ initReposExtentionConfigEx() initReposTextSearchConfigEx Start +++++");
 		String textSearch = getReposTextSearch(repos);
+		//TODO: D5 个人版免拷贝守卫：内部编辑服务仓库（个人版/协同版）禁止全文索引——LocalFileEdit_<key>/为虚拟路径
+		//（rdata无实物），索引既无意义，配置被误开后还会对虚拟条目/映射目录产生无效索引；强制按关闭初始化
+		if(isLocalFileEditRepos(repos) || isRemoteDocumentEditRepos(repos))
+		{
+			textSearch = "{\"enable\":0}";
+		}
 		repos.setTextSearch(textSearch);
-		initReposTextSearchConfigEx(repos, textSearch, updateRedis);					
+		initReposTextSearchConfigEx(repos, textSearch, updateRedis);
 		Log.debug("----------- initReposExtentionConfigEx() initReposTextSearchConfigEx End ------");
 		
 		//Init ReposRecycleBinConfig
@@ -23900,13 +24077,18 @@ public class BaseController  extends BaseFunction{
 	}
 
 	protected String buildSaveDocLink(Doc doc, String authCode, String urlStyle, ReturnAjax rt) {
-		Doc downloadDoc = buildDownloadDocInfo(doc.getVid(), doc.getPath(), doc.getName(), doc.getLocalRootPath() + doc.getPath(), doc.getName(), 1);
+		return buildSaveDocLink(doc, doc.getLocalRootPath() + doc.getPath(), doc.getName(), authCode, urlStyle, rt);
+	}
+
+	//TODO: 显式targetPath版本（个人版免拷贝）：URL的path/name段保持外部形态（LocalFileEdit_<key>/），物理写源为磁盘原文件
+	protected String buildSaveDocLink(Doc doc, String targetPath, String targetName, String authCode, String urlStyle, ReturnAjax rt) {
+		Doc downloadDoc = buildDownloadDocInfo(doc.getVid(), doc.getPath(), doc.getName(), targetPath, targetName, 1);
 		if(downloadDoc == null)
 		{
 			Log.debug("buildSaveDocLink() buildDownloadDocInfo failed");
 			return null;
 		}
-		
+
 		String fileLink  = null;
 		if(urlStyle != null && urlStyle.equals("REST"))
 		{
@@ -23923,19 +24105,19 @@ public class BaseController  extends BaseFunction{
 		}
 		else
 		{
-			fileLink = "/DocSystem/Bussiness/saveDoc.do?vid=" + doc.getVid() + "&path="+ downloadDoc.getPath() + "&name="+ downloadDoc.getName() + "&targetPath=" + downloadDoc.targetPath + "&targetName="+downloadDoc.targetName;	
+			fileLink = "/DocSystem/Bussiness/saveDoc.do?vid=" + doc.getVid() + "&path="+ downloadDoc.getPath() + "&name="+ downloadDoc.getName() + "&targetPath=" + downloadDoc.targetPath + "&targetName="+downloadDoc.targetName;
 			if(authCode != null)
 			{
 				fileLink += "&authCode=" + authCode;
 			}
 			if(doc.getShareId() != null)
 			{
-				fileLink += "&shareId=" + doc.getShareId();				
+				fileLink += "&shareId=" + doc.getShareId();
 			}
 		}
 		return fileLink;
 	}
-	
+
 	@SuppressWarnings("rawtypes")
 	protected HashMap<String, String> buildQueryParamForObj(User obj, Integer pageIndex, Integer pageSize) {
 		HashMap<String, String> param = new HashMap<String,String>();

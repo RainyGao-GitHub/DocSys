@@ -1100,7 +1100,21 @@ public class DocController extends BaseController{
 		Doc doc = buildBasicDoc(reposId, null, null, reposPath, path, name, null, 1, true, localRootPath, localVRootPath, null, null);
 		
 		//获取文件系统实际Doc信息，用于生成正确的dockey
-		Doc fsDoc = fsGetDoc(repos, doc);
+		//TODO: 个人版免拷贝：LocalFileEdit路径无rdata实物，改用磁盘原文件状态生成dockey
+		//（docId保持外部路径派生值不变——清的是同一份OfficeEdit缓存与增量编辑历史）
+		Doc fsDoc = null;
+		if(isLocalFileEditRepos(repos) && path != null && path.startsWith(localFileEditPathPrefix))
+		{
+			File localFile = resolveLocalFileForLocalFileEdit(repos, getLocalFileEditKeyFromDocPath(path));
+			if(localFile != null)
+			{
+				fsDoc = buildLocalFileEditDiskDoc(repos, doc, localFile);
+			}
+		}
+		if(fsDoc == null)
+		{
+			fsDoc = fsGetDoc(repos, doc);
+		}
 		if(fsDoc == null || fsDoc.getType() != 1)
 		{
 			docSysErrorLog("clearOfficeEditCache() 文件不存在或不是文件类型", ErrorCode.DOC_NOT_FOUND, rt);
@@ -2266,12 +2280,40 @@ public class DocController extends BaseController{
 		String localVRootPath = Path.getReposVirtualPath(repos);
 
 		Doc doc = buildBasicDoc(reposId, docId, pid, reposPath, path, name, level, type, true, localRootPath, localVRootPath, null, null);
+
+		//TODO: 个人版免拷贝：LocalFileEdit路径无rdata实物（docSysGetDoc必然失败），内容直写磁盘原文件
+		//（用户裁定D3：文本保持"点击保存才保存"语义，本分支仅处理显式保存请求；编码沿用原文件自动检测）
+		//注意1：仅docType==1（真实内容）——docType==null是备注更新，LFE无DB条目不支持
+		//注意2：分支内先做checkUserEditRight——个人版同样受编辑权限约束
+		if(docType != null && docType == 1 && isLocalFileEditRepos(repos) && path != null && path.startsWith(localFileEditPathPrefix))
+		{
+			if(checkUserEditRight(repos, reposAccess.getAccessUser().getId(), doc, reposAccess.getAuthMask(), rt) == false)
+			{
+				writeJson(rt, response);
+				addSystemLog(request, reposAccess.getAccessUser(), "updateDocContent", "updateDocContent", "修改文件", taskId, "失败", repos, doc, null, buildSystemLogDetailContent(rt));
+				return;
+			}
+
+			boolean lfeRet = updateLocalFileEditDocContent(repos, doc, content, rt);
+			writeJson(rt, response);
+			if(lfeRet)
+			{
+				addSystemLog(request, reposAccess.getAccessUser(), "updateDocContent", "updateDocContent", "修改文件", taskId, "成功", repos, doc, null, buildSystemLogDetailContent(rt));
+				deleteTmpRealDocContent(repos, doc, reposAccess.getAccessUser());
+			}
+			else
+			{
+				addSystemLog(request, reposAccess.getAccessUser(), "updateDocContent", "updateDocContent", "修改文件", taskId, "失败", repos, doc, null, buildSystemLogDetailContent(rt));
+			}
+			return;
+		}
+
 		Doc dbDoc = docSysGetDoc(repos, doc, false);
 		if(dbDoc == null || dbDoc.getType() == 0)
 		{
 			docSysErrorLog("文件 " + path + name + " 不存在！", ErrorCode.DOC_NOT_FOUND, rt);
-			writeJson(rt, response);			
-			addSystemLog(request, reposAccess.getAccessUser(), "updateDocContent", "updateDocContent", "修改文件", taskId, "失败", repos, doc, null, buildSystemLogDetailContent(rt));			
+			writeJson(rt, response);
+			addSystemLog(request, reposAccess.getAccessUser(), "updateDocContent", "updateDocContent", "修改文件", taskId, "失败", repos, doc, null, buildSystemLogDetailContent(rt));
 			return;
 		}
 		
@@ -4374,7 +4416,14 @@ public class DocController extends BaseController{
 		{
 			return;
 		}
-		
+
+		//TODO: 个人版免拷贝：LocalFileEdit路径无rdata实物，文本内容直读磁盘原文件（charset按原文件自动检测）
+		if(isLocalFileEditRepos(repos) && path.startsWith(localFileEditPathPrefix) && commitId == null)
+		{
+			getLocalFileEditDocContent(repos, path, name, response);
+			return;
+		}
+
 		if(docType != null && docType == 2)
 		{
 			if(commitId == null)
@@ -4478,6 +4527,38 @@ public class DocController extends BaseController{
 			content = "";
 		}
 		
+		writeText(status+content, response);
+	}
+
+	//TODO: 个人版免拷贝文本读取：直读磁盘原文件（meta.json按key解析映射；响应格式与getRealDocContent一致 status+content）
+	private void getLocalFileEditDocContent(Repos repos, String path, String name, HttpServletResponse response)
+	{
+		Log.debug("getLocalFileEditDocContent() path:" + path + " name:" + name);
+		String key = getLocalFileEditKeyFromDocPath(path);
+		File localFile = resolveLocalFileForLocalFileEdit(repos, key);
+		if(localFile == null)
+		{
+			Log.info("getLocalFileEditDocContent() 本地文件映射不存在 key:" + key);
+			writeText("error本地文件映射不存在", response);
+			return;
+		}
+
+		String status = "ok";
+		String content = "";
+		String fileSuffix = FileUtil.getFileSuffix(localFile.getName());
+		if(FileUtil.isText(fileSuffix))
+		{
+			content = FileUtil.readDocContentFromFile2(localFile.getAbsolutePath());
+		}
+		else
+		{
+			status = "isBinary";
+		}
+
+		if(content == null)
+		{
+			content = "";
+		}
 		writeText(status+content, response);
 	}
 
@@ -10541,11 +10622,20 @@ public class DocController extends BaseController{
 		path = doc.getPath();
 		name = doc.getName();
 
-		//TODO: 缓存同步：缓存不存在或原文件被外部修改过（size/mtime与meta记录不一致）时重新同步
-		if(checkAndSyncLocalDocument(localFile, repos, doc, key, rt, request) == false)
+		//TODO: 免拷贝：不再将文件同步进编辑缓存仓库（rdata无实物），编辑读写均直读磁盘原件
+		//保存中重开保护：等待该文件正在进行的保存任务完成（上限10s，避免基于旧内容开新编辑会话）
+		if(waitLocalFileEditSaveDone(key, 10*1000) == false)
 		{
-			Log.debug("getDocInfoForLocalFileEdit() checkAndSyncLocalDocument Failed");
-			rt.setDataEx("文件同步到编辑缓存失败!");
+			rt.setError("文件正在保存，请稍后重试");
+			writeJson(rt, response);
+			return;
+		}
+
+		//TODO: 外部修改基准刷新：原文件size/mtime与meta基准不一致时仅刷新基准（供外部修改提示与dockey计算）
+		if(checkLocalFileExternalChange(localFile, repos, key) == false)
+		{
+			Log.debug("getDocInfoForLocalFileEdit() checkLocalFileExternalChange Failed");
+			rt.setDataEx("本地文件映射信息更新失败!");
 			writeJson(rt, response);
 			return;
 		}
@@ -10573,16 +10663,7 @@ public class DocController extends BaseController{
 		return;
 	}
 
-	//TODO: 生成文件唯一标识：规范化路径的MD5（Windows路径不区分大小写）
-	private String buildLocalFileEditKey(String localFilePath)
-	{
-		String hashSource = localFilePath;
-		if(OSType == OS.Windows)
-		{
-			hashSource = localFilePath.toUpperCase();
-		}
-		return DigestUtils.md5Hex(hashSource);
-	}
+	//TODO: 生成文件唯一标识：buildLocalFileEditKey已上移至BaseFunction（BaseController/OfficeBase共用）
 
 	//TODO: 「我的电脑」磁盘文件列表（AI面板@对象选择的个人版视角：浏览真实磁盘而非缓存仓库内容）
 	//path为空返回盘符列表；否则返回该目录的子目录与文件；文件项带mappedPath（LocalFileEdit_<key>/缓存映射，前端零映射逻辑）
@@ -10950,102 +11031,74 @@ public class DocController extends BaseController{
 				"个人版本地文件编辑缓存仓库（系统自动创建）", localFileUser, rt);
 	}
 
-	//TODO: 缓存同步检查：缓存不存在或原文件被外部修改过时重新同步
-	private boolean checkAndSyncLocalDocument(File localFile, Repos repos, Doc doc, String key, ReturnAjax rt, HttpServletRequest request)
+	//TODO: 免拷贝模式下的外部修改检查：原文件size/mtime与meta基准不一致时仅刷新基准
+	//（不再同步文件进缓存仓库——编辑读写均直读原件，无缓存一致性问题）
+	private boolean checkLocalFileExternalChange(File localFile, Repos repos, String key)
 	{
-		Doc localDoc = fsGetDoc(repos, doc);
-		if(localDoc == null || localDoc.getType() == 0)
-		{
-			return syncLocalDocumentToRepos(localFile, repos, doc, null, key, rt, request);
-		}
-
-		//TODO: 缓存已存在，校验原文件是否被外部修改（无meta记录时强制重同步）
 		JSONObject meta = readLocalFileEditMeta(repos, key);
-		if(meta == null || meta.getLong("size") == null || meta.getLong("latestEditTime") == null)
+		if(meta != null && meta.getLong("size") != null && meta.getLong("latestEditTime") != null)
 		{
-			return syncLocalDocumentToRepos(localFile, repos, doc, localDoc, key, rt, request);
+			if(localFile.length() == meta.getLong("size") && localFile.lastModified() == meta.getLong("latestEditTime"))
+			{
+				return true;	//文件未变化
+			}
+			Log.debug("checkLocalFileExternalChange() 原文件已被外部修改，刷新基准");
 		}
-
-		if(localFile.length() != meta.getLong("size") || localFile.lastModified() != meta.getLong("latestEditTime"))
-		{
-			Log.debug("checkAndSyncLocalDocument() 原文件已被外部修改，重新同步");
-			return syncLocalDocumentToRepos(localFile, repos, doc, localDoc, key, rt, request);
-		}
-
-		Log.debug("checkAndSyncLocalDocument() 文件未变化无需重新同步");
-		return true;
+		return writeLocalFileEditMeta(repos, key, localFile.getAbsolutePath(), localFile.length(), localFile.lastModified());
 	}
 
-	//TODO: 将原文件复制到缓存仓库（仿远程文档下载流程：先落到分片上传临时目录，再走addDoc/updateDoc落库）
-	private boolean syncLocalDocumentToRepos(File localFile, Repos repos, Doc doc, Doc localDoc, String key, ReturnAjax rt, HttpServletRequest request)
+	//TODO: 个人版免拷贝文本保存：内容直写磁盘原文件（编码按原文件自动检测，与saveRealDocContentEx同口径；
+	//三段式原子替换见writeLocalFileForLocalFileEdit；写前等待同文件正在进行的保存任务）
+	private boolean updateLocalFileEditDocContent(Repos repos, Doc doc, String content, ReturnAjax rt)
 	{
-		ActionContext context = buildBasicActionContext(getRequestIpAddress(request), localFileUser, "localFileEdit", "localFileEdit", "个人版本地文件编辑", null, repos, doc, null, null);
-		context.info = "个人版本地文件编辑: 文件同步 [" + doc.getPath() + doc.getName() + "]";
-		context.commitMsg = context.info;
-		context.commitUser = localFileUser.getName();
-
-		String chunkParentPath = Path.getReposTmpPathForUpload(repos, localFileUser);
-		String chunkName = doc.getName() + "_0";
-		File chunkFile = new File(chunkParentPath + chunkName);
-		if(copyLocalFile(localFile, chunkFile) == false)
+		String key = getLocalFileEditKeyFromDocPath(doc.getPath());
+		if(key == null)
 		{
-			docSysErrorLog("复制本地文件失败：" + localFile.getAbsolutePath(), rt);
+			docSysErrorLog("本地文件路径解析失败", rt);
 			return false;
 		}
 
-		Long chunkSize = chunkFile.length();
-		Log.debug("syncLocalDocumentToRepos() chunkSize:" + chunkSize);
-		doc.setSize(chunkSize); //设置docSize避免addDoc和updateDoc的检查报错
-
-		//TODO: 标记同步中，避免addDoc/updateDoc触发回存钩子（复制自身无需回存）
-		localFileEditSyncingKeys.add(key);
-		int ret = 0;
-		try
+		File localFile = resolveLocalFileForLocalFileEdit(repos, key);
+		if(localFile == null)
 		{
-			if(localDoc == null || localDoc.getType() == 0)
-			{
-				ret = addDoc(repos, doc,
-						null,
-						1, chunkSize, chunkParentPath, context.commitMsg, context.commitUser, localFileUser, rt, context);
-				switch(ret)
-				{
-				case 0:
-					return false;
-				case 1:
-					deleteChunks(doc.getName(), 1, 1, chunkParentPath);
-					break;
-				default:	//异步执行中（异步线程负责日志写入）
-					deleteChunks(doc.getName(), 1, 1, chunkParentPath);
-					break;
-				}
-			}
-			else
-			{
-				ret = updateDoc(repos, doc,
-						null,
-						1, chunkSize, chunkParentPath, context.commitMsg, context.commitUser, localFileUser, rt, context);
-				switch(ret)
-				{
-				case 0:
-					return false;
-				case 1:
-					deleteChunks(doc.getName(), 1, 1, chunkParentPath);
-					deletePreviewFile(doc);
-					break;
-				default:	//异步执行中（异步线程负责日志写入）
-					deleteChunks(doc.getName(), 1, 1, chunkParentPath);
-					deletePreviewFile(doc);
-					break;
-				}
-			}
-		}
-		finally
-		{
-			localFileEditSyncingKeys.remove(key);
+			docSysErrorLog("本地文件映射不存在！", ErrorCode.DOC_NOT_FOUND, rt);
+			return false;
 		}
 
-		//TODO: 记录映射信息（以同步时刻原文件的状态作为后续外部修改检测的基准）
-		return writeLocalFileEditMeta(repos, key, localFile.getAbsolutePath(), localFile.length(), localFile.lastModified());
+		if(FileUtil.isTextFile(doc.getName()) == false)
+		{
+			docSysErrorLog(doc.getName() + " 不是文本文件，禁止修改！", rt);
+			return false;
+		}
+
+		if(waitLocalFileEditSaveDone(key, 10*1000) == false)
+		{
+			docSysErrorLog("文件正在保存，请稍后重试", rt);
+			return false;
+		}
+
+		//编码沿用原文件自动检测（与saveRealDocContentEx一致）
+		String parentPath = localFile.getParent().replace('\\', '/') + "/";
+		String charset = getEncryptFileCharset(repos, parentPath, localFile.getName());
+		byte[] buff = FileUtil.getBytes(content, charset);
+		if(buff == null)
+		{
+			docSysErrorLog("文件内容编码失败", rt);
+			return false;
+		}
+
+		//先落临时内容文件，再走统一的三段式原子替换
+		String tmpDir = Path.getReposTmpPathForDownload(repos);
+		String tmpName = key + "_" + localFile.getName() + ".lfeContent";
+		if(FileUtil.saveDataToFile(buff, tmpDir, tmpName) == false)
+		{
+			docSysErrorLog("临时文件写入失败", rt);
+			return false;
+		}
+
+		boolean ret = writeLocalFileForLocalFileEdit(repos, key, new File(tmpDir + tmpName), localFile.getAbsolutePath());
+		new File(tmpDir + tmpName).delete();
+		return ret;
 	}
 }
 	
