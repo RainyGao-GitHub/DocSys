@@ -1,14 +1,19 @@
 # CURRENT_STATE_Excel老格式空壳与静默拒绝调研（任务卡）
 
-> 状态：**A 组部分闭环（2026-12-24 用户浏览器验证 3 文件全开,已移 已修复/,office 嵌套仓提交 b895c0161）**;剩:A 组 biff5/chartx/chartx2(3)+B 组 ofz 2+C 组 XML2003 2 待推进
+> 状态：**A 组全部修复待用户浏览器复测（2026-12-24 下午,两批共 10 处修复已部署 dev Tomcat reload 200）**:第一批(biff5 族,4 处)=loadAnyData 基本类型归一+越界零值/Font/FontInfo;biff5=114105B(1859 值+341 公式);第二批(chartx 族图表丢失,6 处)=Obj_old_version.name 初始化/CHART_copy mso_drawing_ 共享拷贝/PtgArea3d ixti≥0 守卫/CRT m_DROPBAR 定长数组语义/xlsx_drawing_context.set_name 控制字符清洗(终段根因:BIFF5 定长对象名 NUL 直写 cNvPr→非法 XML→drawing/chart 整体被丢);chartx/chartx2 bin 5312→**6742B 含图表**(barChart 绿柱+lineChart 红菱形,与 Excel 截图对应),回读 chart1.xml+drawing 全在;回归 15 文件全绿;嵌套仓待用户验证后提交;剩:B 组 ofz 2+C 组 XML2003 2 待推进
 > 测试文件：见下分组;x2t 基线 bin 已存 `D:/Dev/DocSys/build-test/excel-xls-diag/x2tbase_*.bin` 与 `x2tsub_*.bin`
 
 ## 三组问题
 
-### A. GLOBALS 子流解析失败族（原 5 文件;2026-12-24 修正:3 已闭环,2 待查）
-- **已闭环 3（用户验证+移已修复,提交 b895c0161,3 处值语义:BiffAttributeSimple_copy 补 oSrc.val 守卫/CFRecordType.getStringById 未知类型返空串/ChartNumNillable.data 值成员初始化+union 拷贝）**：forcepoint-pivot-1(29268B vs x2t 23234B)、forum-mso-en4-102737(25727B vs 37962B)、forcepoint-selfseriesadd(8842B,3 sheet+2 chart+数据 vs x2t 6343B;此文件原是子目录核验误判"能开",用户浏览器实测打不开引发本轮排查);
-- biff5/chartx/chartx2 仍坏——**修复补丁后症状变为致命 NPE**（`Exception in thread main java.lang.NullPointerException`,日志无 GLOBALS 报错,行为较旧版 745B 空壳不同,根因待重新定位）;
-- **已知遗留（selfseriesadd 验证时确认）**:chart series 引用/缓存值未迁——x2t bin 有 'Feuil1!$E$2:$E$7'+数值,我们 chart1.xml 0 个 ser;症状:CHARTFORMATS 在 ShtProps/AxesUsed/AxisParent 处流位置停在 Begin,Series/Begin/BRAI 等记录被逐个 skip;图表文件(chartx/chartx2 复活后)大概率同缺,**做图表系列链时一并查**;
+### A. GLOBALS 子流解析失败族（原 5 文件;2026-12-24 两轮修复后:8 文件全复活,待复测闭环）
+- **第一轮（3 文件,用户验证+移已修复,提交 b895c0161）**：forcepoint-pivot-1(29268B)、forum-mso-en4-102737(25727B)、forcepoint-selfseriesadd(8842B)——图表链 3 处值语义(BiffAttributeSimple_copy oSrc.val 守卫/CFRecordType.getStringById 空串/ChartNumNillable.data 初始化);
+- **第二轮（2026-12-24 下午,biff5 族 3 文件全修,待用户复测）**:
+  - **总根因①(最重):CFRecord.loadAnyData 不认基本类型 Class**——生成代码存在 `loadAnyData(byte.class,1)` 调用(ShortXLAnsiString.load_ 的 cch 读等 BIFF5 路径),方法只匹配包装类 Byte.class→永远走"Type not supported"返 null→`(byte)null` 强转 NPE→**BIFF5 字符串记录(Label/Style/WriteAccess 系)从未成功解析过**;修复=入口归一化 byte/short/int/long/float/double/char/boolean→包装类;
+  - **总根因②:越界读返 null vs C++ 静默 no-op**——C++ operator>> 忽略 loadAnyData 返回值,checkFitRead 失败(throw 在 9.3.1 被注释)时 val 保持原值继续;Java 返 null 直接 NPE 炸整条记录读链(BIFF5 老文件大量 size=0/变体记录,如本文件 INTERFACEHDR size=0);修复=越界时返类型零值(近似"保持原值");
+  - **写阶段崩溃:FontInfo.name/Font.fontName 无默认**——C++ `std::wstring fontName = L"calibri"`(Font.h:82)带默认值,Java 裸 null→FontInfo.serialize 的 name.isEmpty() NPE;修复=补默认;
+  - 结果:biff5 745B 空壳→**114105B**(Sheet1/Sheet2,amount1/amount2/sum+E 列 341 个 =C6+D6 公式+1859 值,回读验证);chartx/chartx2 致命 NPE→**5307B**(vs x2t 6217B);
+- **A 组定性修正**:原"BIFF5 记录变体=特性级缺口"不成立,8 文件 11 处缺陷全是值语义/误译家族;
+- **已知遗留（selfseriesadd 验证时确认）**:chart series 引用/缓存值未迁——x2t bin 有 'Feuil1!$E$2:$E$7'+数值,我们 chart1.xml 0 个 ser;症状:CHARTFORMATS 在 ShtProps/AxesUsed/AxisParent 处流位置停在 Begin,Series/Begin/BRAI 等记录被逐个 skip;图表文件大概率同缺,**做图表系列链时一并查**;
 - **关键教训**："GLOBALS substream hasn't been found" 是**回滚性误导错误**——mandatory(xls_document) 链上任意 NPE 都会整体回滚出此报错+空壳 bin（ret=0 假成功）,真根因要开 debug 日志看栈;A 组原"BIFF5 GLOBALS 特性缺口"前提对 3/5 文件不成立;
 - **调研方向（剩余 3 文件）**：重跑 debug 日志拿 NPE 栈（biff5/chartx/chartx2 现在直接崩,栈好拿）;若同属值语义家族则继续修,否则才回到 BIFF5 变体特性缺口路线。
 

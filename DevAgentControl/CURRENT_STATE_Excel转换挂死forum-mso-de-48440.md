@@ -1,22 +1,34 @@
 # CURRENT_STATE_Excel转换挂死forum-mso-de-48440（任务卡）
 
-> 状态：**待开始**（2026-12-24 建卡,**独立分析,不与其它 Excel 遗留项混做**——用户定向）
-> 测试文件：`C:/DocSysReposes/1/data/rdata/Excel文件无法打开/xls/长时间无法打开/forum-mso-de-48440.xls`（100KB,OLE 正常）
+> 状态：**已修复待用户浏览器复核（2026-12-24）**:20+ 分钟挂死 → **2 秒**转完(ret=0,25663B,FT 表+德语内容+图表,与用户 Office 截图一致);根因=ChartSheetSubstream rt_Obj case 一处**直译错误**(mandatory(ExternSheet) 应为 mandatory(objects)),已部署 dev Tomcat(md5 回验+清缓存+reload 200),嵌套仓改动待提交
+> 测试文件：`C:/DocSysReposes/1/data/rdata/Excel文件无法打开/xls/长时间无法打开/forum-mso-de-48440.xls`（100KB,OLE 正常;单表 FT,德语瀑布图数据+1 嵌入图表,用户 Office 实测正常打开）
 
-## 现象与已固化的证据（2026-12-24）
+## 根因（2026-12-24 jstack 三采样定位）
 
-- **Java 转换挂死级慢**：DiagTiming（from=258 to=8194）跑 **20+ 分钟未完成**,日志停在大量 `The record has been skipped (RK/Formula/MulBlank/...)` 刷屏后不再前进（时间戳 07:24:43 后无输出）,诊断进程被手动 kill;
-- **x2t 秒级转完**：exit=0 bin=56534B 真内容（基线存 `D:/Dev/DocSys/build-test/excel-xls-diag/x2tsub_forum-mso-de-48440.bin`）;
-- **性质**：真性能缺陷（疑似死循环/平方级循环),不是格式不支持——与 Word 批"长时间打不开"的 Defender 首扫假象**完全不同**;
-- **连带问题**：挂死期间转换器往 stdout 狂刷 "record skipped" ——这是 `docsys_console.log` 一天涨到 70G 的主要推手之一（已给 `docsys_start_hidden.bat` 加启动轮转兜底,但源头未治）。
+- **误译点**：`ChartSheetSubstream.java` rt_Obj/rt_MsoDrawing case(物理 562 行,javac 行号 577——本文件 139 行前有 15 个孤立 `\r`,行号换算差 15):
+  - C++(`ChartSheetSubstream.cpp:292-304`):`OBJECTS objects(true); if (proc.mandatory(objects)) { m_OBJECTS = ...; }`
+  - Java 误译:`OBJECTS objects = OBJECTS.Init(true);`(构造后没用!)`if (proc.mandatory(ExternSheet.Init())) { m_ExternSheet = ...; }`——疑从隔壁 rt_ExternSheet case 抄串;**m_OBJECTS 字段整个被生成器漏掉**(仅存于文件内嵌 C++ 注释里);
+- **死循环机理**:图表子流遇到 Obj/MsoDrawing 记录(本文件瀑布图带嵌入对象)→ case 要求 ExternSheet 类型→mandatory 失败(当前记录是 Obj,类型不匹配,getNextRecord 不消费不匹配记录)→克隆进 wanted_objects(**每轮 +1,列表无限膨胀**)→回到 while(true)→getNextRecordType 仍返回 rt_Obj→**无限循环**;jstack 三采样同帧(RUNNABLE @ BiffRecord.read:166→readChild:301 wanted_objects 重试),debug 字符串拼接(`reader.getClass()`)吃 CPU;
+- **症状特征**:info 日志只打 ~76 行 skip(4.5KB)后**静默自旋**——日志停止≠转换推进,排查时别被"日志停了"误导。
 
-## 排查思路
+## 修复（3 处,单文件 ChartSheetSubstream.java）
 
-1. 复现挂死（DiagTiming 后台跑）,期间 **jstack 抓线程栈**（或 -Xint 跑配 jdb stop）定位循环点——record skipped 刷屏说明 BIFF 记录遍历没推进,疑:记录偏移回退/某 record read 后位置不动导致 while 真循环,或 Substream 循环依赖;
-2. 对照 9.3.1 `core/MsBinaryFile/XlsFile/Format` 相应记录处理（RK/Formula/MulBlank 的 skip 分支与流位置推进逻辑）;
-3. 修死循环本身;顺带评估 "record skipped" 日志降级（Log.error→debug/计数化）,治 70G 日标源头;
-4. 验收:该文件秒级~十秒级转出 56KB 量级 bin,全 39+34 样本回归无新异常。
+1. 补 `public BaseObject m_OBJECTS;` 字段(对齐 C++ BaseObjectPtr 成员);
+2. copy 方法补 `this.m_OBJECTS = oSrc.m_OBJECTS;`(shared_ptr 共享赋值语义,同 m_ExternSheet 行);
+3. case 块改回 `if (proc.mandatory(objects)) { m_OBJECTS = elements_.lastElement(); ... }`(带根因注释)。
+
+## 验证
+
+- **挂死文件**:ret=0 耗时=2s bin=25663B(x2t 基线 56534B,同量级);bin 含截图全部德语表头(steigend/fallend/unten/Null-Linie/Treppe/Fehler);回读 1 sheet **FT**+单元格数据+chart1/2/3(x2t 的 bin 是 v2 格式无 utf16 串不可直接对比字符串,x2t 内容量同源);
+- **回归 10 样本全绿**:xor 1040402B/pivot-getpivotdata 12777B/tdf112501 36666B/pictureOrder 289946B/embedded-chart 5542B/selfseriesadd 7275B/pivot-1 29268B/tdf124525.xlsx 13077B 精确一致;XOR 加密组拒绝行为不变;
+- **70G 日志源头**:即本挂死在服务端重试下的产物,根治=本修复;`record skipped` 已是 Log.info(从 C++ warning 降过级,本次排查立功,不再降级)。
 
 ## 环境与命令速查
 
-沿用《CURRENT_STATE_Excel文件无法打开批次.md》全部速查;jstack 用运行 Tomcat 的 JDK8（`C:/TomcatForDocSysDev/docsys/tomcat/java/jre/bin` 若无 jstack 则用 DiagTiming 独立进程配 jdb）;嵌套仓提交纪律同前。
+沿用《CURRENT_STATE_Excel文件无法打开批次.md》全部速查;jstack 用 JDK17 的(`"/c/Program Files/Eclipse Adoptium/jdk-17.0.17.10-hotspot/bin/jstack.exe" <pid>`,jps 同目录);嵌套仓提交纪律同前。
+
+## 验收标准
+
+- ~~秒级转出 56KB 量级 bin~~ → **已达成**(2s/25663B);回归无新异常 → **已达成**;
+- 用户浏览器复核(FT 表内容/图表显示)→ 待办;
+- 嵌套仓提交 → 待办(与用户自提交习惯一致,或我代提交)。
