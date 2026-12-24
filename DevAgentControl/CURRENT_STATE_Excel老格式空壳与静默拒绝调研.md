@@ -1,13 +1,14 @@
 # CURRENT_STATE_Excel老格式空壳与静默拒绝调研（任务卡）
 
-> 状态：**进行中（2026-12-24 A组前提大幅修正）**:A 组"GLOBALS 族"5 文件里 **3 个已被图表链 NPE 修复连带复活**（forcepoint-pivot-1→29268B、forum-mso-en4-102737→25727B、连同子目录核验误判"能开"的 forcepoint-selfseriesadd→8842B,均与 x2t 基线同量级;修复=office 嵌套仓 3 处值语义补丁:BiffAttributeSimple_copy 补 oSrc.val 守卫/CFRecordType.getStringById 未知类型返空串/ChartNumNillable.data 值成员初始化+union 拷贝,已部署 dev Tomcat 待用户浏览器复核）;剩 biff5/chartx/chartx2 仍坏但症状已变(致命 NPE 崩溃而非 745B 空壳,见 A 组新注)
+> 状态：**A 组部分闭环（2026-12-24 用户浏览器验证 3 文件全开,已移 已修复/,office 嵌套仓提交 b895c0161）**;剩:A 组 biff5/chartx/chartx2(3)+B 组 ofz 2+C 组 XML2003 2 待推进
 > 测试文件：见下分组;x2t 基线 bin 已存 `D:/Dev/DocSys/build-test/excel-xls-diag/x2tbase_*.bin` 与 `x2tsub_*.bin`
 
 ## 三组问题
 
-### A. GLOBALS 子流解析失败族（原 5 文件;2026-12-24 修正为 2 存活 + 3 已修/复活）
-- ~~主目录 4~~ **修正**：forum-mso-en4-102737 **已复活**（25727B vs x2t 37962B）;biff5/chartx/chartx2 仍坏——**修复补丁后症状变为致命 NPE**（`Exception in thread main java.lang.NullPointerException`,日志无 GLOBALS 报错,行为较旧版 745B 空壳不同,根因待重新定位）;
-- ~~pass 目录 1~~ **已复活**：forcepoint-pivot-1（29268B vs x2t 23234B）;另 pass 目录 forcepoint-selfseriesadd（原子目录核验误判"能开",实为同族）**已修复**（8842B,3 sheet Graph1/Graph2/Feuil1+2 chart+数据 vs x2t 6343B;遗留:chart series 引用/缓存值未迁,x2t bin 有 'Feuil1!$E$2:$E$7'+数值,我们 chart1.xml 0 个 ser——图表系列链待续查,症状:CHARTFORMATS 在 ShtProps/AxesUsed/AxisParent 处流位置停在 Begin,Series/Begin/BRAI 等记录被逐个 skip）;
+### A. GLOBALS 子流解析失败族（原 5 文件;2026-12-24 修正:3 已闭环,2 待查）
+- **已闭环 3（用户验证+移已修复,提交 b895c0161,3 处值语义:BiffAttributeSimple_copy 补 oSrc.val 守卫/CFRecordType.getStringById 未知类型返空串/ChartNumNillable.data 值成员初始化+union 拷贝）**：forcepoint-pivot-1(29268B vs x2t 23234B)、forum-mso-en4-102737(25727B vs 37962B)、forcepoint-selfseriesadd(8842B,3 sheet+2 chart+数据 vs x2t 6343B;此文件原是子目录核验误判"能开",用户浏览器实测打不开引发本轮排查);
+- biff5/chartx/chartx2 仍坏——**修复补丁后症状变为致命 NPE**（`Exception in thread main java.lang.NullPointerException`,日志无 GLOBALS 报错,行为较旧版 745B 空壳不同,根因待重新定位）;
+- **已知遗留（selfseriesadd 验证时确认）**:chart series 引用/缓存值未迁——x2t bin 有 'Feuil1!$E$2:$E$7'+数值,我们 chart1.xml 0 个 ser;症状:CHARTFORMATS 在 ShtProps/AxesUsed/AxisParent 处流位置停在 Begin,Series/Begin/BRAI 等记录被逐个 skip;图表文件(chartx/chartx2 复活后)大概率同缺,**做图表系列链时一并查**;
 - **关键教训**："GLOBALS substream hasn't been found" 是**回滚性误导错误**——mandatory(xls_document) 链上任意 NPE 都会整体回滚出此报错+空壳 bin（ret=0 假成功）,真根因要开 debug 日志看栈;A 组原"BIFF5 GLOBALS 特性缺口"前提对 3/5 文件不成立;
 - **调研方向（剩余 3 文件）**：重跑 debug 日志拿 NPE 栈（biff5/chartx/chartx2 现在直接崩,栈好拿）;若同属值语义家族则继续修,否则才回到 BIFF5 变体特性缺口路线。
 
