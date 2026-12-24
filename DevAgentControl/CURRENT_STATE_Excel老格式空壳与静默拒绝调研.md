@@ -1,15 +1,15 @@
 # CURRENT_STATE_Excel老格式空壳与静默拒绝调研（任务卡）
 
-> 状态：**待开始**（2026-12-24 建卡,源自 Excel无法打开批主目录+子目录核验的遗留项,共 7 文件三类）
+> 状态：**进行中（2026-12-24 A组前提大幅修正）**:A 组"GLOBALS 族"5 文件里 **3 个已被图表链 NPE 修复连带复活**（forcepoint-pivot-1→29268B、forum-mso-en4-102737→25727B、连同子目录核验误判"能开"的 forcepoint-selfseriesadd→8842B,均与 x2t 基线同量级;修复=office 嵌套仓 3 处值语义补丁:BiffAttributeSimple_copy 补 oSrc.val 守卫/CFRecordType.getStringById 未知类型返空串/ChartNumNillable.data 值成员初始化+union 拷贝,已部署 dev Tomcat 待用户浏览器复核）;剩 biff5/chartx/chartx2 仍坏但症状已变(致命 NPE 崩溃而非 745B 空壳,见 A 组新注)
 > 测试文件：见下分组;x2t 基线 bin 已存 `D:/Dev/DocSys/build-test/excel-xls-diag/x2tbase_*.bin` 与 `x2tsub_*.bin`
 
 ## 三组问题
 
-### A. GLOBALS 子流解析失败族（5 文件,x2t 全有真内容）
-- 主目录 4：biff5.xls（745B 空 vs x2t 151287B）、chartx.xls、chartx2.xls（vs 6217B）、forum-mso-en4-102737.xls（vs 37962B）;
-- pass 目录 1：forcepoint-pivot-1.xls（745B 空 vs x2t 23234B）;
-- **共同症状**：`Globals substream detected` 打印后 `proc.mandatory(GlobalsSubstream)` 失败 → "GLOBALS substream hasn't been found in intermediate XML" → 空工作簿;biff5/chartx/chartx2 另有 "Version xls is old !!! - 00000500"（C++ 同样打日志但继续,置 is_older_version=true）;
-- **调研方向**：GlobalsSubstream 对老版本记录变体（BIFF5 时代 CODEPAGE/BOF 变体等）的 mandatory 失败点——用 -Xint + 单元化日志定位具体哪条记录 read 失败,对照 9.3.1 `GlobalsSubstream::read` 与 `is_older_version` 分支差异。
+### A. GLOBALS 子流解析失败族（原 5 文件;2026-12-24 修正为 2 存活 + 3 已修/复活）
+- ~~主目录 4~~ **修正**：forum-mso-en4-102737 **已复活**（25727B vs x2t 37962B）;biff5/chartx/chartx2 仍坏——**修复补丁后症状变为致命 NPE**（`Exception in thread main java.lang.NullPointerException`,日志无 GLOBALS 报错,行为较旧版 745B 空壳不同,根因待重新定位）;
+- ~~pass 目录 1~~ **已复活**：forcepoint-pivot-1（29268B vs x2t 23234B）;另 pass 目录 forcepoint-selfseriesadd（原子目录核验误判"能开",实为同族）**已修复**（8842B,3 sheet Graph1/Graph2/Feuil1+2 chart+数据 vs x2t 6343B;遗留:chart series 引用/缓存值未迁,x2t bin 有 'Feuil1!$E$2:$E$7'+数值,我们 chart1.xml 0 个 ser——图表系列链待续查,症状:CHARTFORMATS 在 ShtProps/AxesUsed/AxisParent 处流位置停在 Begin,Series/Begin/BRAI 等记录被逐个 skip）;
+- **关键教训**："GLOBALS substream hasn't been found" 是**回滚性误导错误**——mandatory(xls_document) 链上任意 NPE 都会整体回滚出此报错+空壳 bin（ret=0 假成功）,真根因要开 debug 日志看栈;A 组原"BIFF5 GLOBALS 特性缺口"前提对 3/5 文件不成立;
+- **调研方向（剩余 3 文件）**：重跑 debug 日志拿 NPE 栈（biff5/chartx/chartx2 现在直接崩,栈好拿）;若同属值语义家族则继续修,否则才回到 BIFF5 变体特性缺口路线。
 
 ### B. OLE 静默拒绝（2 文件,x2t 有真内容）
 - pass 目录:ofz14120-1.xls（x2t 30802B）、ofz5527-1.xls（x2t 26454B）;

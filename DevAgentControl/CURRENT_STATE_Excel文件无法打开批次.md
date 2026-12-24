@@ -32,15 +32,16 @@
 
 ### 遗留项分流（2026-12-24 建三张独立任务卡,后续在各自卡内推进）
 
-- 《CURRENT_STATE_ExcelXOR加密裸流支持.md》——21 加密裸流样本（fail 2+pass 19）;已确认 Java 有 XORCrypt/XORDecryptor 移植、OLE 内 XOR 疑通（xor.xls）,缺口疑在非 OLE 裸流入口;x2t 对 999a 头的识别路径待查。**注意:pass 目录≠能打开（LibreOffice 语境 pass=不引起崩溃,用户澄清）**;
+- 《CURRENT_STATE_ExcelXOR加密裸流支持.md》——**已闭环（2026-12-24 用户确认）**:21 加密裸流样本（fail 2+pass 19）=合理拒绝,与 x2t 强制 XLS 通道等价（自动模式"能转"=CSV 兜底乱码假象,x2t 对照必须用 XML 参数强制格式,勿用 2-argv）;用户已确认移入 无法修复/（与 Word/PPT 加密样本口径一致）;xor.xls OLE+XOR 内容已验真明文;**注意:pass 目录≠能打开（LibreOffice 语境 pass=不引起崩溃,用户澄清）**;
 - 《CURRENT_STATE_Excel老格式空壳与静默拒绝调研.md》——GLOBALS 族 5（biff5/chartx/chartx2/102737/forcepoint-pivot-1）+ OLE 静默拒 2（ofz14120/ofz5527）+ 假 .xls 路由 2（fdo55572-1/tdf158483）;
 - 《CURRENT_STATE_Excel转换挂死forum-mso-de-48440.md》——挂死 20+ 分钟 vs x2t 秒转;独立分析不混做;连带 70G 日志源头治理。
 
 ### xls 子目录核验（fail/pass/长时间无法打开,34 文件,2026-12-24 复跑+x2t 对照）
 
-用户要求核验三个历史分类子目录,结论:**1 能开 + 33 打不开**,旧 pass/fail 标记与现状差异大(pass 组 31 个仅 1 个能开,以当前 Java 转换器为准):
-- **能开 1**:forcepoint-selfseriesadd(4508B 真内容)→ 移已修复;
-- **XOR 加密裸流 21**(fail 2 + pass CVE/EDB 19):熵 7.98 非 OLE,我们 StorageIO 直接拒;**x2t 全能转真内容(16KB~11.9MB)**——x2t 有 XOR 裸流解密,特性缺口可捞回;
+用户要求核验三个历史分类子目录,结论(2026-12-24 修正):~~1 能开 + 33 打不开~~ **0 能开 + 34 打不开(当时口径)**——"能开 1:forcepoint-selfseriesadd(4508B 真内容)"系**误判**:4508B bin 只有样式表,bin 回读 worksheets=0,浏览器实测打不开(用户复测反馈);根因=图表链 NPE 回滚(见下"selfseriesadd 修复"),同日修复后转出 8842B 真内容(3 sheet+2 chart+数据):
+- **forcepoint-selfseriesadd 修复(2026-12-24,3 处值语义,已部署 dev Tomcat 待用户浏览器复核)**:①BiffAttributeSimple_copy 补 oSrc.val 守卫(C++ boost::optional 值成员永有效;Fbi.ifnt 裸 new 未走 Init 链,clone 模板路径 copyVal NPE);②CFRecordType.getStringById 未知记录类型返空串(C++ std::map::operator[] 语义,Java null 致 rec_name.length() NPE);③ChartNumNillable.data 值成员初始化+copy 补 union 拷贝(C++ union 值成员);**连带复活老格式卡 A 组 3 文件**(forcepoint-pivot-1 29268B/forum-mso-en4-102737 25727B);遗留:chart series 引用未迁(详见老格式卡);
+- **核验方法论教训**:bin 尺寸+样式串≠真内容(数字格式/字体名来自 GLOBALS FORMATTING,部分解析即可带出);验真须查 worksheets(回读工具 `office test DiagXlsBinRoundtrip` 已建:bin→xlsx 看 m_arWorksheets.size)或浏览器实测;"GLOBALS substream hasn't been found"是回滚性误导错误;
+- **XOR 加密裸流 21**(fail 2 + pass CVE/EDB 19):熵 7.98 非 OLE,我们 StorageIO 拒;~~x2t 全能转真内容~~ **2026-12-24 推翻:那批 bin 是 2-argv 自动模式 CSV 兜底乱码假象(bin/源恒比 5.4~5.8×);强制 from=258 时 x2t 同拒(exit=89 零产物)=合理拒绝,详见 XOR 加密裸流卡终局结论**;
 - **GLOBALS 族空壳 1**:forcepoint-pivot-1(OLE,745B 空 vs x2t 23234B),同 biff5 族;
 - **OLE 静默拒绝 2**:ofz14120-1/ofz5527-1(正 OLE 头但零日志拒,x2t 30802/26454B)——**第三类缺口待查**;
 - **残缺 fuzz 8**:crash-2/3/4/5/6、ofz49713/14101/20904——x2t 也只有空壳(1004~1865B),无有效内容;

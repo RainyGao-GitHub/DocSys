@@ -70,11 +70,15 @@ java -Xmx4g -Dfile.encoding=UTF-8 -cp "WebRoot/WEB-INF/classes;WebRoot/WEB-INF/l
 ### Step 3：C++ x2t 交叉验证（定性金标准）
 ```
 双参数形式（按扩展名定方向，已验证可用）：cd <office-editor部署目录>/server/FileConverter/bin && ./x2t.exe <输入> <输出Editor.bin> <fontDir/>
-（params.xml 形式在 7.0.1.37 下无输出无产物，别用；x2t 退出码不可靠，成败只看产物）
+params.xml 形式（强制格式，2026-12-24 实测 xls→bin 方向可用，样例 build-test/xor-flat/t3/p.xml）：
+  x2t.exe p.xml，内含 <m_sFileFrom>/<m_sFileTo>/<m_nFormatFrom>258</>/<m_nFormatTo>8194</>/<m_sFontDir/>
+（注意 dst 路径打错会报 "Couldn't create temp folder" exit=1；x2t 退出码不可靠，成败只看产物）
 ```
+- ⚠️ **双参数自动模式不能判定"能不能转"**（2026-12-24 实锤，Excel 加密裸流批教训）：非 OLE/非 PK 的 `.xls` 按扩展名兜底成 **CSV 通道**，加密二进制垃圾也"成功"出乱码 bin（bin/源尺寸恒比 ≈5.4~5.8×、bin 内全是乱码文本格、DOCY;v5 头≠真表格 XLSY 头都是指纹）——判定转换能力必须用 params.xml 强制 from=258 等真实格式（服务端打开链即强制格式，等价）
 - x2t 也崩 → sdkjs 上游 bug（找 js 层修法：给分发点包 try-catch 跳过）
 - x2t 成功 → 纯 Java 移植缺陷 → 对照 C++ 语义修 Java
 - ⚠️ **"x2t 成功"必须再验产物内容**（bin 里搜正文关键词）：C++ 解压层逐 entry 容错（坏 entry 跳过、partial 输出保留），损坏 ZIP 也能"成功"产出**无正文空壳**（先例：win7配置GO.docx，1.8MB bin 全是样式表）——空壳≠可恢复
+- ⚠️ **"bin 有内容"必须验 worksheets,样式串不算数**（2026-12-24 Excel selfseriesadd 教训）：xls 转出 4508B bin 含数字格式/字体名串,看着像"真内容",回读 `m_arWorksheets.size=0`——样式来自 GLOBALS FORMATTING 部分解析,链上 NPE 回滚后照样写出。验真工具:`office test DiagXlsBinRoundtrip <bin> <outdir>`（bin→xlsx 数 sheet）,或 bin 里搜 sheet 名/单元格值;**"GLOBALS substream hasn't been found"是回滚性误导错误**——mandatory(xls_document) 链上任意 NPE 都整体回滚出此报错+空壳(ret=0 假成功),开 debug 参数看真栈
 - **"文件本体损坏"判定法**（先例：win7配置GO语言环境eclipse配置Go开发.docx，2026-11-12）：①python zipfile 报 Bad magic（EOCD/CD 偏移错）②逐 LFH 锚点分段解压统计（header 字段合理的 entry 独立解压仍 FAIL = 数据真坏）③用 CD 权威偏移+权威 csize 复核核心 entry（排除锚点法边界误判）④核心 entry（document.xml）DEFLATE 坏 + CD 条目被覆盖 + 膨胀错位 ⇒ 灾难性物理损坏，**无可修代码缺陷**，结论=文件坏了（找原始副本），别在代码侧修——Java 逐 entry 容错只能得到 C++ 同款空壳，反而误导用户
 
 ### Step 4：修复原则（CLAUDE.md 已沉淀，重申关键）
