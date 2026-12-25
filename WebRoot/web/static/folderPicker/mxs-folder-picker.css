@@ -2,7 +2,8 @@
 /* ==========================================================================
    MxsDoc 共享文件夹选择器（独立模块）
    - 作用域：所有规则限定在 .mxs-fp 下，不依赖/不覆盖宿主页面 UI 库
-   - 颜色：只使用 mxsdoc-theme.css 的主题 token，并带兜底值
+   - 颜色：只使用 mxsdoc-theme.css 的主题 token，并带兜底值；列表行 hover 沿用 project 中列原浅蓝 #EAF0FB，
+     文件夹图标沿用旧文件树 folder_close/folder_open.svg 的黄色 #FFD766（后层）/ #FFAC33（前层）
    - 仅用于选择目录：顶部面包屑导航 + 当前文件夹列表（只展示文件夹）
    ========================================================================== */
 
@@ -334,7 +335,7 @@
 }
 
 .mxs-fp__row:hover {
-  background: var(--mxs-color-primary-soft, #D9F3ED);
+  background: var(--mxs-color-list-hover, #EAF0FB);
 }
 
 .mxs-fp__row:active {
@@ -343,7 +344,7 @@
 
 .mxs-fp__row:focus-visible {
   outline: none;
-  background: var(--mxs-color-primary-soft, #D9F3ED);
+  background: var(--mxs-color-list-hover, #EAF0FB);
   box-shadow: inset 0 0 0 2px var(--mxs-color-primary, #2ABB9B);
 }
 
@@ -354,13 +355,21 @@
   flex: none;
   width: 26px;
   height: 26px;
-  color: var(--mxs-color-primary, #2ABB9B);
 }
 
 .mxs-fp__folder-svg {
   display: block;
   width: 24px;
   height: 24px;
+}
+
+/* 沿用旧文件树目录图标的黄色两层：后层 #FFD766 / 前层 #FFAC33（folder_close.svg / folder_open.svg） */
+.mxs-fp__folder-back {
+  fill: #FFD766;
+}
+
+.mxs-fp__folder-front {
+  fill: #FFAC33;
 }
 
 .mxs-fp__folder-name {

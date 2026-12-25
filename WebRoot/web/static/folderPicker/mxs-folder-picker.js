@@ -91,10 +91,12 @@
     }
 
     if (kind === "folder") {
-      var back = createSvgPath("M3 6.5C3 5.12 4.12 4 5.5 4h4.1c.72 0 1.4.29 1.91.8l1.25 1.25c.19.19.44.29.71.29h3.03C18.43 6.34 19.5 7.41 19.5 8.75V9H3V6.5Z", "currentColor");
-      back.setAttribute("fill-opacity", "0.62");
+      var back = createSvgPath("M3 6.5C3 5.12 4.12 4 5.5 4h4.1c.72 0 1.4.29 1.91.8l1.25 1.25c.19.19.44.29.71.29h3.03C18.43 6.34 19.5 7.41 19.5 8.75V9H3V6.5Z");
+      back.setAttribute("class", "mxs-fp__folder-back");
       svg.appendChild(back);
-      svg.appendChild(createSvgPath("M3 8.25C3 7.56 3.56 7 4.25 7h15.5c.69 0 1.25.56 1.25 1.25v8.5C21 18.55 19.55 20 17.75 20h-11.5C4.45 20 3 18.55 3 16.75V8.25Z", "currentColor"));
+      var front = createSvgPath("M3 8.25C3 7.56 3.56 7 4.25 7h15.5c.69 0 1.25.56 1.25 1.25v8.5C21 18.55 19.55 20 17.75 20h-11.5C4.45 20 3 18.55 3 16.75V8.25Z");
+      front.setAttribute("class", "mxs-fp__folder-front");
+      svg.appendChild(front);
       return svg;
     }
 

@@ -3,7 +3,7 @@
    MxsDoc 全站统一主题（唯一主题源）
    - 字体：英文 Verdana（"MXSDoc Verdana"）+ 中文微软雅黑（"MXSDoc YaHei"），本地 WOFF2 资产
    - 按钮：自有纯 CSS base button（.mxs-btn + 颜色/尺寸修饰符），不依赖 Bootstrap/Ant/artDialog/freeTeam
-   - 页面补丁：前台所有下拉与右键菜单（含 index 首页顶栏）/ 文件树 / 中列列表 / Logo 与顶栏导航 / 新文档 / 新建文件 textarea / 注册 / 文件分享 / 个人中心修改头像弹窗 / 管理后台侧栏菜单、表格操作列按钮间距、右上角用户下拉
+   - 页面补丁：前台所有下拉与右键菜单（含 index 首页顶栏）/ 文件树 / 中列列表 / Logo 与顶栏导航 / 新建文件 textarea / 注册 / 文件分享 / 个人中心修改头像弹窗 / 管理后台侧栏菜单、表格操作列按钮间距、右上角用户下拉
    - 作用范围：前台 Web 页面 + 管理后台（manager/main、manager/login）；不进入 Office/PDF 查看器与渲染文档
    - 修改主题只改本文件并统一 bump HTML 中 ?v= 版本号
    ========================================================================== */
@@ -30,6 +30,9 @@
   --mxs-color-primary-soft: #D9F3ED;
   --mxs-color-primary-soft-strong: #C3ECE3;
   --mxs-color-primary-text: #0F7A65;
+  --mxs-color-list-hover: #EAF0FB; /* project 中列原列表 hover 浅蓝；文件树/目录选择器行 hover 同步 */
+  --mxs-color-nav-link: #428bca; /* 官网原 Bootstrap 链接蓝；官网与系统顶栏右侧菜单同步 */
+  --mxs-color-nav-link-hover: #2a6496;
   --mxs-color-warning: #FAAD14;
   --mxs-color-warning-hover: #FFC53D;
   --mxs-color-warning-active: #D48806;
@@ -214,18 +217,18 @@ html body .dropdown-context .active > a:focus{
   color: #fff !important; text-decoration: none !important;
 }
 
-/* 5.2 左侧文件树 zTree：WPS 式两层反馈（hover 整项浅青绿 / 选中较深青绿），去下划线、去 opacity；
+/* 5.2 左侧文件树 zTree：WPS 式两层反馈（hover 整项浅蓝，沿用 project 中列原 hover 色 / 选中较深青绿），去下划线、去 opacity；
    文字统一保持正文深色（选中后不再改为青绿字，避免在浅青底上发虚） */
-html body .ztree li a:hover{ background-color: var(--mxs-color-primary-soft) !important; color: var(--mxs-color-text) !important; text-decoration: none !important; border-radius: 4px; }
+html body .ztree li a:hover{ background-color: var(--mxs-color-list-hover) !important; color: var(--mxs-color-text) !important; text-decoration: none !important; border-radius: 4px; }
 html body .ztree li a.curSelectedNode,
 html body .ztree li a.curSelectedNode_Edit{ background-color: var(--mxs-color-primary-soft-strong) !important; color: var(--mxs-color-text) !important; opacity: 1 !important; border-radius: 4px; }
 html body .ztree li a.curSelectedNode:hover{ background-color: var(--mxs-color-primary-soft-strong) !important; color: var(--mxs-color-text) !important; }
 
-/* 5.3 中列文件列表 hover 与图标 hover 同步青绿 */
-html body #secondList .second-listBox:hover{ background-color: var(--mxs-color-primary-soft) !important; }
+/* 5.3 中列文件列表 hover 恢复原浅蓝（#EAF0FB）；图标 hover 保持青绿 */
+html body #secondList .second-listBox:hover{ background-color: var(--mxs-color-list-hover) !important; }
 html body #secondList .handle .glyphicon:hover{ color: var(--mxs-color-primary) !important; }
 
-/* 5.4 Logo 品牌（图标 + 文字，排除 #projectName 仓库名）、顶栏导航与「新文档」按钮 + icon */
+/* 5.4 Logo 品牌（图标 + 文字，排除 #projectName 仓库名）、顶栏导航与移动端 plus 按钮 */
 /* Logo 小图标（paper plane）：用主题色通过 mask 着色，复用已有 small.svg 轮廓；
    不依赖图片本身的颜色缓存（旧缓存里的小图标仍是灰色，mask 只取轮廓 alpha 通道） */
 html body .logo.small{
@@ -234,22 +237,20 @@ html body .logo.small{
   -webkit-mask: url("./logo/img/small.svg") center / 16px 16px no-repeat;
   mask: url("./logo/img/small.svg") center / 16px 16px no-repeat;
 }
-html body a.navbar-brand:not(#projectName),
-html body a.navbar-brand:not(#projectName):hover,
-html body a.navbar-brand:not(#projectName):focus{ color: var(--mxs-color-primary) !important; }
-/* 前台顶栏右侧导航文字统一为主色青绿：
-   - .smart-nav：projects/project 等页（原 styles.css 紫色 #563d7c）
-   - .header：index(_en).html 首页（原 Bootstrap 蓝色 #428bca）；排除在线升级胶囊 #onlineUpgradeBtn（保留其既有青绿描边/悬停白字与升级中橙色态） */
+/* Logo 文字「MxsDoc」恢复各页原始色（不再覆写为青绿）：index 由 frontpage.css 保留 #444/悬停原行为，
+   projects 内联 #445、project 由 resetV2 #445；default.svg 图标本身即青绿，不受影响 */
+/* 前台顶栏右侧导航文字恢复原官网链接蓝（Bootstrap #428bca，hover #2a6496）：
+   - .smart-nav：projects/project 等页
+   - .header：index(_en).html 官网首页；排除在线升级胶囊 #onlineUpgradeBtn（保留其既有青绿描边/悬停白字与升级中橙色态）
+   两处保持同步 */
 html body .smart-nav .navbar-nav > li > a,
-html body .header .navbar-nav > li:not(#onlineUpgradeBtn) > a{ color: var(--mxs-color-primary) !important; }
+html body .header .navbar-nav > li:not(#onlineUpgradeBtn) > a{ color: var(--mxs-color-nav-link) !important; }
 html body .smart-nav .navbar-nav > li > a:hover,
 html body .smart-nav .navbar-nav > li > a:focus,
 html body .header .navbar-nav > li:not(#onlineUpgradeBtn) > a:hover,
-html body .header .navbar-nav > li:not(#onlineUpgradeBtn) > a:focus{ color: var(--mxs-color-primary-active) !important; text-decoration: none !important; }
-html body .manual-tab .tab-navg > div > a.dropdown-toggle,
-html body .manual-tab .tab-navg > div > a.dropdown-toggle .glyphicon{ color: var(--mxs-color-primary) !important; }
-html body .manual-tab .tab-navg > div > a.dropdown-toggle:hover,
-html body .manual-tab .tab-navg > div > a.dropdown-toggle:focus{ color: var(--mxs-color-primary-active) !important; text-decoration: none !important; }
+html body .header .navbar-nav > li:not(#onlineUpgradeBtn) > a:focus{ color: var(--mxs-color-nav-link-hover) !important; text-decoration: none !important; }
+/* 「新文档」：文字/caret 恢复原色 #445（resetV2 a:link/a:hover），仅旁边的 plus glyphicon 保留主题青绿 */
+html body .manual-tab .tab-navg > div > a.dropdown-toggle .glyphicon-plus{ color: var(--mxs-color-primary) !important; }
 /* 前台顶栏用户头像：HTML 中的 .m5 外边距工具类已无定义，40px 头像会贴顶（中心比相邻 50px 导航项偏上 5px）；
    补回 5px 外边距，使头像在顶栏内垂直居中（覆盖 projects/project/index/myHostPage/myPreferLinks 中英文页） */
 html body #userImgDiv > #userImg.img-circle.m5{ margin: 5px !important; }
