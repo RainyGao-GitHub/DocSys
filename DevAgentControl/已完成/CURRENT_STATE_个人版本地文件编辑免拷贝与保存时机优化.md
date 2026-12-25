@@ -1,6 +1,6 @@
 # 个人版本地文件编辑：免拷贝 + LocalFileEdit 虚拟化 + 退出即存
 
-> 状态：**已实现+本机 E2E 全绿（2026-12-25），待用户浏览器实测验收 → 提交（双仓 5 文件未提交）**
+> 状态：**已结项（2026-12-25）——五轮用户实测全通过（免拷贝本体/版本历史/损坏版本提示/AI 编辑/定位"都正常了"），tmp-data 分工考古定案无 bug；用户另做压力测试**
 > 方案文档（含调研链路与决策裁定 D1-D5）：`devDocs/个人版本地文件编辑免拷贝与保存时机优化方案.md`
 
 ## 一、需求（用户原话归纳）
@@ -120,7 +120,7 @@
 前缀）时从磁盘原件重算 key 还原外部形态再比对（与 getDocInfoForLocalFileEdit 的 key 派生一致）。
 票据其余绑定（reposId/name/documentKey/participantId）不受重塑影响已逐一核对。
 链路其余环节复核：AIOfficeTickets.claim 用外部 path ✓、roundFile/unsavedEditors 用磁盘形态且
-sameDocument 两边一致 ✓、saveDoc LFE 直写 ✓。**待用户带登录会话实测 AI 编辑全流程**
+sameDocument 两边一致 ✓、saveDoc LFE 直写 ✓。**用户实测通过（2026-12-25 复测："现在AI编辑功能已经可以了…都正常了"）**
 
 （补充第三轮早前两例的修复记录）
 - AI 选区"无法访问选区所属文件"：`OfficeTaskScope.verifyAccess` → `/agent/office/access` →
@@ -135,6 +135,30 @@ base64 参数禁用 `URLSearchParams`（会把 `+` 当空格毁掉 base64），�
 ⑤IAB 内操作 sdkjs 编辑器 iframe：坐标点击要用 evaluate 在 iframe contentDocument 里 getBoundingClientRect
 （iframe 偏移 0,0 可直接用）；alert 弹窗用 `cua.keypress Enter` 关闭（getJsDialog 对象无 accept 方法）
 
+## 五点五、tmp/OfficeEdit 分工复盘（用户提出疑似改坏，2026-12-25 中午——结论：无 bug，考古定案）
+
+用户假说："data/OfficeEdit 是保存后从 tmp/OfficeEdit 拷入的，tmp 保存编辑中的历史修改" → **与代码/磁盘/git 三方证据不符**：
+
+1. **代码**：`saveOrgChanges`（OfficeBase:4291）实时编辑的 orgChanges **直接写 data 侧**
+   （`getOrgChangesPath→getOfficeEditPath=data`），不经过 tmp。tmp 的全部写者仅两处：
+   `buildJsonObjForDocOpenResp:4890`（打开时原文件复制到 `tmp/<dockey>/org/input.ext` 供转换）+
+   `saveParts:7602`（编辑器"下载/另存为"downloadas 产物）。
+2. **磁盘**：repos 25 的 tmp/OfficeEdit 3229 个 dockey 目录——3228 个只含 org/，仅 1 个 downloadas 产物；
+   无任何 `<dockey>_<idx>` 版本 bin。
+3. **git 考古（websocket 仓）**：
+   - 2023-01-10 原始设计：downloadHistory 就读 **data 侧** `data/OfficeEdit/<docId>/<dockey>/data/Editor.bin`
+   - 2023-01-29 "下载优化"（0e7f0a0d）：引入复合 dockey + tmp 区 + `generateOfficeHistory`——**服务端按需
+     生成细粒度版本（bin+orgChanges[:idx]→bin）缓存进 tmp**（数据流 data→tmp，与用户推测方向相反）
+   - 同日 285b08a7"bin to bin 无法转换"→ 2023-02-17 9a0fa6cd"历史版本无法打开"：
+     **作者自己删除了 generateOfficeHistory**，websocket 侧 versionHistory 退回 data 直读；
+     **HTTP 侧 downloadHistory 忘了同步回退**，留下复合 dockey 解析 + tmp 取数死代码
+     （与前端传纯 dockey 不匹配 → 点击必失败 → 用户报的"卡死"）
+4. 本次修复 = 把 HTTP 侧恢复到作者 2023-02 终态设计（data 直读），与 websocket 侧重新一致。
+
+**已知近似（非本次引入）**：同一会话内多个 orgChangeIndex 细粒度版本均显示该会话最终快照——
+2023-02 作者删除生成器后的固有行为。**可选增强（另立卡）**：现有 Java 转换器的 bin+changes
+应用链已高保真（Word-hang 工作验证），可复活"服务端按需生成中间版本"实现真正的细粒度历史展示。
+
 ## 六、遗留与注意
 
 1. **StackEdit（.md 编辑器页）在 ZCode IAB 内不启动**（splash 卡住）——与本次改动无关（页面/JS 未动，
@@ -145,3 +169,11 @@ base64 参数禁用 `URLSearchParams`（会把 `+` 当空格毁掉 base64），�
 4. docsys_restart.bat 出现过一次 stop 成功但 start 未起（复跑 docsys_start_hidden.bat 恢复；
    与 CLAUDE.md SmartArt 条目记录的包装脚本静默失败现象一致）
 5. 发布时 D2 脚本须随版本在用户机执行一次（停服后运行，支持 --dry-run）
+
+## 七、结项（2026-12-25）
+
+- 用户终验原话："现在AI编辑功能已经可以了，另外，定位功能也验证过了，都正常了"；
+  tmp/OfficeEdit 疑似改坏疑问经考古定案（见五点五）后确认："ok，这下清楚了……这个任务卡可以结项了"
+- 代码状态：主仓改动用户已提交（0859891ea 等）；websocket 仓 `OfficeBase.aiTicketPathMatches`（AI 票据
+  路径重塑比对，第四轮修复）随本次结项一并提交
+- 后续：用户另行压力测试；可选增强卡（服务端细粒度中间版本生成）未立项，见五点五末
