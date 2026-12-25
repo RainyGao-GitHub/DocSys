@@ -87,6 +87,16 @@ var OfficeCollaboration = (function () {
         var popup = window.open('about:blank');
         if (!popup) { showMessage('浏览器拦截了文档窗口。请允许弹出窗口后重试。', 'info'); return; }
         try {
+            //TODO: 个人版本地文件（LocalFileEdit路径）：跳转须保持个人版形态（带authCode以LocalFileUser
+            //打开），否则落在需登录的普通仓库页面——AI面板被拉起时的authCode由index.html暴露
+            if (doc.path && doc.path.indexOf('LocalFileEdit_') === 0 && window.DOCSYS_AUTH_CODE) {
+                popup.sessionStorage.setItem(locateKey, JSON.stringify({document: doc, anchor: change.anchor}));
+                popup.opener = null;
+                popup.location.href = '/DocSystem/web/office.html?' + new URLSearchParams({reposId: doc.vid,
+                    docId: '', path: base64_encode(doc.path), name: base64_encode(doc.name),
+                    authCode: window.DOCSYS_AUTH_CODE, userId: '-2', userName: base64_encode('LocalFileUser')});
+                return;
+            }
             var found = await resolveProduct(doc);
             popup.sessionStorage.setItem(locateKey, JSON.stringify({document: doc, anchor: change.anchor}));
             popup.opener = null;

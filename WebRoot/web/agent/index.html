@@ -2614,6 +2614,7 @@
     (function () {
         var AUTH_CODE = new URLSearchParams(location.search).get('authCode');
         if (!AUTH_CODE) return;
+        window.DOCSYS_AUTH_CODE = AUTH_CODE;	//暴露给office-collaboration等模块（个人版定位跳转需带authCode）
         var origFetch = window.fetch.bind(window);
         window.fetch = function (input, init) {
             try {

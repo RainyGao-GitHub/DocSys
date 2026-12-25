@@ -8,6 +8,7 @@ var OfficeEditor = (function () {
     var dockey;
     var historyList;
     var historyData;
+    var historyViewActive = false;	//版本历史视图激活中（onError据此区分"版本数据异常"与编辑器故障）
     var isExternalOffice = false;
     var lang = "zh-CN";
     
@@ -195,6 +196,7 @@ var OfficeEditor = (function () {
     	    {
     	    	return;
     	    }
+    	    historyViewActive = true;	//历史视图激活标志（onError区分版本数据异常与编辑器故障）
     	    getOfficeDocHistoryList(docInfo, initOfficeDocHistoryList);
     	};
     	
@@ -211,9 +213,10 @@ var OfficeEditor = (function () {
     	
     	var onRequestHistoryClose = function (event){
     		innerAlert("onRequestHistoryClose() event:", event);
+    		historyViewActive = false;
             document.location.reload();
         };
-        
+
         var onError = function (event) {
             var errorCode = -1;
             var errorDesc = "未知错误";
@@ -222,6 +225,14 @@ var OfficeEditor = (function () {
                 errorDesc = event.data.errorDescription;
             }
             innerAlert("onError() errorCode:" + errorCode + " errorDesc:" + errorDesc, event);
+
+            //TODO: 版本历史视图内的加载失败=该版本数据异常（内容级崩溃会触发服务端保存并复位会话，
+            //普通修复是提示后刷新恢复编辑——reload拿到的即已保存的最新内容，不走"清除缓存"误导路径）
+            if (historyViewActive) {
+            	alert("该版本数据异常（缺失或已损坏），无法显示。\n不影响文档本身和其它版本，即将返回当前文档。");
+            	document.location.reload();
+            	return;
+            }
             
             //清除缓存标志，避免重复弹窗
             if(window._officeEditCacheClearFlag === true)
@@ -578,9 +589,49 @@ var OfficeEditor = (function () {
         	{
         		var data = historyData[version-1];
         		console.log("setOfficeDocHistoryData() data:", data);
-        		docEditor.setHistoryData(data);
+        		//TODO: 版本数据预检：缺失/损坏的版本直接提示，不再交给编辑器——
+        		//sdkjs 拿不到数据或拿到坏bin时会空等/死解析，表现为整个编辑器卡死
+        		checkHistoryDataAvailable(data, function(ok) {
+        			if(ok)
+        			{
+        				docEditor.setHistoryData(data);
+        			}
+        			else
+        			{
+            			console.log("setOfficeDocHistoryData() 版本数据异常 version:" + version);
+            			alert("该版本数据异常（缺失或已损坏），无法显示。\n不影响文档本身和其它版本，可关闭历史视图继续编辑。");
+        			}
+        		});
         	}
-        }	        
+        }
+
+        //TODO: 预取版本bin校验（存在+HTTP 200+DOCY魔数）；20s超时。失败由调用方提示
+        function checkHistoryDataAvailable(data, callback)
+        {
+        	if(!data || !data.url)
+        	{
+        		callback(false);
+        		return;
+        	}
+        	var xhr = new XMLHttpRequest();
+        	xhr.open('GET', data.url, true);
+        	xhr.timeout = 20000;
+        	xhr.responseType = 'arraybuffer';
+        	xhr.onload = function() {
+        		if(xhr.status == 200 && xhr.response && xhr.response.byteLength >= 16)
+        		{
+        			//格式族魔数：DOCY=Word / PPTY=PPT / XLSY=Excel
+        			var head = new Uint8Array(xhr.response, 0, 4);
+        			var magic = String.fromCharCode(head[0], head[1], head[2], head[3]);
+        			callback(magic == 'DOCY' || magic == 'PPTY' || magic == 'XLSY');
+        			return;
+        		}
+        		callback(false);
+        	};
+        	xhr.onerror = function() { callback(false); };
+        	xhr.ontimeout = function() { callback(false); };
+        	xhr.send();
+        }
    	}
 	
  	function formatTime(time){

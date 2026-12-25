@@ -65,16 +65,75 @@
 
 ## 五、用户实测反馈修复（2026-12-25）
 
-- **用户实测**：功能基本正常（拟做压力测试）；发现 bug：Office 协作"版本历史"打不开——
+**第一轮（版本历史接口）**：
+- 用户实测功能基本正常（拟做压力测试）；发现 bug：Office 协作"版本历史"打不开——
   `getOfficeDocHistoryList.do` 的 `fsGetDoc` 存在性检查踩 rdata 路径报"文件不存在"
-- **修复**：`OfficeController.getOfficeDocHistoryList`（websocket 仓第 6 个改动文件）加 LocalFileEdit 分支
-  ——存在性检查改用磁盘原文件（`resolveLocalFileForLocalFileEdit`+`buildLocalFileEditDiskDoc`，与
-  clearOfficeEditCache 同模式）；历史本体读 `data/OfficeEdit/<docId>/history.txt`（reposPath 基准+docId
-  路径哈希不变）天然不受虚拟化影响。**E2E 已验证**：明文 path+name 调用返回 ok+2 条历史记录 ✓；
-  downloadHistory/downloadHistoryDiff 代码审读无 rdata 依赖，未改
-- **排障过程中的测试工具三连坑（记录防重蹈）**：①fetch 必须 `charset=UTF-8`（Tomcat7 表单默认 ISO8859-1）
-  ②接口 path/name 传**明文**（仅 downloadHistory* REST 版才传 base64，控制器自己解码）③从 URL 提取
-  base64 参数禁用 `URLSearchParams`（会把 `+` 当空格毁掉 base64），用 `decodeURIComponent` 手工解析
+- 修复：`OfficeController.getOfficeDocHistoryList` 加 LocalFileEdit 分支（磁盘原文件存在性）。
+  E2E 返回 ok+2 条历史 ✓
+
+**第二轮（三项优化，2026-12-25 晚）**：
+1. **损坏版本卡死→提示**：用户指正历史数据本体在 `data/OfficeEdit/<docId>/<dockey>/data/Editor.bin`
+   （tmp/OfficeEdit 仅临时区）。根因：`downloadHistory` 旧逻辑读 tmp 区且要求复合 dockey（split("_")≥3 段），
+   与前端传入的纯 dockey 不匹配——**任何版本点击都必然失败，sdkjs 空等=卡死**。
+   修复：`downloadHistory` 改读 `data/OfficeEdit/<docId>/<dockey>/data/Editor.bin`（持久区，会话内细粒度
+   orgChangeIndex 版本按该会话最终快照近似展示；复合 dockey 保留 tmp 区兼容回退）+ `isValidOfficeBin`
+   魔数校验（存在+≥16B+DOCY 头）；前端 `setOfficeDocHistoryData` 预取版本 URL 校验（HTTP200+DOCY 魔数，
+   20s 超时），失败弹"该版本数据异常"不再交给 sdkjs
+2. **AI 调用报错（get_doc/office_read）**：实证 AI 的 get_doc 打到 `/Doc/getDoc.do` 死在 rdata 存在性
+   （日志 08:15:02）。修复：`getDoc.do` else 分支加 LFE 重定向——doc 重塑磁盘直读形态
+   （localRootPath=磁盘父目录、path=""，与历史 checkout 同模式），正文/结构/Office转换/下载链接全链指向
+   磁盘原件，**返回前恢复外部 path**（响应身份/调用方定位依赖 LocalFileEdit_<key>/ 形态）；
+   `AIOfficeController.getAIOfficeTicket` 存在性检查与 officeFile 切换磁盘原文件
+   （worker 后续经 aiTicket 走 getDocOfficeLink 的 LFE 分支拿原件链接与 key，与用户编辑器同会话）
+3. **「定位到改动」跳出个人版**：根因=`OfficeAgentPanel.matches` 全量比对（含 authCode/myComputer），
+   而选区契约文档只带 vid/path/name 三键→个人版必失配→落入 popup 跳普通 office.html（无 authCode，
+   需登录形态）。修复：matches 只比身份键（vid/path/name）；popup 回退分支对 LocalFileEdit 路径改带
+   authCode+userId=-2+userName=LocalFileUser（agent/index.html 暴露 window.DOCSYS_AUTH_CODE）
+
+**第二轮 E2E（2026-12-25 上午，全绿）**：
+- downloadHistory：用户报障的版本3（dockey -1326006845）**200+PPTY+169345B**；首版本（idx -1）200+PPTY；
+  坏 dockey 500 明确报错（前端预检弹"该版本数据异常"）；downloadHistoryDiff changes.zip 200+PK
+- getDoc.do：笔记.md 返回 ok+docText（磁盘内容含 E2E-TEXT-MARKER）
+- 前端三处（OfficeEditor 预检/AgentPanel.matches/office-collaboration）为逻辑改动，待用户浏览器实测
+- **bin 魔数是格式族**：DOCY=Word / **PPTY=PPT** / XLSY=Excel（首版只认 DOCY 把 PPT 全误判损坏已修）；
+  现网 2981 个 bin 统计：1804 DOCY + 568 PPTY + 607 XLSY + 2 个空文件（真损坏，正确拒绝对象）
+
+**第三轮（用户复测反馈两例，2026-12-25 上午）**：
+
+**3a. 历史版本卡死（已验证解决）**：截图+日志定案——预检/魔数只能拦"缺文件/坏魔数"，**内容级坏 bin 会让 sdkjs
+渲染崩溃**（changesError: TypeError → 服务端 changesErrorHandler 保存+RemoveDocData 复位会话 →
+前端 errorCode=-82 弹旧"清缓存"confirm，点取消后遮罩卡死）。
+修复：OfficeEditor.js 加 `historyViewActive` 标志（onRequestHistory 置位/Close 复位），
+**onError 在历史视图激活时改走新分支**：alert"该版本数据异常…即将返回当前文档"→ 自动 reload
+（服务端已保存，reload 拿到的即最新内容；不再走"清除缓存"误导路径）。
+**IAB E2E 完整复现验证**：点 15:23:29 崩溃条目 → alert 弹出（类型=alert 而非旧 confirm，证明走新分支）
+→ 回车关闭 → 自动 reload → 编辑器完整恢复（菜单/幻灯片/缩放全在，无遮罩）✓ **用户复测通过**
+
+**3b. AI 编辑（个人版）执行失败——office_read ACTION_TIMEOUT（第四轮修复）**：
+用户对照实验：同一文件在正常仓库（reposId=2）AI 编辑成功，个人版失败 → rdata 相关。
+日志链：worker 成功 getAIOfficeTicket → getDocOfficeLink(aiTicket) → 编辑页握手 dockey 1831257786 成功
+→ **websocket auth 失败 `auth Failed to setOfficeEditorData`** → 编辑器未真正入会话 → office_read 超时。
+**根因**：`OfficeBase.setOfficeEditorData:3597` AI 票据校验
+`aiCode.officePath == editorData.doc.getPath()`——票据存外部形态 `LocalFileEdit_<key>/`（签发时），
+而 doc 经 getDocInfoFromUrl 重塑后 `path=""` → 必不相等 → AI 协作者 auth 必被拒。
+**修复**：新增 `aiTicketPathMatches`——常规仓库走等值比对；个人版 LFE（path="" 且票据带 LocalFileEdit_
+前缀）时从磁盘原件重算 key 还原外部形态再比对（与 getDocInfoForLocalFileEdit 的 key 派生一致）。
+票据其余绑定（reposId/name/documentKey/participantId）不受重塑影响已逐一核对。
+链路其余环节复核：AIOfficeTickets.claim 用外部 path ✓、roundFile/unsavedEditors 用磁盘形态且
+sameDocument 两边一致 ✓、saveDoc LFE 直写 ✓。**待用户带登录会话实测 AI 编辑全流程**
+
+（补充第三轮早前两例的修复记录）
+- AI 选区"无法访问选区所属文件"：`OfficeTaskScope.verifyAccess` → `/agent/office/access` →
+  `OfficeDocumentController.roundFile:250` 的 fsGetDoc 踩 rdata → 404。修复：roundFile 加 LFE 分支
+  （磁盘直读形态 + localFile() 安全检查落原件；形态一致同时保证 unsavedEditors 的 sameDocument 匹配）
+
+**排障过程中的测试工具四连坑（记录防重蹈）**：①fetch 必须 `charset=UTF-8`（Tomcat7 表单默认 ISO8859-1）
+②接口 path/name 传**明文**（仅 downloadHistory* REST 版才传 base64，控制器自己解码）③从 URL 提取
+base64 参数禁用 `URLSearchParams`（会把 `+` 当空格毁掉 base64），用 `decodeURIComponent` 手工解析
+④**从用户消息抄 key 必须与 meta.json/接口回显核对长度**（md5 恒 32 位；本案多抄 1 字符导致 docId 全错，
+"修复无效"假象排查半小时）
+⑤IAB 内操作 sdkjs 编辑器 iframe：坐标点击要用 evaluate 在 iframe contentDocument 里 getBoundingClientRect
+（iframe 偏移 0,0 可直接用）；alert 弹窗用 `cua.keypress Enter` 关闭（getJsDialog 对象无 accept 方法）
 
 ## 六、遗留与注意
 

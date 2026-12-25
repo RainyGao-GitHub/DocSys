@@ -16,7 +16,12 @@ var OfficeAgentPanel = (function () {
     }
 
     function matches(document) {
-        return target && document && JSON.stringify(normalized(document)) === JSON.stringify(target);
+        //TODO: 只比对身份键（vid/path/name）——authCode/myComputer是面板内部权限数据，
+        //选区契约文档只带三键（update()即按此剥离），全量比对会让个人版每次定位都失配
+        //而落入popup跳转（脱离LocalFileUser页面，即"定位到改动后变成非个人版形态"的根因）
+        if (!target || !document) return false;
+        var a = normalized(document);
+        return a.vid === target.vid && a.path === target.path && a.name === target.name;
     }
 
     async function withPlugin(action) {

@@ -4863,7 +4863,8 @@ public class DocController extends BaseController{
 		String localVRootPath = Path.getReposVirtualPath(repos);
 
 		Doc doc = buildBasicDoc(reposId, docId, pid, reposPath, path, name, level, type, true, localRootPath, localVRootPath, null, null);
-		
+		boolean lfeRedirected = false;	//TODO: 个人版免拷贝：path已重定向为磁盘直读形态（返回前须恢复外部形态）
+
 		//检查用户是否有文件读取权限
 		if(checkUseAccessRight(repos, reposAccess.getAccessUserId(), doc, reposAccess.getAuthMask(), rt) == false)
 		{
@@ -4996,7 +4997,23 @@ public class DocController extends BaseController{
 			dbDoc = fsGetDoc(repos, doc);
 			if(dbDoc == null || dbDoc.getType() == null || dbDoc.getType() == 0)
 			{
-				if(isFSM(repos))
+				//TODO: 个人版免拷贝：LocalFileEdit路径无rdata实物，读源切换为磁盘原文件——
+				//doc重定向为磁盘直读形态（localRootPath=磁盘父目录、path=""，与编辑会话侧重塑一致），
+				//后续正文/结构/Office转换/下载链接全链按 localRootPath+path+name 指向原件；
+				//返回前恢复外部path（响应身份与调用方目标定位依赖LocalFileEdit_<key>/形态）
+				if(isLocalFileEditRepos(repos) && path != null && path.startsWith(localFileEditPathPrefix))
+				{
+					File lfeFile = resolveLocalFileForLocalFileEdit(repos, getLocalFileEditKeyFromDocPath(path));
+					if(lfeFile != null)
+					{
+						Doc diskDoc = buildLocalFileEditDiskDoc(repos, doc, lfeFile);
+						doc.setLocalRootPath(diskDoc.getLocalRootPath());
+						doc.setPath("");
+						lfeRedirected = true;
+						dbDoc = diskDoc;
+					}
+				}
+				else if(isFSM(repos))
 				{
 					RemoteStorageConfig remote = repos.remoteStorageConfig;
 					if(remote != null)
@@ -5050,7 +5067,7 @@ public class DocController extends BaseController{
                     JSONObject structure = com.DocSystem.common.OfficeStructure.inspect(
                             FileUtil.getFileSuffix(doc.getName()), bytes, offset, limit);
                     structure.put("vid", reposId);
-                    structure.put("path", doc.getPath());
+                    structure.put("path", lfeRedirected ? path : doc.getPath());	//个人版重定向时回外部形态
                     structure.put("name", doc.getName());
                     if (commitId != null) structure.put("commitId", commitId);
                     rt.setData(structure);
@@ -5125,11 +5142,15 @@ public class DocController extends BaseController{
 			//rt.setTmpContent(JSONObject.toJSONString(tmpSavedContent));		
 			doc.setTmpContent(tmpContent);
 		}
-		
+
+		if(lfeRedirected)
+		{
+			doc.setPath(path);	//TODO: 个人版免拷贝：恢复外部形态（LocalFileEdit_<key>/），响应身份与调用方定位一致
+		}
 		rt.setData(doc);
 
 		writeJson(rt, response);
-	}	
+	}
 
 	//get DocInfo for remoteStorage
 	@RequestMapping("/getDocRS.do")

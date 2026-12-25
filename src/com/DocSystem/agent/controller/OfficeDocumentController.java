@@ -246,6 +246,16 @@ public class OfficeDocumentController extends OfficeBase {
         }
         boolean editable = Integer.valueOf(1).equals(auth.getEditEn());
         if (writing && !editable) throw new Failure(403, "NO_EDIT_PERMISSION", "没有该文件的编辑权限");
+        //TODO: 个人版免拷贝：LocalFileEdit路径无rdata实物，存在性检查/符号链接安全检查/后续
+        // unsavedEditors会话匹配（sameDocument全字段比对）都须落在磁盘直读形态上
+        //（与编辑会话getDocInfoFromUrl重塑后的形态一致，localRootPath=磁盘父目录、path=""）
+        if (isLocalFileEditRepos(repos) && path.startsWith(localFileEditPathPrefix)) {
+            File lfeFile = resolveLocalFileForLocalFileEdit(repos, getLocalFileEditKeyFromDocPath(path));
+            if (lfeFile == null) throw new Failure(404, "DOC_NOT_FOUND", "本地文件映射不存在");
+            Doc diskDoc = buildLocalFileEditDiskDoc(repos, doc, lfeFile);
+            localFile(diskDoc);
+            return new RoundFile(repos, diskDoc, user, Integer.valueOf(1).equals(auth.getDownloadEn()), editable);
+        }
         localFile(doc);
         Doc current = fsGetDoc(repos, doc);
         if (!Integer.valueOf(1).equals(current.getType())) throw new Failure(404, "DOC_NOT_FOUND", "文档不存在");
