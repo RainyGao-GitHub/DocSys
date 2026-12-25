@@ -63,7 +63,20 @@
 - **待用户验收**：普通仓库（非 repos 25）Office 协同编辑保存时机 5s 不变 + 文本/Office 编辑日常使用；
   （共享路径改动全部门控在 `isLocalFileEditRepos`，`buildSaveDocLink` 委托为输入等价改写）
 
-## 五、遗留与注意
+## 五、用户实测反馈修复（2026-12-25）
+
+- **用户实测**：功能基本正常（拟做压力测试）；发现 bug：Office 协作"版本历史"打不开——
+  `getOfficeDocHistoryList.do` 的 `fsGetDoc` 存在性检查踩 rdata 路径报"文件不存在"
+- **修复**：`OfficeController.getOfficeDocHistoryList`（websocket 仓第 6 个改动文件）加 LocalFileEdit 分支
+  ——存在性检查改用磁盘原文件（`resolveLocalFileForLocalFileEdit`+`buildLocalFileEditDiskDoc`，与
+  clearOfficeEditCache 同模式）；历史本体读 `data/OfficeEdit/<docId>/history.txt`（reposPath 基准+docId
+  路径哈希不变）天然不受虚拟化影响。**E2E 已验证**：明文 path+name 调用返回 ok+2 条历史记录 ✓；
+  downloadHistory/downloadHistoryDiff 代码审读无 rdata 依赖，未改
+- **排障过程中的测试工具三连坑（记录防重蹈）**：①fetch 必须 `charset=UTF-8`（Tomcat7 表单默认 ISO8859-1）
+  ②接口 path/name 传**明文**（仅 downloadHistory* REST 版才传 base64，控制器自己解码）③从 URL 提取
+  base64 参数禁用 `URLSearchParams`（会把 `+` 当空格毁掉 base64），用 `decodeURIComponent` 手工解析
+
+## 六、遗留与注意
 
 1. **StackEdit（.md 编辑器页）在 ZCode IAB 内不启动**（splash 卡住）——与本次改动无关（页面/JS 未动，
    后端接口 fetch 探测正常）；用户常规浏览器不受影响，验收时注意区分
