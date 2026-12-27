@@ -2,8 +2,8 @@
 /* ==========================================================================
    MxsDoc 共享文件夹选择器（独立模块）
    - 作用域：所有规则限定在 .mxs-fp 下，不依赖/不覆盖宿主页面 UI 库
-   - 颜色：只使用 mxsdoc-theme.css 的主题 token，并带兜底值；列表行 hover 沿用 project 中列原浅蓝 #EAF0FB，
-     文件夹图标沿用旧文件树 folder_close/folder_open.svg 的黄色 #FFD766（后层）/ #FFAC33（前层）
+   - 颜色：只使用 mxsdoc-theme.css 的主题 token，并带兜底值；列表行 hover 沿用 project 中列原浅蓝 #EAF0FB、
+     按下选中为深一档的蓝 #D8E3F8，文件夹图标沿用旧文件树 folder_close/folder_open.svg 的黄色 #FFD766（后层）/ #FFAC33（前层）
    - 仅用于选择目录：顶部面包屑导航 + 当前文件夹列表（只展示文件夹）
    ========================================================================== */
 
@@ -339,7 +339,7 @@
 }
 
 .mxs-fp__row:active {
-  background: var(--mxs-color-primary-soft-strong, #C3ECE3);
+  background: var(--mxs-color-list-selected, #D8E3F8);
 }
 
 .mxs-fp__row:focus-visible {

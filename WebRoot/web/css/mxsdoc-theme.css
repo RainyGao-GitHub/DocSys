@@ -31,6 +31,7 @@
   --mxs-color-primary-soft-strong: #C3ECE3;
   --mxs-color-primary-text: #0F7A65;
   --mxs-color-list-hover: #EAF0FB; /* project 中列原列表 hover 浅蓝；文件树/目录选择器行 hover 同步 */
+  --mxs-color-list-selected: #D8E3F8; /* 选中态：比 hover 浅蓝深一档的蓝；文件树选中节点/目录选择器行按下同步 */
   --mxs-color-nav-link: #428bca; /* 官网原 Bootstrap 链接蓝；官网与系统顶栏右侧菜单同步 */
   --mxs-color-nav-link-hover: #2a6496;
   --mxs-color-warning: #FAAD14;
@@ -217,12 +218,12 @@ html body .dropdown-context .active > a:focus{
   color: #fff !important; text-decoration: none !important;
 }
 
-/* 5.2 左侧文件树 zTree：WPS 式两层反馈（hover 整项浅蓝，沿用 project 中列原 hover 色 / 选中较深青绿），去下划线、去 opacity；
-   文字统一保持正文深色（选中后不再改为青绿字，避免在浅青底上发虚） */
+/* 5.2 左侧文件树 zTree：WPS 式两层反馈（hover 整项浅蓝，沿用 project 中列原 hover 色 / 选中较深蓝），去下划线、去 opacity；
+   文字统一保持正文深色（选中后不再改为青绿字，避免在浅底上发虚） */
 html body .ztree li a:hover{ background-color: var(--mxs-color-list-hover) !important; color: var(--mxs-color-text) !important; text-decoration: none !important; border-radius: 4px; }
 html body .ztree li a.curSelectedNode,
-html body .ztree li a.curSelectedNode_Edit{ background-color: var(--mxs-color-primary-soft-strong) !important; color: var(--mxs-color-text) !important; opacity: 1 !important; border-radius: 4px; }
-html body .ztree li a.curSelectedNode:hover{ background-color: var(--mxs-color-primary-soft-strong) !important; color: var(--mxs-color-text) !important; }
+html body .ztree li a.curSelectedNode_Edit{ background-color: var(--mxs-color-list-selected) !important; color: var(--mxs-color-text) !important; opacity: 1 !important; border-radius: 4px; }
+html body .ztree li a.curSelectedNode:hover{ background-color: var(--mxs-color-list-selected) !important; color: var(--mxs-color-text) !important; }
 
 /* 5.3 中列文件列表 hover 恢复原浅蓝（#EAF0FB）；图标 hover 保持青绿 */
 html body #secondList .second-listBox:hover{ background-color: var(--mxs-color-list-hover) !important; }
