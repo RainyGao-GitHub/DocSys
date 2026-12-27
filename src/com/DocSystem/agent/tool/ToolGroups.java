@@ -25,8 +25,8 @@ public final class ToolGroups {
     static {
         group("browser", "操作受控浏览器：打开网页、阅读、截图、点击、填写和关闭",
                 "browser_open", "browser_read", "browser_screenshot", "browser_click", "browser_fill", "browser_close");
-        group("repository_admin", "仓库管理：创建、修改、删除仓库，备份仓库及查询备份进度",
-                "create_repos", "update_repos", "delete_repos", "backup_repos", "query_backup_status");
+        // 下线（2026-12-27）：repository_admin 组整体移除——create_repos / delete_repos / update_repos /
+        // backup_repos / query_backup_status 均属重大管理动作，必须由用户在管理后台手动执行
         group("sharing", "文档分享：创建分享链接、查看已有分享",
                 "create_doc_share", "get_doc_share_list");
         group("workflows", "私人工作流：列出、查看并运行用户保存的工作流",

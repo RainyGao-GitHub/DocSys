@@ -1174,12 +1174,14 @@ public class MainAgent {
             }
         }
 
-        // Check if it's a compound command like "list-repos", "create-repos"
+        // Check if it's a compound command like "list-repos", "list-docs"
+        //（create-repos / add-repos / delete-repos / rename-repos / backup-repos 已于 2026-12-27 下线：
+        //  仓库增删改与备份属重大管理动作，须用户手动执行，此类输入改走 NLU/对话）
         boolean isCompoundCommand = false;
-        String[] compoundCommands = {"create-repos", "add-repos", "list-repos", "list-docs", "add-doc",
-            "delete-doc", "delete-repos", "get-doc", "get-repos", "rename-doc", "copy-doc", "move-doc",
+        String[] compoundCommands = {"list-repos", "list-docs", "add-doc",
+            "delete-doc", "get-doc", "get-repos", "rename-doc", "copy-doc", "move-doc",
             "download-doc", "search-doc", "search-in-repo", "repos-info", "doc-history", "upload-doc",
-            "rename-repos", "copy-repos", "lock-doc", "unlock-doc", "backup-repos", "backup"};
+            "copy-repos", "lock-doc", "unlock-doc"};
         for (String cc : compoundCommands) {
             if (lowerQuery.startsWith(cc)) {
                 isCompoundCommand = true;
@@ -1207,27 +1209,8 @@ public class MainAgent {
             command = "init";
         }
 
-        if ("create-repos".equals(command) || "add-repos".equals(command)) {
-                log.info("Processing 'create-repos' compound command, args: name={}, rest={}", AuditLogSanitizer.summary(arg1), AuditLogSanitizer.summary(arg2));
-                // create-repos <name> [path] [desc] [type] [verCtrl]
-                // arg2 format: "path desc type verCtrl" (path is first token after name)
-                // Parse: "RealTestRepo001 F:/TestRepo001" -> name=RealTestRepo001, path=F:/TestRepo001
-                String[] extraArgs = arg2 != null ? arg2.split("\\s+") : new String[0];
-                params.put("name", arg1);
-                // extraArgs[0]=path, [1]=desc, [2]=type, [3]=verCtrl
-                params.put("desc", extraArgs.length > 1 ? extraArgs[1] : null);
-                params.put("path", extraArgs.length > 0 ? extraArgs[0] : null);
-                params.put("type", extraArgs.length > 2 ? extraArgs[2] : null);
-                params.put("verCtrl", extraArgs.length > 3 ? extraArgs[3] : null);
-                decomposition.addSubTask(new SubTask("add_repos", "Add repository", params));
-                return decomposition;
-            } else if ("backup-repos".equals(command)) {
-                log.info("Processing 'backup-repos' compound command with arg1={}, arg2={}", AuditLogSanitizer.summary(arg1), AuditLogSanitizer.summary(arg2));
-                params.put("vid", arg1);
-                params.put("path", arg2);
-                decomposition.addSubTask(new SubTask("backup_repos", "Backup repository", params));
-                return decomposition;
-            } else if ("list-repos".equals(command)) {
+        // backup-repos 已下线（2026-12-27）：仓库备份属重大管理动作，须用户在管理后台手动执行
+        if ("list-repos".equals(command)) {
                 decomposition.addSubTask(new SubTask("list_repos", "List repositories"));
                 return decomposition;
             } else if ("list-docs".equals(command)) {
@@ -1255,11 +1238,6 @@ public class MainAgent {
                 params.put("path", arg4);
                 params.put("name", arg5);
                 decomposition.addSubTask(new SubTask("delete_doc", "Delete document", params));
-                return decomposition;
-            } else if ("delete-repos".equals(command)) {
-                // delete-repos <vid>
-                params.put("name", arg1); // Uses name but expects vid
-                decomposition.addSubTask(new SubTask("delete_repos", "Delete repository", params));
                 return decomposition;
             } else if ("get-doc".equals(command)) {
                 // get-doc <vid> <docId> [pid] [path] [name]
@@ -1337,12 +1315,7 @@ public class MainAgent {
                 params.put("name", arg4);
                 decomposition.addSubTask(new SubTask("upload_doc", "Upload document", params));
                 return decomposition;
-            } else if ("rename-repos".equals(command)) {
-                // rename-repos <reposId> <newName>
-                params.put("reposId", arg1);
-                params.put("name", arg2);
-                decomposition.addSubTask(new SubTask("update_repos", "Rename repository", params));
-                return decomposition;
+            // rename-repos 已下线（2026-12-27）：改名走 update_repos，仓库修改属重大管理动作，须用户在管理后台手动执行
             } else if ("copy-repos".equals(command)) {
                 // copy-repos <vid> <newName> [newPath]
                 params.put("vid", arg1);
@@ -1372,26 +1345,21 @@ public class MainAgent {
             case "create":
             case "add":
                 log.info("Processing 'create/add' command with arg1={}, arg2={}", AuditLogSanitizer.summary(arg1), AuditLogSanitizer.summary(arg2));
-                if ("repos".equals(arg1) || "repo".equals(arg1)) {
-                    // create-repos <name> [desc] [path] [type] [verCtrl]
-                    params.put("name", arg2);
-                    decomposition.addSubTask(new SubTask("add_repos", "Add repository", params));
-                } else if ("doc".equals(arg1) || "document".equals(arg1)) {
+                if ("doc".equals(arg1) || "document".equals(arg1)) {
                     params.put("name", arg2);
                     decomposition.addSubTask(new SubTask("add_doc", "Add document", params));
                 }
+                // "create/add repos" 不再支持（2026-12-27 下线）：仓库增删属重大管理动作，须用户在管理后台手动执行
                 break;
                 
             case "delete":
             case "remove":
                 log.info("Processing 'delete/remove' command with arg1={}, arg2={}", AuditLogSanitizer.summary(arg1), AuditLogSanitizer.summary(arg2));
-                if ("repos".equals(arg1) || "repo".equals(arg1)) {
-                    params.put("name", arg2);
-                    decomposition.addSubTask(new SubTask("delete_repos", "Delete repository", params));
-                } else if ("doc".equals(arg1) || "document".equals(arg1)) {
+                if ("doc".equals(arg1) || "document".equals(arg1)) {
                     params.put("docId", arg2);
                     decomposition.addSubTask(new SubTask("delete_doc", "Delete document", params));
                 }
+                // "delete/remove repos" 不再支持（2026-12-27 下线）：仓库增删属重大管理动作，须用户在管理后台手动执行
                 break;
                 
             case "search":
@@ -1556,13 +1524,10 @@ public class MainAgent {
                     decomposition.addSubTask(new SubTask("download_doc", "Download document"));
                 }
                 
-                // 模式7: 删除文档
-                if (nluQuery.contains("删除") || nluQuery.contains("remove") || nluQuery.contains("delete")) {
-                    if (nluQuery.contains("仓库")) {
-                        decomposition.addSubTask(new SubTask("delete_repos", "Delete repository"));
-                    } else {
-                        decomposition.addSubTask(new SubTask("delete_doc", "Delete document"));
-                    }
+                // 模式7: 删除文档（“删除仓库”不再路由：仓库增删属重大管理动作，须用户在管理后台手动执行）
+                if ((nluQuery.contains("删除") || nluQuery.contains("remove") || nluQuery.contains("delete"))
+                        && !nluQuery.contains("仓库")) {
+                    decomposition.addSubTask(new SubTask("delete_doc", "Delete document"));
                 }
                 
                 // ========== 用户相关 ==========

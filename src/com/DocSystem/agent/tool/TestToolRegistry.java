@@ -187,10 +187,11 @@ public class TestToolRegistry {
             }
         }
         check("工厂产出的 required 都是可校验类型（Iterable）：共 " + withRequired + " 个工具带必填",
-                allIterable && withRequired >= 15);
+                allIterable && withRequired >= 13);
 
         // 缺必填必须在 executor 之前就被拦下（不能抛 NPE / 不能真发请求）
-        for (String tool : new String[]{"create_repos", "delete_repos", "update_repos", "get_doc"}) {
+        //（仓库管理工具 create/delete/update/backup_repos、query_backup_status 已于 2026-12-27 下线）
+        for (String tool : new String[]{"get_doc"}) {
             ToolResult r = reg.execute(tool, new JSONObject());
             check("工厂工具缺必填被拦下：" + tool,
                     !r.success && r.error != null && r.error.contains("missing required parameter"),

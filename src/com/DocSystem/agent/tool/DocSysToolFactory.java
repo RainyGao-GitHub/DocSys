@@ -51,8 +51,8 @@ public class DocSysToolFactory {
         reg.register(grepFiles(client));
         // P4 下线（2026-09-19）：rag_chat（与 Agent 自身推理 + search/grep/get_doc 重叠）、
         // list_ai_models（模型元信息，属对话层职责）、get_sys_config（配置暴露给模型，收益低风险大）
+        // 下线（2026-12-27）：query_backup_status（仓库备份的附属查询能力，随 backup_repos 一并下线）
         reg.register(getDocShareList(client));
-        reg.register(queryBackupStatus(client));
         return reg;
     }
 
@@ -85,9 +85,9 @@ public class DocSysToolFactory {
             String username, WebSearchService webSearch, OfficeCoEditService office, String chatSessionId) {
         ToolRegistry reg = createReadOnlyRegistry(client);
         // 写操作工具组（T3.2）
-        reg.register(createRepos(client));
-        reg.register(deleteRepos(client));
-        reg.register(updateRepos(client));
+        // 下线（2026-12-27）：create_repos / delete_repos / update_repos / backup_repos——
+        // 新增/删除/修改/备份仓库属重大管理动作，影响全部有权限的用户，
+        // 必须由用户在管理后台手动执行，不再提供给 Agent（query_backup_status 随 backup_repos 一并下线）
         reg.register(createFolder(client));
         reg.register(writeFile(client));
         reg.register(restoreDocVersion(client, office, username, chatSessionId));
@@ -100,7 +100,6 @@ public class DocSysToolFactory {
         // P4 下线（2026-09-19）：lock_doc / unlock_doc（协作编辑语义的 2h FORCE 锁，
         // 失败后不自解，是 move_doc 锁冲突故障的直接诱因）
         reg.register(createDocShare(client));
-        reg.register(backupRepos(client));
         // 用户记忆工具组（T8.3）：存储可用时才注册
         if (memoryStore != null) {
             reg.register(memorySet(memoryStore, username));
@@ -950,344 +949,13 @@ public class DocSysToolFactory {
                 .build();
     }
 
-    /** R16 备份任务状态 */
-    public static ToolDefinition queryBackupStatus(DocSysClient client) {
-        JSONObject schema = objSchema(props(
-                strProp("taskId", "备份任务 ID（必填）。取自 backup_repos 回执里的“任务ID”，形如 \"19-20260920201904\"；"
-                        + "不要自己拼，也不要沿用过期的 ID")), new String[]{"taskId"});
-        return ToolDefinition.builder("query_backup_status",
-                "查一个仓库全量备份任务的进度/结果（状态、进度、目标文件、失败原因）。"
-                        + "taskId 只能从 backup_repos 的回执里拿（格式：仓库id-时间戳）；"
-                        + "任务不存在会回 TASK_NOT_FOUND，此时应用 backup_repos 重新发起，不要重试同一个 ID。",
-                args -> {
-                    String taskId = args.getString("taskId");
-                    try {
-                        Map<String, Object> resp = client.queryBackupStatus(taskId);
-                        if (!isOk(resp)) {
-                            return ToolResult.error(fmt(resp));
-                        }
-                        return ToolResult.ok(formatBackupTask(resp, taskId));
-                    } catch (Exception e) {
-                        return ToolResult.error("query_backup_status failed: " + e.getMessage());
-                    }
-                })
-                .parameters(schema)
-                .build();
-    }
-
-    /**
-     * 备份任务回执（backup_repos / query_backup_status 共用）。
-     *
-     * <p><b>为什么不倒原始 JSON</b>（2026-09-20 实测）：响应 1047 字符，里面嵌了整个 `repos` 对象与
-     * `reposAccess.accessUser` —— 含**用户密码哈希（pwd）、邮箱、手机号、requestIP**，既占上下文又泄露敏感信息。
-     * 这里只保留：任务 ID / 状态 / 目标文件 / 存储目录 / 说明。
-     */
-    static String formatBackupTask(Map<String, Object> resp, String fallbackTaskId) {
-        if (!isOk(resp)) {
-            return fmt(resp);
-        }
-        Object data = resp.get("data");
-        if (!(data instanceof Map)) {
-            return "备份任务 " + fallbackTaskId + "：服务器未返回任务详情（响应：" + shortText(String.valueOf(data), 120) + "）";
-        }
-        Map<?, ?> m = (Map<?, ?>) data;
-        String id = str(m.get("id"));
-        StringBuilder sb = new StringBuilder("备份任务 " + (id.isEmpty() ? fallbackTaskId : id) + "：\n");
-        sb.append("- 状态：").append(backupStateText(m.get("status"), m.get("stopFlag")));
-        if (m.get("info") != null) {
-            sb.append("（").append(shortText(str(m.get("info")), 60)).append("）");
-        }
-        String targetName = str(m.get("targetName"));
-        if (!targetName.isEmpty()) {
-            sb.append("\n- 目标文件：").append(targetName);
-        }
-        String targetPath = str(m.get("targetPath"));
-        if (!targetPath.isEmpty()) {
-            sb.append("\n- 存储目录：").append(targetPath);
-        }
-        Object size = m.get("targetSize");
-        if (size != null && String.valueOf(size).length() > 0 && !"0".equals(String.valueOf(size))) {
-            sb.append("\n- 文件大小：").append(sizeText(size));
-        }
-        String backupTime = str(m.get("backupTime"));
-        if (!backupTime.isEmpty()) {
-            sb.append("\n- 发起时间：").append(backupTime);
-        }
-        sb.append("\n（备份异步执行；稍后再用同一个 taskId 调 query_backup_status 看进度）");
-        return sb.toString();
-    }
-
-    /** 备份任务状态（state/stopFlag 是真实字段，已实测） */
-    static String backupStateText(Object status, Object stopFlag) {
-        Integer s = intOf(status);
-        boolean stopped = stopFlag != null && Boolean.parseBoolean(String.valueOf(stopFlag));
-        if (stopped) {
-            return "已中止";
-        }
-        if (s == null) {
-            return "未知";
-        }
-        switch (s) {
-            case 0:
-                return "已完成";
-            case 1:
-                return "进行中";
-            case 2:
-                return "失败";
-            default:
-                return "状态码 " + s;
-        }
-    }
+    // 下线（2026-12-27）：R16 query_backup_status 及回执格式化（formatBackupTask/backupStateText）——
+    // 仓库备份（backup_repos）已下线，其附属查询能力一并移除，备份进度请用户在管理后台查看
 
     // ==================== 写操作工具（T3.2，全部 needsConfirm） ====================
-
-    /** W1 创建仓库 */
-    public static ToolDefinition createRepos(DocSysClient client) {
-        JSONObject props = props(
-                strProp("name", "仓库名称（必填）。同名仓库已存在时会直接拒绝"),
-                strProp("path", "仓库存储目录的绝对路径（必填，如 \"C:/DocSysReposes/20/\"）。"
-                        + "该目录不能是已有仓库路径的子目录（服务端会报“已被使用”）；目录不存在时服务端会创建"),
-                strProp("info", "描述（可选）"),
-                intProp("type", "仓库类型（可选，0=文件管理系统（默认）/3=SVN 前置/4=GIT 前置/5=文件服务器前置）"),
-                intProp("verCtrl", "版本控制（可选，0=无（默认）/1=SVN/2=GIT/3=磁盘）"));
-        JSONObject schema = objSchema(props, new String[]{"name", "path"});
-        return ToolDefinition.builder("create_repos",
-                "新建一个仓库（会在指定 path 建目录，并写入仓库配置与权限记录）。"
-                        + "生效范围是**全局**（所有有权限的用户都能看到），属管理动作：请先向用户确认名称与存储路径。"
-                        + "成功后回执会给出新仓库的 vid（后续 list_docs/write_file 等都要用它）。"
-                        + "⚠️ 服务端**不会拦截同名/同路径重复创建**（实测会生成第 2 条仓库记录）——本工具已先查一遍，"
-                        + "命中同名就拒绝并报 REPOS_EXISTS。",
-                args -> {
-                    String name = args.getString("name");
-                    String path = args.getString("path");
-                    try {
-                        String exists = findExistingRepos(client, name, path);
-                        if (exists != null) {
-                            return ToolResult.error(exists);
-                        }
-                        Map<String, Object> resp = client.addRepos(
-                                name, args.getString("info"),
-                                args.getInteger("type"), path,
-                                null, args.getInteger("verCtrl"), null, null, null, null, null,
-                                null, null, null, null, null, null);
-                        if (!isOk(resp)) {
-                            return ToolResult.error(fmt(resp));
-                        }
-                        return ToolResult.ok(formatReposCreated(resp, name, path, findReposIdByName(client, name)));
-                    } catch (Exception e) {
-                        return ToolResult.error("create_repos failed: " + e.getMessage());
-                    }
-                })
-                .parameters(schema)
-                .isWrite(true).needsConfirm(true)
-                .build();
-    }
-
-    /** 创建前同名/同路径查重（服务端不拦重复创建，实测会生成第 2 条记录） */
-    @SuppressWarnings("unchecked")
-    private static String findExistingRepos(DocSysClient client, String name, String path) throws Exception {
-        Map<String, Object> resp = client.getReposList();
-        if (!isOk(resp)) {
-            throw new IllegalStateException(fmt(resp));
-        }
-        Object data = resp.get("data");
-        if (!(data instanceof List)) {
-            return null;
-        }
-        String normPath = path == null ? "" : path.replace('\\', '/');
-        for (Object o : (List<Object>) data) {
-            if (!(o instanceof Map)) {
-                continue;
-            }
-            Map<String, Object> m = (Map<String, Object>) o;
-            String existName = str(m.get("name"));
-            String existPath = str(m.get("path"));
-            if (name != null && name.equals(existName)) {
-                return "仓库已存在：名称「" + name + "」已被 vid=" + m.get("id") + " 占用（REPOS_EXISTS）。"
-                        + "请换一个名称，或先用 get_repos 查看现有仓库。";
-            }
-            if (!normPath.isEmpty() && existPath.replace('\\', '/').replaceAll("/+$", "")
-                    .equals(normPath.replaceAll("/+$", ""))) {
-                return "仓库已存在：存储路径 " + path + " 已被名称「" + existName + "」(vid=" + m.get("id")
-                        + ") 占用（REPOS_EXISTS）。请换一个存储目录。";
-            }
-        }
-        return null;
-    }
-
-    /** 创建后回查 vid（addRepos 的响应不带 id，但模型下一步要用） */
-    @SuppressWarnings("unchecked")
-    private static Integer findReposIdByName(DocSysClient client, String name) throws Exception {
-        Map<String, Object> resp = client.getReposList();
-        if (!isOk(resp)) {
-            throw new IllegalStateException("Repository was created, but its ID lookup failed: " + fmt(resp));
-        }
-        Object data = resp.get("data");
-        if (data instanceof List) {
-            for (Object o : (List<Object>) data) {
-                Map<String, Object> m = (Map<String, Object>) o;
-                if (name != null && name.equals(str(m.get("name")))) {
-                    return intOf(m.get("id"));
-                }
-            }
-        }
-        return null;
-    }
-
-    /** 创建仓库回执（不回原始 JSON；失败时回原 JSON 以保留 errorCode） */
-    static String formatReposCreated(Map<String, Object> resp, String name, String path, Integer vid) {
-        if (!isOk(resp)) {
-            return fmt(resp);
-        }
-        return "已创建仓库：\n"
-                + "名称：" + name + "\n"
-                + "路径：" + path + "\n"
-                + "vid：" + (vid == null ? "（未回查到，请用 list_repos 确认）" : String.valueOf(vid)) + "\n"
-                + "下一步：用 list_docs(vid=" + (vid == null ? "…" : String.valueOf(vid))
-                + ") 看目录，或直接 write_file/create_folder 写入。";
-    }
-
-    /** W2 删除仓库 */
-    public static ToolDefinition deleteRepos(DocSysClient client) {
-        JSONObject schema = objSchema(props(intProp("vid", "仓库ID（必填，来自 list_repos）")), new String[]{"vid"});
-        return ToolDefinition.builder("delete_repos",
-                "删除仓库（属破坏性管理动作，会影响所有有权限的用户，必须先跟用户确认）。"
-                        + "实际行为（已实测）：删除仓库配置与**权限/文档授权记录**；"
-                        + "⚠️ **磁盘上的文件目录不会被删除**（数据保留，可在管理后台勾选“删除数据”彻底清理）。"
-                        + "回执会告知保留目录的位置。删除后原有的 docId/path 全部失效。",
-                args -> {
-                    Integer vid = args.getInteger("vid");
-                    try {
-                        // Read the receipt labels before deleting the repository.
-                        String[] label = lookupReposLabel(client, vid);
-                        Map<String, Object> resp = client.deleteRepos(vid);
-                        if (!isOk(resp)) {
-                            return ToolResult.error(fmt(resp));
-                        }
-                        return ToolResult.ok(formatReposDeleted(resp, vid, label[0], label[1]));
-                    } catch (Exception e) {
-                        return ToolResult.error("delete_repos failed: " + e.getMessage());
-                    }
-                })
-                .parameters(schema)
-                .isWrite(true).needsConfirm(true)
-                .build();
-    }
-
-    /** Read repository labels, using the list only when successful detail lacks labels. */
-    @SuppressWarnings("unchecked")
-    private static String[] lookupReposLabel(DocSysClient client, Integer vid) throws Exception {
-        Map<String, Object> detail = client.getRepos(vid);
-        if (!isOk(detail)) {
-            throw new IllegalStateException(fmt(detail));
-        }
-        Object data = detail.get("data");
-        if (data instanceof Map) {
-            Map<?, ?> m = (Map<?, ?>) data;
-            String name = str(m.get("name"));
-            String path = str(m.get("path"));
-            if (!name.isEmpty() || !path.isEmpty()) {
-                return new String[]{name, path};
-            }
-        }
-        Map<String, Object> resp = client.getReposList();
-        if (!isOk(resp)) {
-            throw new IllegalStateException(fmt(resp));
-        }
-        data = resp.get("data");
-        if (data instanceof List) {
-            for (Object o : (List<Object>) data) {
-                Map<String, Object> m = (Map<String, Object>) o;
-                if (vid != null && vid.equals(intOf(m.get("id")))) {
-                    return new String[]{str(m.get("name")), str(m.get("path"))};
-                }
-            }
-        }
-        return new String[]{"", ""};
-    }
-
-    /** 删除仓库回执（失败保留错误码） */
-    static String formatReposDeleted(Map<String, Object> resp, Integer vid, String name, String path) {
-        if (!isOk(resp)) {
-            return fmt(resp);
-        }
-        String label = name == null || name.isEmpty() ? "" : "「" + name + "」";
-        return "已删除仓库" + label + "（vid=" + vid + "）：仓库配置、权限与文档授权记录已移除。\n"
-                + "⚠️ 磁盘文件未删除" + (path == null || path.isEmpty() ? "（目录位置未知，可在管理后台查看）"
-                        : "：" + path) + "\n"
-                + "如需彻底清理数据，请在管理后台的仓库列表里勾选“删除数据”后重试。";
-    }
-
-    /** W3 更新仓库信息（R3-1：参数名与其他工具统一为 vid；旧名 reposId 已下线，不再对外暴露） */
-    public static ToolDefinition updateRepos(DocSysClient client) {
-        JSONObject props = props(
-                intProp("vid", "仓库ID（必填，来自 list_repos）"),
-                strProp("name", "新名称（可选，不传则不改）"),
-                strProp("info", "新描述（可选，不传则不改）"),
-                strProp("path", "新存储路径（可选，一般不要改）"));
-        JSONObject schema = objSchema(props, new String[]{"vid"});
-        return ToolDefinition.builder("update_repos",
-                "修改仓库的名称/描述/存储路径（只改传入的字段，其余保持原样）。"
-                        + "仓库 ID 参数是 **vid**（早期版本的 reposId 已废弃，不要再传；只有本工具曾用过这个别名）。"
-                        + "改名前建议先跟用户确认。",
-                args -> {
-                    Integer vid = args.getInteger("vid") != null ? args.getInteger("vid") : args.getInteger("reposId");
-                    String name = args.getString("name");
-                    String info = args.getString("info");
-                    String path = args.getString("path");
-                    if (name == null && info == null && path == null) {
-                        return ToolResult.error("没有要修改的字段：name / info / path 至少传一个");
-                    }
-                    try {
-                        String before = null;
-                        if (path != null) {
-                            Map<String, Object> detail = client.getRepos(vid);
-                            if (!isOk(detail)) {
-                                return ToolResult.error(fmt(detail));
-                            }
-                            Object data = detail.get("data");
-                            if (data instanceof Map) {
-                                before = str(((Map<?, ?>) data).get("path"));
-                            }
-                        }
-                        Map<String, Object> resp = client.updateReposInfo(
-                                vid, name, info, null, path, null, null, null, null, null, null, null,
-                                null, null, null, null, null);
-                        if (!isOk(resp)) {
-                            return ToolResult.error(fmt(resp));
-                        }
-                        return ToolResult.ok(formatReposUpdated(resp, vid, name, info, path, before));
-                    } catch (Exception e) {
-                        return ToolResult.error("update_repos failed: " + e.getMessage());
-                    }
-                })
-                .parameters(schema)
-                .isWrite(true).needsConfirm(true)
-                .build();
-    }
-
-    /** 更新仓库回执（失败保留错误码；改存储路径时提醒旧目录不会搬） */
-    static String formatReposUpdated(Map<String, Object> resp, Integer vid, String name, String info, String path,
-                                     String pathBefore) {
-        if (!isOk(resp)) {
-            return fmt(resp);
-        }
-        StringBuilder sb = new StringBuilder("已更新仓库 vid=" + vid + "：");
-        if (name != null) {
-            sb.append("\n- 名称 → ").append(name);
-        }
-        if (info != null) {
-            sb.append("\n- 描述 → ").append(shortText(info, 60));
-        }
-        if (path != null) {
-            sb.append("\n- 存储路径 → ").append(path);
-            if (pathBefore != null && !pathBefore.isEmpty() && !pathBefore.equals(path)) {
-                sb.append("\n⚠️ 只改了配置指向：旧目录 ").append(pathBefore)
-                        .append(" 里的文件没有搬过去，如需迁移请手工处理。");
-            }
-        }
-        return sb.toString();
-    }
+    // 下线（2026-12-27）：W1 create_repos / W2 delete_repos / W3 update_repos / W13 backup_repos
+    // 及其回执格式化方法——新增/删除/修改/备份仓库属重大管理动作，
+    // 必须由用户在管理后台手动执行，不再提供给 Agent。
 
     /** W4a 创建目录（文件夹）（R1-6：pid → path） */
     public static ToolDefinition createFolder(DocSysClient client) {
@@ -1673,33 +1341,8 @@ public class DocSysToolFactory {
                 .build();
     }
 
-    /** W13 触发仓库备份 */
-    public static ToolDefinition backupRepos(DocSysClient client) {
-        JSONObject props = props(
-                intProp("vid", "仓库ID（必填）"),
-                strProp("backupStorePath", "备份文件存放目录的绝对路径（可选，不传用服务端默认）"));
-        JSONObject schema = objSchema(props, new String[]{"vid"});
-        return ToolDefinition.builder("backup_repos",
-                "触发一次仓库**全量备份**（异步：立即返回任务信息，备份完成后会生成 zip）。"
-                        + "回执里的“任务 ID”（形如 19-20260920201904）就是后续调 query_backup_status 要传的 taskId。"
-                        + "备份会占用磁盘（仓库越大越久），属管理动作，请先确认目标仓库与存放目录。",
-                args -> {
-                    Integer vid = args.getInteger("vid");
-                    try {
-                        Map<String, Object> resp = client.backupRepos(
-                                vid, args.getString("backupStorePath"));
-                        if (!isOk(resp)) {
-                            return ToolResult.error(fmt(resp));
-                        }
-                        return ToolResult.ok(formatBackupTask(resp, null));
-                    } catch (Exception e) {
-                        return ToolResult.error("backup_repos failed: " + e.getMessage());
-                    }
-                })
-                .parameters(schema)
-                .isWrite(true).needsConfirm(true)
-                .build();
-    }
+    // 下线（2026-12-27）：W13 backup_repos 已删除——仓库备份属重大管理动作，
+    // 必须由用户在管理后台手动执行，不再提供给 Agent
 
     // ==================== 用户记忆工具（T8.3） ====================
 

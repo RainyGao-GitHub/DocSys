@@ -98,9 +98,9 @@ public class SubAgent {
         if ("whoami".equals(taskType) || "login".equals(taskType) || "logout".equals(taskType)) {
             return ToolCategory.USEROPS;
         }
-        // ReposOps
-        if ("list_repos".equals(taskType) || "list-repos".equals(taskType) || "add_repos".equals(taskType) || "create-repos".equals(taskType) || "delete_repos".equals(taskType) || "delete-repos".equals(taskType) ||
-            "get_repos".equals(taskType) || "repos-info".equals(taskType) || "update_repos".equals(taskType)) {
+        // ReposOps（add_repos / delete_repos / update_repos 已于 2026-12-27 下线：仓库增删改属重大管理动作，须用户手动执行）
+        if ("list_repos".equals(taskType) || "list-repos".equals(taskType) ||
+            "get_repos".equals(taskType) || "repos-info".equals(taskType)) {
             return ToolCategory.REPOSOPS;
         }
         // DocOps
@@ -119,7 +119,8 @@ public class SubAgent {
             return ToolCategory.CHATOPS;
         }
         // ToolOps
-        if ("backup_repos".equals(taskType) || "backup".equals(taskType) || "backup_status".equals(taskType) || "lock_doc".equals(taskType) || "lock-doc".equals(taskType) || "unlock_doc".equals(taskType) || "unlock-doc".equals(taskType)) {
+        // ToolOps（backup_repos / backup / backup_status 已于 2026-12-27 随仓库备份下线）
+        if ("lock_doc".equals(taskType) || "lock-doc".equals(taskType) || "unlock_doc".equals(taskType) || "unlock-doc".equals(taskType)) {
             return ToolCategory.TOOLOPS;
         }
         // SysOps（R3-11：help/help-repos/help-docs/help-search 已下线，不再属于任何分类）
@@ -172,16 +173,13 @@ public class SubAgent {
             } else if ("logout".equals(taskType)) {
                 result = handleLogout(docSysClient);
             // ========== REPOSITORY COMMANDS ==========
+            // 下线（2026-12-27）：add_repos / delete_repos / update_repos 不再支持——
+            // 新增/删除/修改仓库属重大管理动作，必须由用户在管理后台手动执行；
+            // 这些任务类型将落入下方 "Unknown task" 兜底
             } else if ("list_repos".equals(taskType) || "list-repos".equals(taskType)) {
                 result = handleListRepos(docSysClient);
-            } else if ("add_repos".equals(taskType) || "create-repos".equals(taskType)) {
-                result = handleAddRepos(docSysClient, params.get("name"), params.get("desc"), params.get("path"), params.get("type"), params.get("verCtrl"));
-            } else if ("delete_repos".equals(taskType) || "delete-repos".equals(taskType)) {
-                result = handleDeleteRepos(docSysClient, params.get("name"));
             } else if ("get_repos".equals(taskType) || "repos-info".equals(taskType)) {
                 result = handleGetRepos(docSysClient, params.get("vid"));
-            } else if ("update_repos".equals(taskType)) {
-                result = handleUpdateRepos(docSysClient, params);
             // ========== DOCUMENT COMMANDS ==========
             } else if ("get_doc_list".equals(taskType) || "list-docs".equals(taskType) || "list_docs".equals(taskType)) {
                 result = handleGetDocList(docSysClient, params.get("vid"), params.get("pid"), params.get("path"));
@@ -212,10 +210,8 @@ public class SubAgent {
             } else if ("list_models".equals(taskType) || "ai-models".equals(taskType)) {
                 result = handleListAiModels(docSysClient);
             // ========== BACKUP COMMANDS ==========
-            } else if ("backup_repos".equals(taskType) || "backup".equals(taskType)) {
-                result = handleBackupRepos(docSysClient, params.get("vid"), params.get("path"));
-            } else if ("backup_status".equals(taskType)) {
-                result = handleBackupStatus(docSysClient, params.get("taskId"));
+            // 下线（2026-12-27）：backup_repos / backup / backup_status 不再支持——
+            // 仓库备份及其进度查询属重大管理动作，必须由用户在管理后台手动执行
             // ========== SYSTEM COMMANDS ==========（R3-11：help/help-repos/help-docs/help-search 已整族删除；
             // 这些 taskType 现在落到 DEFAULT → handleUnknownTask → SkillExecutorRegistry 报“未知技能”）==========
             } else if ("config".equals(taskType) || "system-config".equals(taskType)) {
@@ -378,85 +374,9 @@ public class SubAgent {
         }
     }
     
-    private AgentResponse handleAddRepos(DocSysClient client, String name, String desc, String path, String type, String verCtrl) {
-        if (name == null || name.isEmpty()) {
-            return AgentResponse.error("Usage: create-repos <name> [desc] [path] [type] [verCtrl]\n" +
-                "  name: Repository name (required)\n" +
-                "  desc: Description (optional)\n" +
-                "  path: Storage path (required, e.g., F:/data/myrepo)\n" +
-                "  type: Type 0=local (default: 0)\n" +
-                "  verCtrl: Version control 0=none 1=SVN 2=GIT (default: 0)\n\n" +
-                "Example: create-repos MyProject \"My project files\" F:/data/myrepo 0 1");
-        }
-        if (path == null || path.isEmpty()) {
-            return AgentResponse.error("Storage path is required. Usage: create-repos <name> <desc> <path>");
-        }
-        try {
-            Integer typeInt = type != null ? Integer.parseInt(type) : 0;
-            Integer verCtrlInt = verCtrl != null ? Integer.parseInt(verCtrl) : 0;
-            
-            Map<String, Object> response = client.addRepos(
-                name,           // name
-                desc,           // info
-                typeInt,        // type (0=local)
-                path,           // path (required!)
-                null,           // realDocPath
-                verCtrlInt,     // verCtrl
-                0,              // isRemote
-                null,           // localSvnPath
-                null,           // svnPath
-                null,           // svnUser
-                null,           // svnPwd
-                null,           // remoteStorage
-                null,           // textSearch
-                null,           // recycleBin
-                null,           // encryptType
-                null,           // autoSyncup
-                null            // autoBackup
-            );
-            
-            if ("ok".equals(response.get("status"))) {
-                return AgentResponse.ok("Repository '" + name + "' created successfully at " + path);
-            } else {
-                return AgentResponse.error("Failed to create repository: " + response.get("msgInfo"));
-            }
-        } catch (Exception e) {
-            return AgentResponse.error("Failed to create repository: " + e.getMessage());
-        }
-    }
-    
-    private AgentResponse handleDeleteRepos(DocSysClient client, String nameOrVid) {
-        if (nameOrVid == null || nameOrVid.isEmpty()) {
-            return AgentResponse.error("Usage: delete-repos <name_or_id>");
-        }
-        try {
-            // Try to parse as ID first
-            Integer vid;
-            try {
-                vid = Integer.parseInt(nameOrVid);
-            } catch (NumberFormatException e) {
-                // Need to get ID from name - for now, just try as is
-                vid = null;
-            }
-            
-            Map<String, Object> response;
-            if (vid != null) {
-                response = client.deleteRepos(vid);
-            } else {
-                // Can't delete by name directly - need to list first
-                return AgentResponse.error("Please use repository ID to delete. Use 'list-repos' to find the ID.");
-            }
-            
-            if ("ok".equals(response.get("status"))) {
-                return AgentResponse.ok("Repository deleted successfully.");
-            } else {
-                return AgentResponse.error("Failed to delete repository: " + response.get("msgInfo"));
-            }
-        } catch (Exception e) {
-            return AgentResponse.error("Failed to delete repository: " + e.getMessage());
-        }
-    }
-    
+    // 下线（2026-12-27）：handleAddRepos / handleDeleteRepos 已删除——
+    // 新增/删除仓库属重大管理动作，必须由用户在管理后台手动执行，智能体不再代为执行
+
     private AgentResponse handleGetRepos(DocSysClient client, String vidStr) {
         if (vidStr == null || vidStr.isEmpty()) {
             return AgentResponse.error("Usage: repos-info <vid>");
@@ -474,10 +394,8 @@ public class SubAgent {
         }
     }
     
-    private AgentResponse handleUpdateRepos(DocSysClient client, Map<String, String> params) {
-        return AgentResponse.ok("Update repos functionality - specify vid and fields to update");
-    }
-    
+    // 下线（2026-12-27）：handleUpdateRepos 已删除——修改仓库属重大管理动作，须用户在管理后台手动执行
+
     // ========== DOCUMENT HANDLERS ==========
     
     private AgentResponse handleGetDocList(DocSysClient client, String vidStr, String pidStr, String path) {
@@ -967,36 +885,9 @@ public class SubAgent {
     }
 
     // ========== BACKUP HANDLERS ==========
-    
-    private AgentResponse handleBackupRepos(DocSysClient client, String vidStr, String path) {
-        if (vidStr == null || vidStr.isEmpty()) {
-            return AgentResponse.error("Usage: backup <vid> [path]");
-        }
-        try {
-            Integer vid = Integer.parseInt(vidStr);
-            Map<String, Object> response = client.backupRepos(vid, path);
-            if ("ok".equals(response.get("status"))) {
-                return AgentResponse.ok("Backup started. Task ID: " + response.get("data"));
-            } else {
-                return AgentResponse.error("Failed to start backup: " + response.get("msgInfo"));
-            }
-        } catch (Exception e) {
-            return AgentResponse.error("Backup failed: " + e.getMessage());
-        }
-    }
-    
-    private AgentResponse handleBackupStatus(DocSysClient client, String taskId) {
-        if (taskId == null || taskId.isEmpty()) {
-            return AgentResponse.error("Usage: backup-status <taskId>");
-        }
-        try {
-            Map<String, Object> response = client.queryBackupStatus(taskId);
-            return AgentResponse.ok("Backup Status:\n" + response);
-        } catch (Exception e) {
-            return AgentResponse.error("Failed to get backup status: " + e.getMessage());
-        }
-    }
-    
+    // 下线（2026-12-27）：handleBackupRepos / handleBackupStatus 已删除——
+    // 仓库备份及其进度查询属重大管理动作，须用户在管理后台手动执行
+
     // ========== SYSTEM HANDLERS ==========
     
     private AgentResponse handleGetConfig(DocSysClient client) {

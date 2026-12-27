@@ -71,9 +71,10 @@ public class TestWriteTools {
         DocSysClient client = new DocSysClient("http://localhost:9999");
         ToolRegistry reg = DocSysToolFactory.createFullRegistry(client);
 
-        String[] writeTools = {"create_repos", "delete_repos", "update_repos", "create_folder",
+        // 仓库管理工具（create/delete/update/backup_repos、query_backup_status）已下线（2026-12-27）
+        String[] writeTools = {"create_folder",
                 "write_file", "restore_doc_version", "write_office", "write_note", "delete_doc", "rename_doc", "move_doc", "copy_doc",
-                "create_doc_share", "backup_repos"};
+                "create_doc_share"};
         for (String name : writeTools) {
             ToolDefinition def = reg.find(name);
             check("write tool registered: " + name, def != null);
@@ -82,7 +83,7 @@ public class TestWriteTools {
                 check(name + " needsConfirm", def.needsConfirm);
             }
         }
-        check("full registry size=26", reg.size() == 26);
+        check("full registry size=21", reg.size() == 21);
     }
 
     private static void testConfirmGateInvoked() {

@@ -31,10 +31,8 @@ public class TestToolFailureContract {
             {"search_files", "agentSearchDocs", "{vid:7,query:'{}'}"},
             {"grep_files", "grepFiles", "{vid:7,pattern:'needle'}"},
             {"get_doc_share_list", "getDocShareList", "{}"},
-            {"query_backup_status", "queryBackupStatus", "{taskId:'7-task'}"},
-            {"create_repos", "addRepos", "{name:'created',path:'/data/created/'}"},
-            {"delete_repos", "deleteRepos", "{vid:7}"},
-            {"update_repos", "updateReposInfo", "{vid:7,name:'renamed'}"},
+            // 仓库管理工具（create/delete/update/backup_repos、query_backup_status）
+            // 已于 2026-12-27 全部下线：须用户在管理后台手动执行
             {"create_folder", "addDoc", "{vid:7,path:'/notes',name:'child'}"},
             {"write_file", "writeTextDoc", "{vid:7,path:'/notes',name:'a.txt',content:'body'}"},
             {"restore_doc_version", "restoreDocVersion", "{vid:7,path:'/notes',name:'a.txt',commitId:'100',expectedCurrentCommitId:'200'}"},
@@ -44,8 +42,7 @@ public class TestToolFailureContract {
             {"rename_doc", "renameDoc", "{vid:7,path:'/notes',name:'a.txt',dstName:'b.txt'}"},
             {"move_doc", "moveDoc", "{vid:7,srcPath:'/notes',srcName:'a.txt',dstPath:'/dest'}"},
             {"copy_doc", "copyDoc", "{vid:7,srcPath:'/notes',srcName:'a.txt',dstPath:'/dest'}"},
-            {"create_doc_share", "addDocShare", "{vid:7,path:'/notes',name:'a.txt'}"},
-            {"backup_repos", "backupRepos", "{vid:7}"}
+            {"create_doc_share", "addDocShare", "{vid:7,path:'/notes',name:'a.txt'}"}
     };
 
     public static void main(String[] args) {
@@ -56,7 +53,6 @@ public class TestToolFailureContract {
                 DocSysToolFactory.createFullRegistry(new FakeClient()).names().equals(covered));
         testBackendResults();
         testWriteVerification();
-        testRepositorySteps();
         testNoteCreation();
         testComparisons();
         testHistoryAndBackup();
@@ -160,50 +156,7 @@ public class TestToolFailureContract {
         }
     }
 
-    private static void testRepositorySteps() {
-        FakeClient client = new FakeClient();
-        client.reply("getReposList", failure("NO_PERMISSION"));
-        failed("create stops when duplicate lookup fails", execute(client, caseOf("create_repos")), "NO_PERMISSION");
-        check("failed duplicate lookup prevents creation", client.count("addRepos") == 0);
-
-        client = new FakeClient();
-        client.reply("getReposList", success("getReposList"));
-        client.reply("addRepos", success("addRepos"));
-        client.reply("getReposList", failure("NO_PERMISSION"));
-        ToolResult lookup = execute(client, caseOf("create_repos"));
-        failed("create propagates ID lookup failure", lookup, "NO_PERMISSION");
-        check("post-create failure reports the completed write", lookup.error != null
-                && lookup.error.contains("Repository was created") && client.count("addRepos") == 1);
-
-        client = new FakeClient();
-        client.reply("getReposList", json("{status:'ok',data:[{id:7,name:'created',path:'/data/created/'}]}"));
-        failed("duplicate repository remains rejected", execute(client, caseOf("create_repos")), "REPOS_EXISTS");
-        check("duplicate repository is never written", client.count("addRepos") == 0);
-
-        client = new FakeClient();
-        client.reply("getRepos", failure("NO_PERMISSION"));
-        failed("delete propagates label lookup failure", execute(client, caseOf("delete_repos")), "NO_PERMISSION");
-        check("failed label lookup prevents deletion", client.count("deleteRepos") == 0);
-
-        client = new FakeClient();
-        client.reply("getRepos", json("{status:'ok',data:{}}"));
-        client.reply("getReposList", failure("NO_PERMISSION"));
-        failed("delete propagates list label failure", execute(client, caseOf("delete_repos")), "NO_PERMISSION");
-        check("failed list label lookup prevents deletion", client.count("deleteRepos") == 0);
-
-        JSONObject args = json("{vid:7,path:'/data/moved/'}");
-        client = new FakeClient();
-        client.reply("getRepos", failure("NO_PERMISSION"));
-        failed("update propagates old-path lookup failure", registry(client).execute("update_repos", args), "NO_PERMISSION");
-        check("failed old-path lookup prevents update", client.count("updateReposInfo") == 0);
-        client = new FakeClient();
-        client.reply("getRepos", success("getRepos"));
-        client.reply("updateReposInfo", success("updateReposInfo"));
-        ToolResult updated = registry(client).execute("update_repos", args);
-        succeeded("repository path update", updated);
-        check("repository path update keeps migration notice", DocSysToolFactory.formatReposUpdated(
-                success("updateReposInfo"), 7, null, null, "/data/moved/", "/data/original/").equals(updated.summary));
-    }
+    // testRepositorySteps 已随仓库管理工具（create/delete/update/backup）下线删除（2026-12-27）
 
     private static void testNoteCreation() {
         for (boolean created : new boolean[]{false, true}) {
@@ -291,14 +244,7 @@ public class TestToolFailureContract {
         client = new FakeClient();
         client.reply("getDoc", json("{status:'ok',data:{type:1,size:64}}"));
         succeeded("binary metadata remains successful", execute(client, caseOf("get_doc")));
-        for (String tool : new String[]{"backup_repos", "query_backup_status"}) {
-            String[] c = caseOf(tool);
-            response = json("{status:'ok',data:{id:'7-task',status:2,info:'failed'}}");
-            result = execute(primaryClient(c, response), c);
-            succeeded(tool + " reports nested task failure successfully", result);
-            check(tool + " preserves task status", DocSysToolFactory.formatBackupTask(
-                    response, "query_backup_status".equals(tool) ? "7-task" : null).equals(result.summary));
-        }
+        // backup_repos / query_backup_status 的任务回执测试已随工具下线删除（2026-12-27）
     }
 
     private static void testLockRetries() {
@@ -399,14 +345,9 @@ public class TestToolFailureContract {
 
     private static FakeClient primaryClient(String[] c, Object response) {
         FakeClient client = new FakeClient();
-        if ("create_repos".equals(c[0])) client.reply("getReposList", success("getReposList"));
-        if ("delete_repos".equals(c[0])) client.reply("getRepos", success("getRepos"));
         client.reply(c[1], response);
         if (response instanceof Map && "ok".equals(((Map<?, ?>) response).get("status"))) {
             if ("write_file".equals(c[0])) client.reply("getDoc", writtenText());
-            if ("create_repos".equals(c[0])) {
-                client.reply("getReposList", json("{status:'ok',data:[{id:9,name:'created',path:'/data/created/'}]}"));
-            }
             if ("compare_docs".equals(c[0])) client.reply("getDoc", success("getDoc"));
         }
         return client;
@@ -449,9 +390,6 @@ public class TestToolFailureContract {
         if ("getLoginUser".equals(method)) return json("{status:'ok',data:{id:3,name:'tester',type:0}}");
         if ("getRepos".equals(method)) return json("{status:'ok',data:{id:7,name:'original',path:'/data/original/'}}");
         if ("addDocShare".equals(method)) return json("{status:'ok',data:{id:11,shareLink:'/share/11'}}");
-        if ("backupRepos".equals(method) || "queryBackupStatus".equals(method)) {
-            return json("{status:'ok',data:{id:'7-task',status:1,targetName:'backup.zip'}}");
-        }
         if ("writeOfficeDoc".equals(method)) {
             return json("{status:'ok',data:{reposId:7,path:'notes/',name:'a.docx',type:1,docId:41,size:64,ext:'docx',spec:{}}}");
         }
@@ -476,10 +414,6 @@ public class TestToolFailureContract {
             case "search_files": return DocSysToolFactory.formatSearchPage(response, 7, null, "{}", null, null, 20);
             case "grep_files": return DocSysToolFactory.formatGrepPage(response, "needle", null, null, null, 20);
             case "get_doc_share_list": return DocSysToolFactory.formatSharePage(response, null, null, null, null);
-            case "query_backup_status": return DocSysToolFactory.formatBackupTask(response, "7-task");
-            case "create_repos": return DocSysToolFactory.formatReposCreated(response, "created", "/data/created/", 9);
-            case "delete_repos": return DocSysToolFactory.formatReposDeleted(response, 7, "original", "/data/original/");
-            case "update_repos": return DocSysToolFactory.formatReposUpdated(response, 7, "renamed", null, null, null);
             case "create_folder": return DocSysToolFactory.writeReceipt(response, "创建目录",
                     DocSysToolFactory.docTargetText(7, "notes/", "child/"),
                     "下一步：用 list_docs(vid=7, path=\"notes/child/\") 看它里面的内容。");
@@ -498,7 +432,6 @@ public class TestToolFailureContract {
             case "copy_doc": return DocSysToolFactory.writeReceipt(response, "复制",
                     "notes/a.txt → " + DocSysToolFactory.docTargetText(7, "dest/", "a.txt") + "（原文件仍在原处）");
             case "create_doc_share": return DocSysToolFactory.formatShareCreated(response);
-            case "backup_repos": return DocSysToolFactory.formatBackupTask(response, null);
             default: throw new AssertionError("Missing success receipt: " + tool);
         }
     }

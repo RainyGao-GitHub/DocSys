@@ -32,10 +32,6 @@ public class TestReposToolsFormat {
         testSchemas();
         testDescriptions();
         testLoginUserRender();
-        testBackupRender();
-        testCreateRender();
-        testUpdateRender();
-        testDeleteRender();
         System.out.println("\n======== TestReposToolsFormat: " + pass + " passed, " + fail + " failed ========");
         if (fail > 0) {
             System.exit(1);
@@ -63,21 +59,8 @@ public class TestReposToolsFormat {
         com.DocSystem.agent.client.DocSysClient c =
                 new com.DocSystem.agent.client.DocSysClient("http://127.0.0.1:1/DocSystem");
 
-        check("update_repos 必填是 vid（不再是孤例 reposId）",
-                required(DocSysToolFactory.updateRepos(c)).equals("[\"vid\"]"),
-                required(DocSysToolFactory.updateRepos(c)));
-        check("update_repos 不再暴露 reposId 属性",
-                !propsOf(DocSysToolFactory.updateRepos(c)).contains("\"reposId\""),
-                propsOf(DocSysToolFactory.updateRepos(c)));
-        check("create_repos 必填 name+path", required(DocSysToolFactory.createRepos(c)).equals("[\"name\",\"path\"]"),
-                required(DocSysToolFactory.createRepos(c)));
-        check("delete_repos 必填 vid", required(DocSysToolFactory.deleteRepos(c)).equals("[\"vid\"]"),
-                required(DocSysToolFactory.deleteRepos(c)));
-        check("backup_repos 必填 vid", required(DocSysToolFactory.backupRepos(c)).equals("[\"vid\"]"),
-                required(DocSysToolFactory.backupRepos(c)));
-        check("query_backup_status 必填 taskId",
-                required(DocSysToolFactory.queryBackupStatus(c)).equals("[\"taskId\"]"),
-                required(DocSysToolFactory.queryBackupStatus(c)));
+        // create_repos / delete_repos / update_repos / backup_repos / query_backup_status
+        // 已下线（2026-12-27）：仓库管理动作须用户在管理后台手动执行
         check("get_login_user 无必填",
                 required(DocSysToolFactory.getLoginUser(c)).equals("[]"),
                 required(DocSysToolFactory.getLoginUser(c)));
@@ -99,32 +82,8 @@ public class TestReposToolsFormat {
         com.DocSystem.agent.client.DocSysClient c =
                 new com.DocSystem.agent.client.DocSysClient("http://127.0.0.1:1/DocSystem");
         // “描述只有几个字”就是这个批次的元凶：模型看不出行为/副作用/失败方式
-        checkMinDesc("create_repos", DocSysToolFactory.createRepos(c), 100);
-        checkMinDesc("delete_repos", DocSysToolFactory.deleteRepos(c), 80);
-        checkMinDesc("update_repos", DocSysToolFactory.updateRepos(c), 60);
-        checkMinDesc("backup_repos", DocSysToolFactory.backupRepos(c), 80);
-        checkMinDesc("query_backup_status", DocSysToolFactory.queryBackupStatus(c), 80);
+        //（仓库管理类工具已随 2026-12-27 下线移除，此处只保留在册工具）
         checkMinDesc("get_login_user", DocSysToolFactory.getLoginUser(c), 40);
-
-        check("create_repos 描述说明同名会被拒（REPOS_EXISTS）",
-                DocSysToolFactory.createRepos(c).description.contains("REPOS_EXISTS"),
-                DocSysToolFactory.createRepos(c).description);
-        check("delete_repos 描述如实说明磁盘文件不删",
-                DocSysToolFactory.deleteRepos(c).description.contains("磁盘上的文件目录不会被删除"),
-                DocSysToolFactory.deleteRepos(c).description);
-        check("delete_repos 描述不再写“不可恢复”",
-                !DocSysToolFactory.deleteRepos(c).description.contains("不可恢复"),
-                DocSysToolFactory.deleteRepos(c).description);
-        check("backup_repos 描述说明 taskId 来源",
-                DocSysToolFactory.backupRepos(c).description.contains("query_backup_status"),
-                DocSysToolFactory.backupRepos(c).description);
-        check("query_backup_status 描述说明 taskId 只能来自 backup_repos 回执",
-                DocSysToolFactory.queryBackupStatus(c).description.contains("backup_repos")
-                        && DocSysToolFactory.queryBackupStatus(c).description.contains("TASK_NOT_FOUND"),
-                DocSysToolFactory.queryBackupStatus(c).description);
-        check("update_repos 描述说明旧名已废弃",
-                DocSysToolFactory.updateRepos(c).description.contains("reposId"),
-                DocSysToolFactory.updateRepos(c).description);
     }
 
     private static void checkMinDesc(String tool, ToolDefinition d, int min) {
@@ -157,93 +116,9 @@ public class TestReposToolsFormat {
                 && "超级管理员".equals(DocSysToolFactory.userTypeLabel(2)));
     }
 
-    /** 真实 backup_repos 响应的最小复刻：嵌 repos + reposAccess.accessUser（含 pwd/email/tel） */
-    private static void testBackupRender() {
-        Map<String, Object> resp = ok();
-        Map<String, Object> task = new HashMap<String, Object>();
-        task.put("id", "19-20260920201904");
-        task.put("backupStorePath", "C:/DocSysReposes/_probeBackup");
-        task.put("targetName", "19-test-20260920201904.zip");
-        task.put("targetPath", "C:/DocSysReposes/_probeBackup");
-        task.put("targetSize", 0);
-        task.put("backupTime", "20260920201904");
-        task.put("info", "备份中...");
-        task.put("status", 1);
-        task.put("requestIP", "127.0.0.1");
-        Map<String, Object> repos = new HashMap<String, Object>();
-        repos.put("name", "test");
-        repos.put("id", 5);
-        repos.put("path", "C:/DocSysReposes/");
-        Map<String, Object> accessUser = new HashMap<String, Object>();
-        accessUser.put("name", "Admin");
-        accessUser.put("pwd", "e3afed0047b08059d0fada10f400c1e5");
-        accessUser.put("email", "652055239@qq.com");
-        accessUser.put("tel", "13777479349");
-        Map<String, Object> access = new HashMap<String, Object>();
-        access.put("accessUser", accessUser);
-        task.put("repos", repos);
-        task.put("reposAccess", access);
-        resp.put("data", task);
-
-        String s = DocSysToolFactory.formatBackupTask(resp, null);
-        System.out.println("---- backup_repos 回执 (len=" + s.length() + ") ----");
-        System.out.println(s);
-        check("备份回执给任务 ID", s.contains("19-20260920201904"), s);
-        check("备份回执给状态", s.contains("进行中"), s);
-        check("备份回执给目标文件", s.contains("19-test-20260920201904.zip"), s);
-        check("备份回执给存储目录", s.contains("C:/DocSysReposes/_probeBackup"), s);
-        check("备份回执 < 4000 字符（实测原始 1047）", s.length() < 4000, "len=" + s.length());
-        check("备份回执不泄露密码哈希/邮箱/手机号/IP",
-                !s.contains("e3afed0047b08059d0fada10f400c1e5") && !s.contains("652055239@qq.com")
-                        && !s.contains("13777479349") && !s.contains("127.0.0.1"), s);
-        check("备份回执不含 accessUser/repos 原始字段",
-                !s.contains("accessUser") && !s.contains("\"repos\""), s);
-        check("备份回执失败保留错误码",
-                DocSysToolFactory.formatBackupTask(failResp("TASK_NOT_FOUND", "任务不存在"), "x")
-                        .contains("[错误码: TASK_NOT_FOUND"));
-        check("备份状态映射 0/1/2 + 中止",
-                "已完成".equals(DocSysToolFactory.backupStateText(0, false))
-                        && "进行中".equals(DocSysToolFactory.backupStateText(1, false))
-                        && "失败".equals(DocSysToolFactory.backupStateText(2, false))
-                        && "已中止".equals(DocSysToolFactory.backupStateText(1, true)));
-        check("备份回执在 data 非对象时给可读文案",
-                DocSysToolFactory.formatBackupTask(ok(), "9-20260101000000").contains("9-20260101000000"));
-    }
-
-    private static void testCreateRender() {
-        String s = DocSysToolFactory.formatReposCreated(ok(), "我的仓库", "C:/DocSysReposes/20/", 20);
-        check("create_repos 回执给名称/路径/vid",
-                s.contains("我的仓库") && s.contains("C:/DocSysReposes/20/") && s.contains("20"), s);
-        check("create_repos 回执给下一步",
-                s.contains("list_docs"), s);
-        check("create_repos 回执在查不到 vid 时提示用 list_repos",
-                DocSysToolFactory.formatReposCreated(ok(), "x", "y", null).contains("list_repos"));
-        check("create_repos 失败保留错误码",
-                DocSysToolFactory.formatReposCreated(failResp("INVALID_PARAM", "路径已被使用"), "x", "y", null)
-                        .contains("[错误码: INVALID_PARAM"));
-    }
-
-    private static void testUpdateRender() {
-        String s = DocSysToolFactory.formatReposUpdated(ok(), 5, "新名", null, null, null);
-        check("update_repos 回执只列改了什么", s.contains("新名") && !s.contains("描述 →"), s);
-        String moved = DocSysToolFactory.formatReposUpdated(ok(), 5, null, null, "D:/new/", "D:/old/");
-        check("update_repos 改路径时提醒旧目录没搬", moved.contains("没有搬"), moved);
-        check("update_repos 失败保留错误码",
-                DocSysToolFactory.formatReposUpdated(failResp("REPOS_NOT_FOUND", "仓库不存在"), 5, "a", null, null, null)
-                        .contains("[错误码: REPOS_NOT_FOUND"));
-    }
-
-    private static void testDeleteRender() {
-        String s = DocSysToolFactory.formatReposDeleted(ok(), 19, "test", "C:/DocSysReposes/19/");
-        check("delete_repos 回执带仓库名与 vid", s.contains("test") && s.contains("19"), s);
-        check("delete_repos 回执告知磁盘未删并给目录", s.contains("磁盘文件未删除") && s.contains("C:/DocSysReposes/19/"), s);
-        check("delete_repos 回执给出彻底清理办法", s.contains("管理后台"), s);
-        check("delete_repos 回执在无目录时仍可读",
-                DocSysToolFactory.formatReposDeleted(ok(), 19, "", "").contains("目录位置未知"));
-        check("delete_repos 失败保留错误码（REPOS_NOT_FOUND）",
-                DocSysToolFactory.formatReposDeleted(failResp("REPOS_NOT_FOUND", "仓库不存在！"), 999999, "", "")
-                        .contains("[错误码: REPOS_NOT_FOUND"));
-    }
+    // testBackupRender / testCreateRender / testDeleteRender / testUpdateRender 已随
+    // create_repos / delete_repos / update_repos / backup_repos / query_backup_status
+    // 下线删除（2026-12-27）：仓库管理动作须用户在管理后台手动执行
 
     // ==================== fixtures ====================
 

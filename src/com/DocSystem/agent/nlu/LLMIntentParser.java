@@ -83,10 +83,11 @@ public class LLMIntentParser {
      */
     private static final String INTENT_PROMPT_BASE =
             "你是一个意图识别专家。用户输入一个查询，你需要：\n" +
-            "1. 识别用户意图（intent）：list_repos | list_docs | create_repos | delete_repos | " +
+            "1. 识别用户意图（intent）：list_repos | list_docs | " +
             "delete_docs | search | upload | download | chat | help | whoami | unknown\n" +
+            "（注意：创建/删除仓库不在支持范围内——这属于重大管理动作，须用户手动执行，遇到此类请求归为 chat）\n" +
             "2. 识别子任务类型（subTaskType），用于路由到 decomposeTask：\n" +
-            "   list_repos | list_docs | add_repos | delete_repos | delete_docs | " +
+            "   list_repos | list_docs | delete_docs | " +
             "   search_and_load | upload_doc | download_doc | whoami | chat | " +
             "   help | web_search\n" +
             "3. 提取关键实体（entities），如 vid、docId、query、name、topic（只包含有值的）\n" +
@@ -95,11 +96,9 @@ public class LLMIntentParser {
             "意图判断规则：\n" +
             "- \"列出/查看/有哪些仓库\" -> intent=list_repos, subTaskType=list_repos\n" +
             "- \"列出/查看文档\" -> intent=list_docs, subTaskType=list_docs\n" +
-            "- \"创建仓库/新建仓库\" -> intent=create_repos, subTaskType=add_repos\n" +
             "- \"搜索/查询/查找xxx\" -> intent=search, subTaskType=search_and_load\n" +
             "- \"上传/添加文档\" -> intent=upload, subTaskType=upload_doc\n" +
             "- \"下载文档\" -> intent=download, subTaskType=download_doc\n" +
-            "- \"删除仓库\" -> intent=delete_repos, subTaskType=delete_repos\n" +
             "- \"删除文档\" -> intent=delete_docs, subTaskType=delete_docs\n" +
             "- \"关于/介绍/是什么/了解一下\" -> intent=chat, subTaskType=search_and_answer\n" +
             "- \"whoami/我是谁\" -> intent=whoami, subTaskType=whoami\n" +

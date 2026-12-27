@@ -11,10 +11,11 @@ import org.springframework.http.HttpStatus;
 public final class PrivateWorkflow {
     private PrivateWorkflow() {}
 
+    // query_backup_status 已于 2026-12-27 随仓库备份能力一并下线（须用户在管理后台手动执行）
     static final Set<String> TOOLS = new HashSet<>(Arrays.asList(
             "list_repos", "get_repos", "list_docs", "get_doc", "get_doc_history",
             "compare_docs", "search_files", "grep_files", "get_doc_share_list",
-            "query_backup_status", "create_folder", "write_file", "write_office",
+            "create_folder", "write_file", "write_office",
             "write_note", "delete_doc", "rename_doc", "move_doc",
             "copy_doc"));
 
