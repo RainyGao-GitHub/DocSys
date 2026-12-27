@@ -4,7 +4,7 @@
             <div class="widget-head">
               <div class="pull-left">LDAP Settings</div>
               <div class="widget-icons pull-right">
-                <button id="btnAddSystemLdapServer" onclick="addSystemLdapServer()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">Add Server</button>
+                <button id="btnAddSystemLdapServer" onclick="addSystemLdapServer()" class="btn btn-lg btn-success examine_ban">Add Server</button>
               </div>
               <div class="clearfix"></div>
             </div>
@@ -36,10 +36,10 @@
                       </label>
                     </td>
                     <td>
-                      <button onclick="testSystemLdapServer({{i}})" class="mxs-btn mxs-btn--warning examine_ban">Test</button>
-                      <button onclick="editSystemLdapServer({{i}})" class="mxs-btn mxs-btn--primary examine_ban">Edit</button>
-                      <button onclick="moveSystemLdapServerToTop({{i}})" class="mxs-btn mxs-btn--primary examine_ban" title="Move to the first position (try order for logins without a domain)" {{if i == 0}}disabled="disabled"{{/if}}>Top</button>
-                      <button onclick="deleteSystemLdapServer({{i}})" class="mxs-btn mxs-btn--danger examine_ban">Delete</button>
+                      <button onclick="testSystemLdapServer({{i}})" class="btn btn-warning examine_ban">Test</button>
+                      <button onclick="editSystemLdapServer({{i}})" class="btn btn-success examine_ban">Edit</button>
+                      <button onclick="moveSystemLdapServerToTop({{i}})" class="btn btn-primary examine_ban" title="Move to the first position (try order for logins without a domain)" {{if i == 0}}disabled="disabled"{{/if}}>Top</button>
+                      <button onclick="deleteSystemLdapServer({{i}})" class="btn btn-danger examine_ban">Delete</button>
                     </td>
                   </tr>
                   {{/each}}

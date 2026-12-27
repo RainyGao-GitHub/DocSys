@@ -4,9 +4,9 @@
             <div class="widget-head">
               <div class="pull-left">系统设置</div>
               <div class="widget-icons pull-right">
-                <button id="btnEnableSystemInfoSet" onclick="enableSystemInfoSet()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">编辑</button>
-                <button id="btnSaveSystemInfoSet" onclick="saveSystemInfoSet()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban"  style="display:none;">保存</button>                
-                <button id="btnCancelSystemInfoSet" onclick="cancelSystemInfoSet()" class="mxs-btn mxs-btn--default mxs-btn--lg examine_ban" style="display:none;">取消</button>
+                <button id="btnEnableSystemInfoSet" onclick="enableSystemInfoSet()" class="btn btn-lg btn-success examine_ban">编辑</button>
+                <button id="btnSaveSystemInfoSet" onclick="saveSystemInfoSet()" class="btn btn-lg btn-success examine_ban"  style="display:none;">保存</button>                
+                <button id="btnCancelSystemInfoSet" onclick="cancelSystemInfoSet()" class="btn btn-lg btn-warning examine_ban" style="display:none;">取消</button>
               </div>
               <div class="clearfix"></div>
             </div>
@@ -27,10 +27,10 @@
 	                    	<input type="text" class="form-control" id="systemVersion" name="systemVersion" value="{{value.version}}" disabled="disabled" >
 	                    </td>
 	                    <td class="edit">
-	                      	<button id="btnUpgradeSystem" onclick="upgradeSystem()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">系统升级</button>
-	                      	<button id="btnDisableSystem" onclick="disableSystem()" data-id="" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban" {{if value.systemDisabled == 1}} style="display:none" {{/if}}>禁用系统</button>
-	                      	<button id="btnEnableSystem" onclick="enableSystem()" data-id="" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban" {{if value.systemDisabled == 0}} style="display:none" {{/if}}>启用系统</button>
-	                      	<button onclick="cleanSystemLocks()" data-id="" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>清除锁定</button>
+	                      	<button id="btnUpgradeSystem" onclick="upgradeSystem()" data-id="" class="btn btn-lg btn-warning examine_ban">系统升级</button>
+	                      	<button id="btnDisableSystem" onclick="disableSystem()" data-id="" class="btn btn-lg btn-danger examine_ban" {{if value.systemDisabled == 1}} style="display:none" {{/if}}>禁用系统</button>
+	                      	<button id="btnEnableSystem" onclick="enableSystem()" data-id="" class="btn btn-lg btn-success examine_ban" {{if value.systemDisabled == 0}} style="display:none" {{/if}}>启用系统</button>
+	                      	<button onclick="cleanSystemLocks()" data-id="" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>清除锁定</button>
 	                    </td>
 	                  </tr>
 	                  <tr>
@@ -39,7 +39,7 @@
 	                    	<input type="text" class="form-control" id="tomcatPath" name="tomcatPath" value="{{value.tomcatPath}}" disabled="disabled" >
 	                    </td>
 	                    <td class="edit">
-	                      	<button onclick="restartTomcat()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">重启服务</button>
+	                      	<button onclick="restartTomcat()" data-id="" class="btn btn-lg btn-warning examine_ban">重启服务</button>
 	                    </td>
 	                  </tr>
                   <tr>
@@ -48,7 +48,7 @@
 	                    	<input type="text" class="form-control" id="defaultReposStorePath" name="defaultReposStorePath" value="{{value.defaultReposStorePath}}" disabled="disabled">
 	                    </td>
 	                    <td class="edit">
-	                    	<button class="mxs-btn mxs-btn--default mxs-btn--lg storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('defaultReposStorePath')">选择…</button>
+	                    	<button class="btn btn-lg btn-default storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('defaultReposStorePath')">选择…</button>
 	                    </td>
 	                  </tr>
 	                  <tr>
@@ -57,7 +57,7 @@
 	                    	<input type="text" class="form-control" id="indexDBStorePath" name="indexDBStorePath" value="{{value.indexDBStorePath}}" disabled="disabled">
 	                    </td>
 	                    <td class="edit">
-	                    	<button class="mxs-btn mxs-btn--default mxs-btn--lg storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('indexDBStorePath')">选择…</button>
+	                    	<button class="btn btn-lg btn-default storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('indexDBStorePath')">选择…</button>
 	                    </td>
 	                  </tr>
 	                  <tr>
@@ -66,7 +66,7 @@
 	                    	<input type="text" class="form-control" id="agentSkillStorePath" name="agentSkillStorePath" value="{{value.agentSkillStorePath}}" disabled="disabled">
 	                    </td>
 	                    <td class="edit">
-	                    	<button class="mxs-btn mxs-btn--default mxs-btn--lg storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('agentSkillStorePath')">选择…</button>
+	                    	<button class="btn btn-lg btn-default storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('agentSkillStorePath')">选择…</button>
 	                    </td>
 	                  </tr>
 	                  {{if value.isSalesServer == 1}}
@@ -76,7 +76,7 @@
 	                    	<input type="text" class="form-control" id="salesDataStorePath" name="salesDataStorePath" value="{{value.salesDataStorePath}}" disabled="disabled">
 	                    </td>
 	                    <td class="edit">
-	                    	<button class="mxs-btn mxs-btn--default mxs-btn--lg storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('salesDataStorePath')">选择…</button>
+	                    	<button class="btn btn-lg btn-default storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('salesDataStorePath')">选择…</button>
 	                    </td>
 	                  </tr>
 	                  {{/if}}
@@ -86,7 +86,7 @@
 	                    	<input type="text" class="form-control" id="systemLogStorePath" name="systemLogStorePath" value="{{value.systemLogStorePath}}" disabled="disabled">
 	                    </td>
 	                    <td class="edit">
-	                    	<button class="mxs-btn mxs-btn--default mxs-btn--lg storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('systemLogStorePath')">选择…</button>
+	                    	<button class="btn btn-lg btn-default storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('systemLogStorePath')">选择…</button>
 	                    </td>
 	                  </tr>
 	                  <tr>
@@ -118,18 +118,18 @@
 	                    <td>系统密钥</td>
 	                    <td></td>
 	                    <td class="edit">
-	                      	<button onclick="generateRootKey()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">生成</button>
-	                      	<button onclick="exportRootKey()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">下载</button>
-	                    	<button onclick="deleteRootKey()" data-id="" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>删除 </button>
+	                      	<button onclick="generateRootKey()" data-id="" class="btn btn-lg btn-warning examine_ban">生成</button>
+	                      	<button onclick="exportRootKey()" data-id="" class="btn btn-lg btn-warning examine_ban">下载</button>
+	                    	<button onclick="deleteRootKey()" data-id="" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>删除 </button>
 	                    </td>
 	                  </tr>
 	                  <tr>
 	                    <td>证书密钥</td>
 	                    <td></td>
 	                    <td class="edit">
-	                      	<button onclick="generateLicenseKeyPair()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">生成</button>
-	                      	<button onclick="exportLicenseKeyPair()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">下载</button>
-	                    	<button onclick="deleteLicenseKeyPair()" data-id="" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>删除 </button>
+	                      	<button onclick="generateLicenseKeyPair()" data-id="" class="btn btn-lg btn-warning examine_ban">生成</button>
+	                      	<button onclick="exportLicenseKeyPair()" data-id="" class="btn btn-lg btn-warning examine_ban">下载</button>
+	                    	<button onclick="deleteLicenseKeyPair()" data-id="" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>删除 </button>
 	                    </td>
 	                  </tr>
 	                  {{/if}}

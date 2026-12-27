@@ -4,9 +4,9 @@
             <div class="widget-head">
               <div class="pull-left">全局模型设置</div>
               <div class="widget-icons pull-right">
-                <button id="btnEnableAgentCloudSettingsSet" onclick="enableAgentCloudSettingsSet()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">编辑</button>
-                <button id="btnSaveAgentCloudSettingsSet" onclick="saveAgentCloudSettingsSet()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban" style="display:none;">保存</button>
-                <button id="btnCancelAgentCloudSettingsSet" onclick="cancelAgentCloudSettingsSet()" class="mxs-btn mxs-btn--default mxs-btn--lg examine_ban" style="display:none;">取消</button>
+                <button id="btnEnableAgentCloudSettingsSet" onclick="enableAgentCloudSettingsSet()" class="btn btn-lg btn-success examine_ban">编辑</button>
+                <button id="btnSaveAgentCloudSettingsSet" onclick="saveAgentCloudSettingsSet()" class="btn btn-lg btn-success examine_ban" style="display:none;">保存</button>
+                <button id="btnCancelAgentCloudSettingsSet" onclick="cancelAgentCloudSettingsSet()" class="btn btn-lg btn-warning examine_ban" style="display:none;">取消</button>
               </div>
               <div class="clearfix"></div>
             </div>
@@ -34,7 +34,7 @@
             <div class="widget-head">
               <div class="pull-left">全局模型列表</div>
               <div class="widget-icons pull-right">
-                <button id="btnAddAgentCloudLlm" onclick="addAgentCloudLlmModel()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">新增模型</button>
+                <button id="btnAddAgentCloudLlm" onclick="addAgentCloudLlmModel()" class="btn btn-lg btn-success examine_ban">新增模型</button>
               </div>
               <div class="clearfix"></div>
             </div>
@@ -67,8 +67,8 @@
                     </label>
                   </td>
                   <td>
-                    <button onclick="editAgentCloudLlmModel({{i}})" class="mxs-btn mxs-btn--primary examine_ban">编辑</button>
-                    <button onclick="deleteAgentCloudLlmModel({{i}})" class="mxs-btn mxs-btn--danger examine_ban">删除</button>
+                    <button onclick="editAgentCloudLlmModel({{i}})" class="btn btn-success examine_ban">编辑</button>
+                    <button onclick="deleteAgentCloudLlmModel({{i}})" class="btn btn-danger examine_ban">删除</button>
                   </td>
                 </tr>
                 {{/each}}
@@ -93,7 +93,7 @@
             <div class="widget-head">
               <div class="pull-left">已注册站点</div>
               <div class="widget-icons pull-right">
-                <button onclick="loadAgentCloudSites()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">刷新</button>
+                <button onclick="loadAgentCloudSites()" class="btn btn-lg btn-primary examine_ban">刷新</button>
               </div>
               <div class="clearfix"></div>
             </div>

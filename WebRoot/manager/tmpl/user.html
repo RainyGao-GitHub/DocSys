@@ -7,13 +7,13 @@
                 <!-- <a href="#" class="wminimize"><i class="icon-chevron-up"></i></a>
                 <a href="#" class="wclose"><i class="icon-remove"></i></a>  -->
                   <div class="form-inline">
-                      <button onclick="showAddUserPanel()" class="mxs-btn mxs-btn--primary examine_ban">新增用户</button>
-                      <button onclick="showImportUserPanel()" class="mxs-btn mxs-btn--primary examine_ban" style="margin-left: 3px;">批量导入</button>
+                      <button onclick="showAddUserPanel()" class="btn btn-md btn-success examine_ban">新增用户</button>
+                      <button onclick="showImportUserPanel()" class="btn btn-md btn-success examine_ban" style="margin-left: 3px;">批量导入</button>
                       <div class="form-group">
                           <input type="input" class="form-control" id="search-userName" placeholder="请输入关键字">
                       </div>
-                      <button onclick="searchUser()" class="mxs-btn mxs-btn--primary" style="margin-left: 0px;">搜索</button>
-                      <button onclick="showExportUserPanel()" class="mxs-btn mxs-btn--primary" style="margin-left: 3px;">导出</button>
+                      <button onclick="searchUser()" class="btn btn-md btn-primary" style="margin-left: 0px;">搜索</button>
+                      <button onclick="showExportUserPanel()" class="btn btn-md btn-primary" style="margin-left: 3px;">导出</button>
                   </div>
               </div>
               <div class="clearfix"></div>
@@ -50,10 +50,10 @@
                     <td>{{value.email}}</td>
                     <td>{{value.networkSettings}}</td>
                     <td class="edit">
-                      <button onclick="delUserConfirm({{value.id}},{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>删除 </button>
-                      <button onclick="showEditUserPanel(event, {{value.id}},{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">编辑 </button>
-                      <button onclick="showResetPwdPanel(event, {{value.id}},{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">重置密码 </button>
-                      <button onclick="showEditUserNetworkSettingsPanel(event, {{value.id}},{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">网络限制 </button>
+                      <button onclick="delUserConfirm({{value.id}},{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>删除 </button>
+                      <button onclick="showEditUserPanel(event, {{value.id}},{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="btn btn-lg btn-warning examine_ban">编辑 </button>
+                      <button onclick="showResetPwdPanel(event, {{value.id}},{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="btn btn-lg btn-warning examine_ban">重置密码 </button>
+                      <button onclick="showEditUserNetworkSettingsPanel(event, {{value.id}},{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="btn btn-lg btn-warning examine_ban">网络限制 </button>
                     </td>
                   </tr>
                 {{/each}}

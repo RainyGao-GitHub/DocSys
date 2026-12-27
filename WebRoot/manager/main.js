@@ -3415,8 +3415,8 @@ function renderAgentCloudSitesTable(){
 		var s = gAgentCloudSites[i];
 		var status = s.status;
 		var toggleBtn = (status == 0)
-			? "<button class='mxs-btn mxs-btn--primary' onclick=\"toggleAgentCloudSite('" + s.siteId + "', 1)\">启用</button>"
-			: "<button class='mxs-btn mxs-btn--warning' onclick=\"toggleAgentCloudSite('" + s.siteId + "', 0)\">停用</button>";
+			? "<button class='btn btn-success' onclick=\"toggleAgentCloudSite('" + s.siteId + "', 1)\">启用</button>"
+			: "<button class='btn btn-warning' onclick=\"toggleAgentCloudSite('" + s.siteId + "', 0)\">停用</button>";
 		html += "<tr><td style='word-break:break-all;'>" + s.siteId + "</td>"
 			+ "<td style='word-break:break-all;'>" + (s.serverSN || "") + "</td>"
 			+ "<td>" + (s.licenseId || "-") + "</td>"
@@ -6967,14 +6967,14 @@ var systemLogActiveRange = "today";
 
 function clearSystemLogQuickButtons() {
     systemLogActiveRange = "custom";
-    $("#systemLog-btn-today, #systemLog-btn-yesterday, #systemLog-btn-last7days, #systemLog-btn-last30days").removeClass("mxs-btn--primary").addClass("mxs-btn--default");
+    $("#systemLog-btn-today, #systemLog-btn-yesterday, #systemLog-btn-last7days, #systemLog-btn-last30days").removeClass("btn-primary").addClass("btn-default");
 }
 
 function highlightSystemLogButton() {
     //模板渲染后恢复按钮高亮和日期值
-    $("#systemLog-btn-today, #systemLog-btn-yesterday, #systemLog-btn-last7days, #systemLog-btn-last30days").removeClass("mxs-btn--primary").addClass("mxs-btn--default");
+    $("#systemLog-btn-today, #systemLog-btn-yesterday, #systemLog-btn-last7days, #systemLog-btn-last30days").removeClass("btn-primary").addClass("btn-default");
     if(systemLogActiveRange != "custom") {
-        $("#systemLog-btn-" + systemLogActiveRange).removeClass("mxs-btn--default").addClass("mxs-btn--primary");
+        $("#systemLog-btn-" + systemLogActiveRange).removeClass("btn-default").addClass("btn-primary");
     }
     //恢复日期输入框的值（模板渲染会清空）
     $("#systemLogStartDate").val(formatDateStr(new Date(systemLogStartTime)));
@@ -7377,14 +7377,14 @@ var usageStatsActiveRange = "today";
 
 function clearUsageStatsQuickButtons() {
     usageStatsActiveRange = "custom";
-    $("#btn-today, #btn-yesterday, #btn-last7days, #btn-last30days").removeClass("mxs-btn--primary").addClass("mxs-btn--default");
+    $("#btn-today, #btn-yesterday, #btn-last7days, #btn-last30days").removeClass("btn-primary").addClass("btn-default");
 }
 
 function highlightUsageStatsButton() {
     //模板渲染后恢复按钮高亮和日期值
-    $("#btn-today, #btn-yesterday, #btn-last7days, #btn-last30days").removeClass("mxs-btn--primary").addClass("mxs-btn--default");
+    $("#btn-today, #btn-yesterday, #btn-last7days, #btn-last30days").removeClass("btn-primary").addClass("btn-default");
     if(usageStatsActiveRange != "custom") {
-        $("#btn-" + usageStatsActiveRange).removeClass("mxs-btn--default").addClass("mxs-btn--primary");
+        $("#btn-" + usageStatsActiveRange).removeClass("btn-default").addClass("btn-primary");
     }
     //恢复日期输入框的值（模板渲染会清空）
     $("#usageStatsStartDate").val(formatDateStr(new Date(usageStatsStartTime)));
@@ -7500,14 +7500,14 @@ var orderActiveRange = "last1year";
 
 function clearOrderQuickButtons() {
     orderActiveRange = "custom";
-    $("#order-btn-last30days, #order-btn-last1year, #order-btn-last3years, #order-btn-all").removeClass("mxs-btn--primary").addClass("mxs-btn--default");
+    $("#order-btn-last30days, #order-btn-last1year, #order-btn-last3years, #order-btn-all").removeClass("btn-primary").addClass("btn-default");
 }
 
 function highlightOrderButton() {
     //模板渲染后恢复按钮高亮和日期值
-    $("#order-btn-last30days, #order-btn-last1year, #order-btn-last3years, #order-btn-all").removeClass("mxs-btn--primary").addClass("mxs-btn--default");
+    $("#order-btn-last30days, #order-btn-last1year, #order-btn-last3years, #order-btn-all").removeClass("btn-primary").addClass("btn-default");
     if(orderActiveRange != "custom") {
-        $("#order-btn-" + orderActiveRange).removeClass("mxs-btn--default").addClass("mxs-btn--primary");
+        $("#order-btn-" + orderActiveRange).removeClass("btn-default").addClass("btn-primary");
     }
     if(orderActiveRange == "all") {
         //「全部」不显示具体日期，避免出现 1970-01-01
@@ -7786,14 +7786,14 @@ var licenseActiveRange = "last3years";
 
 function clearLicenseQuickButtons() {
     licenseActiveRange = "custom";
-    $("#license-btn-last30days, #license-btn-last1year, #license-btn-last3years, #license-btn-all").removeClass("mxs-btn--primary").addClass("mxs-btn--default");
+    $("#license-btn-last30days, #license-btn-last1year, #license-btn-last3years, #license-btn-all").removeClass("btn-primary").addClass("btn-default");
 }
 
 function highlightLicenseButton() {
     //模板渲染后恢复按钮高亮和日期值
-    $("#license-btn-last30days, #license-btn-last1year, #license-btn-last3years, #license-btn-all").removeClass("mxs-btn--primary").addClass("mxs-btn--default");
+    $("#license-btn-last30days, #license-btn-last1year, #license-btn-last3years, #license-btn-all").removeClass("btn-primary").addClass("btn-default");
     if(licenseActiveRange != "custom") {
-        $("#license-btn-" + licenseActiveRange).removeClass("mxs-btn--default").addClass("mxs-btn--primary");
+        $("#license-btn-" + licenseActiveRange).removeClass("btn-default").addClass("btn-primary");
     }
     if(licenseActiveRange == "all") {
         //「全部」不显示具体日期，避免出现 1970-01-01

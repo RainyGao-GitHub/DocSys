@@ -101,9 +101,3 @@ html,body {
 .joinorderbtn{
 	background-color: #337ab7;
 }
-
-/* BootstrapQ 弹窗（qiao.bs.modalstr / bootstrapQ.dialog 等）统一去掉标题下方分隔线；
-   页脚 .modal-footer 分隔线保持不变 */
-.modal-header{
-	border-bottom: none !important;
-}

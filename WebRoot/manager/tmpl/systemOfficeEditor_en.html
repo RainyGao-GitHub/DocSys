@@ -4,9 +4,9 @@
             <div class="widget-head">
               <div class="pull-left">Office Editor</div>
               <div class="widget-icons pull-right">
-                <button id="btnEnableSystemOfficeEditorSet" onclick="enableSystemOfficeEditorSet()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">Edit</button>
-                <button id="btnSaveSystemOfficeEditorSet" onclick="saveSystemOfficeEditorSet()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban" style="display:none;">Save</button>
-                <button id="btnCancelSystemOfficeEditorSet" onclick="cancelSystemOfficeEditorSet()" class="mxs-btn mxs-btn--default mxs-btn--lg examine_ban" style="display:none;">Cancel</button>
+                <button id="btnEnableSystemOfficeEditorSet" onclick="enableSystemOfficeEditorSet()" class="btn btn-lg btn-success examine_ban">Edit</button>
+                <button id="btnSaveSystemOfficeEditorSet" onclick="saveSystemOfficeEditorSet()" class="btn btn-lg btn-success examine_ban" style="display:none;">Save</button>
+                <button id="btnCancelSystemOfficeEditorSet" onclick="cancelSystemOfficeEditorSet()" class="btn btn-lg btn-warning examine_ban" style="display:none;">Cancel</button>
               </div>
               <div class="clearfix"></div>
             </div>
@@ -60,10 +60,10 @@
                   </tbody>
                 </table>
 
-                <button onclick="addOfficeFonts()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">Install Fonts...</button>
-                <button onclick="generateOfficeFontsConfirm()" data-id="" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">Reset Fonts</button>
-                <button id="btnDisableOffice" onclick="disableOffice()" data-id="" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban" {{if value.officeDisabled == 1}} style="display:none" {{/if}}>Disable</button>
-                <button id="btnEnableOffice" onclick="enableOffice()" data-id="" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban" {{if value.officeDisabled == 0}} style="display:none" {{/if}}>Enable</button>
+                <button onclick="addOfficeFonts()" data-id="" class="btn btn-lg btn-warning examine_ban">Install Fonts...</button>
+                <button onclick="generateOfficeFontsConfirm()" data-id="" class="btn btn-lg btn-success examine_ban">Reset Fonts</button>
+                <button id="btnDisableOffice" onclick="disableOffice()" data-id="" class="btn btn-lg btn-danger examine_ban" {{if value.officeDisabled == 1}} style="display:none" {{/if}}>Disable</button>
+                <button id="btnEnableOffice" onclick="enableOffice()" data-id="" class="btn btn-lg btn-success examine_ban" {{if value.officeDisabled == 0}} style="display:none" {{/if}}>Enable</button>
               </div>
               <div class="widget-foot">
                 <div class="clearfix"></div>

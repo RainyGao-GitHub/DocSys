@@ -4,9 +4,9 @@
             <div class="widget-head">
               <div class="pull-left">System Management</div>
               <div class="widget-icons pull-right">
-                <button id="btnEnableSystemInfoSet" onclick="enableSystemInfoSet()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban">Edit</button>
-                <button id="btnSaveSystemInfoSet" onclick="saveSystemInfoSet()" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban"  style="display:none;">Save</button>                
-                <button id="btnCancelSystemInfoSet" onclick="cancelSystemInfoSet()" class="mxs-btn mxs-btn--default mxs-btn--lg examine_ban" style="display:none;">Cancel</button>
+                <button id="btnEnableSystemInfoSet" onclick="enableSystemInfoSet()" class="btn btn-lg btn-success examine_ban">Edit</button>
+                <button id="btnSaveSystemInfoSet" onclick="saveSystemInfoSet()" class="btn btn-lg btn-success examine_ban"  style="display:none;">Save</button>                
+                <button id="btnCancelSystemInfoSet" onclick="cancelSystemInfoSet()" class="btn btn-lg btn-warning examine_ban" style="display:none;">Cancel</button>
               </div>
               <div class="clearfix"></div>
             </div>
@@ -27,10 +27,10 @@
 	                    	<input type="text" class="form-control" id="systemVersion" name="systemVersion" value="{{value.version}}" disabled="disabled" >
 	                    </td>
 	                    <td class="edit">
-	                      	<button onclick="upgradeSystem()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">System Upgrade</button>	                      	
-	                      	<button id="btnDisableSystem" onclick="disableSystem()" data-id="" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban" {{if value.systemDisabled == 1}} style="display:none" {{/if}}>Disable MxsDoc</button>
-	                      	<button id="btnEnableSystem" onclick="enableSystem()" data-id="" class="mxs-btn mxs-btn--primary mxs-btn--lg examine_ban" {{if value.systemDisabled == 0}} style="display:none" {{/if}}>Enable MxsDoc</button>
-	                      	<button onclick="cleanSystemLocks()" data-id="" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>Clean Locks</button>
+	                      	<button onclick="upgradeSystem()" data-id="" class="btn btn-lg btn-warning examine_ban">System Upgrade</button>	                      	
+	                      	<button id="btnDisableSystem" onclick="disableSystem()" data-id="" class="btn btn-lg btn-danger examine_ban" {{if value.systemDisabled == 1}} style="display:none" {{/if}}>Disable MxsDoc</button>
+	                      	<button id="btnEnableSystem" onclick="enableSystem()" data-id="" class="btn btn-lg btn-success examine_ban" {{if value.systemDisabled == 0}} style="display:none" {{/if}}>Enable MxsDoc</button>
+	                      	<button onclick="cleanSystemLocks()" data-id="" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>Clean Locks</button>
 	                    </td>
 	                  </tr>
 	                  <tr>
@@ -39,7 +39,7 @@
 	                    	<input type="text" class="form-control" id="tomcatPath" name="tomcatPath" value="{{value.tomcatPath}}" disabled="disabled" >
 	                    </td>
 	                    <td class="edit">
-	                      	<button onclick="restartTomcat()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">Restart</button>
+	                      	<button onclick="restartTomcat()" data-id="" class="btn btn-lg btn-warning examine_ban">Restart</button>
 	                    </td>
 	                  </tr>
                   <tr>
@@ -48,7 +48,7 @@
 	                    	<input type="text" class="form-control" id="defaultReposStorePath" name="defaultReposStorePath" value="{{value.defaultReposStorePath}}" disabled="disabled">
 	                    </td>
 	                    <td class="edit">
-	                    	<button class="mxs-btn mxs-btn--default mxs-btn--lg storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('defaultReposStorePath')">Choose...</button>
+	                    	<button class="btn btn-lg btn-default storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('defaultReposStorePath')">Choose...</button>
 	                    </td>
 	                  </tr>
 	                  <tr>
@@ -57,7 +57,7 @@
 	                    	<input type="text" class="form-control" id="indexDBStorePath" name="indexDBStorePath" value="{{value.indexDBStorePath}}" disabled="disabled">
 	                    </td>
 	                    <td class="edit">
-	                    	<button class="mxs-btn mxs-btn--default mxs-btn--lg storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('indexDBStorePath')">Choose...</button>
+	                    	<button class="btn btn-lg btn-default storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('indexDBStorePath')">Choose...</button>
 	                    </td>
 	                  </tr>
 	                  <tr>
@@ -66,7 +66,7 @@
 	                    	<input type="text" class="form-control" id="agentSkillStorePath" name="agentSkillStorePath" value="{{value.agentSkillStorePath}}" disabled="disabled">
 	                    </td>
 	                    <td class="edit">
-	                    	<button class="mxs-btn mxs-btn--default mxs-btn--lg storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('agentSkillStorePath')">Choose...</button>
+	                    	<button class="btn btn-lg btn-default storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('agentSkillStorePath')">Choose...</button>
 	                    </td>
 	                  </tr>
 	                  {{if value.isSalesServer == 1}}
@@ -76,7 +76,7 @@
 	                    	<input type="text" class="form-control" id="salesDataStorePath" name="salesDataStorePath" value="{{value.salesDataStorePath}}" disabled="disabled">
 	                    </td>
 	                    <td class="edit">
-	                    	<button class="mxs-btn mxs-btn--default mxs-btn--lg storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('salesDataStorePath')">Choose...</button>
+	                    	<button class="btn btn-lg btn-default storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('salesDataStorePath')">Choose...</button>
 	                    </td>
 	                  </tr>
 	                  {{/if}}
@@ -86,7 +86,7 @@
 	                    	<input type="text" class="form-control" id="systemLogStorePath" name="systemLogStorePath" value="{{value.systemLogStorePath}}" disabled="disabled">
 	                    </td>
 	                    <td class="edit">
-	                    	<button class="mxs-btn mxs-btn--default mxs-btn--lg storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('systemLogStorePath')">Choose...</button>
+	                    	<button class="btn btn-lg btn-default storePathPickBtn" disabled="disabled" onclick="openStorePathPicker('systemLogStorePath')">Choose...</button>
 	                    </td>
 	                  </tr>
 	                  <tr>
@@ -118,18 +118,18 @@
 	                    <td>System RootKey</td>
 	                    <td></td>
 	                    <td class="edit">
-	                      	<button onclick="generateRootKey()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">Generate</button>
-	                      	<button onclick="exportRootKey()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">Download</button>
-	                    	<button onclick="deleteRootKey()" data-id="" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>Delete</button>
+	                      	<button onclick="generateRootKey()" data-id="" class="btn btn-lg btn-warning examine_ban">Generate</button>
+	                      	<button onclick="exportRootKey()" data-id="" class="btn btn-lg btn-warning examine_ban">Download</button>
+	                    	<button onclick="deleteRootKey()" data-id="" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>Delete</button>
 	                    </td>
 	                  </tr>
 	                  <tr>
 	                    <td>License KeyPair</td>
 	                    <td></td>
 	                    <td class="edit">
-	                      	<button onclick="generateLicenseKeyPair()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">Generate</button>
-	                      	<button onclick="exportLicenseKeyPair()" data-id="" class="mxs-btn mxs-btn--warning mxs-btn--lg examine_ban">Download</button>
-	                    	<button onclick="deleteLicenseKeyPair()" data-id="" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>Delete</button>
+	                      	<button onclick="generateLicenseKeyPair()" data-id="" class="btn btn-lg btn-warning examine_ban">Generate</button>
+	                      	<button onclick="exportLicenseKeyPair()" data-id="" class="btn btn-lg btn-warning examine_ban">Download</button>
+	                    	<button onclick="deleteLicenseKeyPair()" data-id="" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>Delete</button>
 	                    </td>
 	                  </tr>
 	                  {{/if}}

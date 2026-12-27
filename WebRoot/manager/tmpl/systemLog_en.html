@@ -6,10 +6,10 @@
               <div class="widget-icons pull-right">
                   <div class="form-inline">
                       <div class="form-group">
-                          <button onclick="setSystemLogTimeRange('today')" id="systemLog-btn-today" class="mxs-btn mxs-btn--default mxs-btn--sm">Today</button>
-                          <button onclick="setSystemLogTimeRange('yesterday')" id="systemLog-btn-yesterday" class="mxs-btn mxs-btn--default mxs-btn--sm">Yesterday</button>
-                          <button onclick="setSystemLogTimeRange('last7days')" id="systemLog-btn-last7days" class="mxs-btn mxs-btn--default mxs-btn--sm">Last 7 Days</button>
-                          <button onclick="setSystemLogTimeRange('last30days')" id="systemLog-btn-last30days" class="mxs-btn mxs-btn--default mxs-btn--sm">Last 30 Days</button>
+                          <button onclick="setSystemLogTimeRange('today')" id="systemLog-btn-today" class="btn btn-sm btn-default">Today</button>
+                          <button onclick="setSystemLogTimeRange('yesterday')" id="systemLog-btn-yesterday" class="btn btn-sm btn-default">Yesterday</button>
+                          <button onclick="setSystemLogTimeRange('last7days')" id="systemLog-btn-last7days" class="btn btn-sm btn-default">Last 7 Days</button>
+                          <button onclick="setSystemLogTimeRange('last30days')" id="systemLog-btn-last30days" class="btn btn-sm btn-default">Last 30 Days</button>
                       </div>
                       <div class="form-group" style="margin-left:10px;">
                           <input type="date" id="systemLogStartDate" class="form-control" style="width:140px;display:inline;" onfocus="clearSystemLogQuickButtons()">
@@ -19,7 +19,7 @@
                       <div class="form-group" style="margin-left:10px;">
                           <input type="input" class="form-control" id="search-systemLog" placeholder="search log...">
                       </div>
-                      <button onclick="searchSystemLog()" class="mxs-btn mxs-btn--primary" style="margin-left: 0px;">Search</button>                      <button onclick="exportSystemLog()" id="btnExportSystemLog" class="mxs-btn mxs-btn--primary" style="margin-left: 6px;">Export</button>                  </div>
+                      <button onclick="searchSystemLog()" class="btn btn-md btn-primary" style="margin-left: 0px;">Search</button>                      <button onclick="exportSystemLog()" id="btnExportSystemLog" class="btn btn-md btn-success" style="margin-left: 6px;">Export</button>                  </div>
               </div>
               <div class="clearfix"></div>
             </div>
@@ -51,7 +51,7 @@
                     <td>{{value.formatedTime}}</td>
                     <td style="max-width:500px;">{{value.formatedContent}}</td>
                     <td class="edit">
-                      <button onclick="delSystemLogConfirm('{{value.id}}','{{value.time}}',{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="mxs-btn mxs-btn--danger mxs-btn--lg examine_ban"><i class="icon-remove"></i>Delete</button>
+                      <button onclick="delSystemLogConfirm('{{value.id}}','{{value.time}}',{{value.pageIndex}},{{i}})" data-id="{{value.id}}" class="btn btn-lg btn-danger examine_ban"><i class="icon-remove"></i>Delete</button>
                     </td>
                   </tr>
                 {{/each}}

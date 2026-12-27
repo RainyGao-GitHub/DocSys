@@ -37,7 +37,7 @@
 		            <option value="git">GIT</option>  
 					<option value="mxsdoc">MXSDOC</option>  
 		        </select>		
-		        <button  type="button" class="mxs-btn mxs-btn--primary" onclick="ReposConfig.doRemoteSeverTest()" style="position: relative;top:-33px;left:77%">Test</button>
+		        <button  type="button" class="btn btnPrimary" onclick="ReposConfig.doRemoteSeverTest()" style="position: relative;top:-33px;left:77%">Test</button>
 	       	</div>	
 			<input class="form-control" type="text" id="remoteServer"  placeholder="ftp://192.168.0.1:21;userName=test;pwd=123456;"  value="" style="width: 86%"/>
 	     </div>
@@ -103,7 +103,7 @@
 						<label>History Repository Link</label>
 						<div style="height:40px;">
 					    	<input class="form-control" type="text" id="verCtrl-svnPath"  placeholder="History Repository Link" value="" style="width: 75%"/>
-					    	<button  type="button" class="mxs-btn mxs-btn--primary" onclick="ReposConfig.doVerReposTest()" style="position: relative;top:-33px;left:77%">Test</button>
+					    	<button  type="button" class="btn btnPrimary" onclick="ReposConfig.doVerReposTest()" style="position: relative;top:-33px;left:77%">Test</button>
 						</div>   
 					    <label>Account</label>
 					    <input class="form-control" type="text" id="verCtrl-svnUser"  value="" style="width: 85%"/>
@@ -130,7 +130,7 @@
 					<label>History Repository Link</label>
 					<div style="height:40px;">
 				    	<input class="form-control" type="text" id="verCtrl1-svnPath"  placeholder="History Repository Link" value="" style="width: 75%"/>
-				    	<button  type="button" class="mxs-btn mxs-btn--primary" onclick="doVerReposTest1()" style="position: relative;top:-33px;left:77%">Test</button>
+				    	<button  type="button" class="btn btnPrimary" onclick="doVerReposTest1()" style="position: relative;top:-33px;left:77%">Test</button>
 				    </div>
 				    <label>Account</label>
 				    <input class="form-control" type="text" id="verCtrl1-svnUser"  value="" style="width: 85%"/>
@@ -172,7 +172,7 @@
 			            <option value="git">GIT</option>  
 						<option value="mxsdoc">MXSDOC</option>
 			        </select>
-			        <button  type="button" class="mxs-btn mxs-btn--primary" onclick="ReposConfig.doRemoteStorageTest()" style="position: relative;top:-33px;left:77%">Test</button>
+			        <button  type="button" class="btn btnPrimary" onclick="ReposConfig.doRemoteStorageTest()" style="position: relative;top:-33px;left:77%">Test</button>
 			    </div>  		        		        		
 		 	    <div id="remoteStorageProtocolConfig"  style="margin-top:10px; display:none">
 		        	<input class="form-control" type="text" id="remoteStorage"  placeholder="ftp://192.168.0.1:21;userName=test;pwd=123456;"  value="" style="width: 86%"/>
@@ -412,7 +412,7 @@
 				        <option value="git">GIT</option>  
 				        <option value="mxsdoc">MXSDOC</option>  
 				    </select>
-					<button  type="button" class="mxs-btn mxs-btn--primary" onclick="ReposConfig.doRemoteBackupStorageTest()" style="position: relative;top:-33px;left:77%">Test</button>
+					<button  type="button" class="btn btnPrimary" onclick="ReposConfig.doRemoteBackupStorageTest()" style="position: relative;top:-33px;left:77%">Test</button>
 			    </div>
 			    <div id="remoteBackupStorageConfig" style="margin-top:10px; display:none">
 	           		<input class="form-control" type="text" id="remoteBackupStorage"  placeholder="ftp://192.168.0.1:21;userName=test;pwd=123456"  value="" style="width:85%"/>
@@ -509,7 +509,7 @@
     <!-- Buttons -->
     <div class="form-group">
   		<div class="col-lg-offset-9 col-lg-2">
-        	<button type="submit" class="mxs-btn mxs-btn--primary" id="btn_editRepos" onclick="ReposConfig.saveReposBasicSetting()">Save</button>
+        	<button type="submit" class="btn btn-success" id="btn_editRepos" onclick="ReposConfig.saveReposBasicSetting()">Save</button>
         </div>
     </div>
 </div>
