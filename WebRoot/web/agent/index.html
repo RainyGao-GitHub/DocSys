@@ -7746,6 +7746,10 @@
             loadPendingConfirms(true);  // D11：把"还没答复的确认"补回界面（刷新/断网重连后）
         });
         renderPermChip();
+        //充值支付成功从支付宝跳回（rechargeDone=1）：自动开积分页轮询积分到账
+        if (new URLSearchParams(window.location.search).get('rechargeDone') === '1') {
+            watchRechargeResult();
+        }
     }
 
     // ==================== 模型选择 ====================
@@ -7897,6 +7901,31 @@
         }
     }
 
+    //支付成功从支付宝同步回调跳回本页（rechargeDone=1）：自动打开积分页并轮询到账
+    //（云端异步通知 + 本地同步 60s 节流，通常 1 分钟内到账；余额较发起前增加即停止）
+    async function watchRechargeResult() {
+        var baseline = (state.globalQuota && state.globalQuota.balance) || 0;
+        openCredits();
+        showMessage('支付完成，正在确认积分到账…', 'success');
+        var deadline = Date.now() + 150 * 1000;
+        while (Date.now() < deadline) {
+            await new Promise(function(resolve) { setTimeout(resolve, 8000); });
+            try {
+                var ret = await API.cloudQuota();
+                if (ret && ret.success && ret.data) {
+                    state.globalQuota = ret.data;
+                    renderGlobalModelManager();
+                    renderModelSelect();
+                    var sync = ret.data.sync || {};
+                    if ((sync.credited || 0) > 0 || (ret.data.balance || 0) > baseline) {
+                        showMessage('已自动到账 +' + (sync.credited || (ret.data.balance - baseline)) + ' 积分', 'success');
+                        return;
+                    }
+                }
+            } catch (e) { /* 网络抖动，继续下一轮 */ }
+        }
+    }
+
     //积分页内容：余额卡（总余额 + 分笔小字）+ 消耗记录
     function renderGlobalModelManager() {
         var $bal = document.getElementById('creditBalanceText');
@@ -7934,7 +7963,12 @@
         }
         var btn = document.getElementById('rechargeBtn');
         if (btn) btn.onclick = function() {
-            if (q.rechargeUrl) window.open(q.rechargeUrl, '_blank');
+            if (q.rechargeUrl) {
+                //带上本系统地址：支付成功后从支付宝同步回调跳回这里（rechargeDone=1 落地自动确认到账），
+                //而不是留在云端结果页——充值在云端完成，但积分变化要在用户自己系统里才能看到
+                var backUrl = location.origin + location.pathname + '?rechargeDone=1';
+                window.open(q.rechargeUrl + '&returnUrl=' + encodeURIComponent(backUrl), '_blank');
+            }
         };
         //消耗记录（按日按模型聚合，倒序）
         var recs = q.records || [];
