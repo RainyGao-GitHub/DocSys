@@ -509,6 +509,12 @@ public class TestAgentRunService {
         }
     }
 
+    // 【已知失败·待修】（2026-12-27 标记）testUnverifiedWriteContinuation 会失败：
+    // a68101df6（2026-12-05）把终态判定改为“收尾复核确认目标(MODEL_REVIEWED)时 verificationPending 降为
+    // completed_with_warnings”，但本用例断言**继承自上一段的**未核验写入必须保持 partial（actual 会是
+    // completed_with_warnings）。语义归属待裁定：若认定继承写入也允许复核降级则改本断言；
+    // 若认定须保持严格（与 TaskCompletionReview 对继承 office 写入的保守门控一致），
+    // 则在 AgentRunService.finish 的 verificationPending 分支排除 inheritedVerificationPending。
     private static void testUnverifiedWriteContinuation() throws Exception {
         Repo repo = new Repo();
         SessionService sessions = new SessionService(); sessions.setRepository(repo);

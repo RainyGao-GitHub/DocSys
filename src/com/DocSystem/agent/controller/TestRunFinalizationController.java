@@ -439,6 +439,11 @@ public class TestRunFinalizationController {
             check("database retains null",JSON.parseObject(stored.getMetadata()).toString().contains("cells")&&stored.getMetadata().contains("\"formula\":null"));
         }
         if (!Arrays.asList("learning", "finish", "history").contains(fault)) {
+            // 【已知失败·待修】（2026-12-27 标记）"review-invalid" 场景会失败：a68101df6（2026-12-05）把
+            // “复核自身失败”从伪 partial 改为过程告警——步骤回执全成功时终态是 completed_with_warnings，
+            // 本表仍期望 partial（同型场景 TestAgentRunService.testResolvedWriteProgressNotice 已按新语义断言）。
+            // 待修：把 review-invalid 的期望改为 completed_with_warnings，并同步下方终端提示前缀断言
+            // （completed_with_warnings 的 notice 以“任务已完成（带过程告警）”开头，不是“任务状态：”）。
             String expected = Arrays.asList("all-failed", "write-failed").contains(fault) ? "failed"
                     : Arrays.asList("partial-write", "unverified", "unknown-receipt", "review-incomplete", "review-invalid").contains(fault) ? "partial"
                     : "rejected".equals(fault) ? "rejected" : "completed";
