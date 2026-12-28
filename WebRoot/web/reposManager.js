@@ -2212,7 +2212,7 @@ function showUserList(data)
 			+"	</i> "
 			+"	<i class='cell username w10'>"
 			+"		<span class='name'>"
-			+"			<a id='User"+i+"' value='"+userId+"' onclick='showUserDocAuths(" + userId + ")'>"+d.userName+"</a>"
+			+"			<a id='User"+i+"' value='"+userId+"' onclick='showUserDocAuths(" + userId + ")'>"+ (d.realName ? (d.realName + " (" + d.userName + ")") : d.userName) +"</a>"
 			+"		</span>"
 			+"	</i>"
 			+"	<i class='cell groupname w10'>"

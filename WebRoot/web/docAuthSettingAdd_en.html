@@ -1,0 +1,301 @@
+<style>
+	.docAuthSettingAddTable th, .docAuthSettingAddTable td { text-align: center; vertical-align: middle !important; padding: 4px 6px; white-space: nowrap; }
+	.docAuthSettingAddTable th.nameCell, .docAuthSettingAddTable td.nameCell { text-align: left; }
+</style>
+<div style="padding: 10px 12px;">
+	<div style="margin-bottom:8px;">
+		<input type="text" class="form-control" id="docAuthAddSearchWord" style="display:inline-block; width:200px;" placeholder="Enter username or name" onkeydown="docAuthAddSearchKeyDown(event);">
+		<button type="button" class="mxs-btn mxs-btn--primary" style="margin-left:5px;" onclick="loadReposMembers();">Search</button>
+	</div>
+	<div style="max-height:400px; overflow-y:auto;">
+		<table class="table table-bordered table-condensed docAuthSettingAddTable" style="margin-bottom:0;">
+			<thead>
+				<tr>
+					<th class="nameCell">Username</th>
+					<th class="nameCell">Name</th>
+					<th style="width:80px;">Operation</th>
+				</tr>
+			</thead>
+			<tbody id="reposMembersArea">
+				<!-- repos members list area -->
+			</tbody>
+		</table>
+	</div>
+</div>
+
+<script type="text/javascript">
+	function docAuthSettingAddPageInit()
+	{
+		console.log("docAuthSettingAddPageInit");
+		loadReposMembers();
+	}
+
+	$(function(){
+		docAuthSettingAddPageInit();
+	});
+
+	function docAuthAddSearchKeyDown(e)
+	{
+		var ev = document.all ? window.event : e;
+		if(ev.keyCode == 13)
+		{
+			loadReposMembers();
+		}
+	}
+
+	//get repository members (direct members + group members expanded, deduplicated)
+	function loadReposMembers()
+	{
+		console.log("loadReposMembers");
+		var target = window.gDocAuthSettingTarget;
+		$("#reposMembersArea").html("<tr><td colspan='3' style='color:#999;'>Loading...</td></tr>");
+		$.ajax({
+			url : "/DocSystem/Repos/getReposMembers.do",
+			type : "post",
+			dataType : "json",
+			data : {
+				reposId : target.reposId,
+				searchWord : $("#docAuthAddSearchWord").val(),
+			},
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					showReposMembers(ret.data);
+				}
+				else
+				{
+					$("#reposMembersArea").html("<tr><td colspan='3' style='color:red;'>" + ret.msgInfo + "</td></tr>");
+				}
+			},
+			error : function () {
+				$("#reposMembersArea").html("<tr><td colspan='3' style='color:red;'>Server Error</td></tr>");
+			}
+		});
+	}
+
+	function showReposMembers(data)
+	{
+		$("#reposMembersArea").html("");
+		if(data == null || data.length == 0)
+		{
+			$("#reposMembersArea").html("<tr><td colspan='3' style='color:#999;'>No data</td></tr>");
+			return;
+		}
+
+		for(var i = 0; i < data.length; i++)
+		{
+		var d = data[i];	//fields: id/name/realName
+		var opBtn = "";
+		if(getUserDocAuthRow(d.id))
+		{
+			opBtn = "<a href='javascript:void(0)' class='mxs-btn mxs-btn--default' onclick='deleteDocAuthAccessUserConfirm(" + d.id + ");'>Remove</a>";
+		}
+			else
+			{
+				opBtn = "<a href='javascript:void(0)' class='mxs-btn mxs-btn--primary' onclick='addDocAuthAccessUser(" + d.id + ");'>Add</a>";
+			}
+
+			var se = "<tr>"
+				+ "<td class='nameCell'>" + d.name + "</td>"
+				+ "<td class='nameCell'>" + (d.realName ? d.realName : "") + "</td>"
+				+ "<td>" + opBtn + "</td>"
+				+ "</tr>";
+			$("#reposMembersArea").append(se);
+		}
+	}
+
+	//whether the user is already in the permission list of the target (inherited rows have no id, direct rows have id>0); in-list shows "Remove", otherwise "Add"
+	function getUserDocAuthRow(userId)
+	{
+		for(var i = 0; i < gDocAuthSettingRows.length; i++)
+		{
+			var d = gDocAuthSettingRows[i];
+			if((d.groupId == undefined || d.groupId == 0) && d.userId == userId)
+			{
+				return d;
+			}
+		}
+		return null;
+	}
+
+	//Add access user: only writes doc_auth (read-only by default, applied to subdirectories), never touches repository members (repos_auth)
+	function addDocAuthAccessUser(userId)
+	{
+		console.log("addDocAuthAccessUser userId:" + userId);
+		var target = window.gDocAuthSettingTarget;
+		$.ajax({
+			url : "/DocSystem/Repos/configDocAuth.do",
+			type : "post",
+			dataType : "json",
+			data : {
+				userId: userId,
+				reposId: target.reposId,
+				docId: target.docId,
+				path: target.path,
+				name: target.name,
+				isAdmin: 0,
+				access: 1,
+				editEn: 0,
+				addEn: 0,
+				deleteEn: 0,
+				downloadEn: 0,
+				uploadSize: "",
+				heritable: (target.isDir == false) ? 0 : 1,
+			},
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					bootstrapQ.msg({ msg: _Lang("Added successfully") + "!", type: "success", time: 1500 });
+					loadReposMembers();	//refresh this list (the user turns to "Remove")
+					loadDocAuthList();	//refresh the permission list of the main dialog (same window, direct call)
+				}
+				else
+				{
+					showErrorMessage({
+		        		id: "idAlertDialog",
+		        		title: _Lang("Tips"),
+		        		okbtn: _Lang("OK"),
+		        		msg: _Lang("Failed to add", " : ", ret.msgInfo),
+		        	});
+				}
+			},
+			error : function () {
+				showErrorMessage({
+	        		id: "idAlertDialog",
+	        		title: _Lang("Tips"),
+	        		okbtn: _Lang("OK"),
+	        		msg: _Lang('Failed to add', " : ", 'Server Error'),
+	        	});
+			}
+		});
+	}
+
+	function deleteDocAuthAccessUserConfirm(userId)
+	{
+		var row = getUserDocAuthRow(userId);
+		if(row && row.id > 0)
+		{
+			//has a direct permission setting: remove it and fall back to the inherited permission
+			qiao.bs.confirm({
+		    	id: 'deleteDocAuthAccessUserConfirm',
+		        msg: "Delete this user's permission setting on the target? (The user's permission will fall back to the inherited one)",
+		        close: false,
+		        okbtn: "Remove",
+		        qubtn: "Cancel",
+		    },function () {
+		    	deleteDocAuthAccessUser(userId);
+		    	return true;
+		    },function(){
+		    	return true;
+		    });
+		}
+		else
+		{
+			//no direct setting (permission inherited from parent dir): write an access=0 setting to block the inherited permission
+			qiao.bs.confirm({
+		    	id: 'deleteDocAuthAccessUserConfirm',
+		        msg: "This user's permission is inherited from the parent directory. Block this user's access to this directory and its subdirectories?",
+		        close: false,
+		        okbtn: "Remove",
+		        qubtn: "Cancel",
+		    },function () {
+		    	blockDocAuthAccessUser(userId);
+		    	return true;
+		    },function(){
+		    	return true;
+		    });
+		}
+	}
+
+	//Block the user's inherited permission on the target (write an access=0 setting applied to subdirectories), repository membership is not affected
+	function blockDocAuthAccessUser(userId)
+	{
+		console.log("blockDocAuthAccessUser userId:" + userId);
+		var target = window.gDocAuthSettingTarget;
+		$.ajax({
+			url : "/DocSystem/Repos/configDocAuth.do",
+			type : "post",
+			dataType : "json",
+			data : {
+				userId: userId,
+				reposId: target.reposId,
+				docId: target.docId,
+				path: target.path,
+				name: target.name,
+				isAdmin: 0,
+				access: 0,
+				editEn: 0,
+				addEn: 0,
+				deleteEn: 0,
+				downloadEn: 0,
+				uploadSize: "",
+				heritable: (target.isDir == false) ? 0 : 1,
+			},
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					bootstrapQ.msg({ msg: _Lang("Removed successfully") + "!", type: "success", time: 1500 });
+					loadReposMembers();	//refresh this list (the user turns to "Add")
+					loadDocAuthList();	//refresh the permission list of the main dialog
+				}
+				else
+				{
+					showErrorMessage({
+		        		id: "idAlertDialog",
+		        		title: _Lang("Tips"),
+		        		okbtn: _Lang("OK"),
+		        		msg: _Lang("Failed to remove", " : ", ret.msgInfo),
+		        	});
+				}
+			},
+			error : function () {
+				showErrorMessage({
+	        		id: "idAlertDialog",
+	        		title: _Lang("Tips"),
+	        		okbtn: _Lang("OK"),
+	        		msg: _Lang('Failed to remove', " : ", 'Server Error'),
+	        	});
+			}
+		});
+	}
+
+	//Delete the user's direct permission setting on the target (fall back to inheritance), repository membership is not affected
+	function deleteDocAuthAccessUser(userId)
+	{
+		console.log("deleteDocAuthAccessUser userId:" + userId);
+		var target = window.gDocAuthSettingTarget;
+		$.ajax({
+			url : "/DocSystem/Repos/deleteDocAuth.do",
+			type : "post",
+			dataType : "json",
+			data : {
+				userId: userId,
+				reposId: target.reposId,
+				docId: target.docId,
+				path: target.path,
+				name: target.name,
+			},
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					bootstrapQ.msg({ msg: _Lang("Removed successfully") + "!", type: "success", time: 1500 });
+					loadReposMembers();	//refresh this list (the user turns to "Add")
+					loadDocAuthList();	//refresh the permission list of the main dialog
+				}
+				else
+				{
+					showErrorMessage({
+		        		id: "idAlertDialog",
+		        		title: _Lang("Tips"),
+		        		okbtn: _Lang("OK"),
+		        		msg: _Lang("Failed to remove", " : ", ret.msgInfo),
+		        	});
+				}
+			},
+			error : function () {
+				showErrorMessage({
+	        		id: "idAlertDialog",
+	        		title: _Lang("Tips"),
+	        		okbtn: _Lang("OK"),
+	        		msg: _Lang('Failed to remove', " : ", 'Server Error'),
+	        	});
+			}
+		});
+	}
+</script>

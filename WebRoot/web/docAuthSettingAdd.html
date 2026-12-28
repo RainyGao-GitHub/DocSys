@@ -1,0 +1,301 @@
+<style>
+	.docAuthSettingAddTable th, .docAuthSettingAddTable td { text-align: center; vertical-align: middle !important; padding: 4px 6px; white-space: nowrap; }
+	.docAuthSettingAddTable th.nameCell, .docAuthSettingAddTable td.nameCell { text-align: left; }
+</style>
+<div style="padding: 10px 12px;">
+	<div style="margin-bottom:8px;">
+		<input type="text" class="form-control" id="docAuthAddSearchWord" style="display:inline-block; width:200px;" placeholder="请输入用户名或名字" onkeydown="docAuthAddSearchKeyDown(event);">
+		<button type="button" class="mxs-btn mxs-btn--primary" style="margin-left:5px;" onclick="loadReposMembers();">搜索</button>
+	</div>
+	<div style="max-height:400px; overflow-y:auto;">
+		<table class="table table-bordered table-condensed docAuthSettingAddTable" style="margin-bottom:0;">
+			<thead>
+				<tr>
+					<th class="nameCell">用户名</th>
+					<th class="nameCell">名字</th>
+					<th style="width:80px;">操作</th>
+				</tr>
+			</thead>
+			<tbody id="reposMembersArea">
+				<!-- 仓库成员列表区域 -->
+			</tbody>
+		</table>
+	</div>
+</div>
+
+<script type="text/javascript">
+	function docAuthSettingAddPageInit()
+	{
+		console.log("docAuthSettingAddPageInit");
+		loadReposMembers();
+	}
+
+	$(function(){
+		docAuthSettingAddPageInit();
+	});
+
+	function docAuthAddSearchKeyDown(e)
+	{
+		var ev = document.all ? window.event : e;
+		if(ev.keyCode == 13)
+		{
+			loadReposMembers();
+		}
+	}
+
+	//获取仓库成员（直接成员+组成员展开，去重）
+	function loadReposMembers()
+	{
+		console.log("loadReposMembers");
+		var target = window.gDocAuthSettingTarget;
+		$("#reposMembersArea").html("<tr><td colspan='3' style='color:#999;'>加载中...</td></tr>");
+		$.ajax({
+			url : "/DocSystem/Repos/getReposMembers.do",
+			type : "post",
+			dataType : "json",
+			data : {
+				reposId : target.reposId,
+				searchWord : $("#docAuthAddSearchWord").val(),
+			},
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					showReposMembers(ret.data);
+				}
+				else
+				{
+					$("#reposMembersArea").html("<tr><td colspan='3' style='color:red;'>" + ret.msgInfo + "</td></tr>");
+				}
+			},
+			error : function () {
+				$("#reposMembersArea").html("<tr><td colspan='3' style='color:red;'>服务器异常</td></tr>");
+			}
+		});
+	}
+
+	function showReposMembers(data)
+	{
+		$("#reposMembersArea").html("");
+		if(data == null || data.length == 0)
+		{
+			$("#reposMembersArea").html("<tr><td colspan='3' style='color:#999;'>暂无数据</td></tr>");
+			return;
+		}
+
+		for(var i = 0; i < data.length; i++)
+		{
+		var d = data[i];	//字段：id/name/realName
+		var opBtn = "";
+		if(getUserDocAuthRow(d.id))
+		{
+			opBtn = "<a href='javascript:void(0)' class='mxs-btn mxs-btn--default' onclick='deleteDocAuthAccessUserConfirm(" + d.id + ");'>删除</a>";
+		}
+			else
+			{
+				opBtn = "<a href='javascript:void(0)' class='mxs-btn mxs-btn--primary' onclick='addDocAuthAccessUser(" + d.id + ");'>添加</a>";
+			}
+
+			var se = "<tr>"
+				+ "<td class='nameCell'>" + d.name + "</td>"
+				+ "<td class='nameCell'>" + (d.realName ? d.realName : "") + "</td>"
+				+ "<td>" + opBtn + "</td>"
+				+ "</tr>";
+			$("#reposMembersArea").append(se);
+		}
+	}
+
+	//该用户是否已在此目录的权限列表中（含继承权限，继承行无id、直接行id>0），在列表中显示"删除"，否则显示"添加"
+	function getUserDocAuthRow(userId)
+	{
+		for(var i = 0; i < gDocAuthSettingRows.length; i++)
+		{
+			var d = gDocAuthSettingRows[i];
+			if((d.groupId == undefined || d.groupId == 0) && d.userId == userId)
+			{
+				return d;
+			}
+		}
+		return null;
+	}
+
+	//添加用户：只写doc_auth（默认只读+应用到子目录），不改仓库成员（repos_auth）
+	function addDocAuthAccessUser(userId)
+	{
+		console.log("addDocAuthAccessUser userId:" + userId);
+		var target = window.gDocAuthSettingTarget;
+		$.ajax({
+			url : "/DocSystem/Repos/configDocAuth.do",
+			type : "post",
+			dataType : "json",
+			data : {
+				userId: userId,
+				reposId: target.reposId,
+				docId: target.docId,
+				path: target.path,
+				name: target.name,
+				isAdmin: 0,
+				access: 1,
+				editEn: 0,
+				addEn: 0,
+				deleteEn: 0,
+				downloadEn: 0,
+				uploadSize: "",
+				heritable: (target.isDir == false) ? 0 : 1,
+			},
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					bootstrapQ.msg({ msg: _Lang("添加成功") + "!", type: "success", time: 1500 });
+					loadReposMembers();	//刷新本列表（该用户变为"删除"）
+					loadDocAuthList();	//刷新主弹窗的权限列表（同一window，直接调用）
+				}
+				else
+				{
+					showErrorMessage({
+		        		id: "idAlertDialog",
+		        		title: _Lang("提示"),
+		        		okbtn: _Lang("确定"),
+		        		msg: _Lang("添加失败", " : ", ret.msgInfo),
+		        	});
+				}
+			},
+			error : function () {
+				showErrorMessage({
+	        		id: "idAlertDialog",
+	        		title: _Lang("提示"),
+	        		okbtn: _Lang("确定"),
+	        		msg: _Lang('添加失败', " : ", '服务器异常'),
+	        	});
+			}
+		});
+	}
+
+	function deleteDocAuthAccessUserConfirm(userId)
+	{
+		var row = getUserDocAuthRow(userId);
+		if(row && row.id > 0)
+		{
+			//有直接权限设置：删除直接设置，恢复继承权限
+			qiao.bs.confirm({
+		    	id: 'deleteDocAuthAccessUserConfirm',
+		        msg: "是否删除该用户在此目录上的权限设置?（删除后该用户的权限恢复为继承权限）",
+		        close: false,
+		        okbtn: "删除",
+		        qubtn: "取消",
+		    },function () {
+		    	deleteDocAuthAccessUser(userId);
+		    	return true;
+		    },function(){
+		    	return true;
+		    });
+		}
+		else
+		{
+			//无直接设置（权限继承自父目录）：写入无权限设置以屏蔽继承权限
+			qiao.bs.confirm({
+		    	id: 'deleteDocAuthAccessUserConfirm',
+		        msg: "该用户的权限继承自父目录，是否屏蔽该用户对此目录及其子目录的访问权限?",
+		        close: false,
+		        okbtn: "删除",
+		        qubtn: "取消",
+		    },function () {
+		    	blockDocAuthAccessUser(userId);
+		    	return true;
+		    },function(){
+		    	return true;
+		    });
+		}
+	}
+
+	//屏蔽该用户在此目录上的继承权限（写入access=0的设置，应用到子目录），不影响仓库成员资格
+	function blockDocAuthAccessUser(userId)
+	{
+		console.log("blockDocAuthAccessUser userId:" + userId);
+		var target = window.gDocAuthSettingTarget;
+		$.ajax({
+			url : "/DocSystem/Repos/configDocAuth.do",
+			type : "post",
+			dataType : "json",
+			data : {
+				userId: userId,
+				reposId: target.reposId,
+				docId: target.docId,
+				path: target.path,
+				name: target.name,
+				isAdmin: 0,
+				access: 0,
+				editEn: 0,
+				addEn: 0,
+				deleteEn: 0,
+				downloadEn: 0,
+				uploadSize: "",
+				heritable: (target.isDir == false) ? 0 : 1,
+			},
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					bootstrapQ.msg({ msg: _Lang("删除成功") + "!", type: "success", time: 1500 });
+					loadReposMembers();	//刷新本列表（该用户变为"添加"）
+					loadDocAuthList();	//刷新主弹窗的权限列表
+				}
+				else
+				{
+					showErrorMessage({
+		        		id: "idAlertDialog",
+		        		title: _Lang("提示"),
+		        		okbtn: _Lang("确定"),
+		        		msg: _Lang("删除失败", " : ", ret.msgInfo),
+		        	});
+				}
+			},
+			error : function () {
+				showErrorMessage({
+	        		id: "idAlertDialog",
+	        		title: _Lang("提示"),
+	        		okbtn: _Lang("确定"),
+	        		msg: _Lang('删除失败', " : ", '服务器异常'),
+	        	});
+			}
+		});
+	}
+
+	//删除该用户在目标目录上的直接权限设置（恢复继承），不影响仓库成员资格
+	function deleteDocAuthAccessUser(userId)
+	{
+		console.log("deleteDocAuthAccessUser userId:" + userId);
+		var target = window.gDocAuthSettingTarget;
+		$.ajax({
+			url : "/DocSystem/Repos/deleteDocAuth.do",
+			type : "post",
+			dataType : "json",
+			data : {
+				userId: userId,
+				reposId: target.reposId,
+				docId: target.docId,
+				path: target.path,
+				name: target.name,
+			},
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					bootstrapQ.msg({ msg: _Lang("删除成功") + "!", type: "success", time: 1500 });
+					loadReposMembers();	//刷新本列表（该用户变为"添加"）
+					loadDocAuthList();	//刷新主弹窗的权限列表
+				}
+				else
+				{
+					showErrorMessage({
+		        		id: "idAlertDialog",
+		        		title: _Lang("提示"),
+		        		okbtn: _Lang("确定"),
+		        		msg: _Lang("删除失败", " : ", ret.msgInfo),
+		        	});
+				}
+			},
+			error : function () {
+				showErrorMessage({
+	        		id: "idAlertDialog",
+	        		title: _Lang("提示"),
+	        		okbtn: _Lang("确定"),
+	        		msg: _Lang('删除失败', " : ", '服务器异常'),
+	        	});
+			}
+		});
+	}
+</script>

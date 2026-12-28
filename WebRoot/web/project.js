@@ -279,6 +279,57 @@ function updateReposFeatureMenuDisplay()
 }
 
 /**
+ * 打开"设置权限"弹窗：对仓库可访问人群（用户/组/任意用户，含组间接）调整其在目标目录/文件上的权限。
+ * 不做前端显隐与越权判断，统一由后台把关：getDocAuthList.do / configDocAuth.do 有 isAdminOfDoc
+ * 与"不得设置超过自己权限"的校验，非管理员打开会收到明确的后台错误提示。
+ */
+function showDocAuthSettingPanel(node)
+{
+	if(gShareId)
+	{
+		showErrorMessage({
+    		id: "idAlertDialog",
+    		title: _Lang("提示"),
+    		okbtn: _Lang("确定"),
+    		msg: _Lang("分享页面不支持该功能") + "!",
+    	});
+		return;
+	}
+
+	if(node == null || node == undefined || gReposInfo == null)
+	{
+		showErrorMessage({
+    		id: "idAlertDialog",
+    		title: _Lang("提示"),
+    		okbtn: _Lang("确定"),
+    		msg: _Lang("请选择需要设置权限的文件或目录"),
+    	});
+		return;
+	}
+
+	//目标信息经全局变量传给弹窗（弹窗由ajax注入本页面，同一window，可直接读取）
+	window.gDocAuthSettingTarget = {
+		reposId: gReposInfo.id,
+		docId: (node.docId != undefined ? node.docId : 0),
+		pid: node.pid,
+		path: (node.path != undefined ? node.path : ""),
+		name: (node.name != undefined ? node.name : ""),
+		level: node.level,
+		type: node.type,
+		isDir: (node.type == 2 || node.isParent === true || (node.docId != undefined && node.docId == 0)),	//文件隐藏"可继承"列
+	};
+
+	bootstrapQ.dialog({
+		id: 'docAuthSetting',
+		url: 'docAuthSetting' + langExt + '.html',
+		title: _Lang('设置权限'),
+		msg: _Lang('页面正在加载，请稍等') + '...',
+		foot: false,
+		big: true,
+	}, null);
+}
+
+/**
  * Agent 上下文对象（点 AI 图标时自动「@」的对象）—— 供 Agent 页（同源 iframe）直取
  *
  * 规则（2026-09-24 用户要求：多选时只 @ 到一个）：
@@ -5472,6 +5523,12 @@ function contextMenuInit()
 			   				},
 			   				]
 		   			},
+		   			{divider: true},
+		   			{text: _Lang('设置权限'), action: function(e){
+		   					e.preventDefault();
+		   					showDocAuthSettingPanel(gRootDoc);
+		   					}
+		   			},
 					]
 				},
 		]
@@ -5800,6 +5857,12 @@ function contextMenuInit()
 			   						compareSelectedDocs();
 			   					}
 		   			},
+		   			{divider: true},
+		   			{text: _Lang('设置权限'), action: function(e){
+		   					e.preventDefault();
+		   					showDocAuthSettingPanel(curRightClickedTreeNode);
+		   					}
+		   			},
 			  ]
 			},
 		{divider: true},
@@ -6027,6 +6090,13 @@ function contextMenuInit()
 			   	 			},
 			   	 			]
 			   	 		},
+			   	 		{divider: true},
+			   	 		{text: _Lang('设置权限'), action: function(e){
+			   	 				e.preventDefault();
+			   	 				var parentNode = getParentNodeEx(gDocInfo);
+			   	 				showDocAuthSettingPanel(parentNode);
+			   	 				}
+			   	 		},
 				  	]
 				},
 		]
@@ -6243,6 +6313,12 @@ function contextMenuInit()
 					{text: _Lang('对比'), action: function(e){
 							e.preventDefault();
 							compareSelectedDocs();
+							}
+					},
+					{divider: true},
+					{text: _Lang('设置权限'), action: function(e){
+							e.preventDefault();
+							showDocAuthSettingPanel(curRightClickedDocListNode);
 							}
 					},
 				]
@@ -6522,6 +6598,12 @@ function contextMenuInit()
 								compareSelectedDocs();
 								}
 						},
+						{divider: true},
+						{text: _Lang('设置权限'), action: function(e){
+								e.preventDefault();
+								showDocAuthSettingPanel(curRightClickedDocListNode);
+								}
+						},
    				]
    			},   			
 			{divider: true},
@@ -6706,6 +6788,12 @@ function contextMenuInit()
 					{text: _Lang('对比'), action: function(e){
 								e.preventDefault();
 								compareSelectedDocs();
+							}
+					},
+					{divider: true},
+					{text: _Lang('设置权限'), action: function(e){
+							e.preventDefault();
+							showDocAuthSettingPanel(gDocInfo);
 							}
 					},
 					]

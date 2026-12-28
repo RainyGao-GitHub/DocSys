@@ -1,0 +1,397 @@
+<style>
+	.docAuthSettingTable th, .docAuthSettingTable td { text-align: center; vertical-align: middle !important; padding: 4px 6px; white-space: nowrap; }
+	.docAuthSettingTable th.memberCell, .docAuthSettingTable td.memberCell { text-align: left; }
+	.docAuthSettingGroupBadge { display: inline-block; font-size: 11px; padding: 0 5px; border-radius: 3px; background: #f0f9eb; color: #67c23a; border: 1px solid #c2e7b0; }
+	.docAuthSettingAddRow { padding: 4px 0; border-bottom: 1px dashed #eee; overflow: hidden; }
+	.docAuthSettingAddRow .name { float: left; }
+	.docAuthSettingAddRow .op { float: right; }
+</style>
+<div style="padding: 10px 12px;">
+	<div style="color:#999;font-size:12px;" id="docAuthSettingTargetPath"></div>
+
+	<div style="overflow:hidden; margin:6px 0 8px 0;">
+		<button type="button" class="mxs-btn mxs-btn--primary" id="btnSaveDocAuthSetting" style="float:right; margin-left:5px;" onclick="saveDocAuthSetting();">保存</button>
+		<button type="button" class="mxs-btn mxs-btn--default" style="float:right;" onclick="showAddAccessUserPanel();">用户管理</button>
+	</div>
+
+	<div style="max-height:360px; overflow-y:auto;">
+		<table class="table table-bordered table-condensed docAuthSettingTable" style="margin-bottom:6px;">
+			<thead>
+				<tr>
+					<th class="memberCell">成员</th>
+					<th>管理员</th>
+					<th>读</th>
+					<th>写</th>
+					<th>增加</th>
+					<th>删除</th>
+					<th>下载/分享</th>
+					<th>上传限制</th>
+					<th id="HeritableHead">子目录</th>
+					<th>全部</th>
+				</tr>
+			</thead>
+			<tbody id="docAuthListArea">
+				<!-- 权限列表区域 -->
+			</tbody>
+		</table>
+	</div>
+
+	<div style="margin-top:6px;">
+		<span id="docAuthSettingStatus" style="color:#999;font-size:12px;"></span>
+	</div>
+</div>
+
+<script type="text/javascript">
+	var gDocAuthSettingRows = [];	//原始数据快照（用于变更比对，包含对该目录有权限的成员和在此目录上被明确屏蔽的成员）
+
+	//规范路径显示：确保以/开头，路径与名称之间只保留一个/（如 "cmp-tree-b/" + "sub" → "/cmp-tree-b/sub"）
+	function formatDocAuthSettingPath(path, name)
+	{
+		path = path ? path : "";
+		if(path.length > 0)
+		{
+			if(path.charAt(0) != "/")
+			{
+				path = "/" + path;
+			}
+			if(path.charAt(path.length - 1) == "/")
+			{
+				path = path.substring(0, path.length - 1);
+			}
+		}
+		return path + "/" + (name ? name : "");
+	}
+
+	function docAuthSettingPageInit()
+	{
+		console.log("docAuthSettingPageInit");
+		var target = window.gDocAuthSettingTarget;
+		if(target == null || target == undefined)
+		{
+			$("#docAuthListArea").append("<tr><td colspan='10'>参数缺失，请从右键菜单重新打开</td></tr>");
+			return;
+		}
+		var dispPath = formatDocAuthSettingPath(target.path, target.name);
+		if(target.docId == 0)
+		{
+			dispPath = dispPath + "（仓库根目录）";
+		}
+		$("#docAuthSettingTargetPath").text(dispPath);
+		if(target.isDir == false)
+		{
+			$("#HeritableHead").hide();	//文件没有子目录
+		}
+		loadDocAuthList();
+	}
+
+	$(function(){
+		docAuthSettingPageInit();
+	});
+
+	//加载失败（无权限等）时关闭设置权限弹窗，避免留下空弹窗
+	function closeDocAuthSettingDialog()
+	{
+		$("#docAuthSetting").modal("hide");
+	}
+
+	function loadDocAuthList()
+	{
+		console.log("loadDocAuthList");
+		var target = window.gDocAuthSettingTarget;
+		$("#docAuthSettingStatus").text("加载中...");
+		$.ajax({
+			url : "/DocSystem/Repos/getDocAuthList.do",
+			type : "post",
+			dataType : "json",
+			data : {
+				reposId : target.reposId,
+				docId : target.docId,
+				pid : target.pid,
+				path : target.path,
+				name : target.name,
+				level : target.level,
+				type : target.type,
+			},
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					$("#docAuthSettingStatus").text("");
+					showDocAuthList(ret.data);
+				}
+			else
+			{
+				$("#docAuthSettingStatus").text("");
+				$("#docAuthListArea").html("");
+				showErrorMessage({
+	        		id: "idAlertDialog",
+	        		title: _Lang("提示"),
+	        		okbtn: _Lang("确定"),
+	        		msg: _Lang("获取权限列表失败", " : ", ret.msgInfo),
+	        	});
+				closeDocAuthSettingDialog();	//加载失败（无权限等）时关闭弹窗
+			}
+		},
+		error : function () {
+			$("#docAuthSettingStatus").text("");
+			showErrorMessage({
+        		id: "idAlertDialog",
+        		title: _Lang("提示"),
+        		okbtn: _Lang("确定"),
+        		msg: _Lang('获取权限列表失败', " : ", '服务器异常'),
+        	});
+			closeDocAuthSettingDialog();	//加载失败时关闭弹窗
+		}
+		});
+	}
+
+	function showDocAuthList(data)
+	{
+		console.log("showDocAuthList", data);
+		var target = window.gDocAuthSettingTarget;
+		$("#docAuthListArea").html("");
+
+		//只显示对该目录有权限的成员和在此目录上被明确屏蔽的成员（有直接access=0设置的行保留显示，读不勾选，可直接重新勾选）
+		//（在此目录上没有任何设置的成员不显示、不可设置）
+		gDocAuthSettingRows = [];
+		var allRows = data || [];
+		for(var i = 0; i < allRows.length; i++)
+		{
+			if((allRows[i].access != null && allRows[i].access == 1)
+				|| (allRows[i].id != null && allRows[i].id > 0))
+			{
+				gDocAuthSettingRows.push(allRows[i]);
+			}
+		}
+
+		if(gDocAuthSettingRows.length == 0)
+		{
+			$("#docAuthListArea").append("<tr><td colspan='10'>暂无数据</td></tr>");
+			return;
+		}
+
+		for(var i = 0; i < gDocAuthSettingRows.length; i++)
+		{
+			var d = gDocAuthSettingRows[i];
+			var isGroup = (d.groupId != undefined && d.groupId > 0);
+			var isAnyUser = (!isGroup && d.userId == 0);
+			var memberName = "";
+			if(isGroup)
+			{
+				memberName = d.groupName + " <span class='docAuthSettingGroupBadge'>组</span>";
+			}
+			else if(isAnyUser)
+			{
+				memberName = d.userName;	//后端返回"任意用户"
+			}
+			else
+			{
+				memberName = d.realName ? (d.realName + " (" + d.userName + ")") : d.userName;
+			}
+
+			var se = "<tr id='docAuthRow" + i + "'>"
+				+ "<td class='memberCell'>" + memberName + "</td>"
+				+ "<td><input type='checkbox' id='Admin" + i + "'" + (d.isAdmin == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='Access" + i + "'" + (d.access == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='Edit" + i + "'" + (d.editEn == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='Add" + i + "'" + (d.addEn == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='Delete" + i + "'" + (d.deleteEn == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='Download" + i + "'" + (d.downloadEn == 1 ? " checked" : "") + "></td>"
+				+ "<td><select id='UploadSize" + i + "'>" + buildUploadSizeOptions(d.uploadSize) + "</select></td>"
+				+ "<td" + (target.isDir == false ? " style='display:none;'" : "") + "><input type='checkbox' id='Heritable" + i + "'" + (d.heritable == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='SelectAll" + i + "' onclick='selectAllDocAuth(" + i + ");'></td>"
+				+ "</tr>";
+			$("#docAuthListArea").append(se);
+		}
+	}
+
+	//全选/去选该行的所有权限（与仓库管理页权限列表的"全部"一致，不含上传限制）
+	function selectAllDocAuth(index)
+	{
+		var checked = $("#SelectAll" + index).prop("checked");
+		$("#Admin" + index).prop("checked", checked);
+		$("#Access" + index).prop("checked", checked);
+		$("#Edit" + index).prop("checked", checked);
+		$("#Add" + index).prop("checked", checked);
+		$("#Delete" + index).prop("checked", checked);
+		$("#Download" + index).prop("checked", checked);
+		$("#Heritable" + index).prop("checked", checked);
+	}
+
+	//上传限制下拉（与仓库管理页权限列表一致：字节值，不限=空提交由后台转Long.MAX_VALUE）
+	function buildUploadSizeOptions(uploadSize)
+	{
+		var options = [
+			["10485760", "10M"], ["20971520", "20M"], ["52428800", "50M"], ["104857600", "100M"],
+			["209715200", "200M"], ["524288000", "500M"], ["1073741824", "1G"], ["2147483648", "2G"],
+			["4294967296", "4G"], ["NoLimit", "不限"],
+		];
+		var value = (uploadSize == undefined || uploadSize == null || uploadSize == "" || uploadSize == "9223372036854775807") ? "NoLimit" : ("" + uploadSize);
+		var html = "";
+		for(var i = 0; i < options.length; i++)
+		{
+			var selected = (options[i][0] == value) ? " selected" : "";
+			html += "<option value='" + options[i][0] + "'" + selected + ">" + options[i][1] + "</option>";
+		}
+		return html;
+	}
+
+	//保存：仅提交有变更的行，逐行调用（与管理页 saveAuth 模式一致），失败逐行提示
+	function saveDocAuthSetting()
+	{
+		console.log("saveDocAuthSetting");
+		var target = window.gDocAuthSettingTarget;
+		var changedRows = [];
+		for(var i = 0; i < gDocAuthSettingRows.length; i++)
+		{
+			var d = gDocAuthSettingRows[i];
+			var newRow = buildRowData(i, d);
+			if(isRowChanged(d, newRow))
+			{
+				newRow._rowIndex = i;
+				changedRows.push(newRow);
+			}
+		}
+
+		if(changedRows.length == 0)
+		{
+			bootstrapQ.msg({ msg: _Lang("没有需要保存的变更") + "!", type: "info", time: 2000 });
+			return;
+		}
+
+		$("#btnSaveDocAuthSetting").prop("disabled", true);
+		$("#docAuthSettingStatus").text(_Lang("正在保存") + " 0/" + changedRows.length + "...");
+		configRows(changedRows, 0, []);
+	}
+
+	function buildRowData(i, d)
+	{
+		var target = window.gDocAuthSettingTarget;
+		var uploadSize = $("#UploadSize" + i).val();
+		if(uploadSize == "NoLimit")
+		{
+			uploadSize = "";
+		}
+		var isGroup = (d.groupId != undefined && d.groupId > 0);
+		var row = {
+			reposId: target.reposId,
+			docId: target.docId,
+			path: target.path,
+			name: target.name,
+			isAdmin: $("#Admin" + i).prop("checked") ? 1 : 0,
+			access: $("#Access" + i).prop("checked") ? 1 : 0,
+			editEn: $("#Edit" + i).prop("checked") ? 1 : 0,
+			addEn: $("#Add" + i).prop("checked") ? 1 : 0,
+			deleteEn: $("#Delete" + i).prop("checked") ? 1 : 0,
+			downloadEn: $("#Download" + i).prop("checked") ? 1 : 0,
+			uploadSize: uploadSize,
+			heritable: (target.isDir == false) ? (d.heritable == undefined ? 1 : d.heritable) : ($("#Heritable" + i).prop("checked") ? 1 : 0),
+		};
+		//用户行与组行只带各自的标识（与后台 getAuthType 的判定一致）
+		if(isGroup)
+		{
+			row.groupId = d.groupId;
+		}
+		else
+		{
+			row.userId = d.userId;
+		}
+		return row;
+	}
+
+	function isRowChanged(oldRow, newRow)
+	{
+		var fields = ["isAdmin", "access", "editEn", "addEn", "deleteEn", "downloadEn", "heritable"];
+		for(var i = 0; i < fields.length; i++)
+		{
+			var f = fields[i];
+			var oldValue = (oldRow[f] == undefined || oldRow[f] == null) ? 0 : oldRow[f];
+			if(oldValue != newRow[f])
+			{
+				return true;
+			}
+		}
+		var oldUpload = (oldRow.uploadSize == undefined || oldRow.uploadSize == null || oldRow.uploadSize == "" || oldRow.uploadSize == "9223372036854775807") ? "" : ("" + oldRow.uploadSize);
+		if(oldUpload != newRow.uploadSize)
+		{
+			return true;
+		}
+		return false;
+	}
+
+	//递归逐行保存（与管理页 configUserAuth 模式一致），失败的行记录原因后继续
+	function configRows(rows, index, errors)
+	{
+		if(index >= rows.length)
+		{
+			$("#btnSaveDocAuthSetting").prop("disabled", false);
+			$("#docAuthSettingStatus").text("");
+			var failNum = errors.length;
+			if(failNum == 0)
+			{
+				bootstrapQ.msg({ msg: _Lang("设置完成") + "!", type: "success", time: 2000 });
+			}
+			else
+			{
+				var errInfo = "";
+				for(var i = 0; i < errors.length; i++)
+				{
+					errInfo += "[" + errors[i].name + "] " + errors[i].msgInfo + "  ";
+				}
+				showErrorMessage({
+	        		id: "idAlertDialog",
+	        		title: _Lang("提示"),
+	        		okbtn: _Lang("确定"),
+	        		msg: _Lang("部分成员设置失败", " : ", errInfo),
+	        	});
+			}
+			loadDocAuthList();	//保存后刷新（以后台数据为准）
+			return;
+		}
+
+		var row = rows[index];
+		$("#docAuthSettingStatus").text(_Lang("正在保存") + " " + (index + 1) + "/" + rows.length + "...");
+		$.ajax({
+			url : "/DocSystem/Repos/configDocAuth.do",
+			type : "post",
+			dataType : "json",
+			data : row,
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					configRows(rows, index + 1, errors);
+				}
+				else
+				{
+					errors.push({ rowIndex: row._rowIndex, name: buildRowDisplayName(row), msgInfo: ret.msgInfo });
+					configRows(rows, index + 1, errors);
+				}
+			},
+			error : function () {
+				errors.push({ rowIndex: row._rowIndex, name: buildRowDisplayName(row), msgInfo: _Lang("服务器异常") });
+				configRows(rows, index + 1, errors);
+			}
+		});
+	}
+
+	function buildRowDisplayName(row)
+	{
+		if(row.groupId != undefined)
+		{
+			return _Lang("组") + row.groupId;
+		}
+		return _Lang("用户") + row.userId;
+	}
+
+
+	//打开"用户管理"弹窗（独立弹窗，列表为仓库成员：直接成员+组成员展开，去重）
+	function showAddAccessUserPanel()
+	{
+		bootstrapQ.dialog({
+			id: 'docAuthSettingAdd',
+			url: 'docAuthSettingAdd' + langExt + '.html',
+			title: _Lang('用户管理'),
+			msg: _Lang('页面正在加载，请稍等') + '...',
+			foot: false,
+			big: false,
+		}, null);
+	}
+
+</script>

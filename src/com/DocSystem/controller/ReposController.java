@@ -2,10 +2,14 @@ package com.DocSystem.controller;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -2866,10 +2870,101 @@ public class ReposController extends BaseController{
 		{
 			anyUserReposAuth.setUserName("任意用户");
 		}
-		UserList.add(anyUserReposAuth);	//将任意用户插入到ReposUserList			
+		UserList.add(anyUserReposAuth);	//将任意用户插入到ReposUserList
 		return UserList;
-	}	
-	
+	}
+
+	/********** 获取仓库成员列表（直接成员+组成员展开，按userId去重）：用于文件页"设置权限"弹窗的添加访问用户 ***************/
+	@RequestMapping("/getReposMembers.do")
+	public void getReposMembers(Integer reposId, String searchWord, HttpSession session,HttpServletRequest request,HttpServletResponse response)
+	{
+		Log.infoHead("****************** getReposMembers.do ***********************");
+		Log.debug("getReposMembers searchWord:" + searchWord + " reposId: " + reposId);
+		ReturnAjax rt = new ReturnAjax();
+		User login_user = getLoginUser(session, request, response, rt);
+		if(login_user == null)
+		{
+			rt.setError("用户未登录，请先登录！", ErrorCode.NOT_LOGIN);
+			writeJson(rt, response);
+			return;
+		}
+
+		Repos repos = getReposEx(reposId);
+		if(repos == null)
+		{
+			rt.setError("仓库 " + reposId + " 不存在！", ErrorCode.REPOS_NOT_FOUND);
+			writeJson(rt, response);
+			return;
+		}
+
+		//Step1: 直接成员（用户）+ 组成员展开，按userId去重（任意用户是虚拟用户，跳过）
+		List<User> members = new ArrayList<User>();
+		Set<Integer> seenUserIds = new HashSet<Integer>();
+		List<ReposAuth> reposAuthList = getReposAuthList(repos.getId());
+		for(int i = 0; i < reposAuthList.size(); i++)
+		{
+			ReposAuth reposAuth = reposAuthList.get(i);
+			Integer groupId = reposAuth.getGroupId();
+			Integer userId = reposAuth.getUserId();
+			if(groupId != null && groupId > 0)
+			{
+				//组成员：展开组里的用户（getGroupAllUsers返回全量用户LEFT JOIN，仅id>0的是组成员）
+				List<GroupMember> groupUsers = userService.getGroupAllUsers(groupId);
+				if(groupUsers != null)
+				{
+					for(int j = 0; j < groupUsers.size(); j++)
+					{
+						GroupMember gm = groupUsers.get(j);
+						if(gm.getId() != null && gm.getId() > 0 && gm.getUserId() != null && gm.getUserId() > 0)
+						{
+							addReposMember(members, seenUserIds, gm.getUserId(), gm.getUserName(), gm.getRealName(), searchWord);
+						}
+					}
+				}
+			}
+			else if(userId != null && userId > 0)
+			{
+				addReposMember(members, seenUserIds, userId, getUserName(userId), getUserRealName(userId), searchWord);
+			}
+		}
+
+		//Step2: 按用户名排序，便于查找
+		Collections.sort(members, new Comparator<User>() {
+			@Override
+			public int compare(User u1, User u2) {
+				return u1.getName().compareToIgnoreCase(u2.getName());
+			}
+		});
+
+		rt.setData(members);
+		writeJson(rt, response);
+	}
+
+	//去重+可选关键字过滤（用户名/名字，不区分大小写）后加入成员列表（仅设置id/name/realName，避免序列化出其他字段）
+	private void addReposMember(List<User> members, Set<Integer> seenUserIds, Integer userId, String userName, String realName, String searchWord)
+	{
+		if(userName == null || seenUserIds.contains(userId))
+		{
+			return;	//用户已不存在或已加入
+		}
+		if(searchWord != null && searchWord.isEmpty() == false)
+		{
+			String word = searchWord.toLowerCase();
+			boolean matched = userName.toLowerCase().contains(word)
+				|| (realName != null && realName.toLowerCase().contains(word));
+			if(matched == false)
+			{
+				return;
+			}
+		}
+		seenUserIds.add(userId);
+		User member = new User();
+		member.setId(userId);
+		member.setName(userName);
+		member.setRealName(realName == null ? "" : realName);
+		members.add(member);
+	}
+
 	/********** 获取系统所有用户组 ：前台用于给仓库添加访问用户组，返回的结果实际上是reposAuth列表***************/
 	@RequestMapping("/getReposAllGroups.do")
 	public void getReposAllGroups(Integer reposId,HttpSession session,HttpServletRequest request,HttpServletResponse response)
@@ -3140,7 +3235,9 @@ public class ReposController extends BaseController{
 		//Step2: 获取可访问的用户、组的权限列表
 		List <DocAuth> docAuthListForUser = new ArrayList<DocAuth>();
 		List <DocAuth> docAuthListForGroup = new ArrayList<DocAuth>();
-		List <DocAuth> docAuthListForAnyUser = new ArrayList<DocAuth>();		
+		List <DocAuth> docAuthListForAnyUser = new ArrayList<DocAuth>();
+		Set<Integer> seenUserIds = new HashSet<Integer>();	//用于Step3去重（任意用户userId=0）
+		Set<Integer> seenGroupIds = new HashSet<Integer>();
 		for(int i=0;i<reposAuthList.size();i++)
 		{
 			ReposAuth reposAuth = reposAuthList.get(i);
@@ -3151,28 +3248,92 @@ public class ReposController extends BaseController{
 			DocAuth docAuth = null;
 			if(groupId != null && groupId != 0)
 			{
+				seenGroupIds.add(groupId);
 				docAuth = getGroupDispDocAuth(repos, groupId, doc);
-				docAuth.setUserId(null);	//TODO: 避免由于权限来自于任意用户，导致信息错误
-				docAuth.setUserName("");
-				docAuthListForGroup.add(docAuth);
+				if(docAuth != null)
+				{
+					docAuth.setUserId(null);	//TODO: 避免由于权限来自于任意用户，导致信息错误
+					docAuth.setUserName("");
+					docAuthListForGroup.add(docAuth);
+				}
 			}
 			else if(userId!= null)	//It is user
 			{
+				seenUserIds.add(userId);
 				docAuth = getUserDispDocAuth(repos, userId, doc);
-				docAuth.setGroupId(null);	//TODO: 避免由于权限来自于用户组，导致信息错误
-				docAuth.setGroupName("");
-				if(userId == 0)
+				if(docAuth != null)
 				{
-					docAuthListForAnyUser.add(docAuth);
-				}
-				else
-				{
-					docAuthListForUser.add(docAuth);
+					docAuth.setGroupId(null);	//TODO: 避免由于权限来自于用户组，导致信息错误
+					docAuth.setGroupName("");
+					if(userId == 0)
+					{
+						docAuthListForAnyUser.add(docAuth);
+					}
+					else
+					{
+						docAuthListForUser.add(docAuth);
+					}
 				}
 			}
-			Log.printObject("docAuth:", docAuth);			
+			Log.printObject("docAuth:", docAuth);
 		}
-		docAuthListForUser.addAll(docAuthListForAnyUser);		
+
+		//Step3: 补充枚举仅在该目录上有直接权限设置的用户和组
+		//(例如通过组成员间接加入仓库的用户在repos_auth中没有直接行，但其doc_auth直接设置行仍需展示)
+		List <DocAuth> allDocAuthList = reposService.getAllDocAuthList(repos.getId());
+		for(int i=0; i<allDocAuthList.size(); i++)
+		{
+			DocAuth directAuth = allDocAuthList.get(i);
+			if(doc.getDocId() == null || directAuth.getDocId() == null
+				|| directAuth.getDocId().longValue() != doc.getDocId().longValue())
+			{
+				continue;	//只处理该目录上的直接设置行
+			}
+
+			Integer userId = directAuth.getUserId();
+			Integer groupId = directAuth.getGroupId();
+			Log.debug("getDocAuthList() supplement userId:" + userId + " groupId:" + groupId);
+			DocAuth docAuth = null;
+			if(groupId != null && groupId != 0)
+			{
+				if(seenGroupIds.contains(groupId))
+				{
+					continue;
+				}
+				seenGroupIds.add(groupId);
+				docAuth = getGroupDispDocAuth(repos, groupId, doc);
+				if(docAuth != null)
+				{
+					docAuth.setUserId(null);	//TODO: 避免由于权限来自于任意用户，导致信息错误
+					docAuth.setUserName("");
+					docAuthListForGroup.add(docAuth);
+				}
+			}
+			else if(userId != null)	//It is user
+			{
+				if(seenUserIds.contains(userId))
+				{
+					continue;
+				}
+				seenUserIds.add(userId);
+				docAuth = getUserDispDocAuth(repos, userId, doc);
+				if(docAuth != null)
+				{
+					docAuth.setGroupId(null);	//TODO: 避免由于权限来自于用户组，导致信息错误
+					docAuth.setGroupName("");
+					if(userId == 0)
+					{
+						docAuthListForAnyUser.add(docAuth);
+					}
+					else
+					{
+						docAuthListForUser.add(docAuth);
+					}
+				}
+			}
+			Log.printObject("docAuth:", docAuth);
+		}
+		docAuthListForUser.addAll(docAuthListForAnyUser);
 		docAuthListForUser.addAll(docAuthListForGroup);
 		return docAuthListForUser;
 	}

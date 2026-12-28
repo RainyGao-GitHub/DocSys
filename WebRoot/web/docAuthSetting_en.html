@@ -1,0 +1,398 @@
+<style>
+	.docAuthSettingTable th, .docAuthSettingTable td { text-align: center; vertical-align: middle !important; padding: 4px 6px; white-space: nowrap; }
+	.docAuthSettingTable th.memberCell, .docAuthSettingTable td.memberCell { text-align: left; }
+	.docAuthSettingGroupBadge { display: inline-block; font-size: 11px; padding: 0 5px; border-radius: 3px; background: #f0f9eb; color: #67c23a; border: 1px solid #c2e7b0; }
+	.docAuthSettingAddRow { padding: 4px 0; border-bottom: 1px dashed #eee; overflow: hidden; }
+	.docAuthSettingAddRow .name { float: left; }
+	.docAuthSettingAddRow .op { float: right; }
+</style>
+<div style="padding: 10px 12px;">
+	<div style="color:#999;font-size:12px;" id="docAuthSettingTargetPath"></div>
+
+	<div style="overflow:hidden; margin:6px 0 8px 0;">
+		<button type="button" class="mxs-btn mxs-btn--primary" id="btnSaveDocAuthSetting" style="float:right; margin-left:5px;" onclick="saveDocAuthSetting();">Save</button>
+		<button type="button" class="mxs-btn mxs-btn--default" style="float:right;" onclick="showAddAccessUserPanel();">User Management</button>
+	</div>
+
+	<div style="max-height:360px; overflow-y:auto;">
+		<table class="table table-bordered table-condensed docAuthSettingTable" style="margin-bottom:6px;">
+			<thead>
+				<tr>
+					<th class="memberCell">Member</th>
+					<th>Admin</th>
+					<th>Read</th>
+					<th>Write</th>
+					<th>Add</th>
+					<th>Delete</th>
+					<th>Download/Share</th>
+					<th>Upload Limit</th>
+					<th id="HeritableHead">Subdirs</th>
+					<th>All</th>
+				</tr>
+			</thead>
+			<tbody id="docAuthListArea">
+				<!-- doc auth list area -->
+			</tbody>
+		</table>
+	</div>
+
+	<div style="margin-top:6px;">
+		<span id="docAuthSettingStatus" style="color:#999;font-size:12px;"></span>
+	</div>
+</div>
+
+<script type="text/javascript">
+	var gDocAuthSettingRows = [];	//original data snapshot (for change comparison, members with access to the target and members explicitly blocked on the target)
+
+	//normalize the displayed path: ensure it starts with / and keep only one / between path and name (e.g. "cmp-tree-b/" + "sub" → "/cmp-tree-b/sub")
+	function formatDocAuthSettingPath(path, name)
+	{
+		path = path ? path : "";
+		if(path.length > 0)
+		{
+			if(path.charAt(0) != "/")
+			{
+				path = "/" + path;
+			}
+			if(path.charAt(path.length - 1) == "/")
+			{
+				path = path.substring(0, path.length - 1);
+			}
+		}
+		return path + "/" + (name ? name : "");
+	}
+
+	function docAuthSettingPageInit()
+	{
+		console.log("docAuthSettingPageInit");
+		var target = window.gDocAuthSettingTarget;
+		if(target == null || target == undefined)
+		{
+			$("#docAuthListArea").append("<tr><td colspan='10'>Missing parameters, please reopen from the context menu</td></tr>");
+			return;
+		}
+		var dispPath = formatDocAuthSettingPath(target.path, target.name);
+		if(target.docId == 0)
+		{
+			dispPath = dispPath + " (Repository Root)";
+		}
+		$("#docAuthSettingTargetPath").text(dispPath);
+		if(target.isDir == false)
+		{
+			$("#HeritableHead").hide();	//files have no subdirectories
+		}
+		loadDocAuthList();
+	}
+
+	$(function(){
+		docAuthSettingPageInit();
+	});
+
+	//close the dialog on load failure (no permission etc.), to avoid leaving an empty dialog
+	function closeDocAuthSettingDialog()
+	{
+		$("#docAuthSetting").modal("hide");
+	}
+
+	function loadDocAuthList()
+	{
+		console.log("loadDocAuthList");
+		var target = window.gDocAuthSettingTarget;
+		$("#docAuthSettingStatus").text("Loading...");
+		$.ajax({
+			url : "/DocSystem/Repos/getDocAuthList.do",
+			type : "post",
+			dataType : "json",
+			data : {
+				reposId : target.reposId,
+				docId : target.docId,
+				pid : target.pid,
+				path : target.path,
+				name : target.name,
+				level : target.level,
+				type : target.type,
+			},
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					$("#docAuthSettingStatus").text("");
+					showDocAuthList(ret.data);
+				}
+				else
+				{
+					$("#docAuthSettingStatus").text("");
+					$("#docAuthListArea").html("");
+					showErrorMessage({
+		        		id: "idAlertDialog",
+		        		title: _Lang("Tips"),
+		        		okbtn: _Lang("OK"),
+		        		msg: _Lang("Failed to get permission list", " : ", ret.msgInfo),
+		        	});
+					closeDocAuthSettingDialog();	//close the dialog on load failure (no permission etc.)
+				}
+			},
+			error : function () {
+				$("#docAuthSettingStatus").text("");
+				showErrorMessage({
+	        		id: "idAlertDialog",
+	        		title: _Lang("Tips"),
+	        		okbtn: _Lang("OK"),
+	        		msg: _Lang('Failed to get permission list', " : ", 'Server Error'),
+	        	});
+				closeDocAuthSettingDialog();	//close the dialog on load failure
+			}
+		});
+	}
+
+	function showDocAuthList(data)
+	{
+		console.log("showDocAuthList", data);
+		var target = window.gDocAuthSettingTarget;
+		$("#docAuthListArea").html("");
+
+		//only show members with access to the target and members explicitly blocked on the target
+		//(rows with a direct access=0 setting are kept visible with Read unchecked, so they can be re-checked directly)
+		//(members without any setting on the target are not shown or editable)
+		gDocAuthSettingRows = [];
+		var allRows = data || [];
+		for(var i = 0; i < allRows.length; i++)
+		{
+			if((allRows[i].access != null && allRows[i].access == 1)
+				|| (allRows[i].id != null && allRows[i].id > 0))
+			{
+				gDocAuthSettingRows.push(allRows[i]);
+			}
+		}
+
+		if(gDocAuthSettingRows.length == 0)
+		{
+			$("#docAuthListArea").append("<tr><td colspan='10'>No data</td></tr>");
+			return;
+		}
+
+		for(var i = 0; i < gDocAuthSettingRows.length; i++)
+		{
+			var d = gDocAuthSettingRows[i];
+			var isGroup = (d.groupId != undefined && d.groupId > 0);
+			var isAnyUser = (!isGroup && d.userId == 0);
+			var memberName = "";
+			if(isGroup)
+			{
+				memberName = d.groupName + " <span class='docAuthSettingGroupBadge'>Group</span>";
+			}
+			else if(isAnyUser)
+			{
+				memberName = d.userName;	//server returns "Any User"
+			}
+			else
+			{
+				memberName = d.realName ? (d.realName + " (" + d.userName + ")") : d.userName;
+			}
+
+			var se = "<tr id='docAuthRow" + i + "'>"
+				+ "<td class='memberCell'>" + memberName + "</td>"
+				+ "<td><input type='checkbox' id='Admin" + i + "'" + (d.isAdmin == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='Access" + i + "'" + (d.access == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='Edit" + i + "'" + (d.editEn == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='Add" + i + "'" + (d.addEn == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='Delete" + i + "'" + (d.deleteEn == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='Download" + i + "'" + (d.downloadEn == 1 ? " checked" : "") + "></td>"
+				+ "<td><select id='UploadSize" + i + "'>" + buildUploadSizeOptions(d.uploadSize) + "</select></td>"
+				+ "<td" + (target.isDir == false ? " style='display:none;'" : "") + "><input type='checkbox' id='Heritable" + i + "'" + (d.heritable == 1 ? " checked" : "") + "></td>"
+				+ "<td><input type='checkbox' id='SelectAll" + i + "' onclick='selectAllDocAuth(" + i + ");'></td>"
+				+ "</tr>";
+			$("#docAuthListArea").append(se);
+		}
+	}
+
+	//select/deselect all permissions of the row (same as the "All" of the auth list on the Repository Management page, upload limit not included)
+	function selectAllDocAuth(index)
+	{
+		var checked = $("#SelectAll" + index).prop("checked");
+		$("#Admin" + index).prop("checked", checked);
+		$("#Access" + index).prop("checked", checked);
+		$("#Edit" + index).prop("checked", checked);
+		$("#Add" + index).prop("checked", checked);
+		$("#Delete" + index).prop("checked", checked);
+		$("#Download" + index).prop("checked", checked);
+		$("#Heritable" + index).prop("checked", checked);
+	}
+
+	//upload size options (same as the auth list of Repository Management page: byte values, NoLimit submitted as empty and converted to Long.MAX_VALUE by server)
+	function buildUploadSizeOptions(uploadSize)
+	{
+		var options = [
+			["10485760", "10M"], ["20971520", "20M"], ["52428800", "50M"], ["104857600", "100M"],
+			["209715200", "200M"], ["524288000", "500M"], ["1073741824", "1G"], ["2147483648", "2G"],
+			["4294967296", "4G"], ["NoLimit", "No Limit"],
+		];
+		var value = (uploadSize == undefined || uploadSize == null || uploadSize == "" || uploadSize == "9223372036854775807") ? "NoLimit" : ("" + uploadSize);
+		var html = "";
+		for(var i = 0; i < options.length; i++)
+		{
+			var selected = (options[i][0] == value) ? " selected" : "";
+			html += "<option value='" + options[i][0] + "'" + selected + ">" + options[i][1] + "</option>";
+		}
+		return html;
+	}
+
+	//Save: only submit changed rows, one by one (same pattern as saveAuth of Repository Management page), record per-row failures
+	function saveDocAuthSetting()
+	{
+		console.log("saveDocAuthSetting");
+		var target = window.gDocAuthSettingTarget;
+		var changedRows = [];
+		for(var i = 0; i < gDocAuthSettingRows.length; i++)
+		{
+			var d = gDocAuthSettingRows[i];
+			var newRow = buildRowData(i, d);
+			if(isRowChanged(d, newRow))
+			{
+				newRow._rowIndex = i;
+				changedRows.push(newRow);
+			}
+		}
+
+		if(changedRows.length == 0)
+		{
+			bootstrapQ.msg({ msg: _Lang("No changes to save") + "!", type: "info", time: 2000 });
+			return;
+		}
+
+		$("#btnSaveDocAuthSetting").prop("disabled", true);
+		$("#docAuthSettingStatus").text(_Lang("Saving") + " 0/" + changedRows.length + "...");
+		configRows(changedRows, 0, []);
+	}
+
+	function buildRowData(i, d)
+	{
+		var target = window.gDocAuthSettingTarget;
+		var uploadSize = $("#UploadSize" + i).val();
+		if(uploadSize == "NoLimit")
+		{
+			uploadSize = "";
+		}
+		var isGroup = (d.groupId != undefined && d.groupId > 0);
+		var row = {
+			reposId: target.reposId,
+			docId: target.docId,
+			path: target.path,
+			name: target.name,
+			isAdmin: $("#Admin" + i).prop("checked") ? 1 : 0,
+			access: $("#Access" + i).prop("checked") ? 1 : 0,
+			editEn: $("#Edit" + i).prop("checked") ? 1 : 0,
+			addEn: $("#Add" + i).prop("checked") ? 1 : 0,
+			deleteEn: $("#Delete" + i).prop("checked") ? 1 : 0,
+			downloadEn: $("#Download" + i).prop("checked") ? 1 : 0,
+			uploadSize: uploadSize,
+			heritable: (target.isDir == false) ? (d.heritable == undefined ? 1 : d.heritable) : ($("#Heritable" + i).prop("checked") ? 1 : 0),
+		};
+		//user rows and group rows carry only their own identifier (consistent with getAuthType of the server)
+		if(isGroup)
+		{
+			row.groupId = d.groupId;
+		}
+		else
+		{
+			row.userId = d.userId;
+		}
+		return row;
+	}
+
+	function isRowChanged(oldRow, newRow)
+	{
+		var fields = ["isAdmin", "access", "editEn", "addEn", "deleteEn", "downloadEn", "heritable"];
+		for(var i = 0; i < fields.length; i++)
+		{
+			var f = fields[i];
+			var oldValue = (oldRow[f] == undefined || oldRow[f] == null) ? 0 : oldRow[f];
+			if(oldValue != newRow[f])
+			{
+				return true;
+			}
+		}
+		var oldUpload = (oldRow.uploadSize == undefined || oldRow.uploadSize == null || oldRow.uploadSize == "" || oldRow.uploadSize == "9223372036854775807") ? "" : ("" + oldRow.uploadSize);
+		if(oldUpload != newRow.uploadSize)
+		{
+			return true;
+		}
+		return false;
+	}
+
+	//recursive row-by-row saving (same pattern as configUserAuth of Repository Management page), record failures and continue
+	function configRows(rows, index, errors)
+	{
+		if(index >= rows.length)
+		{
+			$("#btnSaveDocAuthSetting").prop("disabled", false);
+			$("#docAuthSettingStatus").text("");
+			var failNum = errors.length;
+			if(failNum == 0)
+			{
+				bootstrapQ.msg({ msg: _Lang("Settings saved") + "!", type: "success", time: 2000 });
+			}
+			else
+			{
+				var errInfo = "";
+				for(var i = 0; i < errors.length; i++)
+				{
+					errInfo += "[" + errors[i].name + "] " + errors[i].msgInfo + "  ";
+				}
+				showErrorMessage({
+	        		id: "idAlertDialog",
+	        		title: _Lang("Tips"),
+	        		okbtn: _Lang("OK"),
+	        		msg: _Lang("Some members failed to set", " : ", errInfo),
+	        	});
+			}
+			loadDocAuthList();	//refresh after saving (server data is the source of truth)
+			return;
+		}
+
+		var row = rows[index];
+		$("#docAuthSettingStatus").text(_Lang("Saving") + " " + (index + 1) + "/" + rows.length + "...");
+		$.ajax({
+			url : "/DocSystem/Repos/configDocAuth.do",
+			type : "post",
+			dataType : "json",
+			data : row,
+			success : function (ret) {
+				if( "ok" == ret.status ){
+					configRows(rows, index + 1, errors);
+				}
+				else
+				{
+					errors.push({ rowIndex: row._rowIndex, name: buildRowDisplayName(row), msgInfo: ret.msgInfo });
+					configRows(rows, index + 1, errors);
+				}
+			},
+			error : function () {
+				errors.push({ rowIndex: row._rowIndex, name: buildRowDisplayName(row), msgInfo: _Lang("Server Error") });
+				configRows(rows, index + 1, errors);
+			}
+		});
+	}
+
+	function buildRowDisplayName(row)
+	{
+		if(row.groupId != undefined)
+		{
+			return "Group " + row.groupId;
+		}
+		return "User " + row.userId;
+	}
+
+
+	//open the "User Management" dialog (standalone dialog, list = repository members: direct members + group members expanded, deduplicated)
+	function showAddAccessUserPanel()
+	{
+		bootstrapQ.dialog({
+			id: 'docAuthSettingAdd',
+			url: 'docAuthSettingAdd' + langExt + '.html',
+			title: _Lang('用户管理'),
+			msg: _Lang('页面正在加载，请稍等') + '...',
+			foot: false,
+			big: false,
+		}, null);
+	}
+
+</script>

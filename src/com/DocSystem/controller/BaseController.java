@@ -11228,7 +11228,7 @@ public class BaseController  extends BaseFunction{
 		if(userId == null)
 		{
 			return "";
-		}	
+		}
 		else if(userId == 0)
 		{
 			return "任意用户";
@@ -11244,6 +11244,20 @@ public class BaseController  extends BaseFunction{
 			}
 			return user.getName();
 		}
+	}
+
+	//获取用户真实姓名（用于权限列表展示"名字 (账号)"，避免只看账号无法确认是谁；任意用户/无效用户返回空串）
+	protected String getUserRealName(Integer userId) {
+		if(userId == null || userId == 0)
+		{
+			return "";
+		}
+		User user = reposService.getUserInfo(userId);
+		if(user == null)
+		{
+			return "";
+		}
+		return user.getRealName() == null ? "" : user.getRealName();
 	}
 
 	
@@ -11451,6 +11465,7 @@ public class BaseController  extends BaseFunction{
 		
 		//Get UserName
 		String UserName = getUserName(UserID);
+		String RealName = getUserRealName(UserID);	//权限列表展示"名字 (账号)"用
 		if(UserName == null)
 		{
 			Log.debug("getUserDispDocAuth() UserID:"+UserID + " 不存在，删除reposAuth和docAuth");
@@ -11474,6 +11489,7 @@ public class BaseController  extends BaseFunction{
 			docAuth = new DocAuth();
 			docAuth.setUserId(UserID);
 			docAuth.setUserName(UserName);
+			docAuth.setRealName(RealName);
 			docAuth.setDocId(doc.getDocId());
 			docAuth.setDocName(doc.getName());
 			docAuth.setDocPath(doc.getPath());
@@ -11487,9 +11503,10 @@ public class BaseController  extends BaseFunction{
 				Log.debug("getUserDispDocAuth() docAuth为继承的权限,需要删除reposAuthId并设置userID、UserName");
 				docAuth.setId(null);	//clear docAuthID, so that we know this setting was not on user directly
 			}
-			
+
 			docAuth.setUserId(UserID);
 			docAuth.setUserName(UserName);
+			docAuth.setRealName(RealName);
 			docAuth.setDocId(doc.getDocId());
 			docAuth.setDocName(doc.getName());
 			docAuth.setDocPath(doc.getPath());
