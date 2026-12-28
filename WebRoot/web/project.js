@@ -247,6 +247,38 @@ function updateCompressExtractMenuDisplay()
 }
 
 /**
+ * 按仓库能力显隐右键菜单项（远程存储/查看历史/查看备份）：
+ * 未开通的功能不再显示入口，避免"点了才提示未开通"的误导；
+ * 各入口点击后的运行时校验（showDocHistory/远程存储推送拉取面板）保留作兜底。
+ * 标志与运行时校验同源：remoteStorageConfig / verCtrl / autoBackupConfig（前置仓库 type==5 特殊：免检版本管理、不支持自动备份）。
+ * gReposInfo 未就绪时保持显示（与既有行为一致，点击仍有兜底校验）。
+ */
+function updateReposFeatureMenuDisplay()
+{
+	var reposInfoReady = (typeof gReposInfo !== 'undefined' && gReposInfo != null);
+
+	//远程存储：未配置则隐藏（推送/拉取入口）
+	var showRemoteStorage = !reposInfoReady || (gReposInfo.remoteStorageConfig != undefined);
+	$('.dropdown-context li.menu-remote-storage').toggle(showRemoteStorage);
+
+	//查看历史：未开通版本管理则隐藏（前置仓库 type==5 后端免检，保持显示）
+	var showHistory = !reposInfoReady || gReposInfo.type == 5
+		|| (gReposInfo.verCtrl != undefined && gReposInfo.verCtrl != 0);
+	$('.dropdown-context li.menu-doc-history').toggle(showHistory)
+		.prev('li.divider').toggle(showHistory);	//同步隐藏前导分隔线，避免出现连续分隔线
+
+	//查看备份：本地/异地按配置细粒度显示，两者都未配置则隐藏父项（前置仓库不支持自动备份）
+	var isFrontRepos = reposInfoReady && gReposInfo.type == 5;
+	var showLocalBackup = !reposInfoReady || (!isFrontRepos && gReposInfo.autoBackupConfig != undefined && gReposInfo.autoBackupConfig.localBackupConfig != undefined);
+	var showRemoteBackup = !reposInfoReady || (!isFrontRepos && gReposInfo.autoBackupConfig != undefined && gReposInfo.autoBackupConfig.remoteBackupConfig != undefined);
+	$('.dropdown-context li.menu-local-backup').toggle(showLocalBackup);
+	$('.dropdown-context li.menu-remote-backup').toggle(showRemoteBackup);
+	var showBackup = showLocalBackup || showRemoteBackup;
+	$('.dropdown-context li.menu-doc-backup').toggle(showBackup)
+		.prev('li.divider').toggle(showBackup);
+}
+
+/**
  * Agent 上下文对象（点 AI 图标时自动「@」的对象）—— 供 Agent 页（同源 iframe）直取
  *
  * 规则（2026-09-24 用户要求：多选时只 @ 到一个）：
@@ -5349,35 +5381,7 @@ function contextMenuInit()
 				}
 		},
 		{divider: true},		
-		{text: _Lang('远程存储'), subMenu: [
-			{text: _Lang('推送'),  action: function(e){
-					e.preventDefault();
-					showRemoteStoragePushPanel(gRootDoc);
-				}
-			},
-			{text: _Lang('拉取'),  action: function(e){
-					e.preventDefault();
-					showRemoteStoragePullPanel(gRootDoc);
-				}
-			},
-			]
-		},
-		{divider: true},		
-		{text: _Lang('文件服务器'), subMenu: [
-			{text: _Lang('推送'),  action: function(e){
-					e.preventDefault();
-					showDocPushPanel(gRootDoc, 1);
-				}
-			},
-			{text: _Lang('拉取'),  action: function(e){
-					e.preventDefault();
-					showDocPullPanel(gRootDoc, 1);
-				}
-			},
-			]
-		},
-		{divider: true},
-		{text: _Lang('查看历史'), action: function(e){
+		{text: _Lang('查看历史'), cssClass: 'menu-doc-history', action: function(e){
 					e.preventDefault();
 					curRightClickedTreeNode = null;
 	    			showDocHistory(gRootDoc,0);
@@ -5426,23 +5430,50 @@ function contextMenuInit()
 		   				]
 		   			},
 		   			{divider: true},
-		   			{text: _Lang('查看备份'), subMenu: [
-		   				{text: _Lang('本地备份'), action: function(e){
-		   						e.preventDefault();
-		   						curRightClickedTreeNode = null;
-		   	        			showDocHistory(gRootDoc, 2);
-		   	    			}
-		   				},	
-		   				{text: _Lang('异地备份'), action: function(e){
-		   						e.preventDefault();
-		   						curRightClickedTreeNode = null;
-		   	        			showDocHistory(gRootDoc, 3);
-		   					}
-		   				},
-		   				]
+		   			{text: _Lang('查看备份'), cssClass: 'menu-doc-backup', subMenu: [
+			   				{text: _Lang('本地备份'), cssClass: 'menu-local-backup', action: function(e){
+			   						e.preventDefault();
+			   						curRightClickedTreeNode = null;
+			   	        			showDocHistory(gRootDoc, 2);
+			   	    			}
+			   				},
+			   				{text: _Lang('异地备份'), cssClass: 'menu-remote-backup', action: function(e){
+			   						e.preventDefault();
+			   						curRightClickedTreeNode = null;
+			   	        			showDocHistory(gRootDoc, 3);
+			   					}
+			   				},
+			   				]
+			   			},
+		   			{divider: true},
+		   			{text: _Lang('远程存储'), cssClass: 'menu-remote-storage', subMenu: [
+			   				{text: _Lang('推送'),  action: function(e){
+			   						e.preventDefault();
+			   						showRemoteStoragePushPanel(gRootDoc);
+			   					}
+			   				},
+			   				{text: _Lang('拉取'),  action: function(e){
+			   						e.preventDefault();
+			   						showRemoteStoragePullPanel(gRootDoc);
+			   					}
+			   				},
+			   				]
 		   			},
-				]
-			},
+		   			{text: _Lang('文件服务器'), subMenu: [
+			   				{text: _Lang('推送'),  action: function(e){
+			   						e.preventDefault();
+			   						showDocPushPanel(gRootDoc, 1);
+			   					}
+			   				},
+			   				{text: _Lang('拉取'),  action: function(e){
+			   						e.preventDefault();
+			   						showDocPullPanel(gRootDoc, 1);
+			   					}
+			   				},
+			   				]
+		   			},
+					]
+				},
 		]
 	);
 	//zTree上的右键菜单
@@ -5542,42 +5573,9 @@ function contextMenuInit()
 				}
 		},
 		{divider: true},	
-		{text: _Lang('远程存储'), subMenu: [
-			{text: _Lang('推送'),  action: function(e){
-					e.preventDefault();
-					showRemoteStoragePushPanel(curRightClickedTreeNode);
-				}
-			},
-			{text: _Lang('拉取'),  action: function(e){
-					e.preventDefault();
-					showRemoteStoragePullPanel(curRightClickedTreeNode);
-				}
-			},				
-			]
-		},
-		{divider: true},
-		{text: _Lang('文件服务器'), subMenu: [
-			{text: _Lang('推送'),  action: function(e){
-					e.preventDefault();
-					showDocPushPanel(curRightClickedTreeNode, 1);
-				}
-			},
-			{text: _Lang('拉取'),  action: function(e){
-					e.preventDefault();
-					showDocPullPanel(curRightClickedTreeNode, 1);
-				}
-			},
-			]
-		},
-		{divider: true},
-		{text: _Lang('查看历史'), action: function(e){
+		{text: _Lang('查看历史'), cssClass: 'menu-doc-history', action: function(e){
 					e.preventDefault();
 		      		showDocHistory(curRightClickedTreeNode,0);
-				}
-		},
-		{text: _Lang('对比'), action: function(e){
-					e.preventDefault();
-					compareSelectedDocs();
 				}
 		},
 		{divider: true},
@@ -5756,21 +5754,54 @@ function contextMenuInit()
 		   				  ]
 		   			},
 		   			{divider: true},
-		   			{text: _Lang('查看备份'), subMenu: [
-		   				{text: _Lang('本地备份'), action: function(e){
-		   						e.preventDefault();
-		   	        			showDocHistory(curRightClickedTreeNode, 2);
-		   	    			}
-		   				},	
-		   				{text: _Lang('异地备份'), action: function(e){
-		   						e.preventDefault();
-		   	        			showDocHistory(curRightClickedTreeNode, 3);
-		   					}
-		   				},
-		   				]
+		   			{text: _Lang('查看备份'), cssClass: 'menu-doc-backup', subMenu: [
+			   				{text: _Lang('本地备份'), cssClass: 'menu-local-backup', action: function(e){
+			   						e.preventDefault();
+			   	        			showDocHistory(curRightClickedTreeNode, 2);
+			   	    			}
+			   				},
+			   				{text: _Lang('异地备份'), cssClass: 'menu-remote-backup', action: function(e){
+			   						e.preventDefault();
+			   	        			showDocHistory(curRightClickedTreeNode, 3);
+			   					}
+			   				},
+			   				]
+			   			},
+		   			{divider: true},
+		   			{text: _Lang('远程存储'), cssClass: 'menu-remote-storage', subMenu: [
+			   				{text: _Lang('推送'),  action: function(e){
+			   						e.preventDefault();
+			   						showRemoteStoragePushPanel(curRightClickedTreeNode);
+			   					}
+			   				},
+			   				{text: _Lang('拉取'),  action: function(e){
+			   						e.preventDefault();
+			   						showRemoteStoragePullPanel(curRightClickedTreeNode);
+			   					}
+			   				},
+			   				]
+		   			},
+		   			{text: _Lang('文件服务器'), subMenu: [
+			   				{text: _Lang('推送'),  action: function(e){
+			   						e.preventDefault();
+			   						showDocPushPanel(curRightClickedTreeNode, 1);
+			   					}
+			   				},
+			   				{text: _Lang('拉取'),  action: function(e){
+			   						e.preventDefault();
+			   						showDocPullPanel(curRightClickedTreeNode, 1);
+			   					}
+			   				},
+			   				]
+		   			},
+		   			{divider: true},
+		   			{text: _Lang('对比'), action: function(e){
+			   						e.preventDefault();
+			   						compareSelectedDocs();
+			   					}
 		   			},
 			  ]
-		},
+			},
 		{divider: true},
 		{text: _Lang('属性'), action: function(e){
 				e.preventDefault();
@@ -5834,39 +5865,7 @@ function contextMenuInit()
 				}
 		},			
 		{divider: true},	
-		{text: _Lang('远程存储'), subMenu: [
-			{text: _Lang('推送'),  action: function(e){
-					e.preventDefault();
-					var parentNode = getParentNodeEx(gDocInfo);
-					showRemoteStoragePushPanel(parentNode);
-				}
-			},
-			{text: _Lang('拉取'),  action: function(e){
-					e.preventDefault();
-					var parentNode = getParentNodeEx(gDocInfo);
-					showRemoteStoragePullPanel(parentNode);
-				}
-			},
-			]
-		},
-		{divider: true},
-		{text: _Lang('文件服务器'), subMenu: [
-			{text: _Lang('推送'),  action: function(e){
-					e.preventDefault();
-					var parentNode = getParentNodeEx(gDocInfo);
-					showDocPushPanel(parentNode, 1);
-				}
-			},
-			{text: _Lang('拉取'),  action: function(e){
-					e.preventDefault();
-					var parentNode = getParentNodeEx(gDocInfo);
-					showDocPullPanel(parentNode, 1);
-				}
-			},			
-			]
-		},
-		{divider: true},
-		{text: _Lang('查看历史'), action: function(e){
+		{text: _Lang('查看历史'), cssClass: 'menu-doc-history', action: function(e){
 					e.preventDefault();
 					var parentNode = getParentNodeEx(gDocInfo);
 	    			showDocHistory(parentNode,0);
@@ -5982,23 +5981,54 @@ function contextMenuInit()
    					  	]
    	   				},
    	   				{divider: true},
-		   	 		{text: _Lang('查看备份'), subMenu: [
-		   	 			{text: _Lang('本地备份'), action: function(e){
-		   	 					e.preventDefault();
-		   	 					var parentNode = getParentNodeEx(gDocInfo);
-		   	         			showDocHistory(parentNode, 2);
-		   	     			}
-		   	 			},	
-		   	 			{text: _Lang('异地备份'), action: function(e){
-		   	 					e.preventDefault();
-		   	 					var parentNode = getParentNodeEx(gDocInfo);
-		   	         			showDocHistory(parentNode, 3);
-		   	 				}
-		   	 			},
-		   	 			]
-		   	 		},
-			  	]
-			},			
+			   	 		{text: _Lang('查看备份'), cssClass: 'menu-doc-backup', subMenu: [
+			   	 			{text: _Lang('本地备份'), cssClass: 'menu-local-backup', action: function(e){
+			   	 					e.preventDefault();
+			   	 					var parentNode = getParentNodeEx(gDocInfo);
+			   	         			showDocHistory(parentNode, 2);
+			   	     			}
+			   	 			},
+			   	 			{text: _Lang('异地备份'), cssClass: 'menu-remote-backup', action: function(e){
+			   	 					e.preventDefault();
+			   	 					var parentNode = getParentNodeEx(gDocInfo);
+			   	         			showDocHistory(parentNode, 3);
+			   	 				}
+			   	 			},
+			   	 			]
+			   	 		},
+			   	 		{divider: true},
+			   	 		{text: _Lang('远程存储'), cssClass: 'menu-remote-storage', subMenu: [
+			   	 			{text: _Lang('推送'),  action: function(e){
+			   	 					e.preventDefault();
+			   	 					var parentNode = getParentNodeEx(gDocInfo);
+			   	 					showRemoteStoragePushPanel(parentNode);
+			   	 				}
+			   	 			},
+			   	 			{text: _Lang('拉取'),  action: function(e){
+			   	 					e.preventDefault();
+			   	 					var parentNode = getParentNodeEx(gDocInfo);
+			   	 					showRemoteStoragePullPanel(parentNode);
+			   	 				}
+			   	 			},
+			   	 			]
+			   	 		},
+			   	 		{text: _Lang('文件服务器'), subMenu: [
+			   	 			{text: _Lang('推送'),  action: function(e){
+			   	 					e.preventDefault();
+			   	 					var parentNode = getParentNodeEx(gDocInfo);
+			   	 					showDocPushPanel(parentNode, 1);
+			   	 				}
+			   	 			},
+			   	 			{text: _Lang('拉取'),  action: function(e){
+			   	 					e.preventDefault();
+			   	 					var parentNode = getParentNodeEx(gDocInfo);
+			   	 					showDocPullPanel(parentNode, 1);
+			   	 				}
+			   	 			},
+			   	 			]
+			   	 		},
+				  	]
+				},
 		]
 	);
 	//secondList上的右键菜单
@@ -6067,43 +6097,10 @@ function contextMenuInit()
 					}
 			},
 			{divider: true},
-			{text: _Lang('远程存储'), subMenu: [
-				{text: _Lang('推送'),  action: function(e){
-						e.preventDefault();
-						showRemoteStoragePushPanel(curRightClickedDocListNode);
-					}
-				},
-				{text: _Lang('拉取'),  action: function(e){
-						e.preventDefault();
-						showRemoteStoragePullPanel(curRightClickedDocListNode);
-					}
-				},
-				]
-			},			
-			{divider: true},
-			{text: _Lang('文件服务器'), subMenu: [
-				{text: _Lang('推送'),  action: function(e){
-						e.preventDefault();
-						showDocPushPanel(curRightClickedDocListNode, 1);
-					}
-				},
-				{text: _Lang('拉取'),  action: function(e){
-						e.preventDefault();
-						showDocPullPanel(curRightClickedDocListNode, 1);
-					}
-				},	
-				]
-			},
-			{divider: true},
-			{text: _Lang('查看历史'), action: function(e){
+			{text: _Lang('查看历史'), cssClass: 'menu-doc-history', action: function(e){
 					e.preventDefault();
 					showDocHistory(curRightClickedDocListNode,0);
 				}
-			},
-			{text: _Lang('对比'), action: function(e){
-						e.preventDefault();
-						compareSelectedDocs();
-					}
 			},
 			{divider: true},
 			{text: _Lang('回收站'), action: function(e){
@@ -6202,18 +6199,51 @@ function contextMenuInit()
 		   				]
 		   			},			
 					{divider: true},
-					{text: _Lang('查看备份'), subMenu: [
-						{text: _Lang('本地备份'), action: function(e){
+					{text: _Lang('查看备份'), cssClass: 'menu-doc-backup', subMenu: [
+						{text: _Lang('本地备份'), cssClass: 'menu-local-backup', action: function(e){
 								e.preventDefault();
 			        			showDocHistory(curRightClickedDocListNode, 2);
 			    			}
 						},	
-						{text: _Lang('异地备份'), action: function(e){
+						{text: _Lang('异地备份'), cssClass: 'menu-remote-backup', action: function(e){
 								e.preventDefault();
 			        			showDocHistory(curRightClickedDocListNode, 3);
 							}
 						},
 						]
+					},
+					{divider: true},
+					{text: _Lang('远程存储'), cssClass: 'menu-remote-storage', subMenu: [
+						{text: _Lang('推送'),  action: function(e){
+							e.preventDefault();
+							showRemoteStoragePushPanel(curRightClickedDocListNode);
+							}
+						},
+						{text: _Lang('拉取'),  action: function(e){
+							e.preventDefault();
+							showRemoteStoragePullPanel(curRightClickedDocListNode);
+							}
+						},
+						]
+					},
+					{text: _Lang('文件服务器'), subMenu: [
+						{text: _Lang('推送'),  action: function(e){
+							e.preventDefault();
+							showDocPushPanel(curRightClickedDocListNode, 1);
+							}
+						},
+						{text: _Lang('拉取'),  action: function(e){
+							e.preventDefault();
+							showDocPullPanel(curRightClickedDocListNode, 1);
+							}
+						},
+						]
+					},
+					{divider: true},
+					{text: _Lang('对比'), action: function(e){
+							e.preventDefault();
+							compareSelectedDocs();
+							}
 					},
 				]
 			},		
@@ -6323,43 +6353,10 @@ function contextMenuInit()
 					}
 			},			
 			{divider: true},
-			{text: _Lang('远程存储'), subMenu: [
-					{text: _Lang('推送'),  action: function(e){
-							e.preventDefault();
-							showRemoteStoragePushPanel(curRightClickedDocListNode);
-						}
-					},
-					{text: _Lang('拉取'),  action: function(e){
-							e.preventDefault();
-							showRemoteStoragePullPanel(curRightClickedDocListNode);
-						}
-					},
-				]
-			},
-			{divider: true},
-			{text: _Lang('文件服务器'), subMenu: [
-				{text: _Lang('推送'),  action: function(e){
-						e.preventDefault();
-						showDocPushPanel(curRightClickedDocListNode, 1);
-					}
-				},
-				{text: _Lang('拉取'),  action: function(e){
-						e.preventDefault();
-						showDocPullPanel(curRightClickedDocListNode, 1);
-					}
-				},
-				]
-			},
-			{divider: true},
-			{text: _Lang('查看历史'), action: function(e){
+			{text: _Lang('查看历史'), cssClass: 'menu-doc-history', action: function(e){
 					e.preventDefault();
 					showDocHistory(curRightClickedDocListNode,0);
 				}
-			},
-			{text: _Lang('对比'), action: function(e){
-						e.preventDefault();
-						compareSelectedDocs();
-					}
 			},
 			{divider: true},
 			{text: _Lang('回收站'), action: function(e){
@@ -6479,18 +6476,51 @@ function contextMenuInit()
 			   				]
 			   			},
 			   			{divider: true},
-						{text: _Lang('查看备份'), subMenu: [
-							{text: _Lang('本地备份'), action: function(e){
+						{text: _Lang('查看备份'), cssClass: 'menu-doc-backup', subMenu: [
+							{text: _Lang('本地备份'), cssClass: 'menu-local-backup', action: function(e){
 									e.preventDefault();
 				        			showDocHistory(curRightClickedDocListNode, 2);
 				    			}
 							},	
-							{text: _Lang('异地备份'), action: function(e){
+							{text: _Lang('异地备份'), cssClass: 'menu-remote-backup', action: function(e){
 									e.preventDefault();
 				        			showDocHistory(curRightClickedDocListNode, 3);
 								}
 							},
 							]
+						},
+						{divider: true},
+						{text: _Lang('远程存储'), cssClass: 'menu-remote-storage', subMenu: [
+							{text: _Lang('推送'),  action: function(e){
+								e.preventDefault();
+								showRemoteStoragePushPanel(curRightClickedDocListNode);
+								}
+							},
+							{text: _Lang('拉取'),  action: function(e){
+								e.preventDefault();
+								showRemoteStoragePullPanel(curRightClickedDocListNode);
+								}
+							},
+							]
+						},
+						{text: _Lang('文件服务器'), subMenu: [
+							{text: _Lang('推送'),  action: function(e){
+								e.preventDefault();
+								showDocPushPanel(curRightClickedDocListNode, 1);
+								}
+							},
+							{text: _Lang('拉取'),  action: function(e){
+								e.preventDefault();
+								showDocPullPanel(curRightClickedDocListNode, 1);
+								}
+							},
+							]
+						},
+						{divider: true},
+						{text: _Lang('对比'), action: function(e){
+								e.preventDefault();
+								compareSelectedDocs();
+								}
 						},
    				]
    			},   			
@@ -6520,11 +6550,6 @@ function contextMenuInit()
 						shareDoc(gDocInfo);
 					}
 			},
-			{text: _Lang('对比'), action: function(e){
-						e.preventDefault();
-						compareSelectedDocs();
-					}
-			},
 			{divider: true},
 			{text: _Lang('删除'), action: function(e){
 						e.preventDefault();
@@ -6535,35 +6560,7 @@ function contextMenuInit()
 					}
 			},
 			{divider: true},		
-			{text: _Lang('远程存储'), subMenu: [
-				{text: _Lang('推送'),  action: function(e){
-						e.preventDefault();
-						showRemoteStoragePushPanel(gDocInfo);
-					}
-				},
-				{text: _Lang('拉取'),  action: function(e){
-						e.preventDefault();
-						showRemoteStoragePullPanel(gDocInfo);
-					}
-				},
-				]
-			},
-			{divider: true},
-			{text: _Lang('文件服务器'), subMenu: [
-				{text: _Lang('推送'),  action: function(e){
-						e.preventDefault();
-						showDocPushPanel(gRootDoc, 1);
-					}
-				},
-				{text: _Lang('拉取'),  action: function(e){
-						e.preventDefault();
-						showDocPullPanel(gRootDoc, 1);
-					}
-				},
-				]
-			},
-			{divider: true},
-			{text: _Lang('查看历史'), action: function(e){
+			{text: _Lang('查看历史'), cssClass: 'menu-doc-history', action: function(e){
 					e.preventDefault();
 					showDocHistory(gDocInfo,0);
 				}
@@ -6665,21 +6662,54 @@ function contextMenuInit()
 		   				]
 		   			},
 					{divider: true},
-					{text: _Lang('查看备份'), subMenu: [
-						{text: _Lang('本地备份'), action: function(e){
+					{text: _Lang('查看备份'), cssClass: 'menu-doc-backup', subMenu: [
+						{text: _Lang('本地备份'), cssClass: 'menu-local-backup', action: function(e){
 								e.preventDefault();
 			        			showDocHistory(gDocInfo, 2);
 			    			}
 						},	
-						{text: _Lang('异地备份'), action: function(e){
+							{text: _Lang('异地备份'), cssClass: 'menu-remote-backup', action: function(e){
+									e.preventDefault();
+				        			showDocHistory(gDocInfo, 3);
+								}
+							},
+							]
+						},
+					{divider: true},
+					{text: _Lang('远程存储'), cssClass: 'menu-remote-storage', subMenu: [
+						{text: _Lang('推送'),  action: function(e){
 								e.preventDefault();
-			        			showDocHistory(gDocInfo, 3);
+								showRemoteStoragePushPanel(gDocInfo);
+							}
+						},
+						{text: _Lang('拉取'),  action: function(e){
+								e.preventDefault();
+								showRemoteStoragePullPanel(gDocInfo);
 							}
 						},
 						]
 					},
-				]
-			},
+					{text: _Lang('文件服务器'), subMenu: [
+						{text: _Lang('推送'),  action: function(e){
+								e.preventDefault();
+								showDocPushPanel(gRootDoc, 1);
+							}
+						},
+						{text: _Lang('拉取'),  action: function(e){
+								e.preventDefault();
+								showDocPullPanel(gRootDoc, 1);
+							}
+						},
+						]
+					},
+					{divider: true},
+					{text: _Lang('对比'), action: function(e){
+								e.preventDefault();
+								compareSelectedDocs();
+							}
+					},
+					]
+				},
 			{divider: true},
 			{text: _Lang('属性'), action: function(e){
 					e.preventDefault();
@@ -6698,6 +6728,11 @@ function contextMenuInit()
 
 	$(document).on('contextmenu', '#docPreview', function(){
 		updateSaveAsMenuDisplay(gDocInfo);
+	});
+
+	//按仓库能力显隐右键菜单项（远程存储/查看历史/查看备份），覆盖全部6个右键区域
+	$(document).on('contextmenu', '#treeBody, #tree, #secondListBody, #secondList, #docPreview', function(){
+		updateReposFeatureMenuDisplay();
 	});
 
 	$(document).on('mouseover', '.me-codesta', function(){
