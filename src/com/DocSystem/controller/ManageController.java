@@ -5216,8 +5216,9 @@ public class ManageController extends BaseController{
 		else
 		{
 			HashMap<String, String> param = buildQueryParamForObj(user, null, null);
+			addUserSearchLikeParam(param, user);	//把关键字包装成 %关键字%，支持用户名/名字/昵称/邮箱/手机多字段模糊搜索
 			param.put("reposId", reposId+"");
-			UserList = userService.queryReposMemberWithParamLike(param);				
+			UserList = userService.queryReposMemberWithParamLike(param);
 		}
 		Log.printObject("UserList:",UserList);
 				
@@ -5521,8 +5522,9 @@ public class ManageController extends BaseController{
 		else
 		{
 			HashMap<String, String> param = buildQueryParamForObj(user, null, null);
+			addUserSearchLikeParam(param, user);	//把关键字包装成 %关键字%，支持用户名/名字/昵称/邮箱/手机多字段模糊搜索
 			param.put("groupId",groupId+"");
-			UserList = userService.queryGroupMemberWithParamLike(param);				
+			UserList = userService.queryGroupMemberWithParamLike(param);
 		}
 		Log.printObject("UserList:",UserList);
 		

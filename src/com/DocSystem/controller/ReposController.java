@@ -2845,9 +2845,10 @@ public class ReposController extends BaseController{
 		}
 		else
 		{
-			HashMap<String, String> param = buildQueryParamForObj(user, null, null);
-			param.put("reposId", reposId+"");
-			UserList = reposService.queryReposMemberWithParamLike(param);				
+		HashMap<String, String> param = buildQueryParamForObj(user, null, null);
+		addUserSearchLikeParam(param, user);	//把关键字包装成 %关键字%，支持用户名/名字/昵称/邮箱/手机多字段模糊搜索
+		param.put("reposId", reposId+"");
+		UserList = reposService.queryReposMemberWithParamLike(param);
 		}
 		Log.printObject("UserList:",UserList);	
 				

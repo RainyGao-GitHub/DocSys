@@ -3284,7 +3284,8 @@ public class BaseController  extends BaseFunction{
 		return list;
 	}
 	
-	//用户搜索参与匹配的字段（必须与 UserMapper.xml 的 getCountWithParamLike/queryUserWithParamLike 一致）
+	//用户搜索参与匹配的字段（必须与 UserMapper.xml 的 getCountWithParamLike/queryUserWithParamLike、
+	//ReposAuthMapper.xml 的 queryReposMemberWithParamLike、GroupMemberMapper.xml 的 queryGroupMemberWithParamLike 一致）
 	private static final String[] USER_SEARCH_FIELDS = {"name", "realName", "nickName", "email", "tel"};
 	//用户列表排序白名单（可选值：字段 id/name × 方向 asc/desc）
 	private static final String UserSortField_Id = "id";
@@ -3293,9 +3294,29 @@ public class BaseController  extends BaseFunction{
 	private static final String UserSortOrder_Desc = "desc";
 	
 	/*
+	 * 用户搜索的「部分匹配」参数：把关键字包装成 %关键字%。**必须在 Java 侧拼 %**——SQL 里不能写 concat('%', #{name}, '%')，
+	 * 因为产品默认库是 SQLite（没有 CONCAT 函数），要保证 SQLite/MySQL 都能用。
+	 * 供各类用户搜索接口（含 ReposAuth/GroupMember 的 WithParamLike 查询）复用，保证多字段模糊搜索行为一致。
+	 */
+	protected void addUserSearchLikeParam(HashMap<String, String> param, User user) {
+		if(param == null || user == null)
+		{
+			return;
+		}
+
+		for(String field : USER_SEARCH_FIELDS)
+		{
+			String value = param.get(field);
+			if(value != null && value.isEmpty() == false)
+			{
+				param.put(field, "%" + value + "%");
+			}
+		}
+	}
+
+	/*
 	 * 用户列表的「部分匹配」+「排序」参数：
-	 * 1) 部分匹配：把关键字包装成 %关键字%。**必须在 Java 侧拼 %**——SQL 里不能写 concat('%', #{name}, '%')，
-	 *    因为产品默认库是 SQLite（没有 CONCAT 函数），要保证 SQLite/MySQL 都能用。
+	 * 1) 部分匹配：addUserSearchLikeParam 把关键字包装成 %关键字%（Java 侧拼 %，兼容 SQLite/MySQL）。
 	 * 2) 排序：用户输入仅作为「选择」，经白名单转换后交给 mapper 的 <choose> 拼固定 ORDER BY 片段，
 	 *    不把用户输入直接拼进 SQL（避免注入）。
 	 */
@@ -3304,19 +3325,9 @@ public class BaseController  extends BaseFunction{
 		{
 			return;
 		}
-		
-		if(user != null)
-		{
-			for(String field : USER_SEARCH_FIELDS)
-			{
-				String value = param.get(field);
-				if(value != null && value.isEmpty() == false)
-				{
-					param.put(field, "%" + value + "%");
-				}
-			}
-		}
-		
+
+		addUserSearchLikeParam(param, user);
+
 		String field = UserSortField_Id;
 		if(UserSortField_Name.equalsIgnoreCase(sortField))
 		{
