@@ -52,10 +52,10 @@ public class UserListImporter {
 	public static final int MAX_LEN_EMAIL = 50;
 	public static final int MAX_LEN_TEL = 20;
 
-	/** 导入模板列头（中文为权威定义，模板下载与别名表共用，避免两处漂移，D8） */
-	public static final String[] TEMPLATE_HEADERS = { "用户名", "密码", "名字", "昵称", "手机", "邮箱", "角色" };
+	/** 导入模板列头（中文为权威定义，模板下载与别名表共用，避免两处漂移，D8）。昵称已从界面下线，不再出现在模板里；别名表仍保留昵称识别以兼容旧模板 */
+	public static final String[] TEMPLATE_HEADERS = { "用户名", "密码", "名字", "手机", "邮箱", "角色" };
 	/** 模板示例行（前端提示用户「请替换或删除示例行」） */
-	public static final String[] TEMPLATE_EXAMPLE = { "zhangsan", "", "张三", "小张", "13800000000", "zhangsan@example.com", "普通用户" };
+	public static final String[] TEMPLATE_EXAMPLE = { "zhangsan", "", "张三", "13800000000", "zhangsan@example.com", "普通用户" };
 
 	/** 普通用户 / 管理员 / 超级管理员（与 User.type 一致） */
 	public static final Integer USER_TYPE_NORMAL = Integer.valueOf(0);

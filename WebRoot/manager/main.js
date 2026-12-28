@@ -8491,10 +8491,9 @@ function showEditUserPanel(e, userId, pageIndex, index)
 	var trObj =  $(e.target).parent().parent();
 	var name = trObj.children("td:eq(2)").text();
 	var type = trObj.children("td:eq(3)").text();
-	var nickName = trObj.children("td:eq(4)").text();
-	var realName = trObj.children("td:eq(5)").text();
-	var tel = trObj.children("td:eq(6)").text();
-	var email = trObj.children("td:eq(7)").text();
+	var realName = trObj.children("td:eq(4)").text();
+	var tel = trObj.children("td:eq(5)").text();
+	var email = trObj.children("td:eq(6)").text();
 	
 	qiao.bs.dialog({
 		url: 'editUser' + langExt + '.html',
@@ -8564,7 +8563,7 @@ function showEditUserNetworkSettingsPanel(e, userId, pageIndex, index)
 	var Obj = e.target;
 	var trObj =  $(e.target).parent().parent();
 	var name = trObj.children("td:eq(2)").text();
-	var networkSettings = trObj.children("td:eq(8)").text();
+	var networkSettings = trObj.children("td:eq(7)").text();
 	
 	qiao.bs.dialog({
 		url: 'editUserNetworkSettings' + langExt + '.html',

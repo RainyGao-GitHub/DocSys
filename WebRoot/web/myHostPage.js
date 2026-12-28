@@ -15,7 +15,6 @@ function UpdateUserInfo(){
         dataType : "json",
         data : {
              userName : $("#name").val(),
-             nickName : $("#nickName").val(),
              realName : $("#realName").val(),
              intro: $("#userIntro").val(),
         },
@@ -87,9 +86,8 @@ function pageInit()
             	var user = ret.data;
             	loginUser = user;
             	console.log(loginUser);
-            	//Set UserName NickName RealName Intro
+            	//Set UserName RealName Intro
             	$("#name").val(loginUser.name);
-               	$("#nickName").val(loginUser.nickName);
                	$("#realName").val(loginUser.realName);
                	$("#userIntro").val(loginUser.intro);
                	
