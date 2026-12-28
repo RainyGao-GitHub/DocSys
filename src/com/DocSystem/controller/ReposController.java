@@ -595,7 +595,7 @@ public class ReposController extends BaseController{
 			return;
 		}
 		
-		if(login_user.getType() == 2)	//超级管理员
+		if(login_user.getType() == 2)	//超级管理员始终可见全部仓库（避免仓库失去管理者后无人可管）
 		{
 			List<Repos> reposList = reposService.getAllReposList();
 			rt.setData(reposList);
@@ -604,8 +604,10 @@ public class ReposController extends BaseController{
 		{
 			Integer UserId = login_user.getId();
 			Log.debug("UserId:" + UserId);
-			List <Repos> accessableReposList = getAccessableReposList(UserId);
-			rt.setData(accessableReposList);
+			//仓库管理页只返回用户拥有管理员身份(IS_ADMIN=1)的仓库，口径与写接口的 isAdminOfRepos 检查一致；
+			//此前误用 getAccessableReposList（按可访问过滤），导致只读用户也能在仓库列表中看到仓库
+			List <Repos> adminReposList = getAdminReposList(UserId);
+			rt.setData(adminReposList);
 		}
 		writeJson(rt, response);
 	}

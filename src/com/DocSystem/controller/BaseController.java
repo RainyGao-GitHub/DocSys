@@ -1344,10 +1344,36 @@ public class BaseController  extends BaseFunction{
 				resultList.add(repos);
 			}
 		}
-		
+
 		return resultList;
 	}
-	
+
+	//获取用户拥有管理员身份(IS_ADMIN=1)的仓库列表：仓库管理页(getManagerReposList.do)用，
+	//与 isAdminOfRepos 的判定口径一致（同为用户直查权限行，不含组权限合并；超级管理员的豁免由调用方处理）
+	protected List<Repos> getAdminReposList(Integer userId) {
+		Log.debug("getAdminReposList() userId:" + userId);
+
+		List<Repos> resultList = new ArrayList<Repos>();
+		HashMap<Integer,ReposAuth> reposAuthHashMap = getUserReposAuthHashMap(userId);
+		if(reposAuthHashMap == null || reposAuthHashMap.size() == 0)
+		{
+			return resultList;	//返回空列表而非null，前台可正常显示"暂无数据"
+		}
+
+		List<Repos> reposList = reposService.getAllReposList();
+		for(int i=0;i<reposList.size();i++)
+		{
+			Repos repos = reposList.get(i);
+			ReposAuth reposAuth = reposAuthHashMap.get(repos.getId());
+			if(reposAuth != null && reposAuth.getIsAdmin() != null && reposAuth.getIsAdmin() == 1)
+			{
+				resultList.add(repos);
+			}
+		}
+
+		return resultList;
+	}
+
 	/****************************** 仓库操作接口 ***************************************************/
 	//检查path1和path2是否互相包含
 	protected boolean isPathConflict(String path1, String path2) 
