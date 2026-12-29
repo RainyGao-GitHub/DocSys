@@ -7105,6 +7105,7 @@ public class BaseController  extends BaseFunction{
 
 	//*** 自治空间配置（创建者自动成为管理员）***
 	//获取仓库的自治空间配置（懒加载：首次访问时从配置文件读取，之后缓存在repos对象上）
+	//文件格式：每行"flag /path/name"（flag: 1开启 0显式关闭）；旧格式仅路径的行按开启处理
 	protected CreatorAdminConfig getReposCreatorAdminConfig(Repos repos)
 	{
 		if(repos.creatorAdminConfig == null)
@@ -7120,7 +7121,21 @@ public class BaseController  extends BaseFunction{
 					String line = lines[i].trim();
 					if(line.isEmpty() == false)
 					{
-						config.creatorAdminHashMap.put(line, 1);
+						int pos = line.indexOf(' ');
+						if(pos > 0 && (pos + 1) < line.length())
+						{
+							String flagStr = line.substring(0, pos);
+							String entryPath = line.substring(pos + 1).trim();
+							if(entryPath.isEmpty() == false)
+							{
+								Integer flag = "0".equals(flagStr) ? 0 : 1;
+								config.creatorAdminHashMap.put(entryPath, flag);
+							}
+						}
+						else
+						{
+							config.creatorAdminHashMap.put(line, 1);	//旧格式：仅路径，视为开启
+						}
 					}
 				}
 			}
@@ -7129,15 +7144,16 @@ public class BaseController  extends BaseFunction{
 		return repos.creatorAdminConfig;
 	}
 
-	//保存仓库的自治空间配置（全量写入配置文件，每行一个"/path/name"）
+	//保存仓库的自治空间配置（全量写入配置文件，每行"flag /path/name"）
 	protected boolean saveReposCreatorAdminConfig(Repos repos)
 	{
 		CreatorAdminConfig config = getReposCreatorAdminConfig(repos);
 		String content = "";
-		Iterator<String> it = config.creatorAdminHashMap.keySet().iterator();
+		Iterator<java.util.Map.Entry<String, Integer>> it = config.creatorAdminHashMap.entrySet().iterator();
 		while(it.hasNext())
 		{
-			content += it.next() + "\r\n";
+			java.util.Map.Entry<String, Integer> entry = it.next();
+			content += entry.getValue() + " " + entry.getKey() + "\r\n";
 		}
 		return FileUtil.saveDocContentToFile(content, Path.getReposCreatorAdminConfigPath(repos), "creatorAdmin.conf", "UTF-8");
 	}
@@ -7151,36 +7167,40 @@ public class BaseController  extends BaseFunction{
 			return false;
 		}
 
-		//check if doc itself was flagged
-		if(config.creatorAdminHashMap.get("/" + doc.getPath() + doc.getName()) != null)
+		//就近优先：自身的设置 > 最近祖先目录的设置 > ... > 根目录的设置（子目录关闭可覆盖祖先目录开启）
+		//check the flag on doc itself
+		Integer flag = config.creatorAdminHashMap.get("/" + doc.getPath() + doc.getName());
+		if(flag != null)
 		{
-			return true;
+			return flag == 1;
 		}
 
-		//check if root doc was flagged
-		if(config.creatorAdminHashMap.get("/") != null)
-		{
-			return true;
-		}
-
-		//check if parent was flagged
+		//check the flags on ancestors from the nearest to the farthest
 		if(doc.getPath() != null && doc.getPath().isEmpty() == false)
 		{
 			String [] paths = doc.getPath().split("/");
-			String path = "/" + paths[0];
-			if(config.creatorAdminHashMap.get(path) != null)
-			{
-				return true;
-			}
-
-			for(int i = 1; i < paths.length; i++)
+			String [] ancestors = new String[paths.length];
+			String path = "";
+			for(int i = 0; i < paths.length; i++)
 			{
 				path = path + "/" + paths[i];
-				if(config.creatorAdminHashMap.get(path) != null)
+				ancestors[i] = path;
+			}
+			for(int i = ancestors.length - 1; i >= 0; i--)
+			{
+				flag = config.creatorAdminHashMap.get(ancestors[i]);
+				if(flag != null)
 				{
-					return true;
+					return flag == 1;
 				}
 			}
+		}
+
+		//check the flag on root doc
+		flag = config.creatorAdminHashMap.get("/");
+		if(flag != null)
+		{
+			return flag == 1;
 		}
 		return false;
 	}

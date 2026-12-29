@@ -7847,6 +7847,7 @@ public class DocController extends BaseController{
 	}
 
 	//设置/取消自治空间标记（写入仓库的creatorAdmin.conf，作用于该目录及其子目录）
+	//关闭时记录显式的0（而不是删除条目），以覆盖祖先目录的开启标记
 	private boolean setCreatorAdminFlag(Repos repos, Doc doc, Integer flag) {
 		CreatorAdminConfig config = getReposCreatorAdminConfig(repos);
 		String entryPath = "/" + doc.getPath() + doc.getName();
@@ -7856,7 +7857,7 @@ public class DocController extends BaseController{
 		}
 		else
 		{
-			config.creatorAdminHashMap.remove(entryPath);
+			config.creatorAdminHashMap.put(entryPath, 0);
 		}
 		return saveReposCreatorAdminConfig(repos);
 	}
