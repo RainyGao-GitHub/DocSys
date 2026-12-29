@@ -41,8 +41,9 @@ function resetPwd(){
         },
         success : function (ret) {
             if( "ok" == ret.status ){
+            	$("#bsmodal").modal("hide");	//保存成功后自动关闭弹窗
             	showUserList(gPageIndex);	//刷新UserList
-            	alert("更新成功");
+            	bootstrapQ.msg({ msg: _Lang("更新成功") + "!", type: "success", time: 2000 });
             }else {
             	alert("错误：" + ret.msgInfo);
             }
