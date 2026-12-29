@@ -299,7 +299,7 @@ function lang(str)
 		"已关闭" : "Disabled",
 		"请输入目录路径" : "Please enter the directory path",
 		"获取自治空间列表失败" : "Failed to get the Autonomous Space list",
-		"开启后，在该目录及其子目录下创建文件或目录的用户，将成为所创建内容（含子目录）的管理员并拥有全部权限" : "After enabled, users who create files or directories under this directory and its subdirectories will become the administrator of the created content (including subdirectories) with full permissions",
+		"开启后，在该目录下直接创建文件或目录的用户，将成为所创建内容（含其子目录）的管理员并拥有全部权限" : "After enabled, users who directly create files or directories under this directory will become the administrator of the created content (including its subdirectories) with full permissions",
 		"关闭后不影响已有内容的权限设置，仅对新创建的内容不再自动授权" : "Disabling does not affect existing permission settings, only newly created content will no longer be automatically authorized",
 		"确定开启自治空间" : "Enable Autonomous Space now",
 		"确定关闭自治空间" : "Disable Autonomous Space now",

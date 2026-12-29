@@ -1936,7 +1936,7 @@ function openCreatorAdminSpaceConfirm(node)
 	qiao.bs.confirm({
     	id: 'openCreatorAdminSpaceConfirm',
         title: _Lang("确认操作"),
-        msg: _Lang("开启后，在该目录及其子目录下创建文件或目录的用户，将成为所创建内容（含子目录）的管理员并拥有全部权限") + "。 [" + node.path + node.name + "] " + _Lang("确定开启自治空间") + "?",
+        msg: _Lang("开启后，在该目录下直接创建文件或目录的用户，将成为所创建内容（含其子目录）的管理员并拥有全部权限") + "。 [" + node.path + node.name + "] " + _Lang("确定开启自治空间") + "?",
         close: false,
         okbtn: _Lang("确定"),
         qubtn: _Lang("取消"),

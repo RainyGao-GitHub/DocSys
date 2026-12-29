@@ -7846,8 +7846,8 @@ public class DocController extends BaseController{
 		writeJson(rt, response);
 	}
 
-	//设置/取消自治空间标记（写入仓库的creatorAdmin.conf，作用于该目录及其子目录）
-	//关闭时记录显式的0（而不是删除条目），以覆盖祖先目录的开启标记；flag=2表示移除条目（恢复由祖先目录决定）
+	//设置/取消自治空间标记（写入仓库的creatorAdmin.conf，仅作用于在该目录下直接创建的文件和目录）
+	//关闭时记录显式的0（而不是删除条目）；flag=2表示移除条目（恢复为非自治空间）
 	private boolean setCreatorAdminFlag(Repos repos, Doc doc, Integer flag) {
 		CreatorAdminConfig config = getReposCreatorAdminConfig(repos);
 		String entryPath = "/" + doc.getPath() + doc.getName();

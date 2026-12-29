@@ -7158,7 +7158,8 @@ public class BaseController  extends BaseFunction{
 		return FileUtil.saveDocContentToFile(content, Path.getReposCreatorAdminConfigPath(repos), "creatorAdmin.conf", "UTF-8");
 	}
 
-	//判断doc是否处于自治空间（检查自身及所有祖先目录是否有自治空间标记）
+	//判断新创建的doc是否处于自治空间（自治空间仅作用于直接子项：只检查doc的直接父目录是否开启）
+	//A目录为自治空间时，直接在A下创建的内容会授权，A/B下创建的内容不授权（A/B由其创建者自行管理）
 	protected boolean isCreatorAdminSpace(Repos repos, Doc doc)
 	{
 		CreatorAdminConfig config = getReposCreatorAdminConfig(repos);
@@ -7167,42 +7168,15 @@ public class BaseController  extends BaseFunction{
 			return false;
 		}
 
-		//就近优先：自身的设置 > 最近祖先目录的设置 > ... > 根目录的设置（子目录关闭可覆盖祖先目录开启）
-		//check the flag on doc itself
-		Integer flag = config.creatorAdminHashMap.get("/" + doc.getPath() + doc.getName());
-		if(flag != null)
+		//直接父目录路径：doc.path形如"a/b/"（根目录下为""），父目录为"/a/b"（根目录为"/"）
+		String path = doc.getPath() == null ? "" : doc.getPath();
+		String parentPath = "/" + path;
+		if(path.isEmpty() == false && parentPath.endsWith("/"))
 		{
-			return flag == 1;
+			parentPath = parentPath.substring(0, parentPath.length() - 1);
 		}
-
-		//check the flags on ancestors from the nearest to the farthest
-		if(doc.getPath() != null && doc.getPath().isEmpty() == false)
-		{
-			String [] paths = doc.getPath().split("/");
-			String [] ancestors = new String[paths.length];
-			String path = "";
-			for(int i = 0; i < paths.length; i++)
-			{
-				path = path + "/" + paths[i];
-				ancestors[i] = path;
-			}
-			for(int i = ancestors.length - 1; i >= 0; i--)
-			{
-				flag = config.creatorAdminHashMap.get(ancestors[i]);
-				if(flag != null)
-				{
-					return flag == 1;
-				}
-			}
-		}
-
-		//check the flag on root doc
-		flag = config.creatorAdminHashMap.get("/");
-		if(flag != null)
-		{
-			return flag == 1;
-		}
-		return false;
+		Integer flag = config.creatorAdminHashMap.get(parentPath);
+		return (flag != null && flag == 1);
 	}
 
 	//自治空间授权：新创建文档的创建者成为该文档（含子目录）的管理员并拥有全部权限
