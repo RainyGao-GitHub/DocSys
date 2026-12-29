@@ -804,6 +804,11 @@ function zTreeContextMenuInit()
 					openCreatorAdminSpaceConfirm(curRightClickedTreeNode);
 				}
 			},
+			{text: _Lang('自治空间列表管理'),  action: function(e){
+					e.preventDefault();
+					showCreatorAdminSpaceListManagePanel();
+				}
+			},
 			]
 		},
 		{text: _Lang('远程存储'), subMenu: [
@@ -1905,6 +1910,23 @@ $.ajax({
     	});
         }
 	});
+}
+
+function showCreatorAdminSpaceListManagePanel()
+{
+   	console.log("showCreatorAdminSpaceListManagePanel()");
+
+	bootstrapQ.dialog({
+		id: 'creatorAdminSpaceManage',
+		title: _Lang('自治空间管理'),
+		url: 'creatorAdminSpaceManage' + langExt + '.html',
+		msg: _Lang('页面正在加载，请稍等') + '...',
+		foot: false,
+		big: true,
+		callback: function(){
+			CreatorAdminSpaceManage.init(gReposId);
+		},
+	}, null);
 }
 
 function openCreatorAdminSpaceConfirm(node)

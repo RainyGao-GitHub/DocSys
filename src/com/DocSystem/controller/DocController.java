@@ -7847,11 +7847,15 @@ public class DocController extends BaseController{
 	}
 
 	//设置/取消自治空间标记（写入仓库的creatorAdmin.conf，作用于该目录及其子目录）
-	//关闭时记录显式的0（而不是删除条目），以覆盖祖先目录的开启标记
+	//关闭时记录显式的0（而不是删除条目），以覆盖祖先目录的开启标记；flag=2表示移除条目（恢复由祖先目录决定）
 	private boolean setCreatorAdminFlag(Repos repos, Doc doc, Integer flag) {
 		CreatorAdminConfig config = getReposCreatorAdminConfig(repos);
 		String entryPath = "/" + doc.getPath() + doc.getName();
-		if(flag != null && flag == 1)
+		if(flag != null && flag == 2)
+		{
+			config.creatorAdminHashMap.remove(entryPath);
+		}
+		else if(flag != null && flag == 1)
 		{
 			config.creatorAdminHashMap.put(entryPath, 1);
 		}
@@ -7860,6 +7864,73 @@ public class DocController extends BaseController{
 			config.creatorAdminHashMap.put(entryPath, 0);
 		}
 		return saveReposCreatorAdminConfig(repos);
+	}
+
+	@RequestMapping("/getCreatorAdminFlagList.do")
+	public void getCreatorAdminFlagList(Integer reposId, String path, String name, HttpSession session,HttpServletRequest request,HttpServletResponse response)
+	{
+		Log.infoHead("************** getCreatorAdminFlagList ****************");
+		Log.info("getCreatorAdminFlagList reposId:" + reposId);
+
+		ReturnAjax rt = new ReturnAjax();
+		ReposAccess reposAccess = checkAndGetAccessInfo(null, session, request, response, reposId, path, name, true, rt);
+		if(reposAccess == null)
+		{
+			writeJson(rt, response);
+			return;
+		}
+
+		Repos repos = getReposEx(reposId);
+		if(repos == null)
+		{
+			docSysErrorLog("仓库 " + reposId + " 不存在！", ErrorCode.REPOS_NOT_FOUND, rt);
+			writeJson(rt, response);
+			return;
+		}
+
+		//自治空间涉及权限语义，仅仓库管理员或仓库根目录管理员可查看
+		User login_user = reposAccess.getAccessUser();
+		if(isAdminOfRepos(login_user, reposId) == false && isAdminOfRootDoc(repos, login_user) == false)
+		{
+			setPermissionError(rt, "您没有该仓库的管理权限，无法查看自治空间列表！");
+			writeJson(rt, response);
+			return;
+		}
+
+		List<HashMap<String, Object>> flagList = new ArrayList<HashMap<String, Object>>();
+		CreatorAdminConfig config = getReposCreatorAdminConfig(repos);
+		if(config != null && config.creatorAdminHashMap != null)
+		{
+			for(Map.Entry<String, Integer> entry : config.creatorAdminHashMap.entrySet())
+			{
+				String entryPath = entry.getKey();	//"/a/b/c"或"/"
+				HashMap<String, Object> item = new HashMap<String, Object>();
+				if(entryPath.equals("/"))
+				{
+					item.put("path", "");
+					item.put("name", "");
+				}
+				else
+				{
+					String docPath = entryPath.substring(1);
+					int pos = docPath.lastIndexOf("/");
+					if(pos >= 0)
+					{
+						item.put("path", docPath.substring(0, pos + 1));
+						item.put("name", docPath.substring(pos + 1));
+					}
+					else
+					{
+						item.put("path", "");
+						item.put("name", docPath);
+					}
+				}
+				item.put("flag", entry.getValue());
+				flagList.add(item);
+			}
+		}
+		rt.setData(flagList);
+		writeJson(rt, response);
 	}
 
 	@RequestMapping("/getVersionIgnore.do")
