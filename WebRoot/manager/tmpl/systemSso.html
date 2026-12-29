@@ -1,0 +1,104 @@
+<div class="row">
+        <div class="col-md-12">
+          <div class="widget">
+            <div class="widget-head">
+              <div class="pull-left">单点登录</div>
+              <div class="widget-icons pull-right">
+                <button id="btnAddSystemSsoProvider" onclick="addSystemSsoProvider()" class="btn btn-lg btn-success examine_ban">新增认证源</button>
+              </div>
+              <div class="clearfix"></div>
+            </div>
+
+            <div class="widget-content">
+              {{if value.ssoSupported != true}}
+              <div class="alert alert-warning" style="margin-bottom:10px;">当前版本不支持单点登录认证（需企业版），已启用的认证源不会生效。</div>
+              {{/if}}
+
+              <!-- 全局设置：保存后立即生效 -->
+              <form class="form-horizontal" id="systemSsoGlobalForm" onsubmit="return false;">
+                <div class="form-group">
+                  <label class="control-label sso-label">启用单点登录</label>
+                  <div class="sso-field">
+                    <label class="checkbox-inline" style="white-space:nowrap;">
+                      <input type="checkbox" id="systemSsoEnabled" {{if value.config.enabled}}checked="checked"{{/if}}> 登录框显示单点登录按钮，单点请求地址可用
+                    </label>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="control-label sso-label">系统外部访问地址</label>
+                  <div class="sso-field">
+                    <input type="text" class="form-control" id="systemSsoBaseUrl" placeholder="https://docs.xxx.edu.cn" value="{{value.config.baseUrl}}">
+                    <span class="help-block">用户浏览器访问本系统用的地址（协议 + 域名或IP + 端口，不带结尾 /），用于拼「单点请求地址」。走反向代理时必须填，留空则按请求头推导、可能不准。</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="control-label sso-label">登录框</label>
+                  <div class="sso-field">
+                    <label class="checkbox-inline" style="white-space:nowrap;">
+                      <input type="checkbox" id="systemSsoLocalLoginEnabled" {{if value.config.localLoginEnabled}}checked="checked"{{/if}}> 保留本地账号密码登录
+                    </label>
+                    <label class="checkbox-inline" style="white-space:nowrap;margin-left:20px;">
+                      <input type="checkbox" id="systemSsoAutoRedirect" {{if value.config.autoRedirect}}checked="checked"{{/if}}> 未登录时自动跳转到第一个启用的认证源
+                    </label>
+                    <span class="help-block">关闭本地登录后，管理员后台仍用本地账号登录；自动跳转只在至少启用一个认证源时生效。</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <div class="sso-field">
+                    <button type="button" class="btn btn-success" id="btnSaveSystemSsoGlobal" onclick="saveSystemSsoGlobal()">保存全局设置</button>
+                  </div>
+                </div>
+              </form>
+
+              <hr style="margin-top:0;"/>
+
+              <!-- 认证源列表：顺序即登录框按钮顺序；id 缺省时取第一个启用的认证源 -->
+              <table class="table table-striped table-bordered table-hover" id="systemSsoTable">
+                <thead>
+                <tr>
+                  <th style="width:150px;">名称</th>
+                  <th style="width:86px;">协议</th>
+                  <th>地址</th>
+                  <th style="width:76px;">状态</th>
+                  <th style="width:300px;">操作</th>
+                </tr>
+                </thead>
+                <tbody id="systemSsoProviderRows">
+                {{each value.config.providers as p i}}
+                <tr>
+                  <td>{{p.name}}</td>
+                  <td>{{p.typeText}}</td>
+                  <td style="word-break:break-all;">
+                    <div>{{p.mainUrl}}</div>
+                    <div style="color:#888;">单点请求地址：<code id="ssoEntryUrl_{{i}}">{{p.entryUrl}}</code> <a href="javascript:void(0)" onclick="copySystemSsoText('ssoEntryUrl_{{i}}')">复制</a></div>
+                    <div style="color:#888;">业务系统退出地址：<code id="ssoLogoutUrl_{{i}}">{{p.logoutUrl}}</code> <a href="javascript:void(0)" onclick="copySystemSsoText('ssoLogoutUrl_{{i}}')">复制</a></div>
+                  </td>
+                  <td>
+                    <label class="checkbox-inline" style="white-space:nowrap;">
+                      <input type="checkbox" {{if p.enabled}}checked="checked"{{/if}} onclick="toggleSystemSsoProvider({{i}})"> {{if p.enabled}}启用{{else}}停用{{/if}}
+                    </label>
+                  </td>
+                  <td>
+                    <button onclick="testSystemSsoProvider({{i}})" class="btn btn-warning examine_ban">测试</button>
+                    <button onclick="editSystemSsoProvider({{i}})" class="btn btn-success examine_ban">编辑</button>
+                    <button onclick="moveSystemSsoProviderToTop({{i}})" class="btn btn-primary examine_ban" title="移到第一位（自动跳转与不带 id 的入口使用第一个启用的认证源）" {{if i == 0}}disabled="disabled"{{/if}}>置顶</button>
+                    <button onclick="deleteSystemSsoProvider({{i}})" class="btn btn-danger examine_ban">删除</button>
+                  </td>
+                </tr>
+                {{/each}}
+                {{if value.config.providers.length == 0}}
+                <tr>
+                  <td colspan="5" style="text-align:center;color:#999;">还没有认证源，点右上角「新增认证源」开始</td>
+                </tr>
+                {{/if}}
+                </tbody>
+              </table>
+
+              <div class="alert alert-info" style="margin-bottom:10px;">
+                <strong>在认证中心申请接入时这样填：</strong>「应用访问地址」填系统外部访问地址的域名或IP（不带 http://）；「接入方式」选 OAuth2.0；「单点请求地址」「业务系统退出地址」分别填上表对应地址；「返回属性」至少勾选学工号（用户名）与姓名，需要邮箱再勾选电子邮箱。审核通过后把邮件里的 appkey / appsecret 填进认证源即可。
+              </div>
+            </div>
+            <!-- Matter ends -->
+          </div>
+        </div>
+      </div>

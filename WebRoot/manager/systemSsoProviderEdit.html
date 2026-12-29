@@ -1,0 +1,190 @@
+<div class="form-horizontal systemSsoProviderForm">
+  <!-- 基本信息 -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">名称</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoProviderName" placeholder="学校统一身份认证">
+      <span class="help-block">登录框按钮上的文字，如「使用 学校统一身份认证 登录」。</span>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">协议</label>
+    <div class="col-lg-9">
+      <select class="form-control" id="systemSsoProviderType" style="width:220px;" onchange="onSystemSsoProviderTypeChange()"></select>
+      <span class="help-block">认证中心推荐 OAuth2.0；只有 CAS Client 文档时选 CAS。</span>
+    </div>
+  </div>
+
+  <!-- OAuth2.0 -->
+  <div id="systemSsoOauthBlock">
+    <div class="form-group">
+      <label class="control-label col-lg-3">appkey（client_id）</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoClientId" placeholder="应用审核通过后邮件里的 app_key">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">appsecret（client_secret）</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoClientSecret" placeholder="应用审核通过后邮件里的 app_secret" autocomplete="off">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">授权地址</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoAuthorizeUrl" placeholder="https://cas.xxx.edu.cn/cas/oauth2.0/authorize">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">换取 access_token 地址</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoTokenUrl" placeholder="https://cas.xxx.edu.cn/cas/oauth2.0/accessToken">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">用户信息地址</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoProfileUrl" placeholder="https://cas.xxx.edu.cn/cas/oauth2.0/profile">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">换取 token 方式</label>
+      <div class="col-lg-9">
+        <select class="form-control" id="systemSsoTokenMethod" style="width:220px;">
+          <option value="GET">GET（参数放地址，正方默认）</option>
+          <option value="POST_FORM">POST 表单（标准 OAuth2.0）</option>
+          <option value="POST_BASIC">POST + Basic 头</option>
+        </select>
+        <span class="help-block">按对方文档里 accessToken 接口的「请求方式」选。</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">access_token 携带方式</label>
+      <div class="col-lg-9">
+        <select class="form-control" id="systemSsoProfileTokenIn" style="width:220px;">
+          <option value="BOTH">两者都带（默认，兼容性最好）</option>
+          <option value="QUERY">仅地址参数 access_token=</option>
+          <option value="BEARER">仅请求头 Authorization: Bearer</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">scope（可选）</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoScope" placeholder="留空不传；部分认证中心要求如 ECNU-Basic">
+      </div>
+    </div>
+  </div>
+
+  <!-- CAS -->
+  <div id="systemSsoCasBlock" style="display:none;">
+    <div class="form-group">
+      <label class="control-label col-lg-3">CAS 服务地址</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoCasServerUrlPrefix" placeholder="https://cas.xxx.edu.cn/cas">
+        <span class="help-block">文档里 casServerUrlPrefix 的值；登录/校验地址留空时按它推导（/login、/p3/serviceValidate）。</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">CAS 登录地址（可选）</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoCasLoginUrl" placeholder="留空 = CAS 服务地址 + /login">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">票据校验地址（可选）</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoServiceValidateUrl" placeholder="留空 = CAS 服务地址 + /p3/serviceValidate">
+        <span class="help-block">只有 /serviceValidate 时校验不到属性，用户名将取 cas:user。</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 注销 -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">认证中心注销地址</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoLogoutUrl" placeholder="https://cas.xxx.edu.cn/cas/logout">
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">退出时</label>
+    <div class="col-lg-9">
+      <select class="form-control" id="systemSsoLogoutMode" style="width:220px;">
+        <option value="sso">同时注销认证中心（统一注销）</option>
+        <option value="local">只退出本系统</option>
+      </select>
+      <span class="help-block">统一注销：用户在本系统退出后跳转认证中心注销地址，再回跳首页。</span>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">注销回跳参数名</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoLogoutRedirectParam" placeholder="service（留空即 service）" style="width:220px;">
+      <span class="help-block">认证中心注销地址用哪个参数接收回跳地址；CAS/正方为 service。</span>
+    </div>
+  </div>
+
+  <!-- 属性映射 -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">用户名属性</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoUsernameAttr" placeholder="CODE（学工号）" style="width:220px;">
+      <span class="help-block">认证中心返回属性里哪个字段作为本系统用户名（大小写不敏感）。留空 = 取 id。</span>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">姓名属性</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoRealNameAttr" placeholder="XM" style="width:220px;">
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">邮箱属性</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoEmailAttr" placeholder="DZYX（留空则按 email 等常见名兜底）" style="width:220px;">
+    </div>
+  </div>
+
+  <!-- 用户策略 -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">用户策略</label>
+    <div class="col-lg-9">
+      <label class="checkbox-inline" style="white-space:nowrap;">
+        <input type="checkbox" id="systemSsoAutoCreateUser"> 首次登录自动创建用户（同 LDAP；创建的用户不能用本地密码登录）
+      </label>
+    </div>
+  </div>
+
+  <!-- 高级 -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">回调地址覆盖（可选）</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoRedirectUri" placeholder="留空 = 系统外部访问地址 + /DocSystem/Sso/login.do?id=…">
+      <span class="help-block">认证中心要求 redirect_uri 不能带参数时才填（此时入口地址不带 id，按第一个启用的认证源处理）。</span>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">状态</label>
+    <div class="col-lg-9">
+      <label class="checkbox-inline" style="white-space:nowrap;">
+        <input type="checkbox" id="systemSsoProviderEnabled"> 启用
+      </label>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="form-group">
+    <div class="col-lg-9 sso-actions">
+      <button type="button" class="btn btn-warning" id="btnTestSystemSsoProvider" onclick="testSystemSsoProviderEdit()">测试连通性</button>
+      <button type="button" class="btn btn-success" id="btnSaveSystemSsoProviderEdit" onclick="saveSystemSsoProviderEdit()">保存</button>
+      <button type="button" class="btn" onclick="closeSystemSsoProviderEditModal()">取消</button>
+    </div>
+  </div>
+  <div class="form-group">
+    <div class="col-lg-9 sso-actions">
+      <span class="help-block" id="systemSsoProviderTestResult" style="white-space:pre-wrap;"></span>
+    </div>
+  </div>
+</div>
+<script type="text/javascript" src="systemSsoProviderEdit.js?v=20261229"></script>

@@ -47,7 +47,8 @@ public class SysConfigController extends BaseController {
 
 	/** 必须为合法 JSON 对象字符串的配置名（精确匹配） */
 	private static final String[] JSON_OBJECT_KEYS = {
-			"sms.scenes", "sms.yunpian", "sms.aliyun", "sms.tencent", "sms.custom", "sms.options"
+			"sms.scenes", "sms.yunpian", "sms.aliyun", "sms.tencent", "sms.custom", "sms.options",
+			"sso.config"
 	};
 
 	/** 导入单次上限（防止一次灌入过多导致请求超时） */

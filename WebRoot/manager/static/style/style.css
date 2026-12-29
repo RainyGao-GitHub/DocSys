@@ -1038,6 +1038,81 @@ header .header-data .hdata em{
 	text-align: left;
 }
 
+/* 单点登录（全局设置）表单：主题把 .form-horizontal .control-label 固定为 90px，长标签会折成两行、
+   保存按钮也和输入框左边缘错开；改为按本页最长标签定宽，内容列紧随其后 */
+#systemSsoGlobalForm .sso-label{
+	float: left;
+	width: 140px;
+	padding-top: 7px;
+	padding-right: 15px;
+	text-align: right;
+}
+
+#systemSsoGlobalForm .sso-field{
+	margin-left: 140px;
+	padding-left: 15px;
+	padding-right: 15px;
+}
+
+@media (max-width: 767px){
+	#systemSsoGlobalForm .sso-label{
+		float: none;
+		width: auto;
+		padding-top: 0;
+		text-align: left;
+	}
+	#systemSsoGlobalForm .sso-field{
+		margin-left: 0;
+	}
+}
+
+/* 单点登录：认证源编辑对话框。标签偏长（appsecret（client_secret）、access_token 携带方式），主题固定 90px 会折成两三行；
+   字段也多，弹窗加宽、弹窗体限高滚动（标题和滚动条始终可见）。窄屏时标签回到输入框上方 */
+@media (min-width: 768px){
+	#systemSsoProviderEdit .modal-dialog{
+		width: 780px;
+	}
+}
+
+#systemSsoProviderEdit .modal-body{
+	max-height: calc(100vh - 120px);
+	overflow-y: auto;
+}
+
+.systemSsoProviderForm .form-group{
+	display: flex;
+}
+
+.systemSsoProviderForm .control-label{
+	float: none;
+	flex: none;
+	width: 200px;
+	text-align: right;
+}
+
+.systemSsoProviderForm .col-lg-9{
+	float: none;
+	flex: 1;
+	width: auto;
+}
+
+.systemSsoProviderForm .sso-actions{
+	margin-left: 200px;
+}
+
+@media (max-width: 767px){
+	.systemSsoProviderForm .form-group{
+		display: block;
+	}
+	.systemSsoProviderForm .control-label{
+		width: auto;
+		text-align: left;
+	}
+	.systemSsoProviderForm .sso-actions{
+		margin-left: 0;
+	}
+}
+
 .widget.wblack{
   background: #fafafa url('../img/black.png') repeat;
   color: #ddd;

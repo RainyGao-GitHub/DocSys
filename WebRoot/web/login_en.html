@@ -25,6 +25,19 @@
         </div>
     </div>
 </div>    
+
+<!-- Single sign-on: buttons are rendered by login.js from /DocSystem/Sso/providers.do; hidden when no provider is enabled -->
+<style>
+.sso-divider{display:flex;align-items:center;margin:4px 0 12px;color:#999;font-size:12px;}
+.sso-divider:before,.sso-divider:after{content:"";flex:1;border-top:1px solid #e5e5e5;}
+.sso-divider span{padding:0 10px;white-space:nowrap;}
+.sso-btn{display:block;width:258px;height:42px;margin:0 auto 8px;line-height:40px;border:1px solid #d0d5dd;border-radius:4px;color:#333;background:#fff;text-align:center;cursor:pointer;text-decoration:none !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 10px;box-sizing:border-box;}
+.sso-btn:hover{border-color:#2c6dd5;color:#2c6dd5;}
+</style>
+<div id="ssoLoginBtns" style="display:none;">
+    <div class="sso-divider"><span>Sign in with your organization account</span></div>
+    <div id="ssoLoginBtnList"></div>
+</div>
       
 <div id="smsLogin" class="row" style="display: none;">
     <!-- <h4 class="modal-subtitle"><a class="f-right tog-login" onclick="$('#ordLogin').show();$('#smsLogin').hide();"><em class="important">普通方式登录</em></a>用户登录</h4> -->
@@ -63,7 +76,7 @@
 </div>
  
 <script type="text/javascript" src="js/base64.js"></script>
-<script type="text/javascript" src="login.js"></script>
+<script type="text/javascript" src="login.js?v=20261230"></script>
 <script type="text/javascript">
     //页面初始化代码    
     $(function(){

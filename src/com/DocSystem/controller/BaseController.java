@@ -3020,9 +3020,61 @@ public class BaseController  extends BaseFunction{
 		
 		return ldapLoginCheck(userName, pwd, decodedPwd, request, session, response, rt);
 	}
+
+	/**
+	 * 建立"已登录"会话：与 {@code UserController.login} 的密码登录完全相同的三步
+	 * （session.login_user + 24 小时 + 本机登录用户补授权限），供无密码的登录方式（单点登录）复用。
+	 *
+	 * <p>刻意不写 remember-me cookie（{@code dsuser}/{@code dstoken}）：{@code dstoken} 存的是可逆密码，
+	 * 且 {@link #getLoginUser} 的自动登录会用它重跑 {@link #loginCheck}，没有本地密码的用户走不通。</p>
+	 */
+	protected void setupLoginSession(HttpServletRequest request, HttpSession session, User loginUser)
+	{
+		Log.debug("setupLoginSession() SESSION ID:" + session.getId() + " userName:" + loginUser.getName());
+		session.setAttribute("login_user", loginUser);
+		session.setMaxInactiveInterval(24*60*60);	//24 hours
+		grantLocalFileEditReposAuthForLocalLoginUser(request, loginUser);
+	}
+
+	/**
+	 * 清除"已登录"状态（与 {@code UserController.logOut} 相同的清理动作），不 invalidate session（保持既有行为）。
+	 */
+	protected void clearLoginSession(HttpSession session, HttpServletResponse response)
+	{
+		//删除cookie即将cookie的maxAge设置为0
+		addCookie(response, "dsuser", null, 0);
+		addCookie(response, "dstoken", null, 0);
+
+		//清除session中的登录信息
+		session.removeAttribute("login_user");
+		session.removeAttribute(SESSION_ATTR_SSO_PROVIDER);
+
+		//清除session中文件密码信息
+		List<String> docPwdList = new ArrayList<String>();
+		@SuppressWarnings("unchecked")
+		Enumeration<String> attrs = session.getAttributeNames();
+		if(attrs != null)
+		{
+			while(attrs.hasMoreElements())
+			{
+				String name = attrs.nextElement().toString();
+				if(name.startsWith("docPwd_"))
+				{
+					docPwdList.add(name);
+				}
+			}
+			for(int i=0; i<docPwdList.size(); i++)
+			{
+				session.removeAttribute(docPwdList.get(i));
+			}
+		}
+	}
+	
+	/** session 属性名：本次登录所用的单点登录认证源 id（退出时据此决定是否跳转认证中心注销） */
+	public static final String SESSION_ATTR_SSO_PROVIDER = "sso_provider_id";
 	
 	
-	private boolean checkIfClientNetworkIsSafe(HttpServletRequest request) 
+	protected boolean checkIfClientNetworkIsSafe(HttpServletRequest request) 
 	{
 		//TODO: 如果配置了安全网络参数，则需要检查用户是否处于安全网络环境
 		if(systemAllowedNetworkConfig == null)
@@ -3039,7 +3091,7 @@ public class BaseController  extends BaseFunction{
 		
 		return checkIfClientNetworkIsSafeBasic(request, systemAllowedNetworkConfig.allowedNetworkList);
 	}
-	private boolean checkIfClientNetworkIsSafeForUser(HttpServletRequest request, Integer userId) 
+	protected boolean checkIfClientNetworkIsSafeForUser(HttpServletRequest request, Integer userId) 
 	{
 		List<IPRuleConfig> userAllowedNetworkList = getUserAllowedNetworkList(userId);
 		return checkIfClientNetworkIsSafeBasic(request, userAllowedNetworkList);
@@ -3192,11 +3244,11 @@ public class BaseController  extends BaseFunction{
 			//return null;
 		}
 		
-		//如果用户是LDAP用户，那么不允许登录
+		//如果用户是LDAP用户或SSO用户，那么不允许用本地密码登录（密码是随机串，且身份由外部系统管理）
 		User user = uLists.get(0);
-		if(user.getCreateType() == UserCreateType_LDAPLogin)
+		if(user.getCreateType() == UserCreateType_LDAPLogin || user.getCreateType() == UserCreateType_SSOLogin)
 		{
-			Log.debug("defaultLoginCheck() LDAP用户不允许默认方式登录！");
+			Log.debug("defaultLoginCheck() 外部认证（LDAP/SSO）创建的用户不允许默认方式登录！");
 			rt.setError("用户名或密码错误！");
 			return null;
 		}
@@ -3394,8 +3446,8 @@ public class BaseController  extends BaseFunction{
 		for(int i=0; i < uList.size(); i++)
 		{
 			User user = uList.get(i);
-			// LDAP登录添加的用户不需要进行电话检查
-			if(user.getCreateType() != UserCreateType_LDAPLogin)
+			// LDAP登录添加的用户不需要进行电话检查（SSO 用户同）
+			if(user.getCreateType() != UserCreateType_LDAPLogin && user.getCreateType() != UserCreateType_SSOLogin)
 			{
 				return true;
 			}
@@ -3417,8 +3469,8 @@ public class BaseController  extends BaseFunction{
 		for(int i=0; i < uList.size(); i++)
 		{
 			User user = uList.get(i);
-			//LDAP登录的用户不进行邮件检查
-			if(user.getCreateType() != UserCreateType_LDAPLogin)
+			//LDAP登录的用户不进行邮件检查（SSO 用户同）
+			if(user.getCreateType() != UserCreateType_LDAPLogin && user.getCreateType() != UserCreateType_SSOLogin)
 			{
 				return true;
 			}

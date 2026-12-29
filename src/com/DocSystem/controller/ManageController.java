@@ -108,12 +108,21 @@ import com.DocSystem.service.sms.SmsConfigStore;
 import com.DocSystem.commonService.ldap.LdapServerConfig;
 import com.DocSystem.commonService.ldap.LdapServersConfig;
 import com.DocSystem.service.ldap.LdapConfigStore;
+import com.DocSystem.commonService.sso.SsoConfig;
+import com.DocSystem.commonService.sso.SsoProbe;
+import com.DocSystem.commonService.sso.SsoProviderConfig;
+import com.DocSystem.commonService.sso.SsoProviderType;
+import com.DocSystem.commonService.sso.SsoUrls;
+import com.DocSystem.service.sso.SsoConfigStore;
 
 @Controller
 @RequestMapping("/Manage")
 public class ManageController extends BaseController{
 	@Autowired
 	private UserServiceImpl userService;
+
+	@Autowired
+	private SsoConfigStore ssoConfigStore;
 
 	@Autowired
 	private ReposServiceImpl reposService;
@@ -2634,7 +2643,182 @@ public class ManageController extends BaseController{
 		data.put("runtimeServerCount", runtimeCount);
 		return data;
 	}
-	
+
+	// ===================== 单点登录（SSO） =====================
+
+	/**
+	 * 读取单点登录配置（仅超管）。
+	 * 权威源：system_setting.sso.config（JSON，单轨，保存即生效，无 properties 镜像）。
+	 */
+	@RequestMapping("/getSystemSsoConfig.do")
+	public void getSystemSsoConfig(String authCode, HttpSession session,HttpServletRequest request,HttpServletResponse response)
+	{
+		Log.infoHead("****************** getSystemSsoConfig.do ***********************");
+
+		ReturnAjax rt = new ReturnAjax();
+		User accessUser = superAdminAccessCheck(authCode, "docSysInit", session, rt);
+		if(accessUser == null)		
+		{
+			writeJson(rt, response);			
+			return;
+		}
+
+		if(ssoConfigStore == null)
+		{
+			rt.setError("单点登录配置服务不可用");
+			writeJson(rt, response);
+			return;
+		}
+
+		try {
+			rt.setData(buildSystemSsoData(ssoConfigStore.load()));
+		} catch (Exception e) {
+			Log.info(e);
+			rt.setError("读取单点登录配置失败: " + e.getMessage());
+		}
+		writeJson(rt, response);
+	}
+
+	/**
+	 * 保存单点登录配置（仅超管）。
+	 *
+	 * <p>参数 {@code config} = SsoConfig 对象的 JSON（前端直接提交全局开关 + 认证源列表结构与停用项）；
+	 * 服务端校验 → 写 system_setting（权威源）→ 立即生效（每次请求经 SystemSettingService 读取，无镜像）。</p>
+	 */
+	@RequestMapping("/setSystemSsoConfig.do")
+	public void setSystemSsoConfig(String authCode, String config, HttpSession session,HttpServletRequest request,HttpServletResponse response)
+	{
+		Log.infoHead("****************** setSystemSsoConfig.do ***********************");
+
+		ReturnAjax rt = new ReturnAjax();
+		User accessUser = superAdminAccessCheck(authCode, "docSysInit", session, rt);
+		if(accessUser == null)		
+		{
+			writeJson(rt, response);			
+			return;
+		}
+
+		SsoConfig parsed = new SsoConfig();
+		try {
+			if(config != null && !config.trim().isEmpty())
+			{
+				parsed = JSON.parseObject(config, SsoConfig.class);
+			}
+		} catch (Exception e) {
+			Log.info(e);
+			rt.setError("参数格式错误: config 必须是单点登录配置对象的JSON");
+			writeJson(rt, response);
+			return;
+		}
+
+		//只记条数，不记内容（含 clientSecret）
+		Log.debug("setSystemSsoConfig() providers count:" + (parsed.getProviders() == null ? 0 : parsed.getProviders().size()));
+
+		String error = SsoConfigStore.validate(parsed, docSysType);
+		if(error != null)
+		{
+			rt.setError(error);
+			writeJson(rt, response);
+			return;
+		}
+
+		if(ssoConfigStore == null)
+		{
+			rt.setError("单点登录配置服务不可用");
+			writeJson(rt, response);
+			return;
+		}
+
+		try {
+			if(ssoConfigStore.save(parsed) == false)
+			{
+				rt.setError("保存单点登录配置失败（配置存储不可用）");
+				writeJson(rt, response);
+				return;
+			}
+		} catch (Exception e) {
+			Log.info(e);
+			rt.setError("保存单点登录配置失败: " + e.getMessage());
+			writeJson(rt, response);
+			return;
+		}
+
+		rt.setMsgInfo("单点登录配置已保存");
+		try {
+			rt.setData(buildSystemSsoData(ssoConfigStore.load()));
+		} catch (Exception e) {
+			Log.info(e);
+		}
+		writeJson(rt, response);
+	}
+
+	/**
+	 * 连通性测试（仅超管）：对一个认证源（可未保存）逐个探测端点可达性；不发真实登录请求。
+	 * data = [{name, ok, detail}]
+	 */
+	@RequestMapping("/testSystemSsoProvider.do")
+	public void testSystemSsoProvider(String authCode, String provider, HttpSession session,HttpServletRequest request,HttpServletResponse response)
+	{
+		Log.infoHead("****************** testSystemSsoProvider.do ***********************");
+
+		ReturnAjax rt = new ReturnAjax();
+		User accessUser = superAdminAccessCheck(authCode, "docSysInit", session, rt);
+		if(accessUser == null)		
+		{
+			writeJson(rt, response);			
+			return;
+		}
+
+		SsoProviderConfig one = null;
+		try {
+			one = JSON.parseObject(provider, SsoProviderConfig.class);
+		} catch (Exception e) {
+			Log.info(e);
+			rt.setError("参数格式错误: provider 必须是认证源对象的JSON");
+			writeJson(rt, response);
+			return;
+		}
+		if(one == null)
+		{
+			rt.setError("参数格式错误: provider 不能为空");
+			writeJson(rt, response);
+			return;
+		}
+
+		//规范化单条（补默认值，不入库）
+		SsoConfig tmp = new SsoConfig();
+		tmp.getProviders().add(one);
+		SsoProviderConfig normalized = SsoConfigStore.normalize(tmp).getProviders().get(0);
+		rt.setData(SsoProbe.probe(normalized));
+		writeJson(rt, response);
+	}
+
+	/** 页面数据：配置 + 协议类型（下拉用）+ 版本/默认值等元信息 */
+	private JSONObject buildSystemSsoData(SsoConfig config)
+	{
+		JSONObject data = new JSONObject();
+		//经 toJSONString 再解析，确保派生 getter（enabledProviders/effective* 等）不回传
+		data.put("config", JSON.parseObject(JSON.toJSONString(config == null ? new SsoConfig() : config)));
+
+		JSONArray types = new JSONArray();
+		for(SsoProviderType type : SsoProviderType.values())
+		{
+			JSONObject item = new JSONObject();
+			item.put("code", type.getCode());
+			item.put("displayName", type.getDisplayName());
+			item.put("requiredFields", type.getRequiredFields());
+			types.add(item);
+		}
+		data.put("providerTypes", types);
+		data.put("ssoSupported", SsoConfigStore.isSupported(docSysType));
+		data.put("docSysType", docSysType);
+		data.put("maxProviders", SsoConfigStore.MAX_PROVIDERS);
+		data.put("loginPath", SsoUrls.LOGIN_PATH);
+		data.put("logoutPath", SsoUrls.LOGOUT_PATH);
+		data.put("defaultRedirect", SsoUrls.DEFAULT_REDIRECT);
+		return data;
+	}
+
 	@RequestMapping("/llmTest.do")
 	public void llmTest(String llmConfig, String authCode, HttpSession session,HttpServletRequest request,HttpServletResponse response)
 	{

@@ -154,6 +154,7 @@ public class BaseFunction{
 	protected static final int UserCreateType_Registered  = 1;	//自行注册的用户
 	protected static final int UserCreateType_ByAdmin 	  = 2;	//管理员创建的用户
 	protected static final int UserCreateType_LDAPLogin   = 10;	//LDAP登录创建的用户
+	protected static final int UserCreateType_SSOLogin    = 11;	//单点登录（OAuth2/CAS）创建的用户
 	
 	//应用路径
     protected static String docSysIniPath = null;

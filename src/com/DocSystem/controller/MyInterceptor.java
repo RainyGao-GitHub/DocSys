@@ -25,6 +25,10 @@ public class MyInterceptor extends HandlerInterceptorAdapter{
 		//登录	
 		"login",
 		"logout",
+		//单点登录（入口/回调是页面级跳转，不带 X-Requested-With；登录面板数据接口需未登录可读）
+		"Sso/login",
+		"Sso/logout",
+		"Sso/providers",
 		//注册
 		"register",
 		"sendVerifyCode",

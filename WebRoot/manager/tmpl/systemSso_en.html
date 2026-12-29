@@ -1,0 +1,104 @@
+<div class="row">
+        <div class="col-md-12">
+          <div class="widget">
+            <div class="widget-head">
+              <div class="pull-left">Single Sign-On</div>
+              <div class="widget-icons pull-right">
+                <button id="btnAddSystemSsoProvider" onclick="addSystemSsoProvider()" class="btn btn-lg btn-success examine_ban">Add identity provider</button>
+              </div>
+              <div class="clearfix"></div>
+            </div>
+
+            <div class="widget-content">
+              {{if value.ssoSupported != true}}
+              <div class="alert alert-warning" style="margin-bottom:10px;">Single sign-on is not supported in this edition (Enterprise required). Enabled providers will not take effect.</div>
+              {{/if}}
+
+              <!-- Global settings: take effect immediately after saving -->
+              <form class="form-horizontal" id="systemSsoGlobalForm" onsubmit="return false;">
+                <div class="form-group">
+                  <label class="control-label sso-label">Enable single sign-on</label>
+                  <div class="sso-field">
+                    <label class="checkbox-inline" style="white-space:nowrap;">
+                      <input type="checkbox" id="systemSsoEnabled" {{if value.config.enabled}}checked="checked"{{/if}}> Show SSO buttons on the sign-in dialog and enable the entry URL
+                    </label>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="control-label sso-label">External base URL</label>
+                  <div class="sso-field">
+                    <input type="text" class="form-control" id="systemSsoBaseUrl" placeholder="https://docs.xxx.edu.cn" value="{{value.config.baseUrl}}">
+                    <span class="help-block">The URL users type in the browser to reach this system (scheme + host or IP + port, no trailing slash). Used to build the entry URL. Required behind a reverse proxy; when empty it is derived from request headers and may be wrong.</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="control-label sso-label">Sign-in dialog</label>
+                  <div class="sso-field">
+                    <label class="checkbox-inline" style="white-space:nowrap;">
+                      <input type="checkbox" id="systemSsoLocalLoginEnabled" {{if value.config.localLoginEnabled}}checked="checked"{{/if}}> Keep local username/password sign-in
+                    </label>
+                    <label class="checkbox-inline" style="white-space:nowrap;margin-left:20px;">
+                      <input type="checkbox" id="systemSsoAutoRedirect" {{if value.config.autoRedirect}}checked="checked"{{/if}}> Redirect to the first enabled provider when not signed in
+                    </label>
+                    <span class="help-block">Administrators always sign in to the management console with a local account. Auto redirect only applies when at least one provider is enabled.</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <div class="sso-field">
+                    <button type="button" class="btn btn-success" id="btnSaveSystemSsoGlobal" onclick="saveSystemSsoGlobal()">Save global settings</button>
+                  </div>
+                </div>
+              </form>
+
+              <hr style="margin-top:0;"/>
+
+              <!-- Identity providers: order = button order on the sign-in dialog; the first enabled one is used when the entry URL has no id -->
+              <table class="table table-striped table-bordered table-hover" id="systemSsoTable">
+                <thead>
+                <tr>
+                  <th style="width:150px;">Name</th>
+                  <th style="width:86px;">Protocol</th>
+                  <th>Addresses</th>
+                  <th style="width:76px;">Status</th>
+                  <th style="width:300px;">Actions</th>
+                </tr>
+                </thead>
+                <tbody id="systemSsoProviderRows">
+                {{each value.config.providers as p i}}
+                <tr>
+                  <td>{{p.name}}</td>
+                  <td>{{p.typeText}}</td>
+                  <td style="word-break:break-all;">
+                    <div>{{p.mainUrl}}</div>
+                    <div style="color:#888;">Entry URL: <code id="ssoEntryUrl_{{i}}">{{p.entryUrl}}</code> <a href="javascript:void(0)" onclick="copySystemSsoText('ssoEntryUrl_{{i}}')">Copy</a></div>
+                    <div style="color:#888;">Logout URL: <code id="ssoLogoutUrl_{{i}}">{{p.logoutUrl}}</code> <a href="javascript:void(0)" onclick="copySystemSsoText('ssoLogoutUrl_{{i}}')">Copy</a></div>
+                  </td>
+                  <td>
+                    <label class="checkbox-inline" style="white-space:nowrap;">
+                      <input type="checkbox" {{if p.enabled}}checked="checked"{{/if}} onclick="toggleSystemSsoProvider({{i}})"> {{if p.enabled}}Enabled{{else}}Disabled{{/if}}
+                    </label>
+                  </td>
+                  <td>
+                    <button onclick="testSystemSsoProvider({{i}})" class="btn btn-warning examine_ban">Test</button>
+                    <button onclick="editSystemSsoProvider({{i}})" class="btn btn-success examine_ban">Edit</button>
+                    <button onclick="moveSystemSsoProviderToTop({{i}})" class="btn btn-primary examine_ban" title="Move to the top (auto redirect and the entry URL without id use the first enabled provider)" {{if i == 0}}disabled="disabled"{{/if}}>Move up</button>
+                    <button onclick="deleteSystemSsoProvider({{i}})" class="btn btn-danger examine_ban">Delete</button>
+                  </td>
+                </tr>
+                {{/each}}
+                {{if value.config.providers.length == 0}}
+                <tr>
+                  <td colspan="5" style="text-align:center;color:#999;">No identity provider yet. Click "Add identity provider" to start.</td>
+                </tr>
+                {{/if}}
+                </tbody>
+              </table>
+
+              <div class="alert alert-info" style="margin-bottom:10px;">
+                <strong>When registering this application with the identity provider:</strong> "Application address" = host or IP of the external base URL (without http://); "Access method" = OAuth2.0; "Entry URL" and "Logout URL" = the two addresses in the table above; "Returned attributes" = at least username (student/staff ID) and real name, plus email if needed. After approval, paste the appkey / appsecret from the e-mail into the provider.
+              </div>
+            </div>
+            <!-- Matter ends -->
+          </div>
+        </div>
+      </div>

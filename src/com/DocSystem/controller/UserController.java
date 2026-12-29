@@ -10,6 +10,7 @@ import java.util.Date;
 import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -26,15 +27,21 @@ import util.ReturnAjax;
 import util.Encrypt.MD5;
 import util.WebUploader.MultipartFileParam;
 
+import com.alibaba.fastjson.JSONObject;
 import com.DocSystem.entity.User;
 import com.DocSystem.service.impl.UserServiceImpl;
+import com.DocSystem.service.sso.SsoConfigStore;
 import com.DocSystem.controller.BaseController;
 import com.DocSystem.common.FileUtil;
 import com.DocSystem.common.Log;
 import com.DocSystem.common.entity.SystemAllowedNetworkConfig;
 import com.DocSystem.commonService.EmailService;
+import com.DocSystem.commonService.http.SimpleHttpClient;
 import com.DocSystem.commonService.sms.SmsScene;
 import com.DocSystem.commonService.sms.SmsSendResult;
+import com.DocSystem.commonService.sso.SsoConfig;
+import com.DocSystem.commonService.sso.SsoProviderConfig;
+import com.DocSystem.commonService.sso.SsoUrls;
 
 @Controller
 @RequestMapping("/User")
@@ -44,7 +51,10 @@ public class UserController extends BaseController {
 	
 	@Autowired
 	private EmailService emailService;
-	
+
+	@Autowired
+	private SsoConfigStore ssoConfigStore;	//单点登录：退出时按认证源配置决定是否统一注销
+
 	
 	
 	//用户登录接口
@@ -163,19 +173,23 @@ public class UserController extends BaseController {
 
 	//登出接口
 	@RequestMapping(value="logout")
-	public void logOut(HttpServletRequest request, HttpSession session,HttpServletResponse response,ModelMap model,String type){
+	public void logOut(HttpServletRequest request, HttpSession session,HttpServletResponse response,ModelMap model,String type,String lang){
 		Log.infoHead("************** logout ****************");
 		Log.debug("Logout SESSION ID:" + session.getId());
 		
 		ReturnAjax rt = new ReturnAjax();
 		User loginUser = (User) session.getAttribute("login_user");
-		
+
+		//单点登录用户：按认证源配置决定退出后是否同时跳转认证中心注销（须在清 session 之前取；lang=en 时回跳英文首页）
+		String ssoLogoutUrl = buildSsoLogoutUrl(request, session, lang);
+
 		//删除cookie即将cookie的maxAge设置为0
 		addCookie(response, "dsuser", null, 0);
 		addCookie(response, "dstoken", null, 0);
 		
 		//清除session中的登录信息
 		session.removeAttribute("login_user");
+		session.removeAttribute(SESSION_ATTR_SSO_PROVIDER);
 		
 		//清除session中文件密码信息  
 		List<String> docPwdList = new ArrayList<String>();
@@ -202,10 +216,51 @@ public class UserController extends BaseController {
 		}
 		
 		rt.setMsgInfo("您已成功退出登陆。");
+		if(ssoLogoutUrl != null)
+		{
+			//前端 logout() 看到 data.ssoLogoutUrl 就跳转过去（统一注销），否则沿用刷新页面
+			JSONObject ssoData = new JSONObject();
+			ssoData.put("ssoLogoutUrl", ssoLogoutUrl);
+			rt.setData(ssoData);
+		}
 
 		addSystemLog(request, loginUser, "logout", "logout", "退出登录", null, "成功", null, null, null, buildSystemLogDetailContent(rt));
 
 		writeJson(rt, response);	
+	}
+	
+	/**
+	 * 单点登录用户退出时，若认证源 logoutMode=sso 且配置了注销地址，返回「认证中心注销地址 + 回跳首页参数」；
+	 * 非单点登录会话 / 本地注销 → null。统一注销由前端完成跳转（本接口是 AJAX）。
+	 */
+	private String buildSsoLogoutUrl(HttpServletRequest request, HttpSession session, String lang)
+	{
+		try {
+			Object providerId = session.getAttribute(SESSION_ATTR_SSO_PROVIDER);
+			if(providerId == null || ssoConfigStore == null)
+			{
+				return null;
+			}
+			SsoConfig ssoConfig = ssoConfigStore.load();
+			if(ssoConfig == null || !ssoConfig.isEnabled())
+			{
+				return null;
+			}
+			SsoProviderConfig provider = ssoConfigStore.findProvider(String.valueOf(providerId));
+			if(provider == null || !SsoProviderConfig.LOGOUT_MODE_SSO.equals(provider.getEffectiveLogoutMode())
+					|| provider.getLogoutUrl() == null || provider.getLogoutUrl().trim().isEmpty())
+			{
+				return null;
+			}
+			String postLogoutUrl = SsoUrls.getExternalBaseUrl(request, ssoConfig.getBaseUrl()) + SsoUrls.indexPathFor(lang);
+			Map<String, String> query = new LinkedHashMap<String, String>();
+			query.put(provider.getEffectiveLogoutRedirectParam(), postLogoutUrl);
+			return SimpleHttpClient.buildUrlWithQuery(provider.getLogoutUrl().trim(), query);
+		} catch (Exception e) {
+			//统一注销只是附加动作，失败不影响本地退出
+			Log.warn("buildSsoLogoutUrl 异常，按本地退出处理: " + e.getMessage());
+			return null;
+		}
 	}
 	
 	

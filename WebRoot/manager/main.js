@@ -45,6 +45,13 @@ function Setcookie(name, value)
 
 function showErrorMessage($msg) {
 	console.log("showErrorMessage() ", $msg);
+	//同一时刻只保留一个提示弹窗：连续调用两次（如「正在测试…」→ 测试结果）时 qiao.bs.alert 会追加第二个同 id 弹窗，
+	//但 $('#id') 取到的仍是前一个已显示的，后一个（结果）永远显示不出来（LDAP/单点登录的行内「测试」均受影响），故先移除旧弹窗
+	var dialogId = (typeof $msg == 'string') ? "idAlertDialog" : (($msg && $msg.id) || "idAlertDialog");
+	if($("#" + dialogId).length > 0)
+	{
+		closeBootstrapDialog(dialogId);
+	}
 	if(typeof $msg == 'string'){
 		qiao.bs.alert({
 			id: "idAlertDialog",	
@@ -364,6 +371,7 @@ function showContentPage(curPath) {
         case "systemMigrate":
         case "systemDebugLog":
         case "systemLdap":
+        case "systemSso":
         case "systemNetwork":
         case "systemCluster":
         case "systemOfficeEditor":
@@ -550,6 +558,9 @@ function showSystemPage(curPath)
     	break;
     case "systemLdap":
     	showSystemLdap();
+    	break;
+    case "systemSso":
+    	showSystemSso();
     	break;
     case "systemNetwork":
     	showSystemNetwork();
@@ -3010,6 +3021,517 @@ function testSystemLdapServerObj(server, $result, $btn){
 			showErrorMessage(buildSystemLdapTestHtml(ret));
 		}
 	});
+}
+
+//======================= 系统管理 → 单点登录（OAuth2 / CAS 认证源列表）=======================
+//存储：system_setting(sso.config) 为权威源（后端 SsoConfigStore），单轨、无 properties 镜像、保存即生效（无需重启）。
+//单点请求地址 = 回调地址 = {外部访问地址}/DocSystem/Sso/login.do?id={认证源id}；业务系统退出地址 = …/logout.do?id=…
+//认证源的每次操作（新增/编辑/删除/启停/置顶）都**立即落盘**；全局设置（启用/外部地址/登录框策略）有独立的「保存全局设置」。
+var gSystemSsoConfig = null;				//当前配置 {enabled, baseUrl, localLoginEnabled, autoRedirect, providers:[...]}
+var gSystemSsoProviderTypes = [];			//后端返回的协议类型 [{code, displayName, requiredFields}]（协议下拉由它驱动）
+var gSystemSsoSupported = false;			//是否企业版（非企业版不允许启用）
+var gSystemSsoMaxProviders = 20;
+var gSystemSsoLoginPath = "/DocSystem/Sso/login.do";
+var gSystemSsoLogoutPath = "/DocSystem/Sso/logout.do";
+var gEditingSystemSsoId = "";				//对话框正在编辑的认证源 id（新增时为空；一律按 id 定位，避免行号失效）
+var gSystemSsoSaving = false;				//保存中（防连点）
+
+function showSystemSso(){
+	$.ajax({
+		url : "/DocSystem/Manage/getSystemSsoConfig.do",
+		type : "post",
+		dataType : "json",
+		success : function (ret) {
+			console.log("showSystemSso() ret", ret);
+			if("ok" == ret.status && ret.data)
+			{
+				loadSystemSsoConfig(ret.data);
+			}
+			else
+			{
+				showErrorMessage(_Lang("读取单点登录配置失败", " : ", ret.msgInfo));
+			}
+		},
+		error : function () {
+			showErrorMessage(_Lang("读取单点登录配置失败", " : ", "服务器异常"));
+		}
+	});
+}
+
+function loadSystemSsoConfig(data){
+	gSystemSsoConfig = systemSsoDefaultConfig(data.config);
+	gSystemSsoProviderTypes = data.providerTypes || [];
+	gSystemSsoSupported = (data.ssoSupported == true);
+	if(data.maxProviders)
+	{
+		gSystemSsoMaxProviders = data.maxProviders;
+	}
+	if(data.loginPath)
+	{
+		gSystemSsoLoginPath = data.loginPath;
+	}
+	if(data.logoutPath)
+	{
+		gSystemSsoLogoutPath = data.logoutPath;
+	}
+	renderSystemSsoView();
+}
+
+//缺省值补齐（fastjson 省略 null 字段，前端一律兜底）
+function systemSsoDefaultConfig(config){
+	config = config || {};
+	return {
+		enabled : (config.enabled != false),
+		baseUrl : config.baseUrl || "",
+		localLoginEnabled : (config.localLoginEnabled != false),
+		autoRedirect : (config.autoRedirect == true),
+		providers : config.providers || []
+	};
+}
+
+function systemSsoEnabledProviderCount(){
+	var count = 0;
+	for(var i=0; i<gSystemSsoConfig.providers.length; i++)
+	{
+		if(gSystemSsoConfig.providers[i].enabled != false)
+		{
+			count++;
+		}
+	}
+	return count;
+}
+
+//列表里展示的派生值（协议显示名 / 主要地址 / 两个可复制地址）
+function systemSsoProviderView(p){
+	var one = $.extend({}, p);
+	var typeText = p.type || "";
+	for(var t = 0; t < gSystemSsoProviderTypes.length; t++)
+	{
+		if(gSystemSsoProviderTypes[t].code == p.type)
+		{
+			typeText = gSystemSsoProviderTypes[t].displayName;
+		}
+	}
+	one.typeText = typeText;
+	one.mainUrl = (p.type == "cas") ? (p.casServerUrlPrefix || "") : (p.authorizeUrl || "");
+	var base = $.trim(gSystemSsoConfig.baseUrl || "");
+	var suffix = "?id=" + encodeURIComponent(p.id || "");
+	//配置了回调地址覆盖项时，单点请求地址就是它（此时不带 id，按第一个启用的认证源处理）
+	one.entryUrl = p.redirectUri ? p.redirectUri : (base + gSystemSsoLoginPath + suffix);
+	one.logoutUrl = base + gSystemSsoLogoutPath + suffix;
+	return one;
+}
+
+function renderSystemSsoView(){
+	var providers = [];
+	for(var i=0; i<gSystemSsoConfig.providers.length; i++)
+	{
+		providers.push(systemSsoProviderView(gSystemSsoConfig.providers[i]));
+	}
+	var value = {
+		"ssoSupported" : gSystemSsoSupported,
+		"config" : $.extend({}, gSystemSsoConfig, {"providers" : providers})
+	};
+	$Func.render($("#container"), "systemSso" + langExt, {"value" : value});
+}
+
+//------------- 落盘（整个配置对象一次提交；成功则用服务端返回值重绘，失败则回读服务端状态）-------------
+function persistSystemSsoConfig(onSuccess, onFail){
+	if(gSystemSsoSaving)
+	{
+		return;
+	}
+	gSystemSsoSaving = true;
+
+	$.ajax({
+		url : "/DocSystem/Manage/setSystemSsoConfig.do",
+		type : "post",
+		dataType : "json",
+		data : { config : JSON.stringify(gSystemSsoConfig) },
+		success : function (ret) {
+			console.log("persistSystemSsoConfig ret", ret);
+			if("ok" == ret.status && ret.data)
+			{
+				loadSystemSsoConfig(ret.data);
+				if(onSuccess) { onSuccess(); }
+			}
+			else
+			{
+				showErrorMessage(_Lang("保存单点登录配置失败", " : ", ret.msgInfo));
+				showSystemSso();	//回读服务端状态（放弃本地改动）
+				if(onFail) { onFail(ret.msgInfo); }
+			}
+		},
+		error : function () {
+			showErrorMessage(_Lang("保存单点登录配置失败", " : ", "服务器异常"));
+			showSystemSso();
+			if(onFail) { onFail(""); }
+		},
+		complete : function () {
+			gSystemSsoSaving = false;
+		}
+	});
+}
+
+//全局设置「保存」：表单 → 内存 → 落盘（与后端 validate 同口径先拦住）
+function saveSystemSsoGlobal(){
+	gSystemSsoConfig.enabled = $("#systemSsoEnabled").prop("checked");
+	gSystemSsoConfig.baseUrl = $.trim($("#systemSsoBaseUrl").val() || "");
+	gSystemSsoConfig.localLoginEnabled = $("#systemSsoLocalLoginEnabled").prop("checked");
+	gSystemSsoConfig.autoRedirect = $("#systemSsoAutoRedirect").prop("checked");
+
+	var baseUrl = gSystemSsoConfig.baseUrl.replace(/\/+$/, "");
+	if(baseUrl != "" && !/^https?:\/\//i.test(baseUrl))
+	{
+		showErrorMessage(_Lang("系统外部访问地址必须以 http:// 或 https:// 开头"));
+		return;
+	}
+	//非企业版不允许在启用状态下有启用的认证源（与后端一致）
+	if(gSystemSsoConfig.enabled && !gSystemSsoSupported && systemSsoEnabledProviderCount() > 0)
+	{
+		showErrorMessage(_Lang("当前版本不支持单点登录认证，请购买企业版！"));
+		return;
+	}
+	persistSystemSsoConfig(function(){
+		showErrorMessage(_Lang("单点登录配置已保存并生效"));
+	});
+}
+
+//------------- 校验（与后端 SsoConfigStore.validate 同口径，先拦住再请求）-------------
+function systemSsoIsHttpUrl(value){
+	return value == "" || /^https?:\/\//i.test(value);
+}
+
+function validateSystemSsoProvider(p){
+	var no = _Lang("认证源");
+	if(p.name == "")
+	{
+		return no + "：" + _Lang("名称不能为空");
+	}
+	if(p.type == "cas")
+	{
+		if(p.casServerUrlPrefix == "")
+		{
+			return no + "：" + _Lang("CAS 服务地址不能为空");
+		}
+		if(!systemSsoIsHttpUrl(p.casServerUrlPrefix) || !systemSsoIsHttpUrl(p.casLoginUrl) || !systemSsoIsHttpUrl(p.serviceValidateUrl))
+		{
+			return no + "：" + _Lang("地址必须以 http:// 或 https:// 开头");
+		}
+	}
+	else
+	{
+		if(p.authorizeUrl == "")
+		{
+			return no + "：" + _Lang("授权地址不能为空");
+		}
+		if(p.tokenUrl == "")
+		{
+			return no + "：" + _Lang("换取 access_token 地址不能为空");
+		}
+		if(p.profileUrl == "")
+		{
+			return no + "：" + _Lang("用户信息地址不能为空");
+		}
+		if(p.clientId == "")
+		{
+			return no + "：" + _Lang("appkey（client_id）不能为空");
+		}
+		if(!systemSsoIsHttpUrl(p.authorizeUrl) || !systemSsoIsHttpUrl(p.tokenUrl) || !systemSsoIsHttpUrl(p.profileUrl))
+		{
+			return no + "：" + _Lang("地址必须以 http:// 或 https:// 开头");
+		}
+	}
+	if(!systemSsoIsHttpUrl(p.logoutUrl) || !systemSsoIsHttpUrl(p.redirectUri))
+	{
+		return no + "：" + _Lang("地址必须以 http:// 或 https:// 开头");
+	}
+	if(p.logoutMode == "sso" && p.logoutUrl == "")
+	{
+		return no + "：" + _Lang("启用统一注销时必须填写认证中心注销地址");
+	}
+	//非企业版不允许启用（与后端一致；停用不受限）
+	if(p.enabled && !gSystemSsoSupported)
+	{
+		return _Lang("当前版本不支持单点登录认证，请购买企业版！");
+	}
+	return null;
+}
+
+//------------- 增删改查（都先改内存，再立即落盘）-------------
+function addSystemSsoProvider(){
+	if(gSystemSsoConfig.providers.length >= gSystemSsoMaxProviders)
+	{
+		showErrorMessage(_Lang("最多支持的认证源数", " : ", gSystemSsoMaxProviders));
+		return;
+	}
+	gEditingSystemSsoId = "";
+	showSystemSsoProviderEditPanel(null);
+}
+
+function editSystemSsoProvider(index){
+	var p = gSystemSsoConfig.providers[index];
+	if(p == null)
+	{
+		return;
+	}
+	gEditingSystemSsoId = p.id || "";
+	showSystemSsoProviderEditPanel(p);
+}
+
+//对话框正在编辑的行号（按 id 定位；新增/未命中 → -1）
+function systemSsoSelfIndex(){
+	if(gEditingSystemSsoId == "")
+	{
+		return -1;
+	}
+	for(var i=0; i<gSystemSsoConfig.providers.length; i++)
+	{
+		if(gSystemSsoConfig.providers[i].id == gEditingSystemSsoId)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+function showSystemSsoProviderEditPanel(p){
+	qiao.bs.dialog({
+		id: 'systemSsoProviderEdit',
+		url: 'systemSsoProviderEdit' + langExt + '.html',
+		title: (p == null) ? _Lang('新增认证源') : _Lang('编辑认证源'),
+		msg: _Lang('页面正在加载，请稍等...'),
+		foot: false,
+		big: true,
+		callback: function(){
+			//协议下拉由后端返回的 providerTypes 驱动（新增协议不需要改这里）
+			var $type = $("#systemSsoProviderType");
+			$type.empty();
+			for(var i=0; i<gSystemSsoProviderTypes.length; i++)
+			{
+				$type.append("<option value='" + gSystemSsoProviderTypes[i].code + "'>" + gSystemSsoProviderTypes[i].displayName + "</option>");
+			}
+			$type.val((p == null || p.type == null) ? "oauth2" : p.type);
+
+			$("#systemSsoProviderName").val(p == null ? "" : (p.name || ""));
+			$("#systemSsoClientId").val(p == null ? "" : (p.clientId || ""));
+			//已保存的 appsecret 直接回填（便于管理员核对原值，与 LDAP 绑定密码同口径）
+			$("#systemSsoClientSecret").val(p == null ? "" : (p.clientSecret || ""));
+			$("#systemSsoAuthorizeUrl").val(p == null ? "" : (p.authorizeUrl || ""));
+			$("#systemSsoTokenUrl").val(p == null ? "" : (p.tokenUrl || ""));
+			$("#systemSsoProfileUrl").val(p == null ? "" : (p.profileUrl || ""));
+			$("#systemSsoTokenMethod").val((p == null || p.tokenMethod == null) ? "GET" : p.tokenMethod);
+			$("#systemSsoProfileTokenIn").val((p == null || p.profileTokenIn == null) ? "BOTH" : p.profileTokenIn);
+			$("#systemSsoScope").val(p == null ? "" : (p.scope || ""));
+			$("#systemSsoCasServerUrlPrefix").val(p == null ? "" : (p.casServerUrlPrefix || ""));
+			$("#systemSsoCasLoginUrl").val(p == null ? "" : (p.casLoginUrl || ""));
+			$("#systemSsoServiceValidateUrl").val(p == null ? "" : (p.serviceValidateUrl || ""));
+			$("#systemSsoLogoutUrl").val(p == null ? "" : (p.logoutUrl || ""));
+			$("#systemSsoLogoutMode").val((p == null || p.logoutMode == null) ? "sso" : p.logoutMode);
+			$("#systemSsoLogoutRedirectParam").val(p == null ? "" : (p.logoutRedirectParam || ""));
+			$("#systemSsoUsernameAttr").val(p == null ? "" : (p.usernameAttr || ""));
+			$("#systemSsoRealNameAttr").val(p == null ? "" : (p.realNameAttr || ""));
+			$("#systemSsoEmailAttr").val(p == null ? "" : (p.emailAttr || ""));
+			$("#systemSsoAutoCreateUser").prop("checked", p == null ? true : (p.autoCreateUser != false));
+			$("#systemSsoRedirectUri").val(p == null ? "" : (p.redirectUri || ""));
+			$("#systemSsoProviderEnabled").prop("checked", p == null ? true : (p.enabled != false));
+
+			$("#systemSsoProviderTestResult").empty();
+			onSystemSsoProviderTypeChange();
+			$("#systemSsoProviderName").focus();
+		}
+	}, null);
+}
+
+//对话框「保存」回写内存（新增 = 追加；编辑 = 覆盖原行，沿用原 id）并**立即落盘**
+function applySystemSsoProviderEditResult(provider){
+	var one = $.extend({}, provider);
+
+	//按 id 写入（新增/找不到则追加）；一律按 id，避免保存失败回读后行号失效
+	var index = systemSsoSelfIndex();
+	if(index >= 0)
+	{
+		one.id = gSystemSsoConfig.providers[index].id;	//沿用原 id
+		gSystemSsoConfig.providers[index] = one;
+	}
+	else
+	{
+		one.id = gEditingSystemSsoId || "";
+		gSystemSsoConfig.providers.push(one);
+	}
+	renderSystemSsoView();
+
+	//立即落盘；失败则保持列表与服务端一致（persist 内部会回读），弹窗不关以便修正后重试
+	persistSystemSsoConfig(function(){
+		showErrorMessage(_Lang("单点登录配置已保存并生效"));
+		closeSystemSsoProviderEditModal();
+	}, function(msg){
+		//服务端拒绝时把完整错误回显到弹窗里（列表已回读为服务端状态）
+		$("#systemSsoProviderTestResult").html("<font color='red'><strong>" + _Lang("保存失败") + "</strong></font><br/><br/>" + (msg || ""));
+	});
+}
+
+function deleteSystemSsoProvider(index){
+	var p = gSystemSsoConfig.providers[index];
+	if(p == null)
+	{
+		return;
+	}
+	qiao.bs.confirm({
+		id: "deleteSystemSsoProviderConfirmDialog",
+		title: _Lang("删除认证源"),
+		msg: _Lang("是否删除认证源") + " [" + (p.name || "") + "] ？",
+		okbtn: _Lang("确认"),
+		qubtn: _Lang("取消"),
+	}, function(){
+		gSystemSsoConfig.providers.splice(index, 1);
+		renderSystemSsoView();
+		persistSystemSsoConfig();	//行消失即反馈；失败会在 persist 里报错
+		return true;	//close dialog
+	}, function(){
+		return true;	//close dialog
+	});
+}
+
+//启用/停用：立即落盘（停用项不出现在登录框、入口地址报错）
+function toggleSystemSsoProvider(index){
+	var p = gSystemSsoConfig.providers[index];
+	if(p == null)
+	{
+		return;
+	}
+	p.enabled = (p.enabled == false);	//取反
+	renderSystemSsoView();
+	persistSystemSsoConfig();	//列表状态即反馈，不弹提示（失败会在 persist 里报错）
+}
+
+//置顶：登录框按钮顺序与「不带 id 的入口 / 自动跳转」都用第一个启用的认证源；立即落盘
+function moveSystemSsoProviderToTop(index){
+	if(index <= 0 || index >= gSystemSsoConfig.providers.length)
+	{
+		return;
+	}
+	var p = gSystemSsoConfig.providers[index];
+	gSystemSsoConfig.providers.splice(index, 1);
+	gSystemSsoConfig.providers.unshift(p);
+	renderSystemSsoView();
+	persistSystemSsoConfig();	//列表顺序即反馈，不弹提示（失败会在 persist 里报错）
+}
+
+//------------- 连通性测试（Manage/testSystemSsoProvider.do：逐个端点发不带密钥的 GET）-------------
+function sendSystemSsoProviderTest(provider, cb){
+	$.ajax({
+		url : "/DocSystem/Manage/testSystemSsoProvider.do",
+		type : "post",
+		dataType : "json",
+		data : { provider : JSON.stringify(provider) },
+		success : function (ret) {
+			cb(ret);
+		},
+		error : function () {
+			cb({"status" : "fail", "msgInfo" : _Lang("服务器异常")});
+		}
+	});
+}
+
+function buildSystemSsoTestHtml(ret){
+	if("ok" != ret.status)
+	{
+		return "<font color='red'><strong>" + _Lang("测试失败") + "</strong></font><br/><br/>" + (ret.msgInfo || "");
+	}
+	var steps = ret.data || [];
+	var allOk = true;
+	var html = "";
+	for(var i=0; i<steps.length; i++)
+	{
+		var one = steps[i];
+		if(!one.ok)
+		{
+			allOk = false;
+		}
+		html += "<font color='" + (one.ok ? "green" : "red") + "'>[" + (one.ok ? _Lang("通") : _Lang("不通")) + "] " + (one.name || "") + "</font> " + (one.detail || "") + "<br/>";
+	}
+	return "<font color='" + (allOk ? "green" : "red") + "'><strong>"
+		+ (allOk ? _Lang("连通性测试通过") : _Lang("连通性测试未通过")) + "</strong></font><br/><br/>" + html
+		+ "<span style='color:#888;'>" + _Lang("连通性测试只验证地址可达，不发起真实登录；完整流程请用登录框里的单点登录按钮实测。") + "</span>";
+}
+
+//列表行「测试」：用已保存的配置
+function testSystemSsoProvider(index){
+	var p = gSystemSsoConfig.providers[index];
+	if(p == null)
+	{
+		return;
+	}
+	showErrorMessage(_Lang("正在测试认证源", " : ", (p.name || "")));
+	sendSystemSsoProviderTest(p, function(ret){
+		showErrorMessage(buildSystemSsoTestHtml(ret));
+	});
+}
+
+//对话框「测试连通性」：用表单当前值（不需要先保存）
+function testSystemSsoProviderObj(provider, $result, $btn){
+	if($result)
+	{
+		$result.html(_Lang("正在测试，请稍等..."));
+	}
+	if($btn)
+	{
+		$btn.attr("disabled", true);
+	}
+	sendSystemSsoProviderTest(provider, function(ret){
+		if($btn)
+		{
+			$btn.attr("disabled", false);
+		}
+		if($result)
+		{
+			$result.html(buildSystemSsoTestHtml(ret));
+		}
+		else
+		{
+			showErrorMessage(buildSystemSsoTestHtml(ret));
+		}
+	});
+}
+
+//复制地址（优先 Clipboard API，非 https/老浏览器退回 execCommand）
+function copySystemSsoText(id){
+	var node = document.getElementById(id);
+	if(node == null)
+	{
+		return;
+	}
+	var text = node.textContent || node.innerText || "";
+	if(text == "")
+	{
+		showErrorMessage(_Lang("系统外部访问地址未设置，列表里显示的是相对路径；填好外部地址后即可复制完整地址"));
+		return;
+	}
+	var done = function(){ showErrorMessage(_Lang("已复制到剪贴板")); };
+	if(navigator.clipboard && navigator.clipboard.writeText)
+	{
+		navigator.clipboard.writeText(text).then(done, function(){ systemSsoCopyFallback(text); done(); });
+	}
+	else
+	{
+		systemSsoCopyFallback(text);
+		done();
+	}
+}
+
+function systemSsoCopyFallback(text){
+	var input = document.createElement("textarea");
+	input.value = text;
+	input.style.position = "fixed";
+	input.style.left = "-9999px";
+	document.body.appendChild(input);
+	input.select();
+	try{
+		document.execCommand("copy");
+	}catch(e){
+	}
+	document.body.removeChild(input);
 }
 
 //安全网络设置

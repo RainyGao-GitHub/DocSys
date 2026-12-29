@@ -53,6 +53,52 @@ function lang(str)
 		"最多支持的模型数" : "Maximum number of models",
 		"正在测试模型" : "Testing model",
 		"正在测试，请稍等..." : "Testing, please wait...",
+		//单点登录（登录框 + ssoResult 页展示的服务端文案）
+		"使用 {name} 登录" : "Sign in with {name}",
+		"您取消了授权，未能登录" : "Authorization was cancelled. Sign-in was not completed",
+		"单点登录未启用或认证源不存在，请联系管理员" : "Single sign-on is not enabled or the identity provider no longer exists. Please contact the administrator",
+		"当前版本不支持单点登录认证（需企业版）" : "Single sign-on requires the Enterprise edition",
+		"认证中心未返回用户名，请联系管理员核对「返回属性」与属性映射配置" : "The identity provider did not return a username. Please ask the administrator to check the returned attributes and the attribute mapping",
+		"单点登录异常，请稍后重试或联系管理员" : "Single sign-on failed. Please try again later or contact the administrator",
+		"请在安全网络环境下访问!" : "Please access from a trusted network",
+		"系统用户数已达授权上限" : "The licensed user limit has been reached",
+		"跳转地址不合法（只允许本站 /DocSystem/ 下的路径）" : "Invalid redirect target (only paths under /DocSystem/ are allowed)",
+		"认证中心未返回授权码（code）" : "The identity provider did not return an authorization code (code)",
+		"认证中心未返回票据（ticket）" : "The identity provider did not return a ticket",
+		"单点登录配置服务不可用" : "Single sign-on service is unavailable",
+		"创建用户失败，请稍后重试" : "Failed to create the user. Please try again later",
+		"账号未开通，请联系管理员" : "Account is not activated. Please contact the administrator",
+		"统一注销" : "Unified logout",
+		//单点登录（系统管理 → 单点登录）
+		"读取单点登录配置失败" : "Failed to read single sign-on settings",
+		"保存单点登录配置失败" : "Failed to save single sign-on settings",
+		"单点登录配置已保存并生效" : "Single sign-on settings saved and applied",
+		"新增认证源" : "Add identity provider",
+		"编辑认证源" : "Edit identity provider",
+		"删除认证源" : "Delete identity provider",
+		"是否删除认证源" : "Delete identity provider",
+		"认证源" : "Identity provider",
+		"名称不能为空" : "Name is required",
+		"最多支持的认证源数" : "Maximum number of identity providers",
+		"授权地址不能为空" : "Authorize URL is required",
+		"换取 access_token 地址不能为空" : "Access token URL is required",
+		"用户信息地址不能为空" : "User profile URL is required",
+		"appkey（client_id）不能为空" : "appkey (client_id) is required",
+		"CAS 服务地址不能为空" : "CAS server prefix is required",
+		"地址必须以 http:// 或 https:// 开头" : "Addresses must start with http:// or https://",
+		"系统外部访问地址必须以 http:// 或 https:// 开头" : "External base URL must start with http:// or https://",
+		"启用统一注销时必须填写认证中心注销地址" : "Logout URL is required when unified logout is enabled",
+		"当前版本不支持单点登录认证，请购买企业版！" : "Single sign-on is not supported in this edition, Enterprise required!",
+		"正在测试认证源" : "Testing identity provider",
+		"连通性测试通过" : "Connectivity test passed",
+		"连通性测试未通过" : "Connectivity test failed",
+		"连通性测试只验证地址可达，不发起真实登录；完整流程请用登录框里的单点登录按钮实测。" : "The connectivity test only checks that the endpoints are reachable; it does not perform a real sign-in. Use the SSO button on the sign-in dialog for a full test.",
+		"通" : "OK",
+		"不通" : "FAIL",
+		"已复制到剪贴板" : "Copied to clipboard",
+		"系统外部访问地址未设置，列表里显示的是相对路径；填好外部地址后即可复制完整地址" : "External base URL is not set, so the list shows relative paths. Set it to copy full addresses",
+		"请先填写授权地址、换取 access_token 地址与用户信息地址" : "Fill in the authorize URL, access token URL and user profile URL first",
+		"请先填写 CAS 服务地址" : "Fill in the CAS server prefix first",
 		//LDAP设置（系统管理 → LDAP设置）
 		"读取LDAP配置失败" : "Failed to read LDAP settings",
 		"保存LDAP配置失败" : "Failed to save LDAP settings",
@@ -1113,7 +1159,96 @@ var warningRules =
 		pattern : /^(阿里云|腾讯云)接入地址未填，将使用默认 (\S+)$/,
 		build : function(m){
 			var name = (m[1] == "腾讯云") ? "Tencent Cloud SES" : "Aliyun DirectMail";
-			return name + " endpoint is empty; the default " + m[2] + " will be used.";
+				return name + " endpoint is empty; the default " + m[2] + " will be used.";
+			}
+		},
+		// ---------- 单点登录（ssoResult_en.html 展示服务端中文文案） ----------
+		{
+			//state 校验失败 / 缺少 state 参数 / 登录请求已过期 / state 与认证源不匹配 …，请重新发起登录
+			pattern : /^(缺少 state 参数|state [^，]+|登录请求已过期)，请重新发起登录$/,
+			build : function(m){ return "The single sign-on request is invalid or expired. Please start again."; }
+		},
+		{
+			//账号 [2021001] 未开通，请联系管理员
+			pattern : /^账号 \[(.+?)\] 未开通，请联系管理员$/,
+			build : function(m){ return "Account [" + m[1] + "] is not activated. Please contact the administrator."; }
+		},
+		{
+			//换取 access_token 失败：… / 获取用户信息失败：… / 无法连接认证中心校验票据（…）
+			pattern : /^(换取 access_token 失败|获取用户信息失败|无法连接认证中心校验票据)[：:](.+)$/,
+			build : function(m){
+				var head = {"换取 access_token 失败" : "Failed to obtain an access token", "获取用户信息失败" : "Failed to load the user profile", "无法连接认证中心校验票据" : "Cannot reach the identity provider to validate the ticket"}[m[1]];
+				var detail = _LangWarning(m[2]);
+				return head + ": " + detail;
+			}
+		},
+		{
+			//认证中心返回错误（4008）：forbidden
+			pattern : /^认证中心返回错误(（([^）]*)）)?[：:]?(.*)$/,
+			build : function(m){ return "The identity provider returned an error" + (m[1] ? " (" + m[2] + ")" : "") + (m[3] ? ": " + m[3] : ""); }
+		},
+		{
+			//认证中心返回错误 4003：msg（无翻译的错误码）
+			pattern : /^认证中心返回错误 (\S+)[：:]?(.*)$/,
+			build : function(m){ return "The identity provider returned error " + m[1] + (m[2] ? ": " + m[2] : ""); }
+		},
+		{
+			//认证中心校验票据失败：… [INVALID_TICKET]
+			pattern : /^认证中心校验票据失败[：:]?(.*) \[([A-Z_]+)\]$/,
+			build : function(m){ return "The identity provider rejected the ticket" + (m[1] ? ": " + _LangWarning(m[1]) : "") + " [" + m[2] + "]"; }
+		},
+		{
+			//认证中心认为请求参数不合法，请核对回调地址与 appkey 配置
+			pattern : /^认证中心认为请求参数不合法，请核对回调地址(与 appkey)? 配?配置$/,
+			build : function(m){ return "The identity provider rejected the request. Please check the callback URL" + (m[1] ? " and client_id" : "") + " in the SSO settings."; }
+		},
+		{
+			//授权码无效或已过期（code 仅 10 秒有效且只能用一次），请重新发起登录
+			pattern : /^授权码无效或已过期.*$|^授权码无效.*请重新发起登录$/,
+			build : function(m){ return "The authorization code is invalid or expired. Please start again."; }
+		},
+		{
+			//应用已停用或 appkey/appsecret 有误，请核对外发邮件里的参数
+			pattern : /^应用已停用或 appkey\/appsecret 有误.*$/,
+			build : function(m){ return "The application is disabled or the appkey/appsecret is wrong. Please check the parameters from the approval email."; }
+		},
+		{
+			//该 appkey 未被允许使用 OAuth2.0 方式接入，请在认证中心把接入方式改为 OAuth2.0
+			pattern : /^该 appkey 未被允许使用 OAuth2\.0 方式接入.*$/,
+			build : function(m){ return "This appkey is not allowed to use OAuth2.0. Ask the identity provider administrator to switch the access method to OAuth2.0."; }
+		},
+		{
+			//您没有访问本应用的权限，请联系管理员在认证中心分配权限
+			pattern : /^您没有访问本应用的权限.*$/,
+			build : function(m){ return "You are not allowed to access this application. Please ask the administrator to grant access in the identity provider."; }
+		},
+		{
+			//本服务器的 IP 不在认证中心白名单内，请把服务器公网 IP 加入白名单
+			pattern : /^本服务器的 IP 不在认证中心白名单内.*$/,
+			build : function(m){ return "This server's IP is not whitelisted by the identity provider. Please add the server's public IP to the whitelist."; }
+		},
+		{
+			//票据无效或已过期，请重新发起登录 / service 与发起登录时不一致，请核对回调地址配置
+			pattern : /^票据无效或已过期，请重新发起登录$/,
+			build : function(m){ return "The ticket is invalid or expired. Please start again."; }
+		},
+		{
+			pattern : /^service 与发起登录时不一致，请核对回调地址配置$/,
+			build : function(m){ return "The service URL differs from the one used to start login. Please check the callback URL in the SSO settings."; }
+		},
+		{
+			pattern : /^client_id\/client_secret 有误，请核对配置$/,
+			build : function(m){ return "client_id/client_secret is wrong. Please check the SSO settings."; }
+		},
+		{
+			pattern : /^access_token 无效(或已过期)?，请重新发起登录$/,
+			build : function(m){ return "The access token is invalid" + (m[1] ? " or expired" : "") + ". Please start again."; }
+		},
+		{
+			pattern : /^(认证中心系统繁忙|认证中心身份认证失败|本应用未获认证中心授权.*|认证中心不支持该授权方式|该 appkey 未被允许调用此接口|认证中心未查到该用户的任何信息)[，。]?(.*)$/,
+			build : function(m){
+				var head = {"认证中心系统繁忙" : "The identity provider is busy. Please try again later", "认证中心身份认证失败" : "Authentication failed at the identity provider", "本应用未获认证中心授权" : "This application is not authorized by the identity provider", "认证中心不支持该授权方式" : "The identity provider does not support this grant type", "该 appkey 未被允许调用此接口" : "This appkey is not allowed to call this API", "认证中心未查到该用户的任何信息" : "The identity provider has no information for this user"}[m[1]];
+				return head + (m[1] == "本应用未获认证中心授权" ? " — please contact its administrator" : "") + ".";
+			}
 		}
-	}
 ];

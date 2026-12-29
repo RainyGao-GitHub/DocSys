@@ -1,0 +1,190 @@
+<div class="form-horizontal systemSsoProviderForm">
+  <!-- Basic -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Name</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoProviderName" placeholder="University SSO">
+      <span class="help-block">Shown on the sign-in dialog button, e.g. "Sign in with University SSO".</span>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">Protocol</label>
+    <div class="col-lg-9">
+      <select class="form-control" id="systemSsoProviderType" style="width:220px;" onchange="onSystemSsoProviderTypeChange()"></select>
+      <span class="help-block">Most identity providers recommend OAuth2.0; choose CAS only when the provider documents the CAS Client method.</span>
+    </div>
+  </div>
+
+  <!-- OAuth2.0 -->
+  <div id="systemSsoOauthBlock">
+    <div class="form-group">
+      <label class="control-label col-lg-3">appkey (client_id)</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoClientId" placeholder="app_key from the approval e-mail">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">appsecret (client_secret)</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoClientSecret" placeholder="app_secret from the approval e-mail" autocomplete="off">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">Authorize URL</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoAuthorizeUrl" placeholder="https://cas.xxx.edu.cn/cas/oauth2.0/authorize">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">Access token URL</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoTokenUrl" placeholder="https://cas.xxx.edu.cn/cas/oauth2.0/accessToken">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">User profile URL</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoProfileUrl" placeholder="https://cas.xxx.edu.cn/cas/oauth2.0/profile">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">Token request method</label>
+      <div class="col-lg-9">
+        <select class="form-control" id="systemSsoTokenMethod" style="width:220px;">
+          <option value="GET">GET (query string, default for Zhengfang)</option>
+          <option value="POST_FORM">POST form (standard OAuth2.0)</option>
+          <option value="POST_BASIC">POST + Basic header</option>
+        </select>
+        <span class="help-block">Follow the "request method" of the accessToken API in the provider's document.</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">How to send access_token</label>
+      <div class="col-lg-9">
+        <select class="form-control" id="systemSsoProfileTokenIn" style="width:220px;">
+          <option value="BOTH">Both (default, most compatible)</option>
+          <option value="QUERY">Query string access_token= only</option>
+          <option value="BEARER">Authorization: Bearer header only</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">scope (optional)</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoScope" placeholder="Leave empty to omit; some providers require e.g. ECNU-Basic">
+      </div>
+    </div>
+  </div>
+
+  <!-- CAS -->
+  <div id="systemSsoCasBlock" style="display:none;">
+    <div class="form-group">
+      <label class="control-label col-lg-3">CAS server prefix</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoCasServerUrlPrefix" placeholder="https://cas.xxx.edu.cn/cas">
+        <span class="help-block">casServerUrlPrefix from the document; login/validation URLs default to prefix + /login and /p3/serviceValidate.</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">CAS login URL (optional)</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoCasLoginUrl" placeholder="Empty = CAS server prefix + /login">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3">Ticket validation URL (optional)</label>
+      <div class="col-lg-9">
+        <input type="text" class="form-control" id="systemSsoServiceValidateUrl" placeholder="Empty = CAS server prefix + /p3/serviceValidate">
+        <span class="help-block">With /serviceValidate no attributes are returned; the username then comes from cas:user.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Provider logout URL</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoLogoutUrl" placeholder="https://cas.xxx.edu.cn/cas/logout">
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">On logout</label>
+    <div class="col-lg-9">
+      <select class="form-control" id="systemSsoLogoutMode" style="width:220px;">
+        <option value="sso">Also log out at the identity provider (unified logout)</option>
+        <option value="local">Only log out of this system</option>
+      </select>
+      <span class="help-block">Unified logout: after logging out here the browser is sent to the provider's logout URL, then back to the home page.</span>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">Logout redirect parameter</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoLogoutRedirectParam" placeholder="service (default)" style="width:220px;">
+      <span class="help-block">Name of the query parameter the logout URL uses for the return address; CAS/Zhengfang use "service".</span>
+    </div>
+  </div>
+
+  <!-- Attribute mapping -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Username attribute</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoUsernameAttr" placeholder="CODE (student/staff ID)" style="width:220px;">
+      <span class="help-block">Which returned attribute is used as the local username (case-insensitive). Empty = use id.</span>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">Real name attribute</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoRealNameAttr" placeholder="XM" style="width:220px;">
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">Email attribute</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoEmailAttr" placeholder="DZYX (empty = fall back to email etc.)" style="width:220px;">
+    </div>
+  </div>
+
+  <!-- User policy -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">User policy</label>
+    <div class="col-lg-9">
+      <label class="checkbox-inline" style="white-space:nowrap;">
+        <input type="checkbox" id="systemSsoAutoCreateUser"> Create the user on first sign-in (like LDAP; such users cannot sign in with a local password)
+      </label>
+    </div>
+  </div>
+
+  <!-- Advanced -->
+  <div class="form-group">
+    <label class="control-label col-lg-3">Callback URL override (optional)</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoRedirectUri" placeholder="Empty = external base URL + /DocSystem/Sso/login.do?id=...">
+      <span class="help-block">Only when the provider forbids query parameters in redirect_uri (the entry URL then has no id and the first enabled provider is used).</span>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="control-label col-lg-3">Status</label>
+    <div class="col-lg-9">
+      <label class="checkbox-inline" style="white-space:nowrap;">
+        <input type="checkbox" id="systemSsoProviderEnabled"> Enabled
+      </label>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="form-group">
+    <div class="col-lg-9 sso-actions">
+      <button type="button" class="btn btn-warning" id="btnTestSystemSsoProvider" onclick="testSystemSsoProviderEdit()">Test connectivity</button>
+      <button type="button" class="btn btn-success" id="btnSaveSystemSsoProviderEdit" onclick="saveSystemSsoProviderEdit()">Save</button>
+      <button type="button" class="btn" onclick="closeSystemSsoProviderEditModal()">Cancel</button>
+    </div>
+  </div>
+  <div class="form-group">
+    <div class="col-lg-9 sso-actions">
+      <span class="help-block" id="systemSsoProviderTestResult" style="white-space:pre-wrap;"></span>
+    </div>
+  </div>
+</div>
+<script type="text/javascript" src="systemSsoProviderEdit.js?v=20261229"></script>
