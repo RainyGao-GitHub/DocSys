@@ -5061,7 +5061,7 @@ function DocUploadInit()
 	
 	var createUploadItem = function(index, fileName) {
 		return "<li class='el-upload-list__item file" + index + " is-uploading' value=" + index + ">"+
-		"<a class='el-upload-list__item-name uploadFileName'><i class='el-icon-document'></i><span class='uploadFileName' >"+ fileName +"</span></a>"+
+		"<a class='el-upload-list__item-name uploadFileName' title='"+ fileName +"'><i class='el-icon-document'></i><span class='uploadFileName' >"+ fileName +"</span></a>"+
 		"<a class='reuploadBtn reupload" + index + "' onclick='reuploadFailDocs("+ index +")'  style='display:none'>重传</a>"+
 		"<label class='el-upload-list__item-status-label'><i class='el-icon-upload-success el-icon-circle-check'></i></label>"+
 		"<i class='el-icon-close stopUpload'  value="+index+" onclick='FileUpload.stopUpload("+ index +")'></i>"+

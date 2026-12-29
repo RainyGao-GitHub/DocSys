@@ -766,6 +766,17 @@ body.m-manual.pane-dragging *{
     transition: color .3s;
     white-space: nowrap;
 }
+/*重传按钮显示在文件名行右端（与成功图标/停止按钮互斥显示）*/
+.el-upload-list__item .reuploadBtn {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    line-height: 1.4;
+    font-size: 12.8px;
+    color: #20a0ff;
+    cursor: pointer;
+    z-index: 2;
+}
 .el-upload-list__item.is-success .el-upload-list__item-status-label, .el-download-list__item.is-success .el-download-list__item-status-label {
     display: block;
 }
@@ -809,10 +820,41 @@ body.m-manual.pane-dragging *{
     margin-left: 10px;
     line-height: 1;
 }
+/*条目内三行显示：第1行文件名、第2行状态(左：下载状态 右：速度/百分比)、第3行通栏进度条，彻底避免重叠*/
+.el-upload-list__item .el-progress, .el-download-list__item .el-progress {
+    position: static;	/*不再绝对定位，条目高度自适应*/
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 2px;
+}
+.el-download-list__item .downloadStatus {
+    order: 1;
+    flex: 0 0 auto;
+    margin: 2px 0 2px 4px;
+    font-size: 12.8px;
+    color: #48576a;
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .el-upload-list__item .el-progress__text, .el-download-list__item .el-progress__text {
-    position: absolute;
-    top: -16px;
-    right: 0;
+    order: 2;
+    flex: 0 0 auto;
+    margin-left: auto;
+    margin-right: 0;
+    padding-right: 0;
+}
+.el-upload-list__item .el-progress-bar, .el-download-list__item .el-progress-bar {
+    order: 3;
+    flex: 1 1 100%;
+    width: auto;
+    padding-right: 0;
+    margin-right: 0;
+    display: block;
+    box-sizing: border-box;
 }
 .el-progress-bar__outer {
     height: 4px;
@@ -867,9 +909,6 @@ body.m-manual.pane-dragging *{
     opacity: 1;
 }
 
-.el-upload-list__item:hover .el-progress__text, .el-download-list__item:hover .el-progress__text {
-    display: none;
-}
 .el-icon-document{
 	margin-right:10px;
 }

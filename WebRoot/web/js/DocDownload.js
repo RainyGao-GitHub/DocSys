@@ -174,11 +174,11 @@
 		    		//console.log("index:" + i);
 		    		var SubContext = SubContextList[i];
 					str+="<li class='el-download-list__item downloadFile"+i+" is-downloading' value="+i+">"+
-		    				"<a class='el-download-list__item-name downloadFileName'><i class='el-icon-document'></i><span class='downloadFileName' >"+SubContext.name+"</span></a>"+
-		    				"<a class='downloadStatus downloadInfo"+i+"' >" + _Lang("待下载...") + "</a>"+
+		    				"<a class='el-download-list__item-name downloadFileName' title='"+SubContext.name+"'><i class='el-icon-document'></i><span class='downloadFileName' >"+SubContext.name+"</span></a>"+
 		    				"<label class='el-download-list__item-status-label'><i class='el-icon-download-success el-icon-circle-check'></i></label>"+
 		    				"<i class='el-icon-close stopDownload'  value="+i+" onclick='DocDownload.stopDownload("+i+")'></i>"+
 		    				"<div class='el-progress el-progress--line'>"+
+		    					"<a class='downloadStatus downloadInfo"+i+"' >" + _Lang("待下载...") + "</a>"+
 		    					"<div class='el-progress-bar'>"+
 		    						"<div class='el-progress-bar__outer' >"+
 		    							"<div class='el-progress-bar__inner'></div>"+
