@@ -3,6 +3,7 @@ package com.DocSystem.entity;
 import com.DocSystem.common.RecycleBinConfig;
 import com.DocSystem.common.TextSearchConfig;
 import com.DocSystem.common.VersionIgnoreConfig;
+import com.DocSystem.common.CreatorAdminConfig;
 import com.DocSystem.common.entity.EncryptConfig;
 import com.DocSystem.common.entity.RemoteStorageConfig;
 import com.DocSystem.common.entity.ReposBackupConfig;
@@ -97,6 +98,7 @@ public class Repos {
 	public ReposSyncupConfig autoSyncupConfig;
 	public ReposBackupConfig autoBackupConfig;
 	public VersionIgnoreConfig versionIgnoreConfig;
+	public CreatorAdminConfig creatorAdminConfig;
 	public TextSearchConfig textSearchConfig;
 	public RecycleBinConfig recycleBinConfig;
 	public Integer encryptType;

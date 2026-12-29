@@ -102,6 +102,7 @@ import com.DocSystem.common.IPUtil;
 import com.DocSystem.common.Log;
 import com.DocSystem.common.LongBeatCheckAction;
 import com.DocSystem.common.MatchResult;
+import com.DocSystem.common.CreatorAdminConfig;
 import com.DocSystem.common.MatchTemplate;
 import com.DocSystem.common.MyExtractCallback;
 import com.DocSystem.common.OS;
@@ -3964,10 +3965,12 @@ public class BaseController  extends BaseFunction{
 		doc.setCreateTime(fsDoc.getLatestEditTime());
 		doc.setLatestEditTime(fsDoc.getLatestEditTime());
 		if(dbAddDoc(repos, doc, false, false) == false)
-		{	
+		{
 			docSysDebugLog("addDoc_FSM() dbAddDoc [" +  doc.getPath() + doc.getName()  + "] Failed", rt);
 		}
-		 
+
+		grantCreatorAdmin(repos, doc, login_user);	//自治空间：创建者自动成为管理员
+
 		rt.setData(doc);
 		rt.setMsgData("isNewNode");
 		docSysDebugLog("新增成功", rt); 
@@ -4158,10 +4161,12 @@ public class BaseController  extends BaseFunction{
 		doc.setCreateTime(fsDoc.getLatestEditTime());
 		doc.setLatestEditTime(fsDoc.getLatestEditTime());
 		if(dbAddDoc(repos, doc, false, false) == false)
-		{	
-			docSysDebugLog("addDocEx_FSM() dbAddDoc [" + doc.getPath() + doc.getName() + "] Failed", rt);
+		{
+			docSysDebugLog("addDocEx_FSM() dbAddDoc [" +  doc.getPath() + doc.getName() + "] Failed", rt);
 		}
-		
+
+		grantCreatorAdmin(repos, doc, login_user);	//自治空间：创建者自动成为管理员
+
 		//set doc to response
 		rt.setData(doc);
 		rt.setMsgData("isNewNode");
@@ -4307,10 +4312,12 @@ public class BaseController  extends BaseFunction{
 			doc.setLatestEditorName(login_user.getName());
 			doc.setLatestEditor(login_user.getId());
 			if(dbAddDoc(repos, doc, false, false) == false)
-			{	
+			{
 				docSysDebugLog("saveDoc_FSM() dbAddDoc [" +  doc.getPath() + doc.getName()  + "] Failed", rt);
 			}
-			 
+
+			grantCreatorAdmin(repos, doc, login_user);	//自治空间：创建者自动成为管理员
+
 			rt.setData(doc);
 			rt.setMsgData("isNewNode");
 			docSysDebugLog("新增成功", rt); 
@@ -7072,7 +7079,7 @@ public class BaseController  extends BaseFunction{
 			return true;
 		}
 		
-		//check if parent was version ignored 
+		//check if parent was version ignored
 		if(doc.getPath() != null)
 		{
 			String [] paths = doc.getPath().split("/");
@@ -7082,7 +7089,7 @@ public class BaseController  extends BaseFunction{
 				Log.debug("isVersionIgnored() version was ignored:" + path);
 				return true;
 			}
-			
+
 			for(int i = 1; i < paths.length; i++)
 			{
 				path = path + "/" + paths[i];
@@ -7091,9 +7098,138 @@ public class BaseController  extends BaseFunction{
 					Log.debug("isVersionIgnored() version was ignored:" + path);
 					return true;
 				}
-			}			
+			}
 		}
 		return false;
+	}
+
+	//*** 自治空间配置（创建者自动成为管理员）***
+	//获取仓库的自治空间配置（懒加载：首次访问时从配置文件读取，之后缓存在repos对象上）
+	protected CreatorAdminConfig getReposCreatorAdminConfig(Repos repos)
+	{
+		if(repos.creatorAdminConfig == null)
+		{
+			CreatorAdminConfig config = new CreatorAdminConfig();
+			config.creatorAdminHashMap = new ConcurrentHashMap<String, Integer>();
+			String content = FileUtil.readDocContentFromFile(Path.getReposCreatorAdminConfigPath(repos), "creatorAdmin.conf", "UTF-8");
+			if(content != null && content.isEmpty() == false)
+			{
+				String[] lines = content.split("\r?\n");
+				for(int i = 0; i < lines.length; i++)
+				{
+					String line = lines[i].trim();
+					if(line.isEmpty() == false)
+					{
+						config.creatorAdminHashMap.put(line, 1);
+					}
+				}
+			}
+			repos.creatorAdminConfig = config;
+		}
+		return repos.creatorAdminConfig;
+	}
+
+	//保存仓库的自治空间配置（全量写入配置文件，每行一个"/path/name"）
+	protected boolean saveReposCreatorAdminConfig(Repos repos)
+	{
+		CreatorAdminConfig config = getReposCreatorAdminConfig(repos);
+		String content = "";
+		Iterator<String> it = config.creatorAdminHashMap.keySet().iterator();
+		while(it.hasNext())
+		{
+			content += it.next() + "\r\n";
+		}
+		return FileUtil.saveDocContentToFile(content, Path.getReposCreatorAdminConfigPath(repos), "creatorAdmin.conf", "UTF-8");
+	}
+
+	//判断doc是否处于自治空间（检查自身及所有祖先目录是否有自治空间标记）
+	protected boolean isCreatorAdminSpace(Repos repos, Doc doc)
+	{
+		CreatorAdminConfig config = getReposCreatorAdminConfig(repos);
+		if(config == null || config.creatorAdminHashMap == null || config.creatorAdminHashMap.isEmpty())
+		{
+			return false;
+		}
+
+		//check if doc itself was flagged
+		if(config.creatorAdminHashMap.get("/" + doc.getPath() + doc.getName()) != null)
+		{
+			return true;
+		}
+
+		//check if root doc was flagged
+		if(config.creatorAdminHashMap.get("/") != null)
+		{
+			return true;
+		}
+
+		//check if parent was flagged
+		if(doc.getPath() != null && doc.getPath().isEmpty() == false)
+		{
+			String [] paths = doc.getPath().split("/");
+			String path = "/" + paths[0];
+			if(config.creatorAdminHashMap.get(path) != null)
+			{
+				return true;
+			}
+
+			for(int i = 1; i < paths.length; i++)
+			{
+				path = path + "/" + paths[i];
+				if(config.creatorAdminHashMap.get(path) != null)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	//自治空间授权：新创建文档的创建者成为该文档（含子目录）的管理员并拥有全部权限
+	//（仅对自治空间内创建的文档生效；超级管理员和已是管理员的用户跳过；失败不影响创建流程）
+	protected void grantCreatorAdmin(Repos repos, Doc doc, User login_user)
+	{
+		try
+		{
+			if(login_user == null || login_user.getType() == 2)
+			{
+				return;
+			}
+			if(isCreatorAdminSpace(repos, doc) == false)
+			{
+				return;
+			}
+			if(isAdminOfDoc(repos, login_user, doc) == true)
+			{
+				return;
+			}
+
+			DocAuth docAuth = new DocAuth();
+			docAuth.setReposId(repos.getId());
+			docAuth.setDocId(doc.getDocId());
+			docAuth.setDocPath(doc.getPath());
+			docAuth.setDocName(doc.getName());
+			docAuth.setUserId(login_user.getId());
+			Integer authType = getAuthType(login_user.getId(), null);
+			docAuth.setType(authType);
+			docAuth.setPriority(getPriorityByAuthType(authType));
+			docAuth.setIsAdmin(1);
+			docAuth.setAccess(1);
+			docAuth.setEditEn(1);
+			docAuth.setAddEn(1);
+			docAuth.setDeleteEn(1);
+			docAuth.setDownloadEn(1);
+			docAuth.setUploadSize(Long.MAX_VALUE);
+			docAuth.setHeritable(1);
+			if(reposService.addDocAuth(docAuth) > 0)
+			{
+				Log.info("grantCreatorAdmin() user [" + login_user.getName() + "] became admin of doc [" + doc.getPath() + doc.getName() + "]");
+			}
+		}
+		catch(Exception e)
+		{
+			Log.error("grantCreatorAdmin() Failed:" + e.getMessage());
+		}
 	}
 
 	private void insertLocalChange(Doc doc, DocChange localChange, ScanOption scanOption) {
@@ -10380,11 +10516,16 @@ public class BaseController  extends BaseFunction{
 	}
 
 	//底层copyDoc接口
-	protected int copyDoc(Repos repos, Doc srcDoc, Doc dstDoc, 
-			String commitMsg,String commitUser,User login_user, ReturnAjax rt, ActionContext context) 
+	protected int copyDoc(Repos repos, Doc srcDoc, Doc dstDoc,
+			String commitMsg,String commitUser,User login_user, ReturnAjax rt, ActionContext context)
 	{
-		return 	copyDoc_FSM(repos, srcDoc, dstDoc,
+		int ret = copyDoc_FSM(repos, srcDoc, dstDoc,
 					commitMsg, commitUser, login_user, rt, context);
+		if(ret == 1)
+		{
+			grantCreatorAdmin(repos, dstDoc, login_user);	//自治空间：复制产生的文档同样授予创建者管理员
+		}
+		return ret;
 	}
 
 	protected int copyDoc_FSM(Repos repos, Doc srcDoc, Doc dstDoc,

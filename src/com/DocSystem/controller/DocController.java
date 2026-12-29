@@ -44,6 +44,7 @@ import com.DocSystem.common.OfficeDocWriter;
 import com.DocSystem.common.OS;
 import com.DocSystem.common.Path;
 import com.DocSystem.common.VersionIgnoreConfig;
+import com.DocSystem.common.CreatorAdminConfig;
 import com.DocSystem.common.constants;
 import com.DocSystem.common.CommonAction.Action;
 import com.DocSystem.common.CommonAction.CommonAction;
@@ -7789,11 +7790,77 @@ public class DocController extends BaseController{
 				repos.versionIgnoreConfig.versionIgnoreHashMap.remove("/" + doc.getPath() + doc.getName());
 				setReposVersionIgnoreConfig(repos, repos.versionIgnoreConfig);
 			}
-			return true;			
+			return true;
 		}
 		return false;
 	}
-	
+
+	@RequestMapping("/setCreatorAdminFlag.do")
+	public void setCreatorAdminFlag(
+			Integer reposId, String path, String name,
+			Integer flag,
+			HttpSession session,HttpServletRequest request,HttpServletResponse response)
+	{
+		Log.infoHead("************** setCreatorAdminFlag [" + path + name + "] ****************");
+		Log.info("setCreatorAdminFlag reposId:" + reposId + " path:" + path + " name:" + name + " flag:" + flag);
+
+		ReturnAjax rt = new ReturnAjax();
+		ReposAccess reposAccess = checkAndGetAccessInfo(null, session, request, response, reposId, path, name, true, rt);
+		if(reposAccess == null)
+		{
+			writeJson(rt, response);
+			return;
+		}
+
+		Repos repos = getReposEx(reposId);
+		if(repos == null)
+		{
+			docSysErrorLog("仓库 " + reposId + " 不存在！", ErrorCode.REPOS_NOT_FOUND, rt);
+			writeJson(rt, response);
+			return;
+		}
+
+		//自治空间涉及权限语义，仅仓库管理员或仓库根目录管理员可设置
+		User login_user = reposAccess.getAccessUser();
+		if(isAdminOfRepos(login_user, reposId) == false && isAdminOfRootDoc(repos, login_user) == false)
+		{
+			setPermissionError(rt, "您没有该仓库的管理权限，无法设置自治空间！");
+			writeJson(rt, response);
+			return;
+		}
+
+		String reposPath = Path.getReposPath(repos);
+		String localRootPath = Path.getReposRealPath(repos);
+		String localVRootPath = Path.getReposVirtualPath(repos);
+		Doc doc = buildBasicDoc(reposId, null, null, reposPath, path, name, null, null, true,localRootPath,localVRootPath, 0L, "");
+
+		if(setCreatorAdminFlag(repos, doc, flag) == false)
+		{
+			rt.setError("自治空间设置失败");
+			addSystemLog(request, login_user, "setCreatorAdminFlag", "setCreatorAdminFlag", "自治空间设置", null, "失败", repos, doc, null, buildSystemLogDetailContent(rt));
+		}
+		else
+		{
+			addSystemLog(request, login_user, "setCreatorAdminFlag", "setCreatorAdminFlag", "自治空间设置", null, "成功", repos, doc, null, buildSystemLogDetailContent(rt));
+		}
+		writeJson(rt, response);
+	}
+
+	//设置/取消自治空间标记（写入仓库的creatorAdmin.conf，作用于该目录及其子目录）
+	private boolean setCreatorAdminFlag(Repos repos, Doc doc, Integer flag) {
+		CreatorAdminConfig config = getReposCreatorAdminConfig(repos);
+		String entryPath = "/" + doc.getPath() + doc.getName();
+		if(flag != null && flag == 1)
+		{
+			config.creatorAdminHashMap.put(entryPath, 1);
+		}
+		else
+		{
+			config.creatorAdminHashMap.remove(entryPath);
+		}
+		return saveReposCreatorAdminConfig(repos);
+	}
+
 	@RequestMapping("/getVersionIgnore.do")
 	public void getVersionIgnore(Integer reposId, String path, String name,
 			HttpSession session,HttpServletRequest request,HttpServletResponse response)

@@ -793,6 +793,19 @@ function zTreeContextMenuInit()
 			},
 			]
 		},
+		{text: _Lang('自治空间'), subMenu: [
+			{text: _Lang('关闭自治空间'),  action: function(e){
+					e.preventDefault();
+					closeCreatorAdminSpaceConfirm(curRightClickedTreeNode);
+				}
+			},
+			{text: _Lang('开启自治空间'),  action: function(e){
+					e.preventDefault();
+					openCreatorAdminSpaceConfirm(curRightClickedTreeNode);
+				}
+			},
+			]
+		},
 		{text: _Lang('远程存储'), subMenu: [
 			{text: _Lang('关闭远程存储'),  action: function(e){
 					e.preventDefault();
@@ -1885,7 +1898,87 @@ $.ajax({
     },
     error : function () {
     	showErrorMessage({
-    		id: "idAlertDialog",	
+    		id: "idAlertDialog",
+    		title: _Lang("提示"),
+    		okbtn: _Lang("确定"),
+    		msg: _Lang('设置失败', ' : ', '服务器异常'),
+    	});
+        }
+	});
+}
+
+function openCreatorAdminSpaceConfirm(node)
+{
+   	console.log("openCreatorAdminSpaceConfirm()");
+
+	qiao.bs.confirm({
+    	id: 'openCreatorAdminSpaceConfirm',
+        title: _Lang("确认操作"),
+        msg: _Lang("开启后，在该目录及其子目录下创建文件或目录的用户，将成为所创建内容（含子目录）的管理员并拥有全部权限") + "。 [" + node.path + node.name + "] " + _Lang("确定开启自治空间") + "?",
+        close: false,
+        okbtn: _Lang("确定"),
+        qubtn: _Lang("取消"),
+ 	    },function () {
+ 	    	setCreatorAdminFlag(node, 1);
+ 	    	return true;
+ 	    },function(){
+ 	    	return true;
+ 	    });
+}
+
+function closeCreatorAdminSpaceConfirm(node)
+{
+   	console.log("closeCreatorAdminSpaceConfirm()");
+
+	qiao.bs.confirm({
+    	id: 'closeCreatorAdminSpaceConfirm',
+        title: _Lang("确认操作"),
+        msg: _Lang("关闭后不影响已有内容的权限设置，仅对新创建的内容不再自动授权") + "。 [" + node.path + node.name + "] " + _Lang("确定关闭自治空间") + "?",
+        close: false,
+        okbtn: _Lang("确定"),
+        qubtn: _Lang("取消"),
+ 	    },function () {
+ 	    	setCreatorAdminFlag(node, 0);
+ 	    	return true;
+ 	    },function(){
+ 	    	return true;
+ 	    });
+}
+
+function setCreatorAdminFlag(node, flag)
+{
+	console.log("setCreatorAdminFlag()");
+$.ajax({
+    url : "/DocSystem/Doc/setCreatorAdminFlag.do",
+    type : "post",
+    dataType : "json",
+    data : {
+        reposId : gReposId,
+    	path: node.path,
+    	name: node.name,
+    	flag: flag,
+    },
+    success : function (ret) {
+        if( "ok" == ret.status ){
+        	bootstrapQ.msg({
+					msg : _Lang('设置成功') + '!',
+					type : 'success',
+					time : 2000,
+			    });
+        }
+        else
+        {
+        	showErrorMessage({
+        		id: "idAlertDialog",
+        		title: _Lang("提示"),
+        		okbtn: _Lang("确定"),
+        		msg: _Lang("设置失败", " : ", ret.msgInfo),
+        	});
+        }
+    },
+    error : function () {
+    	showErrorMessage({
+    		id: "idAlertDialog",
     		title: _Lang("提示"),
     		okbtn: _Lang("确定"),
     		msg: _Lang('设置失败', ' : ', '服务器异常'),
