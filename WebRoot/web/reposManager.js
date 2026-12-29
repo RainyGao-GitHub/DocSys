@@ -2245,33 +2245,38 @@ function showUserList(data)
 	console.log("showUserList");
 	console.log(data);
 	
-	//对数据进行排序
+	//对数据进行排序（仓库根目录权限行docId=0可能没有docPath/docName字段，需兜底避免排序抛异常）
 	data = data.sort((a, b) => {
+		  const aDocPath = a.docPath || "";
+		  const bDocPath = b.docPath || "";
+		  const aDocName = a.docName || "";
+		  const bDocName = b.docName || "";
+
 		  // 比较目录层级深度（'/'分割后的段数）
-		  const aPathDepth = a.docPath.split('/').filter(Boolean).length;
-		  const bPathDepth = b.docPath.split('/').filter(Boolean).length;
-		  
+		  const aPathDepth = aDocPath.split('/').filter(Boolean).length;
+		  const bPathDepth = bDocPath.split('/').filter(Boolean).length;
+
 		  if (aPathDepth !== bPathDepth) {
 		    return aPathDepth - bPathDepth;
 		  }
-		  
+
 		  // 先比较docPath长度
-		  if (a.docPath.length !== b.docPath.length) {
-		    return a.docPath.length - b.docPath.length;
+		  if (aDocPath.length !== bDocPath.length) {
+		    return aDocPath.length - bDocPath.length;
 		  }
-		  
+
 		  // docPath长度相等时比较字母顺序
-		  if (a.docPath !== b.docPath) {
-		    return a.docPath.localeCompare(b.docPath);
+		  if (aDocPath !== bDocPath) {
+		    return aDocPath.localeCompare(bDocPath);
 		  }
-		  
+
 		  // docPath完全相同时比较docName长度
-		  if (a.docName.length !== b.docName.length) {
-		    return a.docName.length - b.docName.length;
+		  if (aDocName.length !== bDocName.length) {
+		    return aDocName.length - bDocName.length;
 		  }
-		  
+
 		  // 最后比较docName字母顺序
-		  return a.docName.localeCompare(b.docName);
+		  return aDocName.localeCompare(bDocName);
 		});
 	
 	console.log("sorted data:", data);
@@ -2290,6 +2295,15 @@ function showUserList(data)
 	
 	for(var i=0;i<data.length;i++){
 		var d = data[i];
+		//仓库根目录权限行docId=0可能没有docPath/docName字段，兜底显示为"/"
+		if(d.docPath === undefined || d.docPath === null)
+		{
+			d.docPath = "";
+		}
+		if(d.docName === undefined || d.docName === null)
+		{
+			d.docName = "";
+		}
 		var adminChecked = d.isAdmin == 1? "checked":"";
 		var readChecked = d.access == 1? "checked":"";
 		var editChecked = d.editEn == 1? "checked":"";
