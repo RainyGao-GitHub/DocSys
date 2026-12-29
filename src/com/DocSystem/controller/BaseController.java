@@ -27049,13 +27049,26 @@ public class BaseController  extends BaseFunction{
 		context.commitMsg = commitMsg == null? context.info : commitMsg;
 		context.commitUser = reposAccess.getAccessUser().getName();
 		
-		//Check Edit Right
-		DocAuth docUserAuth = getUserDocAuthWithMask(repos, reposAccess.getAccessUser().getId(), doc, reposAccess.getAuthMask());
+		//Check Access Right
+		//新建文件/目录：以父目录的权限为准（父目录上勾选了新增即可创建，不要求可继承）
+		//覆盖已有文件：以文件自身的权限为准
+		Doc dbDoc = docSysGetDoc(repos, doc, false);
+		boolean isNewDoc = (dbDoc == null || dbDoc.getType() == 0);	//0: add  1: update
+		DocAuth docUserAuth = null;
+		if(isNewDoc)
+		{
+			Doc parentDoc = buildBasicDoc(repos.getId(), doc.getPid(), null, reposPath, path, "", null, 2, true, localRootPath, localVRootPath, null, null);
+			docUserAuth = getUserDocAuthWithMask(repos, reposAccess.getAccessUser().getId(), parentDoc, reposAccess.getAuthMask());
+		}
+		else
+		{
+			docUserAuth = getUserDocAuthWithMask(repos, reposAccess.getAccessUser().getId(), doc, reposAccess.getAuthMask());
+		}
 		if(docUserAuth == null)
 		{
 			docSysErrorLog("您无此操作权限，请联系管理员", rt);
 			writeJson(rt, response);
-			
+
 			//upload failed
 			uploadAfterHandler(0, doc, name, null, null, null, reposAccess, context, rt);
 			return;
@@ -27065,59 +27078,23 @@ public class BaseController  extends BaseFunction{
 		{
 			docSysErrorLog("您无权访问该目录，请联系管理员", rt);
 			writeJson(rt, response);
-			
+
 			//upload failed
 			uploadAfterHandler(0, doc, name, null, null, null, reposAccess, context, rt);
 			return;
 		}
 
-		//Check Add Right
-		Doc dbDoc = docSysGetDoc(repos, doc, false);
-		if(dbDoc == null || dbDoc.getType() == 0)	//0: add  1: update
+		//Check Add/Edit Right
+		if(isNewDoc)
 		{
-			Doc parentDoc = buildBasicDoc(repos.getId(), doc.getPid(), null, reposPath, path, "", null, 2, true, localRootPath, localVRootPath, null, null);
-			DocAuth parentDocUserAuth = getUserDocAuthWithMask(repos, reposAccess.getAccessUser().getId(), parentDoc, reposAccess.getAuthMask());
-			if(parentDocUserAuth == null)
-			{
-				docSysErrorLog("您无此操作权限，请联系管理员", rt);
-				writeJson(rt, response);
-				
-				//upload failed
-				uploadAfterHandler(0, doc, name, null, null, null, reposAccess, context, rt);
-				return;
-			}
-			
-			if(parentDocUserAuth.getAccess() == 0)
-			{
-				docSysErrorLog("您无权访问该目录，请联系管理员", rt);
-				writeJson(rt, response);
-
-				//upload failed
-				uploadAfterHandler(0, doc, name, null, null, null, reposAccess, context, rt);
-				return;
-			}
-			
-			if(parentDocUserAuth.getAddEn() == null || parentDocUserAuth.getAddEn() != 1)
+			if(docUserAuth.getAddEn() == null || docUserAuth.getAddEn() != 1)
 			{
 				docSysErrorLog("您没有该目录的新增权限，请联系管理员", rt);
 				writeJson(rt, response);
-				
+
 				//upload failed
 				uploadAfterHandler(0, doc, name, null, null, null, reposAccess, context, rt);
 				return;
-			}
-			
-			if(isUploadSizeExceeded(size, parentDocUserAuth.getUploadSize()))
-			{
-				docSysDebugLog("saveDocToRepos() size:" + size + " parentDocUserAuth max uploadSize:" + docUserAuth.getUploadSize(), rt);
-
-				String maxUploadSize = getMaxUploadSize(docUserAuth.getUploadSize());
-				docSysErrorLog("上传文件大小超限[" + maxUploadSize + "]，请联系管理员", rt);
-				writeJson(rt, response);
-				
-				//upload failed
-				uploadAfterHandler(0, doc, name, null, null, null, reposAccess, context, rt);
-				return;							
 			}
 		}
 		else
@@ -27129,22 +27106,22 @@ public class BaseController  extends BaseFunction{
 
 				//upload failed
 				uploadAfterHandler(0, doc, name, null, null, null, reposAccess, context, rt);
-				return;				
+				return;
 			}
 		}
-		
+
 		if(isUploadSizeExceeded(size, docUserAuth.getUploadSize()))
 		{
 			docSysDebugLog("saveDocToRepos() size:" + size + " docUserAuth max uploadSize:" + docUserAuth.getUploadSize(), rt);
-			
+
 			String maxUploadSize = getMaxUploadSize(docUserAuth.getUploadSize());
 			docSysErrorLog("上传文件大小超限[" + maxUploadSize + "]，请联系管理员", rt);
-			
+
 			writeJson(rt, response);
 
 			//upload failed
 			uploadAfterHandler(0, doc, name, null, null, null, reposAccess, context, rt);
-			return;							
+			return;
 		}
 
 		String chunkParentPath = Path.getReposTmpPathForUpload(repos,reposAccess.getAccessUser());
