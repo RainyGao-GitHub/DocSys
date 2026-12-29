@@ -236,11 +236,33 @@
         	</a>
         	<p class="summary hidden-xs hidden-sm hidden-md">
             	<a href="project.html?vid={{ repos.id }}" class="text">
-                	{{ repos.info }}
+            	{{ repos.info }}
             	</a>
         	</p>
     	</li>
     {{/each}}
+    {{if sysList && sysList.length > 0}}
+    	<li style="width:100%; margin-top:20px; padding-top:10px; border-top:1px solid #e5e5e5;">
+        	<h4 style="margin:0; font-size:14px; font-weight:bold; color:#666;"><i class="fa fa-server" style="margin-right:5px;"></i>系统仓库</h4>
+        	<span></span>
+    	</li>
+    	{{each sysList as repos i}}
+    	<li>
+        	<a href="javascript:void(0);" onclick="openInternalRepos({{ repos.id }}, '{{ repos.name }}');return false;" class="box" title="" >
+            	<div class="pull-left imgbox">
+                	<i class="fa fa-server"></i>
+            	</div>
+            	<h4>{{ repos.name }}</h4>
+            	<span></span>
+        	</a>
+        	<p class="summary hidden-xs hidden-sm hidden-md">
+            	<a href="javascript:void(0);" onclick="openInternalRepos({{ repos.id }}, '{{ repos.name }}');return false;" class="text">
+                	{{ repos.info }}
+            	</a>
+        	</p>
+    	</li>
+    	{{/each}}
+    {{/if}}
     	<li>
         	<a href="myPreferLinks.html" class="box" title="" >
             	<div class="pull-left imgbox">
@@ -296,12 +318,13 @@
 	<script type="text/javascript" src="static/bootstrapQ/qiao.js?v=20261223"></script>
 <script type="text/javascript" src="js/DocSys.js"></script>
 <script type="text/javascript" src="js/base64.js"></script>
+<script type="text/javascript" src="js/internalRepos.js?v=20261230"></script>
 <script type="text/javascript" src="static/pagination/jquery.pagination.js"></script>
 <script src="js/qrcode.js"></script>
 <script type="text/javascript" src="lang/ch.js"></script>
 <script type="text/javascript" src="js/logon.js"></script>
 <script type="text/javascript" src="static/folderPicker/mxs-folder-picker.js?v=20261225"></script>
 <script type="text/javascript" src="static/folderPicker/mxs-folder-picker.docsys.js?v=20261225"></script>
-<script type="text/javascript" src="projects.js?v=20261126"></script>
+<script type="text/javascript" src="projects.js?v=20261230"></script>
 </body>
 </html>

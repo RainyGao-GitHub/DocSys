@@ -192,10 +192,30 @@ function showReposList()
         success : function (ret) {
             if(ret.status == "ok")
             {
+            	//系统内部仓库（个人版编辑服务仓库/协同编辑服务仓库）：仅超级管理员可见，并单独分组显示
+            	var list = [];
+            	var sysList = [];
+            	for(var i = 0; i < ret.data.length; i++)
+            	{
+                	var repos = ret.data[i];
+                	if(isInternalRepos(repos))
+                	{
+                		if(isSuperAdminUser(login_user))
+                		{
+                			sysList.push(repos);
+                		}
+                	}
+                	else
+                	{
+                		list.push(repos);
+                	}
+            	}
+
                 var html = template('tmpl-projects', {
-                    list : ret.data
+                    list : list,
+                    sysList : sysList
                 });
-                
+
                 $("#project-box").html(html);
             }
             else

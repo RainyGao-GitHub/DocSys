@@ -1323,6 +1323,38 @@ function getReposInfo(reposId, callback){
                     $("#projectName").text(gRootDoc.showName);
             	}
 
+            	//系统内部仓库（个人版编辑服务仓库/协同编辑服务仓库）访问控制：
+            	//仅超级管理员可进入，且需二次密码校验（重输登录密码，本会话内有效）
+            	if(isInternalRepos(gReposInfo) && !gShareId)
+            	{
+            		if(!isSuperAdminUser(login_user))
+            		{
+            			//非超级管理员不允许访问系统仓库，提示后返回仓库列表
+            			showErrorMessage({
+            				id: "idAlertDialog",
+            				title: _Lang("提示"),
+            				okbtn: _Lang("确定"),
+            				msg: _Lang("系统仓库仅超级管理员可访问"),
+            			});
+            			setTimeout(function(){
+            				window.location.href = "projects" + langExt + ".html";
+            			}, 2000);
+            			return;
+            		}
+
+            		if(!isInternalReposAccessVerified())
+            		{
+            			//本会话内未通过二次校验：弹窗校验密码（取消则返回仓库列表）
+            			showInternalReposPwdConfirm(gReposInfo.name, function(){
+            				setInternalReposAccessVerified();
+            				callback && callback();
+            			}, function(){
+            				window.location.href = "projects" + langExt + ".html";
+            			});
+            			return;
+            		}
+            	}
+
 				callback && callback();
                 //初始化目录树和Doc
 				//InitMenuAndDoc();
