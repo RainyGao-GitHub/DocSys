@@ -41,7 +41,8 @@ APP_SECRET = "mock_app_secret"
 ATTR_SHAPE = "zf"
 AUTO_LOGIN = False
 AUTO_USER = "testuser"
-ALLOWED_REDIRECT_PREFIX = "http://localhost:8100/DocSystem/"
+#模拟正方"redirect_uri/service 必须在应用登记的访问地址范围内"的校验；--allow 可追加（部署到别的服务器联调时用）
+ALLOWED_REDIRECTS = ["http://localhost:8100/DocSystem/"]
 
 USERS = {
     "testuser": {"password": "test", "CODE": "testuser", "XM": "测试用户", "DZYX": "testuser@mock.edu.cn",
@@ -235,7 +236,7 @@ class Handler(BaseHTTPRequestHandler):
         client_id, redirect_uri, state = q.get("client_id", ""), q.get("redirect_uri", ""), q.get("state", "")
         if client_id != APP_KEY:
             return self.send_html("<h2>参数错误</h2><p>client_id 无效</p>", 400)
-        if not redirect_uri.startswith(ALLOWED_REDIRECT_PREFIX):
+        if not any(redirect_uri.startswith(pfx) for pfx in ALLOWED_REDIRECTS):
             return self.send_html("<h2>参数错误</h2><p>redirect_uri 不在应用访问地址范围内：%s</p>"
                                   % html.escape(redirect_uri), 400)
         user = self.current_user()
@@ -293,7 +294,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- CAS ----------
     def cas_login(self, q):
         service = q.get("service", "")
-        if not service.startswith(ALLOWED_REDIRECT_PREFIX):
+        if not any(service.startswith(pfx) for pfx in ALLOWED_REDIRECTS):
             return self.send_html("<h2>参数错误</h2><p>service 不在应用访问地址范围内：%s</p>"
                                   % html.escape(service), 400)
         user = self.current_user()
@@ -351,7 +352,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global APP_KEY, APP_SECRET, ATTR_SHAPE, AUTO_LOGIN, AUTO_USER
+    global APP_KEY, APP_SECRET, ATTR_SHAPE, AUTO_LOGIN, AUTO_USER, ALLOWED_REDIRECTS
     parser = argparse.ArgumentParser(description="MxsDoc 单点登录联调用的本地模拟认证中心")
     parser.add_argument("--port", type=int, default=9090)
     parser.add_argument("--host", default="127.0.0.1")
@@ -360,8 +361,11 @@ def main():
     parser.add_argument("--attr-shape", choices=["zf", "plain", "cas"], default="zf")
     parser.add_argument("--auto", action="store_true", help="首次授权直接放行，不弹登录页")
     parser.add_argument("--auto-user", default="testuser", help="--auto 时自动登录成哪个用户（默认 testuser）")
+    parser.add_argument("--allow", action="append", default=[], metavar="PREFIX",
+                        help="追加允许的 redirect_uri/service 前缀（= 给对方登记的应用访问地址），可多次")
     args = parser.parse_args()
     APP_KEY, APP_SECRET, ATTR_SHAPE, AUTO_LOGIN, AUTO_USER = args.app_key, args.app_secret, args.attr_shape, args.auto, args.auto_user
+    ALLOWED_REDIRECTS = ALLOWED_REDIRECTS + list(args.allow)
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print("Mock IdP listening on http://%s:%d  appKey=%s  attrShape=%s  auto=%s autoUser=%s"
@@ -370,6 +374,7 @@ def main():
     print("  accessToken: http://%s:%d/cas/oauth2.0/accessToken" % (args.host, args.port))
     print("  profile: http://%s:%d/cas/oauth2.0/profile" % (args.host, args.port))
     print("  cas login: http://%s:%d/cas/login   validate: /cas/p3/serviceValidate   logout: /cas/logout" % (args.host, args.port))
+    print("  allowed redirects: %s" % ", ".join(ALLOWED_REDIRECTS))
     sys.stdout.flush()
     try:
         server.serve_forever()

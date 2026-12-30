@@ -59,7 +59,11 @@
 - [x] **用户验收通过**（2026-12-30）：管理页、登录框按钮、统一注销、mock 登录页切账号（testuser/teacher1/student9）均实测 OK
 - [x] 提交：`d9df75196`【NewFeature】单点登录（SSO）实现（58 文件，工作区干净）
 - [x] **验收后增补（2026-12-30，用户提出）：「认证源ID」可指定**。原来新增认证源一律自动生成随机 id，导致单点请求地址（`…/login.do?id=<随机串>`）必须等服务器上建好认证源才知道，申请表没法提前填全。现认证源编辑弹窗新增「认证源ID」输入框（zh/en）：可先定一个（如 `sso-main`）填进申请表，到服务器上配置同一个即可；留空仍自动生成；编辑时清空=沿用原 id、改动=地址随之变。校验：`[A-Za-z0-9_-]{1,64}`（前端 `validateSystemSsoProvider` + 后端 `SsoConfigStore.validate` 按**原文**校验——normalize 会把非法 id 静默换成随机值，那对"想让地址可预期"的场景是坑）+ 不与其它认证源重复（大小写不敏感，与后端口径一致）。改动：`SsoConfigStore.java`、`TestSsoConfigStore.java`（36→40 项）、`systemSsoProviderEdit{,_en}.html`、`systemSsoProviderEdit.js`、`main.js`（fill/validate/apply 三处）、`lang/en.js`、`main.html`（版本号 20261230）。**未提交，待用户验收后一并提交。**
-- [ ] 拿到高校 appkey/appsecret 后：管理页填入四个地址 + 密钥，把「单点请求地址」「业务系统退出地址」填进对方申请表（**先把「认证源ID」定好**，地址就提前定型了），用调试用户走通真实环境
+- [ ] **真实认证中心联调（进行中，2026-12-30 现场联调）**：
+  - 学校服务器已部署 MxsDoc：`http://172.16.6.110:8100/DocSystem`（企业版，Admin/Admin），SSO 已用 mock 联调打通（登录/自动建号/统一注销全过）。
+  - **真实 appkey/appsecret 已配置就位（2026-12-30，值不写入本文档）**：mock 已用 `--app-key/--app-secret` 参数以正式密钥运行，服务器认证源 `sso-main` 的 clientId/clientSecret 已换成正式值并用 teacher1 全流程验证通过。**只剩最后一步**：学校登记完「单点请求地址」「业务系统退出地址」后，管理页编辑 `sso-main` 把四个地址换成真实认证中心（向学校要 authorize/accessToken/profile/logout 或基础地址 + 调试账号）→ 测试连通性 → 调试账号走登录/退出。
+  - 联调期 mock 命令（在你电脑跑）：`python scripts/sso-mock-idp/mock_idp.py --port 9090 --host 0.0.0.0 --allow "http://172.16.6.110:8100/DocSystem/"`（`--allow` 是 2026-12-30 新增参数：模拟正方"redirect_uri 必须在登记的应用访问地址范围内"校验，mock_idp.py 改动未提交）。
+  - 你的电脑内网 IP 当时为 `10.66.78.127`（DHCP，重连会变；变了只需管理页原地改四个地址）。
 
 ## dev 实例当前状态（供后续联调）
 
