@@ -3204,6 +3204,22 @@ function systemSsoIsHttpUrl(value){
 
 function validateSystemSsoProvider(p){
 	var no = _Lang("认证源");
+	//手工指定的 id：格式校验（与后端 ID_PATTERN 同口径）+ 与其它认证源不重复
+	if(p.id != "" && !/^[A-Za-z0-9_-]{1,64}$/.test(p.id))
+	{
+		return no + "：" + _Lang("认证源ID只能包含字母、数字、下划线和横线（1-64 位）");
+	}
+	if(p.id != "")
+	{
+		var selfIndex = systemSsoSelfIndex();
+		for(var i=0; i<gSystemSsoConfig.providers.length; i++)
+		{
+			if(i != selfIndex && (gSystemSsoConfig.providers[i].id || "").toLowerCase() == p.id.toLowerCase())
+			{
+				return no + "：" + _Lang("认证源ID与其它认证源重复");
+			}
+		}
+	}
 	if(p.name == "")
 	{
 		return no + "：" + _Lang("名称不能为空");
@@ -3314,6 +3330,7 @@ function showSystemSsoProviderEditPanel(p){
 			$type.val((p == null || p.type == null) ? "oauth2" : p.type);
 
 			$("#systemSsoProviderName").val(p == null ? "" : (p.name || ""));
+			$("#systemSsoProviderId").val(p == null ? "" : (p.id || ""));
 			$("#systemSsoClientId").val(p == null ? "" : (p.clientId || ""));
 			//已保存的 appsecret 直接回填（便于管理员核对原值，与 LDAP 绑定密码同口径）
 			$("#systemSsoClientSecret").val(p == null ? "" : (p.clientSecret || ""));
@@ -3343,20 +3360,21 @@ function showSystemSsoProviderEditPanel(p){
 	}, null);
 }
 
-//对话框「保存」回写内存（新增 = 追加；编辑 = 覆盖原行，沿用原 id）并**立即落盘**
+//对话框「保存」回写内存（新增 = 追加；编辑 = 覆盖原行）并**立即落盘**
+//id 规则：表单填了（新增/编辑）→ 用表单的（提前报备地址的场景）；留空 → 新增自动生成、编辑沿用原 id
 function applySystemSsoProviderEditResult(provider){
 	var one = $.extend({}, provider);
 
-	//按 id 写入（新增/找不到则追加）；一律按 id，避免保存失败回读后行号失效
+	//按 id 写入（按打开对话框时的 id 定位，编辑中途改 id 也能找回来）；新增/找不到则追加
 	var index = systemSsoSelfIndex();
 	if(index >= 0)
 	{
-		one.id = gSystemSsoConfig.providers[index].id;	//沿用原 id
+		one.id = (provider.id != "") ? provider.id : gSystemSsoConfig.providers[index].id;
 		gSystemSsoConfig.providers[index] = one;
 	}
 	else
 	{
-		one.id = gEditingSystemSsoId || "";
+		one.id = provider.id || "";	//留空 → 后端 normalize 自动生成
 		gSystemSsoConfig.providers.push(one);
 	}
 	renderSystemSsoView();

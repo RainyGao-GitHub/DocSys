@@ -8,6 +8,13 @@
     </div>
   </div>
   <div class="form-group">
+    <label class="control-label col-lg-3">认证源ID</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoProviderId" placeholder="如 sso-main（留空自动生成）" style="width:220px;" autocomplete="off">
+      <span class="help-block">单点请求地址 ?id= 后面的值。想提前向认证中心报备地址时，先定一个（如 sso-main）填进申请表，到服务器上配置时填同一个即可；只能字母、数字、下划线、横线（1-64 位）。修改后单点请求地址/业务系统退出地址随之改变，报备过的地址要同步更新。</span>
+    </div>
+  </div>
+  <div class="form-group">
     <label class="control-label col-lg-3">协议</label>
     <div class="col-lg-9">
       <select class="form-control" id="systemSsoProviderType" style="width:220px;" onchange="onSystemSsoProviderTypeChange()"></select>
@@ -187,4 +194,4 @@
     </div>
   </div>
 </div>
-<script type="text/javascript" src="systemSsoProviderEdit.js?v=20261229"></script>
+<script type="text/javascript" src="systemSsoProviderEdit.js?v=20261230"></script>

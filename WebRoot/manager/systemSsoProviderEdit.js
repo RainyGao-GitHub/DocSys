@@ -20,7 +20,7 @@ function onSystemSsoProviderTypeChange(){
 //收集表单 → 认证源对象（接口格式与后端 SsoProviderConfig 一一对应）
 function collectSystemSsoProviderEdit(){
 	return {
-		id : gEditingSystemSsoId || "",
+		id : $.trim($("#systemSsoProviderId").val()),	//留空：新增=后端自动生成；编辑=沿用原 id
 		name : $.trim($("#systemSsoProviderName").val()),
 		type : $("#systemSsoProviderType").val() || "oauth2",
 		enabled : $("#systemSsoProviderEnabled").prop("checked"),

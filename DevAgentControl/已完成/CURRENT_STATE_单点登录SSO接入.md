@@ -58,7 +58,8 @@
 - [x] 文档收尾：参数清单 §2.1-A 登记、方案 §11 实施记录、本工作卡、CLAUDE.md 指向
 - [x] **用户验收通过**（2026-12-30）：管理页、登录框按钮、统一注销、mock 登录页切账号（testuser/teacher1/student9）均实测 OK
 - [x] 提交：`d9df75196`【NewFeature】单点登录（SSO）实现（58 文件，工作区干净）
-- [ ] 拿到高校 appkey/appsecret 后：管理页填入四个地址 + 密钥，把「单点请求地址」「业务系统退出地址」填进对方申请表，用调试用户走通真实环境
+- [x] **验收后增补（2026-12-30，用户提出）：「认证源ID」可指定**。原来新增认证源一律自动生成随机 id，导致单点请求地址（`…/login.do?id=<随机串>`）必须等服务器上建好认证源才知道，申请表没法提前填全。现认证源编辑弹窗新增「认证源ID」输入框（zh/en）：可先定一个（如 `sso-main`）填进申请表，到服务器上配置同一个即可；留空仍自动生成；编辑时清空=沿用原 id、改动=地址随之变。校验：`[A-Za-z0-9_-]{1,64}`（前端 `validateSystemSsoProvider` + 后端 `SsoConfigStore.validate` 按**原文**校验——normalize 会把非法 id 静默换成随机值，那对"想让地址可预期"的场景是坑）+ 不与其它认证源重复（大小写不敏感，与后端口径一致）。改动：`SsoConfigStore.java`、`TestSsoConfigStore.java`（36→40 项）、`systemSsoProviderEdit{,_en}.html`、`systemSsoProviderEdit.js`、`main.js`（fill/validate/apply 三处）、`lang/en.js`、`main.html`（版本号 20261230）。**未提交，待用户验收后一并提交。**
+- [ ] 拿到高校 appkey/appsecret 后：管理页填入四个地址 + 密钥，把「单点请求地址」「业务系统退出地址」填进对方申请表（**先把「认证源ID」定好**，地址就提前定型了），用调试用户走通真实环境
 
 ## dev 实例当前状态（供后续联调）
 

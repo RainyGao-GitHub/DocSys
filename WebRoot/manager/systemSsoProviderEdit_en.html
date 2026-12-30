@@ -8,6 +8,13 @@
     </div>
   </div>
   <div class="form-group">
+    <label class="control-label col-lg-3">Provider ID</label>
+    <div class="col-lg-9">
+      <input type="text" class="form-control" id="systemSsoProviderId" placeholder="e.g. sso-main (blank = auto)" style="width:220px;" autocomplete="off">
+      <span class="help-block">The value after ?id= in the entry URL. To register the URL with the identity provider before deployment, pick one (e.g. sso-main), put it on the application form, then enter the same value when configuring the server. Letters, digits, underscore and hyphen only, 1-64 chars. Changing it changes the entry/logout URLs - update any registered addresses accordingly.</span>
+    </div>
+  </div>
+  <div class="form-group">
     <label class="control-label col-lg-3">Protocol</label>
     <div class="col-lg-9">
       <select class="form-control" id="systemSsoProviderType" style="width:220px;" onchange="onSystemSsoProviderTypeChange()"></select>
@@ -187,4 +194,4 @@
     </div>
   </div>
 </div>
-<script type="text/javascript" src="systemSsoProviderEdit.js?v=20261229"></script>
+<script type="text/javascript" src="systemSsoProviderEdit.js?v=20261230"></script>

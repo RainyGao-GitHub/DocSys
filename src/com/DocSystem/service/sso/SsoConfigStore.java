@@ -188,6 +188,20 @@ public class SsoConfigStore {
 		if (config == null) {
 			return null;
 		}
+		//手工指定的 id 先按原文校验：normalize 会把非法 id 静默换成随机值，
+		//而指定 id 的目的恰恰是让单点请求地址可预期（提前报备给认证中心），静默换掉会坑管理员
+		if (config.getProviders() != null) {
+			for (int i = 0; i < config.getProviders().size(); i++) {
+				SsoProviderConfig source = config.getProviders().get(i);
+				if (source == null) {
+					continue;
+				}
+				String rawId = trim(source.getId());
+				if (!rawId.isEmpty() && !rawId.matches(ID_PATTERN)) {
+					return "第 " + (i + 1) + " 个认证源：id 只能包含字母、数字、下划线和横线（1-64 位），当前值 [" + rawId + "]";
+				}
+			}
+		}
 		SsoConfig normalized = normalize(config);
 		List<SsoProviderConfig> providers = normalized.getProviders();
 		if (providers.size() > MAX_PROVIDERS) {

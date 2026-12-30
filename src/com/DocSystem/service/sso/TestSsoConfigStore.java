@@ -179,6 +179,22 @@ public class TestSsoConfigStore {
 		b.setId("SAME");
 		check("duplicate id", SsoConfigStore.validate(config(a, b), 1).contains("id 与其它认证源重复"));
 
+		//手工指定 id：合法格式原样保留（地址可预期，便于提前报备给认证中心）
+		SsoProviderConfig custom = oauth();
+		custom.setId("sso-main_1");
+		eq("custom id kept by normalize", "sso-main_1", SsoConfigStore.normalize(config(custom)).getProviders().get(0).getId());
+		eq("custom id validate ok", null, SsoConfigStore.validate(config(custom), 1));
+		//非法字符 → 报错而不是被静默换成随机 id
+		SsoProviderConfig bad = oauth();
+		bad.setId("bad id!");
+		String badMsg = SsoConfigStore.validate(config(bad), 1);
+		check("invalid custom id rejected", badMsg != null && badMsg.contains("id 只能包含字母、数字"));
+		//留空仍走自动生成
+		SsoProviderConfig auto = oauth();
+		auto.setId("  ");
+		check("blank id still auto-generated",
+				SsoConfigStore.normalize(config(auto)).getProviders().get(0).getId().matches("[0-9a-f]{32}"));
+
 		//超过上限
 		List<SsoProviderConfig> many = new ArrayList<SsoProviderConfig>();
 		for (int i = 0; i <= SsoConfigStore.MAX_PROVIDERS; i++) {

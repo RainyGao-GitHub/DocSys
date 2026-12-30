@@ -78,6 +78,8 @@ function lang(str)
 		"删除认证源" : "Delete identity provider",
 		"是否删除认证源" : "Delete identity provider",
 		"认证源" : "Identity provider",
+		"认证源ID只能包含字母、数字、下划线和横线（1-64 位）" : "Provider ID can only contain letters, digits, underscore and hyphen (1-64 chars)",
+		"认证源ID与其它认证源重复" : "Provider ID duplicates another identity provider",
 		"名称不能为空" : "Name is required",
 		"最多支持的认证源数" : "Maximum number of identity providers",
 		"授权地址不能为空" : "Authorize URL is required",
