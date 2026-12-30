@@ -1,6 +1,6 @@
 # CURRENT_STATE_单点登录SSO接入（工作卡）
 
-> 状态：**实施完成，dev 实例全部验证通过；用户已中途提交 `044c9e8fd`（不完整快照，见「下一步」第 1 条），剩余 7 个文件待补提交 → 用户验收**（调研 + 裁定 2026-12-29，实施 + 验证 2026-12-29）
+> 状态：**✅ 已完成并归档（2026-12-30）**：单测 188 + 接口级 + 浏览器 E2E 全过，用户验收通过（登录/统一注销/切账号实测），完整提交 `d9df75196`（58 文件；此前 `044c9e8fd` 为中途快照，已 amend 补全）。**遗留**：真实认证中心联调——等高校 appkey/appsecret，管理页填入即可（零代码改动）。
 > 方案文档：`devDocs/单点登录SSO配置方案.md`（§2 裁定 D1–D5 / §3 流程 / §4 配置模型 / §5-6 设计 / **§11 实施记录：文件清单、偏离增补、验证结果、踩坑**）
 > 必读：`CLAUDE.md`（编译/验证/dev 实例纪律）、`devDocs/参数存储策略与参数清单.md`（动参数前必读）、`devDocs/LDAP配置改造方案.md`（外部身份→本地用户策略先例）、`devDocs/短信服务多运营商配置方案.md`（Provider 范式先例）
 
@@ -56,24 +56,17 @@
 - [x] 接口级端到端（curl）全过：OAuth/CAS 全流程、自动建用户、本地登录拒绝、`autoCreateUser=false`、统一注销、`logoutMode=local`、业务系统退出地址、篡改/缺失 state、非法跳转、未知/停用认证源、`access_denied`、全局开关、连通性测试、权限控制、`lang=en` 各路径
 - [x] 浏览器实测（ZCode 内置浏览器）全过：管理页（列表/全局表单/新增校验/编辑回填/协议切换/弹窗内 + 行内测试报告/启停/置顶/删除确认/全局保存，中英文）；用户端（登录框按钮、OAuth/CAS 点击全流程落地、统一注销→认证中心→首页、`localLoginEnabled=false`、`autoRedirect=true`、错误页中英文、英文站登录回 `projects_en.html`、英文站退出回 `index_en.html`）
 - [x] 文档收尾：参数清单 §2.1-A 登记、方案 §11 实施记录、本工作卡、CLAUDE.md 指向
-- [ ] **用户验收**（建议在 dev 实例 `http://localhost:8100/DocSystem` 自测：管理页「系统管理 → 单点登录」、登录框按钮、退出登录；mock 认证中心在跑，自动以 student9 登录）
-- [ ] 验收后提交（按用户指示；不自行 commit）
+- [x] **用户验收通过**（2026-12-30）：管理页、登录框按钮、统一注销、mock 登录页切账号（testuser/teacher1/student9）均实测 OK
+- [x] 提交：`d9df75196`【NewFeature】单点登录（SSO）实现（58 文件，工作区干净）
 - [ ] 拿到高校 appkey/appsecret 后：管理页填入四个地址 + 密钥，把「单点请求地址」「业务系统退出地址」填进对方申请表，用调试用户走通真实环境
 
-## dev 实例当前状态（供自测）
+## dev 实例当前状态（供后续联调）
 
 - SSO 配置：`enabled=true`、`baseUrl=http://localhost:8100`、`localLoginEnabled=true`、`autoRedirect=false`；两个认证源都指向 mock：`学校统一身份认证`（OAuth2.0，GET，统一注销开）、`CAS测试`（CAS，只退本系统）。
-- mock 认证中心：`python scripts/sso-mock-idp/mock_idp.py --port 9090 --auto --auto-user student9`（appkey `mock_app_key`/`mock_app_secret`；用户 `testuser`/`teacher1`/`student9`，密码 `test`；去掉 `--auto` 则显示登录页）。本 session 结束后进程可能随之退出，需要时按上面命令再起。
+- mock 认证中心（当前为**弹登录页**模式，可切账号）：`python scripts/sso-mock-idp/mock_idp.py --port 9090`；用户 `testuser`/`teacher1`/`student9`，密码 `test`；appkey `mock_app_key`/`mock_app_secret`。要免输密码加 `--auto --auto-user <用户>`。
 - 测试建出的用户：`testuser`(13)、`T0001`(14)、`S0009`(15)，`createType=11`；需要可直接删。
 - 管理员 `Admin/Admin`；`system_setting` 里 `sso.config`、`sso.stateSecret` 两行。
 
 ## 下一步
 
-1. **⚠️ 先补提交当前 7 个文件的改动**：用户 23:13 提交的 `044c9e8fd` 是实施中途的快照——HEAD 里 `UserController.java` 已引用 `SsoUrls.indexPathFor(lang)`，而 HEAD 的 `SsoUrls.java` 还没有这个方法，**HEAD 单独检出编译不过**；同时 `logon.js` 退出不带 `lang`、`SsoController.logout` 无 `lang` 参数、文档/工作卡/CLAUDE.md 未更新。补提交后即完整。
-2. 用户验收（dev 实例自测，见下节）→ 真实认证中心联调等对方 appkey。
-
-## 未提交改动（`git status`，相对 `044c9e8fd`）
-
-- `src/com/DocSystem/commonService/sso/SsoUrls.java`（+`indexPathFor`）、`controller/SsoController.java`（`logout.do` 加 `lang`）、`commonService/sso/TestSsoCore.java`（+2 项断言）、`WebRoot/web/js/logon.js`（英文站退出带 `lang=en`）
-- `CLAUDE.md`（当前任务指向本卡）、本工作卡、`devDocs/单点登录SSO配置方案.md`（§11 实施记录）
-- 已在 `044c9e8fd` 里：其余全部源码/页面/脚本/参数清单登记
+（无——等高校 appkey/appsecret 到位后按上面遗留项联调即可）

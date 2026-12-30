@@ -11420,6 +11420,15 @@ public class BaseController  extends BaseFunction{
 		{
 			return "任意用户";
 		}
+		else if(userId == -1)
+		{
+			//TODO: 虚拟用户不在user表，返回代码内定义的名字（否则会被getUserDispDocAuth当无效用户清理权限）
+			return coEditUser.getName();
+		}
+		else if(userId == -2)
+		{
+			return localFileUser.getName();
+		}
 		else
 		{
 			//GetUserInfo
@@ -11438,6 +11447,14 @@ public class BaseController  extends BaseFunction{
 		if(userId == null || userId == 0)
 		{
 			return "";
+		}
+		if(userId == -1)
+		{
+			return coEditUser.getRealName() == null ? "" : coEditUser.getRealName();
+		}
+		if(userId == -2)
+		{
+			return localFileUser.getRealName() == null ? "" : localFileUser.getRealName();
 		}
 		User user = reposService.getUserInfo(userId);
 		if(user == null)

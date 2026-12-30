@@ -5694,21 +5694,37 @@ public class DocController extends BaseController{
 		{
 			historyType = HistoryType_RealDoc;
 		}
-		
+
 		Doc tmpDoc = doc;
 		if(commitId == null)
 		{
-			//前置类型仓库，需要先将文件CheckOut出来
-			if(isFSM(repos) == false)
+			//TODO: 个人版免拷贝：LocalFileEdit路径无rdata实物，读源切换为磁盘原文件
+			//（tmpDoc重塑为磁盘直读形态：localRootPath=磁盘父目录、path=""，后续下载链接的targetPath按原件生成）
+			if(isLocalFileEditRepos(repos) && path != null && path.startsWith(localFileEditPathPrefix))
 			{
-				channel.remoteServerCheckOut(repos, doc, null, null, null, null, constants.PullType.pullRemoteChangedOrLocalChanged, false, null);
+				File lfeFile = resolveLocalFileForLocalFileEdit(repos, getLocalFileEditKeyFromDocPath(path));
+				if(lfeFile == null || lfeFile.isFile() == false)
+				{
+					docSysErrorLog(name + " 本地文件映射不存在！", ErrorCode.DOC_NOT_FOUND, rt);
+					writeJson(rt, response);
+					return;
+				}
+				tmpDoc = buildLocalFileEditDiskDoc(repos, doc, lfeFile);
 			}
-			
+			else
+			{
+				//前置类型仓库，需要先将文件CheckOut出来
+				if(isFSM(repos) == false)
+				{
+					channel.remoteServerCheckOut(repos, doc, null, null, null, null, constants.PullType.pullRemoteChangedOrLocalChanged, false, null);
+				}
+			}
+
 			Doc localDoc = fsGetDoc(repos, tmpDoc);
 			if(localDoc.getType() != 1)
 			{
 				docSysErrorLog("不是文件", rt);
-				writeJson(rt, response);			
+				writeJson(rt, response);
 				return;
 			}
 		}
@@ -10770,6 +10786,10 @@ public class DocController extends BaseController{
 		{
 			return;
 		}
+
+		//TODO: localFileUser权限兜底：权限列表的"无效用户清理"等操作可能删掉虚拟用户授权（不写user表），
+		//此处幂等补授（已有权限则跳过），否则getDocOfficeLink等接口会报NO_PERMISSION
+		ensureInternalReposAuth(repos, localFileUser);
 
 		//TODO: 构造缓存文件信息（同一文件固定映射到同一缓存目录，保证多次打开进入同一编辑会话、历史版本连续）
 		String key = buildLocalFileEditKey(localFilePath);
